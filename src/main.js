@@ -13,6 +13,7 @@ const modules = {
   settings: () => import("./pages/settings.js"),
   vehicles: () => import("./pages/vehicles.js"),
   trips: () => import("./pages/trips.js"),
+  labels: () => import("./pages/labels.js"),
 };
 
 for (const el of document.querySelectorAll("[data-module]")) {

@@ -1,42 +1,30 @@
+import { Modal } from "bootstrap";
 import { getPlan, ready, subscribe } from "../tms/store.js";
 import { createRoutesMap } from "../tms/routes-map.js";
-import { METHODS, count, esc, kg, km, lei, methodBadge, methodDot, num, phasePill, progress, url } from "../tms/format.js";
+import { METHODS, count, esc, km, lei, m3, methodBadge, methodDot, num, phasePill, progress, url } from "../tms/format.js";
 
 // Curse: harta cu drumul fiecărei mașini Renania și unde trebuie să ajungă toate coletele.
+
+const hours = (minutes) => {
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes % 60);
+  return h ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min`;
+};
 
 export async function mount(root) {
   const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
   const els = { summary: ref("summary"), trips: ref("trips") };
-
   let selected = null;
-  const roadKm = new Map(); // km pe drumul real (OSRM), pe mașină
 
   const popup = (o) => `
     <div class="map-popup">
       <div class="order-card-top"><span class="order-id">${o.id}</span> ${methodBadge(o.method)}</div>
       <div class="order-client">${esc(o.client)}</div>
-      <div class="order-meta">${esc(o.city)}, ${o.county} · ${count(o.parcels, "colet", "colete")} · ${kg(o.kg)}</div>
+      <div class="order-meta">${esc(o.city)}, ${o.county} · ${count(o.parcels, "colet", "colete")} · ${m3(o.m3)}</div>
       <div class="order-meta">${esc(o.reason)}</div>
     </div>`;
 
-  const map = createRoutesMap(ref("map"), {
-    popup,
-    onRoadKm(vehicleId, value) {
-      roadKm.set(vehicleId, value);
-      const el = root.querySelector(`[data-road="${vehicleId}"]`);
-      if (el) el.outerHTML = roadText(vehicleId);
-    },
-  });
-
-  // Km pe drumul real (de la OSRM); roșu dacă trece de limita pe zi
-  function roadText(vehicleId) {
-    const value = roadKm.get(vehicleId);
-    if (!value) return `<span data-road="${vehicleId}">estimat</span>`;
-    const max = getPlan()?.settings.maxRouteKm ?? Infinity;
-    return value > max
-      ? `<span data-road="${vehicleId}" class="text-danger fw-semibold" title="Estimarea e mai mică decât drumul real">pe drum ${km(Math.round(value))}, peste ${km(max)}</span>`
-      : `<span data-road="${vehicleId}">pe drum ${km(Math.round(value))}</span>`;
-  }
+  const map = createRoutesMap(ref("map"), { popup });
 
   function tripCard(v, plan) {
     const color = map.colorOf(v.id);
@@ -55,16 +43,15 @@ export async function mount(root) {
           <span class="trip-swatch"></span>
           <strong>${esc(v.plate)}</strong>
           <span class="trip-dest">→ ${esc(v.destination)}</span>
-          <span class="trip-km">${km(v.km)}</span>
+          <span class="trip-km${v.overKm ? " text-danger" : ""}">${km(v.km)}</span>
         </header>
         <div class="trip-meta">
-          ${esc(v.type)} · ${count(v.orders.length, "oprire", "opriri")}${way ? ` · ${count(way, "colet mic luat", "colete mici luate")} pe drum` : ""}
-          · ${roadText(v.id)}
-          ${v.overKm ? ` · <span class="text-danger">peste ${km(plan.settings.maxRouteKm)}</span>` : ""}
+          ${esc(v.type)} · ${count(v.orders.length, "oprire", "opriri")} · ~${hours(v.minutes)} la volan${way ? ` · ${count(way, "colet mic luat", "colete mici luate")} pe drum` : ""}
+          ${v.overKm ? ` · <span class="text-danger fw-semibold">peste ${km(plan.settings.maxRouteKm)}</span>` : ""}
         </div>
         <div class="trip-load">
-          <span>${kg(v.kg)} / ${kg(v.payload)}</span>
-          ${progress(v.kg / v.payload, `Greutate ${v.plate}`)}
+          <span>${m3(v.m3)} / ${m3(v.capacityM3)}</span>
+          ${progress(v.m3 / v.capacityM3, `Volum ${v.plate}`)}
         </div>
         <ol class="trip-stops">
           ${v.orders
@@ -74,13 +61,17 @@ export async function mount(root) {
                   <span class="trip-stop-num">${o.stop}</span>
                   <div class="trip-stop-info">
                     <div><strong>${esc(o.city)}</strong> <span class="text-body-secondary">· ${o.id}</span>${o.onTheWay ? ` <span class="order-tag is-way">pe drum +${o.detour} km</span>` : ""}${o.big ? ' <span class="order-tag is-big">mare</span>' : ""}</div>
-                    <div class="trip-stop-meta">${esc(o.client)} · ${count(o.parcels, "colet", "colete")} · ${kg(o.kg)}</div>
+                    <div class="trip-stop-meta">${esc(o.client)} · ${count(o.parcels, "colet", "colete")} · ${m3(o.m3)}</div>
                   </div>
                 </li>`,
             )
             .join("")}
         </ol>
-        <a class="trip-link" href="${url("vehicule")}?v=${v.id}">Încărcare 3D</a>
+        <div class="trip-actions">
+          <button type="button" class="btn btn-sm btn-primary" data-etransport="${v.id}">e-Transport</button>
+          <a class="btn btn-sm btn-outline-secondary" href="${url(`foi-colete?cursa=${v.id}`)}">Foi colete</a>
+          <a class="trip-link" href="${url("vehicule")}?v=${v.id}">Încărcare 3D</a>
+        </div>
       </article>`;
   }
 
@@ -96,8 +87,9 @@ export async function mount(root) {
 
     els.summary.innerHTML = `
       <div class="d-flex align-items-center gap-2 flex-wrap">${phasePill(plan.settings)}</div>
+      ${plan.distances === "estimate" ? '<div class="alert alert-warning small py-2 mb-0">Serverul de rutare nu răspunde, așa că distanțele sunt estimate. Pornește-l cu <code>docker compose up -d osrm</code>.</div>' : ""}
       <div class="trips-kpi">
-        <div><strong>${num(active.length)}</strong> ${active.length === 1 ? "cursă" : "curse"} Renania · ${km(totalKm)} estimat</div>
+        <div><strong>${num(active.length)}</strong> ${active.length === 1 ? "cursă" : "curse"} Renania · ${km(totalKm)} pe drum</div>
         <div><strong>${num(plan.onTheWay.count)}</strong> colete mici luate pe drum · ~${lei(plan.onTheWay.saved)} economisiți la curier</div>
       </div>
       <div class="trips-couriers">${couriers}</div>
@@ -107,7 +99,112 @@ export async function mount(root) {
     map.update(plan);
   }
 
+  // ---------- e-Transport ----------
+
+  const modalEl = document.getElementById("etransport-modal");
+  const modal = new Modal(modalEl);
+  const etr = {
+    title: modalEl.querySelector("#etransport-title"),
+    body: modalEl.querySelector('[data-ref="etr-body"]'),
+    footer: modalEl.querySelector('[data-ref="etr-footer"]'),
+    vehicle: null,
+    date: null,
+  };
+  const tomorrow = () => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+
+  async function openETransport(vehicleId) {
+    etr.vehicle = vehicleId;
+    etr.date ??= tomorrow();
+    modal.show();
+    await loadETransport();
+  }
+
+  async function loadETransport() {
+    etr.body.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Se încarcă…</span></div></div>';
+    etr.footer.innerHTML = "";
+
+    let data;
+    try {
+      const response = await fetch(url(`etransport/${etr.vehicle}/rezumat?data=${etr.date}`), { headers: { Accept: "application/json" } });
+      data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Eroare de la server.");
+    } catch (error) {
+      etr.body.innerHTML = `<div class="alert alert-danger mb-0">${esc(error.message)}</div>`;
+      return;
+    }
+
+    const base = `etransport/${data.vehicle.id}`;
+    const blocked = data.missingCompany.length > 0;
+    const required = data.consignments.filter((c) => c.required).length;
+    etr.title.textContent = `e-Transport · ${data.vehicle.plate} → ${data.vehicle.destination}`;
+
+    etr.body.innerHTML = `
+      <div class="etr-intro">
+        <label class="etr-date">Data transportului
+          <input type="date" class="form-control form-control-sm" value="${data.date}" data-ref="etr-date">
+        </label>
+        <p class="small text-body-secondary mb-0">
+          Câte o declarație pentru fiecare livrare (partidă), adică ${count(data.consignments.length, "declarație", "declarații")} și tot atâtea coduri UIT.
+          Obligatoriu peste ${num(data.limits.kg)} kg brut sau ${num(data.limits.lei)} lei fără TVA pe livrare.
+          UIT-ul se cere cu cel mult 3 zile înainte de plecare, e valabil 5 zile și se dă șoferului.
+        </p>
+      </div>
+      ${blocked ? `<div class="alert alert-warning small">Ca să generez declarațiile, completează în <a href="${url("setari")}">Setări</a>: ${esc(data.missingCompany.join(", "))}.</div>` : ""}
+      ${data.planConfirmed ? "" : '<div class="alert alert-secondary small py-2">Planul de azi nu e confirmat încă. Declară după confirmare, ca să nu se mai schimbe cursa.</div>'}
+      <div class="table-scroll">
+        <table class="table tms-table align-middle etr-table">
+          <thead>
+            <tr>
+              <th>Oprire</th><th>Client</th><th>Livrare</th><th class="num">Linii</th><th class="num">Brut</th><th class="num">Valoare</th><th>Declarare</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${data.consignments
+              .map(
+                (c) => `
+                  <tr>
+                    <td><span class="trip-stop-num" style="--trip-color:${map.colorOf(data.vehicle.id)}">${c.stop}</span></td>
+                    <td><div class="fw-semibold">${esc(c.client)}</div><div class="cell-muted">${esc(c.id)} · CUI ${esc(c.clientCui ?? "—")}</div></td>
+                    <td>${esc(c.address)}</td>
+                    <td class="num">${c.lines}</td>
+                    <td class="num">${num(c.grossKg)} kg</td>
+                    <td class="num">${num(c.valueLei)} lei</td>
+                    <td>${c.required ? '<span class="badge bg-danger-subtle text-danger-emphasis">Obligatoriu</span>' : '<span class="badge bg-secondary-subtle text-secondary-emphasis">Sub prag</span>'}</td>
+                    <td class="text-end">
+                      ${c.valid
+                        ? `<a class="btn btn-sm btn-outline-secondary" href="${url(`${base}/xml/${c.id}?data=${data.date}`)}" download>XML</a>`
+                        : blocked
+                          ? '<span class="cell-muted">—</span>'
+                          : `<span class="text-danger small" title="${esc(c.errors.join("\n"))}">Date lipsă</span>`}
+                    </td>
+                  </tr>`,
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>`;
+
+    etr.footer.innerHTML = `
+      <span class="me-auto small text-body-secondary">${count(data.consignments.length, "declarație", "declarații")} · ${count(required, "obligatorie", "obligatorii")} · verificate pe schema ANAF v2</span>
+      <a class="btn btn-outline-primary${blocked || !required ? " disabled" : ""}" href="${url(`${base}/zip?doar=obligatorii&data=${data.date}`)}" download>Descarcă obligatoriile (ZIP)</a>
+      <a class="btn btn-primary${blocked ? " disabled" : ""}" href="${url(`${base}/zip?data=${data.date}`)}" download>Descarcă toate (ZIP)</a>`;
+
+    etr.body.querySelector('[data-ref="etr-date"]').addEventListener("change", (e) => {
+      etr.date = e.target.value || tomorrow();
+      loadETransport();
+    });
+  }
+
   els.trips.addEventListener("click", (e) => {
+    const etrButton = e.target.closest("[data-etransport]");
+    if (etrButton) {
+      openETransport(etrButton.dataset.etransport);
+      return;
+    }
     if (e.target.closest("a")) return;
     const card = e.target.closest("[data-vehicle]");
     if (!card) return;

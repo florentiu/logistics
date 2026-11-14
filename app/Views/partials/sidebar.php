@@ -12,14 +12,10 @@ $menu = [
         ['url' => 'comenzi', 'label' => 'Comenzi', 'icon' => '<rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M9 11h6M9 15h4"/>'],
         ['url' => 'planificare', 'label' => 'Planificare', 'icon' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],
         ['url' => 'curse', 'label' => 'Curse', 'icon' => '<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H17a3.5 3.5 0 0 0 0-7H7a3.5 3.5 0 0 1 0-7h8.5"/>'],
-        ['url' => 'urmarire', 'label' => 'Urmărire', 'icon' => '<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'],    ],
+        ['url' => 'foi-colete', 'label' => 'Foi colete', 'icon' => '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>'],
+    ],
     'Flotă' => [
         ['url' => 'vehicule', 'label' => 'Vehicule', 'icon' => '<path d="M2 5h12v11H2zM14 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>'],
-        ['url' => 'soferi', 'label' => 'Șoferi', 'icon' => '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7M10 12H3M14 12h7"/>'],
-    ],
-    'Parteneri' => [
-        ['url' => 'clienti', 'label' => 'Clienți', 'icon' => '<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/>'],
-        ['url' => 'curieri', 'label' => 'Curieri', 'icon' => '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>'],
     ],
     'Administrare' => [
         ['url' => 'setari', 'label' => 'Setări', 'icon' => '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>'],

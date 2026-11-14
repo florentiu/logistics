@@ -5,7 +5,6 @@ import {
   METHODS,
   count,
   esc,
-  kg,
   km,
   lei,
   m3,
@@ -45,11 +44,11 @@ export async function mount(root) {
   function renderToolbar(state) {
     els.phase.innerHTML = phasePill(state.settings);
 
-    const totalKg = plan.orders.reduce((t, o) => t + o.kg, 0);
+    const totalM3 = plan.orders.reduce((t, o) => t + o.m3, 0);
     const later = plan.tomorrow.length
       ? ` · ${count(plan.tomorrow.length, "comandă intrată", "comenzi intrate")} după ${state.settings.cutoff} → planul de mâine`
       : "";
-    els.stats.innerHTML = `<strong>${count(plan.orders.length, "comandă", "comenzi")}</strong> în planul de azi · ${kg(totalKg)}${later}`;
+    els.stats.innerHTML = `<strong>${count(plan.orders.length, "comandă", "comenzi")}</strong> în planul de azi · ${m3(totalM3)}${later}${plan.distances === "estimate" ? ' · <span class="text-danger">distanțe estimate (rutarea nu răspunde)</span>' : ""}`;
 
     if (state.confirmedAt) {
       const at = new Date(state.confirmedAt).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" });
@@ -76,7 +75,7 @@ export async function mount(root) {
 
     let meta = "";
     if (method === "neplanificat") meta = list.length ? "Au nevoie de decizia ta" : "";
-    else if (list.length) meta = `${kg(t.kg)} · ${count(t.parcels, "colet", "colete")} · ~${lei(t.cost)}`;
+    else if (list.length) meta = `${count(t.parcels, "colet", "colete")} · ${m3(t.m3)} · ~${lei(t.cost)}`;
 
     let body;
     if (method === "renania") {
@@ -89,7 +88,7 @@ export async function mount(root) {
       body = groupByZone(list)
         .map(
           ([zone, items]) => `
-            <div class="board-group-head"><span>${esc(plan.zones[zone] ?? zone)}</span><span>${items.length} · ${kg(items.reduce((s, o) => s + o.kg, 0))}</span></div>
+            <div class="board-group-head"><span>${esc(plan.zones[zone] ?? zone)}</span><span>${items.length} · ${m3(items.reduce((s, o) => s + o.m3, 0))}</span></div>
             ${items.map((o) => card(o, state)).join("")}`,
         )
         .join("");
@@ -142,7 +141,6 @@ export async function mount(root) {
           <a href="${url("vehicule")}?v=${v.id}">Încărcare 3D</a>
         </div>
         <div class="board-vehicle-meters">
-          ${bar("Greutate", v.kg / v.payload)}
           ${bar("Volum", v.m3 / v.capacityM3)}
         </div>
         <div class="board-vehicle-route${v.overKm ? " is-warning" : ""}">${route}</div>
@@ -168,6 +166,8 @@ export async function mount(root) {
           ${item("curier", "Curier")}
           ${item("neplanificat", "Neplanificate")}
           ${o.manual ? `<li><hr class="dropdown-divider"></li>${item("", "Revino la propunerea automată")}` : ""}
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item" href="${url(`foi-colete?colet=${o.id}-01`)}">Foi colete (${o.parcels})</a></li>
         </ul>
       </div>`;
   }
@@ -189,7 +189,7 @@ export async function mount(root) {
         </div>
         <div class="order-client">${esc(o.client)}</div>
         <div class="order-meta">${esc(o.city)}, ${o.county} · ${km(o.km)}</div>
-        <div class="order-meta">${count(o.parcels, "colet", "colete")} · ${kg(o.kg)} · ${m3(o.m3)}${o.cost ? ` · ~${lei(o.cost)}` : ""}</div>
+        <div class="order-meta">${count(o.parcels, "colet", "colete")} · ${m3(o.m3)}${o.cost ? ` · ~${lei(o.cost)}` : ""}</div>
         ${reason}
       </article>`;
   }
@@ -218,7 +218,7 @@ export async function mount(root) {
       <div class="map-popup">
         <div class="order-card-top"><span class="order-id">${o.id}</span> ${methodBadge(o.method)}</div>
         <div class="order-client">${esc(o.client)}</div>
-        <div class="order-meta">${esc(o.city)} · ${km(o.km)} · ${count(o.parcels, "colet", "colete")} · ${kg(o.kg)}</div>
+        <div class="order-meta">${esc(o.city)} · ${km(o.km)} · ${count(o.parcels, "colet", "colete")} · ${m3(o.m3)}</div>
         <div class="order-meta">${esc(o.reason)}</div>
         <div class="btn-group btn-group-sm">
           ${button("renania", "Renania")}${button("innoship", "Innoship")}${button("curier", "Curier")}

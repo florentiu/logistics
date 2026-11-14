@@ -1,6 +1,6 @@
 import { api, refresh } from "../tms/store.js";
 import { toast } from "../tms/toast.js";
-import { esc, kg, num } from "../tms/format.js";
+import { esc, m3, num } from "../tms/format.js";
 
 // Setări: regulile după care serverul propune transportul (GET/PUT /api/setari).
 
@@ -41,12 +41,23 @@ export async function mount(form) {
       <section class="tms-card">
         <header class="tms-card-head"><h2>Mașina Renania: comenzi mari + ce e pe drum</h2></header>
         <div class="tms-card-body settings-fields">
-          ${field("bigKg", "Comandă mare de la (kg)", number("bigKg", s.bigKg), "Comenzile cu palet sunt mereu mari.")}
+          ${field("bigParcels", "Comandă mare de la (cutii)", number("bigParcels", s.bigParcels), "Comenzile cu palet sunt mereu mari.")}
           ${field("bigM3", "… sau de la (m³)", number("bigM3", s.bigM3, "0.1"))}
           ${field("maxRouteKm", "Cursă maximă pe zi, dus-întors (km)", number("maxRouteKm", s.maxRouteKm), "Automat nu se trece de limită; mutările manuale pot trece, cu avertisment.")}
           ${field("maxDetourBigKm", "Ocol maxim pentru o comandă mare (km)", number("maxDetourBigKm", s.maxDetourBigKm), "Mai departe de cursă, pornește altă mașină sau rămâne la decizia ta.")}
           ${field("maxDetourKm", "Ocol maxim pentru colete mici (km)", number("maxDetourKm", s.maxDetourKm), "Coletele mici de pe drumul mașinii merg cu ea, nu prin curier.")}
           ${field("costPerKm", "Cost pe km (lei)", number("costPerKm", s.costPerKm, "0.1"))}
+        </div>
+      </section>
+
+      <section class="tms-card">
+        <header class="tms-card-head"><h2>Firma (pentru RO e-Transport)</h2></header>
+        <div class="tms-card-body settings-fields">
+          ${field("company.name", "Denumirea firmei", `<input type="text" class="form-control" id="f-company.name" name="company.name" value="${esc(s.company.name)}" required>`)}
+          ${field("company.cui", "CUI (fără RO)", `<input type="text" class="form-control" id="f-company.cui" name="company.cui" value="${esc(s.company.cui)}" inputmode="numeric" placeholder="ex. 12345678">`, "Declarantul și organizatorul transportului.")}
+          ${field("company.street", "Strada depozitului", `<input type="text" class="form-control" id="f-company.street" name="company.street" value="${esc(s.company.street)}" placeholder="ex. Str. Principală">`, `Locul de plecare: ${esc(s.depot)}.`)}
+          ${field("company.number", "Număr", `<input type="text" class="form-control" id="f-company.number" name="company.number" value="${esc(s.company.number)}">`)}
+          ${field("company.postalCode", "Cod poștal", `<input type="text" class="form-control" id="f-company.postalCode" name="company.postalCode" value="${esc(s.company.postalCode)}" inputmode="numeric">`)}
         </div>
       </section>
 
@@ -76,13 +87,11 @@ export async function mount(form) {
         <header class="tms-card-head"><h2>Tarife estimate</h2></header>
         <div class="tms-card-body settings-fields">
           ${field("innoship.perParcel", "Innoship: lei / colet", number("innoship.perParcel", s.rates.innoship.perParcel, "0.1"))}
-          ${field("innoship.perKg", "Innoship: lei / kg", number("innoship.perKg", s.rates.innoship.perKg, "0.1"))}
           ${field("curier.perParcel", "Curier: lei / colet", number("curier.perParcel", s.rates.curier.perParcel, "0.1"))}
-          ${field("curier.perKg", "Curier: lei / kg", number("curier.perKg", s.rates.curier.perKg, "0.1"))}
         </div>
         <header class="tms-card-head border-top"><h2>Flota Renania</h2></header>
         <table class="table tms-table">
-          <thead><tr><th>Mașină</th><th>Tip</th><th class="num">Sarcină utilă</th><th class="num">Spațiu (L × l × h)</th></tr></thead>
+          <thead><tr><th>Mașină</th><th>Tip</th><th class="num">Volum</th><th class="num">Spațiu (L × l × h)</th></tr></thead>
           <tbody>
             ${fleet
               .map(
@@ -90,7 +99,7 @@ export async function mount(form) {
                   <tr>
                     <td class="fw-semibold">${esc(v.plate)}</td>
                     <td>${esc(v.type)}</td>
-                    <td class="num">${kg(v.payload)}</td>
+                    <td class="num">${m3((v.cargo.l * v.cargo.w * v.cargo.h) / 1e6)}</td>
                     <td class="num">${num(v.cargo.l / 100, 2)} × ${num(v.cargo.w / 100, 2)} × ${num(v.cargo.h / 100, 2)} m</td>
                   </tr>`,
               )
@@ -128,15 +137,22 @@ export async function mount(form) {
       cutoff: values.get("cutoff"),
       planningEnd: values.get("planningEnd"),
       depot: values.get("depot"),
-      bigKg: values.get("bigKg"),
+      bigParcels: values.get("bigParcels"),
       bigM3: values.get("bigM3"),
       maxRouteKm: values.get("maxRouteKm"),
       maxDetourKm: values.get("maxDetourKm"),
       maxDetourBigKm: values.get("maxDetourBigKm"),
       costPerKm: values.get("costPerKm"),
       rates: {
-        innoship: { perParcel: values.get("innoship.perParcel"), perKg: values.get("innoship.perKg") },
-        curier: { perParcel: values.get("curier.perParcel"), perKg: values.get("curier.perKg") },
+        innoship: { perParcel: values.get("innoship.perParcel") },
+        curier: { perParcel: values.get("curier.perParcel") },
+      },
+      company: {
+        name: values.get("company.name"),
+        cui: values.get("company.cui"),
+        street: values.get("company.street"),
+        number: values.get("company.number"),
+        postalCode: values.get("company.postalCode"),
       },
       smallByZone: Object.fromEntries(Object.keys(data.zones).map((id) => [id, values.get(`small:${id}`)])),
     };

@@ -19,15 +19,23 @@ class Planning
         'cutoff'       => '16:00', // până la ora asta se primesc comenzile pentru planul zilei
         'planningEnd'  => '19:00', // până la ora asta trebuie confirmat planul
         'depot'        => 'Vidrasău',
-        'bigKg'        => 150,     // comandă mare de la ... kg
+        'bigParcels'   => 8,       // comandă mare de la ... cutii
         'bigM3'        => 0.6,     // ... sau de la ... m³ (sau dacă are palet)
-        'maxRouteKm'   => 700,     // cursa unei mașini pe zi (dus-întors) nu trece automat de atât
+        'maxRouteKm'   => 800,     // cursa unei mașini pe zi (dus-întors) nu trece automat de atât
         'maxDetourKm'  => 15,      // coletele mici la cel mult atâția km de drumul mașinii merg cu ea
         'maxDetourBigKm' => 60,    // comenzile mari intră pe o cursă pornită doar cu ocol de cel mult atât
         'costPerKm'    => 2.5,
         'rates'        => [
-            'innoship' => ['perParcel' => 15, 'perKg' => 0.5],
-            'curier'   => ['perParcel' => 13, 'perKg' => 0.7],
+            'innoship' => ['perParcel' => 18], // lei pe colet
+            'curier'   => ['perParcel' => 16],
+        ],
+        // Firma care declară în RO e-Transport și adresa depozitului (locul de plecare)
+        'company' => [
+            'name'       => 'Renania',
+            'cui'        => '',
+            'street'     => '',
+            'number'     => '',
+            'postalCode' => '',
         ],
         'smallByZone' => [
             'bucuresti-ilfov'   => 'curier',
@@ -67,7 +75,8 @@ class Planning
         $saved = $row ? (json_decode($row['value'], true) ?: []) : [];
 
         $settings = array_replace_recursive(self::DEFAULTS, $saved);
-        unset($settings['renaniaMaxKm']); // setare veche: planificarea nu mai e pe rază
+        // setări vechi: planificarea nu mai e pe rază și nu mai ține cont de greutate
+        unset($settings['renaniaMaxKm'], $settings['bigKg'], $settings['rates']['innoship']['perKg'], $settings['rates']['curier']['perKg']);
 
         return $settings;
     }
@@ -113,7 +122,7 @@ class Planning
         }
 
         $number = static fn ($v): ?float => is_numeric($v) && (float) $v >= 0 ? (float) $v : null;
-        foreach (['bigKg', 'bigM3', 'maxRouteKm', 'maxDetourKm', 'maxDetourBigKm', 'costPerKm'] as $key) {
+        foreach (['bigParcels', 'bigM3', 'maxRouteKm', 'maxDetourKm', 'maxDetourBigKm', 'costPerKm'] as $key) {
             $value = $number($in[$key] ?? null);
             if ($value === null) {
                 $errors[$key] = 'Trebuie să fie un număr pozitiv.';
@@ -122,7 +131,7 @@ class Planning
             }
         }
         foreach (['innoship', 'curier'] as $method) {
-            foreach (['perParcel', 'perKg'] as $key) {
+            foreach (['perParcel'] as $key) {
                 $value = $number($in['rates'][$method][$key] ?? null);
                 if ($value === null) {
                     $errors["{$method}.{$key}"] = 'Trebuie să fie un număr pozitiv.';
@@ -131,6 +140,22 @@ class Planning
                 }
             }
         }
+        // Firma (pentru e-Transport): câmpurile goale se pot completa mai târziu
+        $text = static fn ($v, int $max): string => mb_substr(trim((string) $v), 0, $max);
+        $out['company'] = [
+            'name'       => $text($in['company']['name'] ?? '', 200),
+            'cui'        => preg_replace('/^RO/i', '', $text($in['company']['cui'] ?? '', 15)),
+            'street'     => $text($in['company']['street'] ?? '', 100),
+            'number'     => $text($in['company']['number'] ?? '', 20),
+            'postalCode' => $text($in['company']['postalCode'] ?? '', 20),
+        ];
+        if ($out['company']['name'] === '') {
+            $errors['company.name'] = 'Completează denumirea firmei.';
+        }
+        if ($out['company']['cui'] !== '' && ! preg_match('/^(\d{2,10}|\d{13})$/', $out['company']['cui'])) {
+            $errors['company.cui'] = 'CUI-ul are doar cifre (fără RO).';
+        }
+
         foreach (array_keys(DemoData::ZONES) as $zone) {
             $value = $in['smallByZone'][$zone] ?? null;
             if (in_array($value, ['innoship', 'curier'], true)) {
@@ -154,7 +179,6 @@ class Planning
             'plate'   => $v['plate'],
             'type'    => $v['type'],
             'cargo'   => ['l' => (int) $v['cargo_l'], 'w' => (int) $v['cargo_w'], 'h' => (int) $v['cargo_h']],
-            'payload' => (int) $v['payload'],
             'driver'  => $v['driver'],
         ], $rows);
     }
@@ -223,6 +247,15 @@ class Planning
         return $query->orderBy('received_at')->get()->getResultArray();
     }
 
+    /** Distanțele reale între depozit și comenzi (null dacă serverul de rutare nu răspunde). */
+    private function roadMatrix(array $settings, array $rows): ?array
+    {
+        $depot  = DemoData::city($settings['depot']) ?? DemoData::city('Vidrasău');
+        $points = [$depot, ...array_map(static fn ($r) => ['lat' => (float) $r['lat'], 'lng' => (float) $r['lng']], $rows)];
+
+        return (new Routing(null, $this->db))->matrix($points);
+    }
+
     /** Planul de azi, calculat din comenzi + setări + mutări. */
     public function plan(?DateTimeImmutable $now = null): array
     {
@@ -237,7 +270,8 @@ class Planning
         $moves     = $this->moves();
         [$from, $to] = $this->window($now, $settings);
 
-        $plan     = (new Planner($settings, $fleet))->compute($this->ordersBetween($from, $to), $moves, $now);
+        $rows     = $this->ordersBetween($from, $to);
+        $plan     = (new Planner($settings, $fleet, $this->roadMatrix($settings, $rows)))->compute($rows, $moves, $now);
         $tomorrow = array_map(static fn ($row) => Planner::base($row, $now), $this->ordersBetween($to, null));
         $planDate = $now->format('Y-m-d');
         $confirm  = $this->db->table('plans')->where('plan_date', $planDate)->get()->getRowArray();
@@ -265,7 +299,7 @@ class Planning
         if ($open > 0) {
             throw new DomainException("Mai ai {$open} " . ($open === 1 ? 'comandă neplanificată' : 'comenzi neplanificate') . '. Rezolvă-le înainte de confirmare.');
         }
-        $overloaded = array_column(array_filter($plan['vehicles'], static fn ($v) => $v['overKg'] || $v['overM3']), 'plate');
+        $overloaded = array_column(array_filter($plan['vehicles'], static fn ($v) => $v['overM3']), 'plate');
         if ($overloaded) {
             throw new DomainException(implode(', ', $overloaded) . ' e supraîncărcată. Mută câteva comenzi.');
         }
@@ -374,7 +408,8 @@ class Planning
     {
         $settings     = $this->settings();
         [$from, $to]  = $this->window($day, $settings);
-        $plan         = (new Planner($settings, $this->fleet()))->compute($this->ordersBetween($from, $to), [], $day);
+        $rows         = $this->ordersBetween($from, $to);
+        $plan         = (new Planner($settings, $this->fleet(), $this->roadMatrix($settings, $rows)))->compute($rows, [], $day);
 
         // ce a rămas neplanificat, dispecerul a trimis prin Innoship
         $orders = array_map(static fn ($o) => $o['method'] === 'neplanificat'

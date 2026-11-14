@@ -70,10 +70,10 @@ $to   = min($page * $per, (int) $totals['orders']);
           <th>Localitate</th>
           <th>Zonă</th>
           <th class="num">Colete</th>
-          <th class="num">Greutate</th>
           <th class="num">Volum</th>
           <th>Transport</th>
           <th>Motiv</th>
+          <th></th>
         </tr>
       </thead>
       <tbody>
@@ -85,7 +85,6 @@ $to   = min($page * $per, (int) $totals['orders']);
             <td><?= esc($o['city']) ?>, <?= esc($o['county']) ?></td>
             <td><?= esc($zones[$o['zone']] ?? $o['zone']) ?></td>
             <td class="num"><?= $fmt($o['parcels']) ?></td>
-            <td class="num"><?= $fmt($o['weight_kg']) ?> kg</td>
             <td class="num"><?= $fmt($o['volume_m3'], 1) ?> m³</td>
             <?php $t = $transport[$o['number']] ?>
             <td>
@@ -98,6 +97,7 @@ $to   = min($page * $per, (int) $totals['orders']);
               <?php endif ?>
             </td>
             <td class="cell-muted orders-reason"><?= esc($t['reason']) ?></td>
+            <td><a class="btn btn-sm btn-outline-secondary" href="<?= site_url('foi-colete?colet=' . $o['number'] . '-01') ?>" title="Foile din tiplă pentru colete">Foi colete</a></td>
           </tr>
         <?php endforeach ?>
 
@@ -111,7 +111,7 @@ $to   = min($page * $per, (int) $totals['orders']);
   <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
     <span class="small text-body-secondary">
       <?php if ($totals['orders']) : ?>
-        <?= $fmt($from) ?>–<?= $fmt($to) ?> din <?= $fmt($totals['orders']) ?> comenzi · <?= $fmt($totals['parcels']) ?> colete · <?= $fmt($totals['kg']) ?> kg
+        <?= $fmt($from) ?>–<?= $fmt($to) ?> din <?= $fmt($totals['orders']) ?> comenzi · <?= $fmt($totals['parcels']) ?> colete · <?= $fmt($totals['m3'], 1) ?> m³
       <?php else : ?>
         0 comenzi
       <?php endif ?>

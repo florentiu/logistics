@@ -68,14 +68,33 @@ class DemoData
         ['Satu Mare', 'SM', 'crisana-maramures', 47.79, 22.89],
     ];
 
+    /**
+     * Produsele demo, după tipul cutiei (lungime×lățime): cod NC, denumire, unitate de măsură
+     * (UN/ECE: PR = pereche, H87 = bucată), bucăți în cutie, preț unitar fără TVA (lei).
+     * Datele reale vin din comandă / ERP.
+     */
+    private const PRODUCTS = [
+        '60x40x35'  => ['cn' => '64034000', 'name' => 'Încălțăminte de protecție cu bombeu metalic', 'unit' => 'PR', 'perBox' => 6, 'price' => 160],
+        '60x40x40'  => ['cn' => '62113310', 'name' => 'Îmbrăcăminte de lucru și protecție', 'unit' => 'H87', 'perBox' => 10, 'price' => 95],
+        '40x30x30'  => ['cn' => '61161020', 'name' => 'Mănuși de protecție', 'unit' => 'PR', 'perBox' => 120, 'price' => 7],
+        '50x40x30'  => ['cn' => '65061010', 'name' => 'Căști de protecție', 'unit' => 'H87', 'perBox' => 20, 'price' => 38],
+        'palet'     => ['cn' => '64034000', 'name' => 'Încălțăminte de protecție cu bombeu metalic', 'unit' => 'PR', 'perBox' => 60, 'price' => 160],
+    ];
+
+    private const STREETS = ['Str. Industriei', 'Bd. Republicii', 'Str. Gării', 'Calea Victoriei', 'Str. Fabricii', 'Bd. Independenței', 'Str. Depozitelor', 'Șos. Națională', 'Str. Libertății', 'Str. Morii'];
+
     private const CLIENT_A = ['Alfa', 'Nord', 'Delta', 'Carpați', 'Dunărea', 'Orizont', 'Prima', 'Central', 'Vest', 'Est', 'Siret', 'Olt'];
     private const CLIENT_B = ['Distribuție', 'Market', 'Trading', 'Construct', 'Horeca', 'Logistic', 'Comerț', 'Grup'];
 
-    /** [lungime, lățime, înălțime (cm), kg minim, kg maxim] */
+    /**
+     * Cutiile cu echipamente de protecție: [lungime, lățime, înălțime (cm), kg minim, kg maxim].
+     * Ușoare, dar ocupă loc.
+     */
     private const BOXES = [
-        [40, 30, 30, 3, 8],
-        [60, 40, 40, 8, 18],
-        [80, 60, 50, 15, 30],
+        [60, 40, 35, 8, 12], // încălțăminte de protecție (bax 6 perechi)
+        [60, 40, 40, 5, 9],  // îmbrăcăminte de lucru
+        [40, 30, 30, 2, 5],  // mănuși
+        [50, 40, 30, 2, 4],  // căști, ochelari, antifoane
     ];
 
     /**
@@ -115,11 +134,11 @@ class DemoData
         return $rows;
     }
 
-    /** Mașinile Renania (demo). Spațiul de încărcare în cm, sarcina utilă în kg. */
+    /** Dubele Renania (demo). Spațiul de încărcare în cm. */
     public const FLEET = [
         ['id' => 'v1', 'plate' => 'MS 01 RNN', 'type' => 'Dubă', 'cargo_l' => 430, 'cargo_w' => 175, 'cargo_h' => 190, 'payload' => 1200, 'driver' => 'Andrei Popa', 'sort' => 1],
         ['id' => 'v2', 'plate' => 'MS 02 RNN', 'type' => 'Dubă', 'cargo_l' => 430, 'cargo_w' => 175, 'cargo_h' => 190, 'payload' => 1200, 'driver' => 'Mihai Ionescu', 'sort' => 2],
-        ['id' => 'v3', 'plate' => 'MS 10 RNN', 'type' => 'Camion 7,5 t', 'cargo_l' => 620, 'cargo_w' => 245, 'cargo_h' => 240, 'payload' => 3000, 'driver' => 'Vasile Stan', 'sort' => 3],
+        ['id' => 'v3', 'plate' => 'MS 03 RNN', 'type' => 'Dubă', 'cargo_l' => 430, 'cargo_w' => 175, 'cargo_h' => 190, 'payload' => 1200, 'driver' => 'Vasile Stan', 'sort' => 3],
     ];
 
     /** @return array{name: string, county: string, zone: string, lat: float, lng: float}|null */
@@ -140,6 +159,61 @@ class DemoData
         return array_column(self::CITIES, 0);
     }
 
+    /** Denumirile județelor, după indicativ. */
+    public const COUNTY_NAMES = [
+        'AB' => 'Alba', 'AR' => 'Arad', 'AG' => 'Argeș', 'BC' => 'Bacău', 'BH' => 'Bihor', 'BN' => 'Bistrița-Năsăud',
+        'BT' => 'Botoșani', 'BV' => 'Brașov', 'BR' => 'Brăila', 'BZ' => 'Buzău', 'CS' => 'Caraș-Severin', 'CL' => 'Călărași',
+        'CJ' => 'Cluj', 'CT' => 'Constanța', 'CV' => 'Covasna', 'DB' => 'Dâmbovița', 'DJ' => 'Dolj', 'GL' => 'Galați',
+        'GR' => 'Giurgiu', 'GJ' => 'Gorj', 'HR' => 'Harghita', 'HD' => 'Hunedoara', 'IL' => 'Ialomița', 'IS' => 'Iași',
+        'IF' => 'Ilfov', 'MM' => 'Maramureș', 'MH' => 'Mehedinți', 'B' => 'București', 'MS' => 'Mureș', 'NT' => 'Neamț',
+        'OT' => 'Olt', 'PH' => 'Prahova', 'SM' => 'Satu Mare', 'SJ' => 'Sălaj', 'SB' => 'Sibiu', 'SV' => 'Suceava',
+        'TR' => 'Teleorman', 'TM' => 'Timiș', 'TL' => 'Tulcea', 'VS' => 'Vaslui', 'VL' => 'Vâlcea', 'VN' => 'Vrancea',
+    ];
+
+    /** Produsul dintr-o cutie (demo: după dimensiuni). */
+    public static function productFor(array $package): array
+    {
+        $type = $package['l'] >= 120 ? 'palet' : "{$package['l']}x{$package['w']}x{$package['h']}";
+
+        return self::PRODUCTS[$type] ?? self::PRODUCTS['60x40x40'];
+    }
+
+    /**
+     * Liniile de marfă ale comenzii (pentru e-Transport), din cutiile ei.
+     *
+     * @return list<array{cn: string, name: string, qty: float, unit: string, netKg: float, grossKg: float, valueLei: float}>
+     */
+    public static function lines(array $packages): array
+    {
+        $lines = [];
+        foreach ($packages as $p) {
+            $product = self::productFor($p);
+            $key     = $product['cn'] . $product['name'];
+
+            $lines[$key] ??= ['cn' => $product['cn'], 'name' => $product['name'], 'qty' => 0, 'unit' => $product['unit'], 'netKg' => 0.0, 'grossKg' => 0.0, 'valueLei' => 0.0];
+            $lines[$key]['qty'] += $product['perBox'];
+            $lines[$key]['grossKg'] += $p['kg'];
+            $lines[$key]['netKg'] += round($p['kg'] * 0.9, 2);
+            $lines[$key]['valueLei'] += $product['perBox'] * $product['price'];
+        }
+
+        return array_values($lines);
+    }
+
+    /** CUI demo, mereu același pentru același client, cu cifră de control validă. */
+    public static function demoCui(string $client): string
+    {
+        $base = (string) (1000000 + crc32($client) % 8999999);
+        $key  = '753217532';
+        $sum  = 0;
+        foreach (str_split(str_pad($base, 9, '0', STR_PAD_LEFT)) as $i => $digit) {
+            $sum += (int) $digit * (int) $key[$i];
+        }
+        $control = ($sum * 10) % 11;
+
+        return $base . ($control === 10 ? 0 : $control);
+    }
+
     /** O comandă la ora dată (fără număr). */
     public static function order(DateTimeImmutable $at): array
     {
@@ -151,23 +225,41 @@ class DemoData
         $cities = array_values(array_filter(self::CITIES, static fn ($c) => $c[0] !== 'Vidrasău' && ($c[2] === 'transilvania') === $near));
         [$city, $county, $zone, $lat, $lng] = $pick($cities);
 
+        $box = static function () use ($pick): array {
+            [$l, $w, $h, $min, $max] = $pick(self::BOXES);
+
+            return ['l' => $l, 'w' => $w, 'h' => $h, 'kg' => mt_rand($min, $max)];
+        };
+
         $packages = [];
-        if ($rand() < 0.2) {
-            // comandă mare: 1–3 europaleți
-            for ($i = mt_rand(1, 3); $i > 0; $i--) {
-                $packages[] = ['l' => 120, 'w' => 80, 'h' => mt_rand(10, 16) * 10, 'kg' => mt_rand(15, 45) * 10];
+        $kind     = $rand();
+        if ($kind < 0.08) {
+            // comandă mare pe palet: 1–2 europaleți cu cutii (ușori)
+            for ($i = mt_rand(1, 2); $i > 0; $i--) {
+                $packages[] = ['l' => 120, 'w' => 80, 'h' => mt_rand(12, 18) * 10, 'kg' => mt_rand(12, 25) * 10];
+            }
+        } elseif ($kind < 0.22) {
+            // comandă mare: 8–20 de cutii
+            for ($i = mt_rand(8, 20); $i > 0; $i--) {
+                $packages[] = $box();
             }
         } else {
-            // comandă mică: 1–4 cutii
-            for ($i = mt_rand(1, 4); $i > 0; $i--) {
-                [$l, $w, $h, $min, $max] = $pick(self::BOXES);
-                $packages[] = ['l' => $l, 'w' => $w, 'h' => $h, 'kg' => mt_rand($min, $max)];
+            // comandă mică: 1–3 cutii
+            for ($i = mt_rand(1, 3); $i > 0; $i--) {
+                $packages[] = $box();
             }
         }
 
+        $client = $pick(self::CLIENT_A) . ' ' . $pick(self::CLIENT_B) . ' SRL';
+
         return [
             'received_at' => $at->format('Y-m-d H:i:s'),
-            'client'      => $pick(self::CLIENT_A) . ' ' . $pick(self::CLIENT_B) . ' SRL',
+            'client'      => $client,
+            'client_cui'  => self::demoCui($client),
+            'street'      => $pick(self::STREETS),
+            'street_no'   => (string) mt_rand(1, 180),
+            'postal_code' => null,
+            'lines'       => json_encode(self::lines($packages), JSON_UNESCAPED_UNICODE),
             'city'        => $city,
             'county'      => $county,
             'zone'        => $zone,

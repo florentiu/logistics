@@ -12,6 +12,7 @@ class OrderModel extends Model
     protected $allowedFields = [
         'number', 'received_at', 'client', 'city', 'county', 'zone',
         'lat', 'lng', 'parcels', 'weight_kg', 'volume_m3', 'packages',
+        'client_cui', 'street', 'street_no', 'postal_code', 'lines',
     ];
 
     /**

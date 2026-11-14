@@ -1,54 +1,26 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { METHODS, esc, km } from "./format.js";
+import { METHODS, esc, km, url } from "./format.js";
 
 // Harta cu cursele Renania (pe drumurile reale) și toate destinațiile coletelor.
 //
-// Drumurile vin de la OSRM (router.project-osrm.org, date OpenStreetMap):
-// serviciu public, bun pentru dezvoltare. În producție folosim un server de rutare
-// propriu sau un furnizor plătit. Dacă OSRM nu răspunde, cursa se desenează drept.
+// Drumurile vin de la serverul nostru (GET /api/rute), care întreabă serverul de
+// rutare OSRM local — adresele clienților nu pleacă la servicii externe.
+// Dacă rutarea nu răspunde, cursa se desenează drept.
 
 export const ROUTE_COLORS = ["#3b6cf6", "#0ca678", "#d6336c", "#f59f00", "#7048e8", "#1098ad"];
 
-const OSRM = "https://router.project-osrm.org/route/v1/driving/";
 const memory = new Map();
 
-function cacheGet(key) {
-  try {
-    const saved = sessionStorage.getItem(`osrm:${key}`);
-    return saved ? JSON.parse(saved) : null;
-  } catch {
-    return null;
-  }
-}
-
-function cacheSet(key, value) {
-  try {
-    sessionStorage.setItem(`osrm:${key}`, JSON.stringify(value));
-  } catch {
-    // fără sessionStorage: doar cache în memorie
-  }
-}
-
-/** Drumul real printre puncte: { coords: [[lat, lng]...], km } sau null */
+/** Drumul real printre puncte: { coords: [[lat, lng]...], km, minutes } sau null */
 export function roadRoute(points) {
   const key = points.map((p) => `${p.lng.toFixed(5)},${p.lat.toFixed(5)}`).join(";");
   if (!memory.has(key)) {
-    const cached = cacheGet(key);
     memory.set(
       key,
-      cached
-        ? Promise.resolve(cached)
-        : fetch(`${OSRM}${key}?overview=full&geometries=geojson`)
-            .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`OSRM ${r.status}`))))
-            .then((data) => {
-              if (data.code !== "Ok") return null;
-              const route = data.routes[0];
-              const value = { coords: route.geometry.coordinates.map(([lng, lat]) => [lat, lng]), km: route.distance / 1000 };
-              cacheSet(key, value);
-              return value;
-            })
-            .catch(() => null),
+      fetch(url(`api/rute?p=${key}`), { headers: { Accept: "application/json" } })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
     );
   }
   return memory.get(key);
@@ -72,7 +44,7 @@ export function createRoutesMap(el, options = {}) {
   const map = L.map(el, { zoomSnap: 0.5 });
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 18,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · rute <a href="https://project-osrm.org">OSRM</a>',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · rute OSRM',
   }).addTo(map);
 
   const routesLayer = L.layerGroup().addTo(map);
