@@ -1,6 +1,6 @@
 import { api, refresh } from "../tms/store.js";
 import { toast } from "../tms/toast.js";
-import { esc, m3, num } from "../tms/format.js";
+import { esc, m3, num, url } from "../tms/format.js";
 
 // Setări: regulile după care serverul propune transportul (GET/PUT /api/setari).
 
@@ -16,6 +16,19 @@ const number = (name, value, step = "1") =>
   `<input type="number" class="form-control" id="f-${name}" name="${name}" value="${value}" min="0" step="${step}" required>`;
 
 const time = (name, value) => `<input type="time" class="form-control" id="f-${name}" name="${name}" value="${value}" required>`;
+
+// Logo-ul firmei: previzualizare + încărcare / ștergere (se salvează imediat)
+function logoBlock(company) {
+  const has = Boolean(company.logoFile);
+  return `
+    <div class="logo-preview">${has ? `<img src="${url(`logo-firma?v=${company.logoVersion}`)}" alt="Logo ${esc(company.name)}">` : '<span class="text-body-secondary small">Niciun logo</span>'}</div>
+    <div class="logo-controls">
+      <label class="form-label mb-1" for="logo-file">Logo (apare pe dubele din Vehicule)</label>
+      <input type="file" class="form-control form-control-sm" id="logo-file" accept="image/png,image/jpeg,image/webp" data-action="logo-upload">
+      <div class="form-text">PNG cu fundal transparent arată cel mai bine. PNG, JPG sau WebP, cel mult 2 MB.</div>
+      ${has ? '<button type="button" class="btn btn-sm btn-outline-danger mt-2" data-action="logo-remove">Șterge logo-ul</button>' : ""}
+    </div>`;
+}
 
 export async function mount(form) {
   const cards = form.querySelector('[data-ref="cards"]');
@@ -51,7 +64,8 @@ export async function mount(form) {
       </section>
 
       <section class="tms-card">
-        <header class="tms-card-head"><h2>Firma (pentru RO e-Transport)</h2></header>
+        <header class="tms-card-head"><h2>Firma</h2><span class="small text-body-secondary">logo pe dube, date pentru RO e-Transport</span></header>
+        <div class="tms-card-body border-bottom logo-field" data-ref="logo">${logoBlock(s.company)}</div>
         <div class="tms-card-body settings-fields">
           ${field("company.name", "Denumirea firmei", `<input type="text" class="form-control" id="f-company.name" name="company.name" value="${esc(s.company.name)}" required>`)}
           ${field("company.cui", "CUI (fără RO)", `<input type="text" class="form-control" id="f-company.cui" name="company.cui" value="${esc(s.company.cui)}" inputmode="numeric" placeholder="ex. 12345678">`, "Declarantul și organizatorul transportului.")}
@@ -167,6 +181,44 @@ export async function mount(form) {
     if (await load(api("DELETE", "api/setari"))) {
       refresh();
       toast("Am pus valorile implicite.");
+    }
+  });
+
+  // ---------- Logo ----------
+
+  function showLogo(settings) {
+    data.settings.company.logoFile = settings.company.logoFile;
+    data.settings.company.logoVersion = settings.company.logoVersion;
+    const block = form.querySelector('[data-ref="logo"]');
+    if (block) block.innerHTML = logoBlock(data.settings.company);
+  }
+
+  form.addEventListener("change", async (e) => {
+    if (!e.target.matches('[data-action="logo-upload"]') || !e.target.files.length) return;
+    const body = new FormData();
+    body.append("logo", e.target.files[0]);
+    try {
+      const response = await fetch(url("api/setari/logo"), { method: "POST", body, headers: { Accept: "application/json" } });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Nu am putut încărca logo-ul.");
+      showLogo(result.settings);
+      refresh();
+      toast("Logo-ul a fost încărcat. Îl vezi pe dube în Vehicule.");
+    } catch (error) {
+      e.target.value = "";
+      toast(error.message, "danger");
+    }
+  });
+
+  form.addEventListener("click", async (e) => {
+    if (!e.target.closest('[data-action="logo-remove"]')) return;
+    if (!window.confirm("Ștergi logo-ul firmei?")) return;
+    try {
+      showLogo((await api("DELETE", "api/setari/logo")).settings);
+      refresh();
+      toast("Logo-ul a fost șters.");
+    } catch (error) {
+      toast(error.message, "danger");
     }
   });
 

@@ -1,6 +1,6 @@
 import { clearMoves, confirmPlan, getPlan, moveOrder, moveOrders, ready, subscribe } from "../tms/store.js";
 import { toast } from "../tms/toast.js";
-import { createRoutesMap } from "../tms/routes-map.js";
+import { assignPopup, createRoutesMap } from "../tms/routes-map.js";
 import {
   METHODS,
   count,
@@ -21,6 +21,8 @@ import {
 // și confirmă planul până la ora de sfârșit a planificării.
 
 const COLUMNS = ["neplanificat", "renania", "innoship", "curier"];
+const ICON_BACK =
+  '<svg class="icon" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
 const ICON_MORE =
   '<svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>';
 
@@ -94,13 +96,17 @@ export async function mount(root) {
         .join("");
     }
 
-    const actions =
-      method === "neplanificat" && list.length
-        ? `<div class="board-col-actions">
+    let actions = "";
+    if (method === "neplanificat" && list.length) {
+      actions = `<div class="board-col-actions">
              <button type="button" class="btn btn-outline-secondary" data-move-all="innoship">Toate → Innoship</button>
              <button type="button" class="btn btn-outline-secondary" data-move-all="curier">Toate → Curier</button>
-           </div>`
-        : "";
+           </div>`;
+    } else if (list.length) {
+      actions = `<div class="board-col-actions">
+             <button type="button" class="btn btn-outline-secondary" data-move-back="${method}">${ICON_BACK} Toate → Neplanificate</button>
+           </div>`;
+    }
 
     return `
       <section class="board-col" data-drop="${method}">
@@ -157,7 +163,7 @@ export async function mount(root) {
       `<li><button type="button" class="dropdown-item${where === value ? " active" : ""}" data-move="${value}">${label}</button></li>`;
 
     return `
-      <div class="dropdown ms-auto">
+      <div class="dropdown${o.method === "neplanificat" ? " ms-auto" : ""}">
         <button type="button" class="btn btn-sm order-menu" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Mută comanda ${o.id}">${ICON_MORE}</button>
         <ul class="dropdown-menu dropdown-menu-end">
           <li><h6 class="dropdown-header">Mută la</h6></li>
@@ -185,6 +191,7 @@ export async function mount(root) {
           <span class="order-time">${o.time}</span>
           ${o.big ? '<span class="order-tag is-big">mare</span>' : ""}
           ${o.onTheWay ? `<span class="order-tag is-way" title="${esc(o.reason)}">pe drum</span>` : ""}
+          ${o.method !== "neplanificat" ? `<button type="button" class="btn btn-sm order-back ms-auto" data-move="neplanificat" title="Trimite înapoi în Neplanificate" aria-label="Trimite ${o.id} înapoi în Neplanificate">${ICON_BACK}</button>` : ""}
           ${moveMenu(o, state)}
         </div>
         <div class="order-client">${esc(o.client)}</div>
@@ -211,20 +218,7 @@ export async function mount(root) {
     routesMap.update(plan);
   }
 
-  function popup(o) {
-    const button = (method, label) =>
-      `<button type="button" class="btn btn-outline-secondary${o.method === method ? " active" : ""}" data-move="${method}" data-order="${o.id}">${label}</button>`;
-    return `
-      <div class="map-popup">
-        <div class="order-card-top"><span class="order-id">${o.id}</span> ${methodBadge(o.method)}</div>
-        <div class="order-client">${esc(o.client)}</div>
-        <div class="order-meta">${esc(o.city)} · ${km(o.km)} · ${count(o.parcels, "colet", "colete")} · ${m3(o.m3)}</div>
-        <div class="order-meta">${esc(o.reason)}</div>
-        <div class="btn-group btn-group-sm">
-          ${button("renania", "Renania")}${button("innoship", "Innoship")}${button("curier", "Curier")}
-        </div>
-      </div>`;
-  }
+  const popup = (o) => assignPopup(o, plan, routesMap.colorOf);
 
   function setView(next) {
     view = next;
@@ -255,7 +249,7 @@ export async function mount(root) {
   }
 
   root.addEventListener("click", (e) => {
-    const target = e.target.closest("[data-move], [data-move-all], [data-view], [data-action]");
+    const target = e.target.closest("[data-move], [data-move-all], [data-move-back], [data-view], [data-action]");
     if (!target || !root.contains(target)) return;
 
     if ("move" in target.dataset) {
@@ -265,6 +259,13 @@ export async function mount(root) {
       const method = target.dataset.moveAll;
       moveOrders(ids, method)
         .then(() => toast(`Am mutat ${count(ids.length, "comandă", "comenzi")} la ${METHODS[method].one}.`))
+        .catch((error) => toast(error.message, "danger"));
+    } else if (target.dataset.moveBack) {
+      const from = target.dataset.moveBack;
+      const ids = plan.orders.filter((o) => o.method === from).map((o) => o.id);
+      if (!window.confirm(`Trimiți înapoi în Neplanificate ${count(ids.length, "comanda", "comenzile")} de la ${METHODS[from].label}?`)) return;
+      moveOrders(ids, "neplanificat")
+        .then(() => toast(`Am trimis înapoi în Neplanificate ${count(ids.length, "comandă", "comenzi")}.`))
         .catch((error) => toast(error.message, "danger"));
     } else if (target.dataset.view) {
       setView(target.dataset.view);

@@ -94,9 +94,16 @@ export async function mount(root) {
           .join("")
       : '<div class="stops-empty">Mașina nu are comenzi în planul de azi.</div>';
 
-    if (shownVehicle !== vehicle.id) {
-      view.setVehicle(vehicle);
-      shownVehicle = vehicle.id;
+    // logo-ul și numele firmei (din Setări) pe dubă
+    const company = state.settings.company;
+    const branding = {
+      name: company.name,
+      logoUrl: company.logoFile ? url(`logo-firma?v=${company.logoVersion}`) : null,
+    };
+    const vehicleKey = `${vehicle.id}|${branding.name}|${branding.logoUrl}`;
+    if (shownVehicle !== vehicleKey) {
+      view.setVehicle(vehicle, branding);
+      shownVehicle = vehicleKey;
       shownLoad = null;
     }
     const loadKey = packages.map((p) => `${p.id}:${p.stop}`).join(",");

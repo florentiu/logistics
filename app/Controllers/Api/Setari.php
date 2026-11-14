@@ -47,4 +47,51 @@ class Setari extends BaseController
 
         return $this->show();
     }
+
+    /** POST /api/setari/logo (multipart, câmpul „logo”) — PNG, JPG sau WebP, cel mult 2 MB. */
+    public function uploadLogo(): ResponseInterface
+    {
+        $file  = $this->request->getFile('logo');
+        $types = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp'];
+
+        if (! $file || ! $file->isValid()) {
+            return $this->fail('Alege o imagine.');
+        }
+        if ($file->getSize() > 2 * 1024 * 1024) {
+            return $this->fail('Imaginea e prea mare (cel mult 2 MB).');
+        }
+        $mime = $file->getMimeType();
+        $info = @getimagesize($file->getTempName());
+        if (! isset($types[$mime]) || ! $info || ($info['mime'] ?? '') !== $mime) {
+            return $this->fail('Logo-ul trebuie să fie PNG, JPG sau WebP.');
+        }
+        if ($info[0] > 4000 || $info[1] > 4000) {
+            return $this->fail('Imaginea e prea mare (cel mult 4000 × 4000 px).');
+        }
+
+        $name = 'logo-firma.' . $types[$mime];
+        foreach (glob(WRITEPATH . 'uploads/logo-firma.*') ?: [] as $old) {
+            unlink($old);
+        }
+        $file->move(WRITEPATH . 'uploads', $name, true);
+        (new Planning())->setLogo($name);
+
+        return $this->show();
+    }
+
+    /** DELETE /api/setari/logo */
+    public function deleteLogo(): ResponseInterface
+    {
+        foreach (glob(WRITEPATH . 'uploads/logo-firma.*') ?: [] as $old) {
+            unlink($old);
+        }
+        (new Planning())->setLogo('');
+
+        return $this->show();
+    }
+
+    private function fail(string $message): ResponseInterface
+    {
+        return $this->response->setStatusCode(422)->setJSON(['error' => $message]);
+    }
 }

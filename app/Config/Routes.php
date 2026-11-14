@@ -29,6 +29,8 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
     $routes->get('setari', 'Setari::show');
     $routes->put('setari', 'Setari::update');
     $routes->delete('setari', 'Setari::reset');
+    $routes->post('setari/logo', 'Setari::uploadLogo');
+    $routes->delete('setari/logo', 'Setari::deleteLogo');
 
     $routes->get('rute', 'Rute::index');
     $routes->get('colete', 'Colete::index');
@@ -50,3 +52,6 @@ $routes->get('etichete/cursa/(:segment)', 'Etichete::trip/$1');
 $routes->get('colet/(:segment)/(:num)', 'Etichete::parcel/$1/$2');
 $routes->post('colet/(:segment)/(:num)/previzualizare', 'Etichete::preview/$1/$2');
 $routes->get('foi-colete', 'FoiColete::index');
+
+// Logo-ul firmei (încărcat din Setări)
+$routes->get('logo-firma', 'Firma::logo');

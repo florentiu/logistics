@@ -1,6 +1,7 @@
 import { Modal } from "bootstrap";
-import { getPlan, ready, subscribe } from "../tms/store.js";
-import { createRoutesMap } from "../tms/routes-map.js";
+import { getPlan, moveOrder, ready, subscribe } from "../tms/store.js";
+import { assignPopup, createRoutesMap } from "../tms/routes-map.js";
+import { toast } from "../tms/toast.js";
 import { METHODS, count, esc, km, lei, m3, methodBadge, methodDot, num, phasePill, progress, url } from "../tms/format.js";
 
 // Curse: harta cu drumul fiecărei mașini Renania și unde trebuie să ajungă toate coletele.
@@ -16,15 +17,23 @@ export async function mount(root) {
   const els = { summary: ref("summary"), trips: ref("trips") };
   let selected = null;
 
-  const popup = (o) => `
-    <div class="map-popup">
-      <div class="order-card-top"><span class="order-id">${o.id}</span> ${methodBadge(o.method)}</div>
-      <div class="order-client">${esc(o.client)}</div>
-      <div class="order-meta">${esc(o.city)}, ${o.county} · ${count(o.parcels, "colet", "colete")} · ${m3(o.m3)}</div>
-      <div class="order-meta">${esc(o.reason)}</div>
-    </div>`;
-
-  const map = createRoutesMap(ref("map"), { popup });
+  // Click pe un colet de pe hartă: alegi cu ce pleacă (dubă, Innoship, Curier, Neplanificat)
+  const map = createRoutesMap(ref("map"), {
+    popup: (o) => assignPopup(o, getPlan(), map.colorOf),
+    onPopupClick(ev) {
+      const button = ev.target.closest("[data-move]");
+      if (!button) return;
+      const { order, move } = button.dataset;
+      map.map.closePopup();
+      moveOrder(order, move || null)
+        .then((plan) => {
+          const o = plan.orders.find((x) => x.id === order);
+          const v = plan.vehicles.find((x) => x.id === o?.vehicleId);
+          toast(v ? `${order} → ${v.plate}, oprirea ${o.stop}` : `${order} → ${METHODS[o?.method]?.one ?? "propunerea automată"}`);
+        })
+        .catch((error) => toast(error.message, "danger"));
+    },
+  });
 
   function tripCard(v, plan) {
     const color = map.colorOf(v.id);
@@ -95,8 +104,8 @@ export async function mount(root) {
       <div class="trips-couriers">${couriers}</div>
       ${plan.totals.neplanificat.count ? `<a class="small" href="${url("planificare")}">Rezolvă neplanificatele în Planificare →</a>` : ""}`;
 
+    map.update(plan); // întâi harta: de la ea vin culorile dubelor
     els.trips.innerHTML = plan.vehicles.map((v) => tripCard(v, plan)).join("");
-    map.update(plan);
   }
 
   // ---------- e-Transport ----------

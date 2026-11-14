@@ -61,7 +61,7 @@ $to   = min($page * $per, (int) $totals['orders']);
   </div>
 
   <div class="tms-card table-scroll">
-    <table class="table table-hover align-middle tms-table orders-table">
+    <table class="table table-striped table-hover align-middle tms-table orders-table">
       <thead>
         <tr>
           <th>Nr.</th>
@@ -97,7 +97,7 @@ $to   = min($page * $per, (int) $totals['orders']);
               <?php endif ?>
             </td>
             <td class="cell-muted orders-reason"><?= esc($t['reason']) ?></td>
-            <td><a class="btn btn-sm btn-outline-secondary" href="<?= site_url('foi-colete?colet=' . $o['number'] . '-01') ?>" title="Foile din tiplă pentru colete">Foi colete</a></td>
+            <td><a class="btn btn-sm btn-outline-secondary icon-btn" href="<?= site_url('foi-colete?colet=' . $o['number'] . '-01') ?>" title="Foi colete" aria-label="Foi colete pentru <?= esc($o['number'], 'attr') ?>"><svg class="icon" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></a></td>
           </tr>
         <?php endforeach ?>
 

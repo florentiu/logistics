@@ -1,6 +1,6 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { METHODS, esc, km, url } from "./format.js";
+import { METHODS, count, esc, km, m3, methodBadge, methodDot, url } from "./format.js";
 
 // Harta cu cursele Renania (pe drumurile reale) și toate destinațiile coletelor.
 //
@@ -24,6 +24,45 @@ export function roadRoute(points) {
     );
   }
   return memory.get(key);
+}
+
+/**
+ * Fereastra unui colet pe hartă: datele lui și unde îl trimiți
+ * (o dubă anume, Innoship, Curier, Neplanificat). Butoanele au data-move / data-order.
+ */
+export function assignPopup(o, plan, colorOf) {
+  const where = o.method === "renania" ? `vehicle:${o.vehicleId}` : o.method;
+  const button = (value, dot, label, note = "") =>
+    `<button type="button" class="map-assign-btn${value.startsWith("vehicle:") ? " is-van" : ""}${where === value ? " is-active" : ""}" data-move="${value}" data-order="${o.id}">
+       ${dot}<span>${label}</span>${note ? `<small>${note}</small>` : ""}
+     </button>`;
+
+  const vans = plan.vehicles
+    .map((v) =>
+      button(
+        `vehicle:${v.id}`,
+        `<span class="method-dot" style="background:${colorOf(v.id)};border-radius:50%"></span>`,
+        esc(v.plate),
+        v.destination ? `→ ${esc(v.destination)}` : "fără cursă",
+      ),
+    )
+    .join("");
+
+  return `
+    <div class="map-popup">
+      <div class="order-card-top"><span class="order-id">${o.id}</span> ${methodBadge(o.method)}${o.stop ? ` <span class="order-time">oprirea ${o.stop}</span>` : ""}</div>
+      <div class="order-client">${esc(o.client)}</div>
+      <div class="order-meta">${esc(o.city)}, ${o.county} · ${count(o.parcels, "colet", "colete")} · ${m3(o.m3)} · ${km(o.km)}</div>
+      <div class="order-meta">${esc(o.reason)}</div>
+      <div class="map-assign-title">Trimite cu</div>
+      <div class="map-assign">
+        ${vans}
+        ${button("innoship", methodDot("innoship"), "Innoship")}
+        ${button("curier", methodDot("curier"), "Curier")}
+        ${button("neplanificat", methodDot("neplanificat"), "Neplanificat")}
+      </div>
+      ${o.manual ? `<button type="button" class="btn btn-link btn-sm p-0 mt-1" data-move="" data-order="${o.id}">Revino la propunerea automată</button>` : ""}
+    </div>`;
 }
 
 const stopIcon = (number, color, dim) =>
@@ -62,7 +101,10 @@ export function createRoutesMap(el, options = {}) {
   legend.addTo(map);
 
   if (options.onPopupClick) {
-    map.on("popupopen", (e) => e.popup.getElement().addEventListener("click", options.onPopupClick));
+    // onclick (nu addEventListener): aceeași fereastră deschisă de mai multe ori are un singur handler
+    map.on("popupopen", (e) => {
+      e.popup.getElement().onclick = options.onPopupClick;
+    });
   }
 
   let version = 0;
@@ -119,7 +161,7 @@ export function createRoutesMap(el, options = {}) {
           fillOpacity: highlight ? 0.35 : 0.95,
         });
       }
-      if (popup) marker.bindPopup(popup);
+      if (popup) marker.bindPopup(popup, { minWidth: 280, maxWidth: 320 });
       marker.addTo(markersLayer);
     }
 

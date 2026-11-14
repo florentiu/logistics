@@ -36,6 +36,8 @@ class Planning
             'street'     => '',
             'number'     => '',
             'postalCode' => '',
+            'logoFile'    => '', // logo-ul firmei (writable/uploads), pus pe dube
+            'logoVersion' => 0,
         ],
         'smallByZone' => [
             'bucuresti-ilfov'   => 'curier',
@@ -85,6 +87,18 @@ class Planning
     {
         $this->db->table('settings')->replace(['name' => 'planning', 'value' => json_encode($settings)]);
         $this->unconfirm();
+    }
+
+    /** Schimbă doar logo-ul (fără să atingă restul setărilor sau confirmarea planului). */
+    public function setLogo(string $file): void
+    {
+        $row   = $this->db->table('settings')->where('name', 'planning')->get()->getRowArray();
+        $saved = $row ? (json_decode($row['value'], true) ?: []) : [];
+
+        $saved['company']['logoFile']    = $file;
+        $saved['company']['logoVersion'] = $file === '' ? 0 : time();
+        $this->db->table('settings')->replace(['name' => 'planning', 'value' => json_encode($saved)]);
+        $this->cache = null;
     }
 
     public function resetSettings(): void
@@ -149,6 +163,11 @@ class Planning
             'number'     => $text($in['company']['number'] ?? '', 20),
             'postalCode' => $text($in['company']['postalCode'] ?? '', 20),
         ];
+        // logo-ul nu vine din formular: îl păstrăm pe cel încărcat
+        $current                       = $this->settings()['company'];
+        $out['company']['logoFile']    = $current['logoFile'] ?? '';
+        $out['company']['logoVersion'] = $current['logoVersion'] ?? 0;
+
         if ($out['company']['name'] === '') {
             $errors['company.name'] = 'Completează denumirea firmei.';
         }
