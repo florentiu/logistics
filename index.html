@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Salut</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #1d2433;
+      --muted: #6b7385;
+      --accent: #3b6cf6;
+      --border: #e3e6ee;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12151c;
+        --card: #1b1f29;
+        --text: #e9ecf3;
+        --muted: #9aa3b5;
+        --accent: #7c9cff;
+        --border: #2a2f3c;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    main {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 28px;
+      text-align: center;
+    }
+
+    .wave {
+      font-size: 48px;
+      display: inline-block;
+      transform-origin: 70% 70%;
+      animation: wave 1.8s ease-in-out 0.3s 2;
+    }
+    @keyframes wave {
+      0%, 60%, 100% { transform: rotate(0); }
+      10%, 30% { transform: rotate(14deg); }
+      20% { transform: rotate(-8deg); }
+      40% { transform: rotate(-4deg); }
+      50% { transform: rotate(10deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .wave { animation: none; }
+    }
+
+    h1 {
+      margin: 12px 0 4px;
+      font-size: 28px;
+    }
+
+    p {
+      margin: 0 0 24px;
+      color: var(--muted);
+    }
+
+    form {
+      display: flex;
+      gap: 8px;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 12px;
+      font: inherit;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    input:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    button {
+      padding: 10px 16px;
+      font: inherit;
+      font-weight: 600;
+      color: #fff;
+      background: var(--accent);
+      border: 0;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.08); }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="wave" aria-hidden="true">👋</span>
+    <h1 id="salut">Salut!</h1>
+    <p id="subtitlu">Bine ai venit.</p>
+
+    <form id="form">
+      <label for="nume" hidden>Numele tău</label>
+      <input id="nume" type="text" placeholder="Cum te cheamă?" autocomplete="given-name">
+      <button type="submit">Salută-mă</button>
+    </form>
+  </main>
+
+  <script>
+    const ora = new Date().getHours();
+    const urare =
+      ora < 5  ? "Noapte bună" :
+      ora < 12 ? "Bună dimineața" :
+      ora < 18 ? "Bună ziua" :
+                 "Bună seara";
+
+    document.getElementById("subtitlu").textContent = urare + " și bine ai venit.";
+
+    document.getElementById("form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nume = document.getElementById("nume").value.trim();
+      document.getElementById("salut").textContent = nume ? `Salut, ${nume}!` : "Salut!";
+    });
+  </script>
+</body>
+</html>
