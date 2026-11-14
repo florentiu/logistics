@@ -1,11 +1,10 @@
 import { clearMoves, confirmPlan, getPlan, moveOrder, moveOrders, ready, subscribe } from "../tms/store.js";
 import { toast } from "../tms/toast.js";
-import { createRoutesMap } from "../tms/routes-map.js";
+import { assignPopup, createRoutesMap } from "../tms/routes-map.js";
 import {
   METHODS,
   count,
   esc,
-  kg,
   km,
   lei,
   m3,
@@ -22,6 +21,8 @@ import {
 // și confirmă planul până la ora de sfârșit a planificării.
 
 const COLUMNS = ["neplanificat", "renania", "innoship", "curier"];
+const ICON_BACK =
+  '<svg class="icon" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
 const ICON_MORE =
   '<svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>';
 
@@ -45,11 +46,11 @@ export async function mount(root) {
   function renderToolbar(state) {
     els.phase.innerHTML = phasePill(state.settings);
 
-    const totalKg = plan.orders.reduce((t, o) => t + o.kg, 0);
+    const totalM3 = plan.orders.reduce((t, o) => t + o.m3, 0);
     const later = plan.tomorrow.length
       ? ` · ${count(plan.tomorrow.length, "comandă intrată", "comenzi intrate")} după ${state.settings.cutoff} → planul de mâine`
       : "";
-    els.stats.innerHTML = `<strong>${count(plan.orders.length, "comandă", "comenzi")}</strong> în planul de azi · ${kg(totalKg)}${later}`;
+    els.stats.innerHTML = `<strong>${count(plan.orders.length, "comandă", "comenzi")}</strong> în planul de azi · ${m3(totalM3)}${later}${plan.distances === "estimate" ? ' · <span class="text-danger">distanțe estimate (rutarea nu răspunde)</span>' : ""}`;
 
     if (state.confirmedAt) {
       const at = new Date(state.confirmedAt).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" });
@@ -76,7 +77,7 @@ export async function mount(root) {
 
     let meta = "";
     if (method === "neplanificat") meta = list.length ? "Au nevoie de decizia ta" : "";
-    else if (list.length) meta = `${kg(t.kg)} · ${count(t.parcels, "colet", "colete")} · ~${lei(t.cost)}`;
+    else if (list.length) meta = `${count(t.parcels, "colet", "colete")} · ${m3(t.m3)} · ~${lei(t.cost)}`;
 
     let body;
     if (method === "renania") {
@@ -89,19 +90,23 @@ export async function mount(root) {
       body = groupByZone(list)
         .map(
           ([zone, items]) => `
-            <div class="board-group-head"><span>${esc(plan.zones[zone] ?? zone)}</span><span>${items.length} · ${kg(items.reduce((s, o) => s + o.kg, 0))}</span></div>
+            <div class="board-group-head"><span>${esc(plan.zones[zone] ?? zone)}</span><span>${items.length} · ${m3(items.reduce((s, o) => s + o.m3, 0))}</span></div>
             ${items.map((o) => card(o, state)).join("")}`,
         )
         .join("");
     }
 
-    const actions =
-      method === "neplanificat" && list.length
-        ? `<div class="board-col-actions">
+    let actions = "";
+    if (method === "neplanificat" && list.length) {
+      actions = `<div class="board-col-actions">
              <button type="button" class="btn btn-outline-secondary" data-move-all="innoship">Toate → Innoship</button>
              <button type="button" class="btn btn-outline-secondary" data-move-all="curier">Toate → Curier</button>
-           </div>`
-        : "";
+           </div>`;
+    } else if (list.length) {
+      actions = `<div class="board-col-actions">
+             <button type="button" class="btn btn-outline-secondary" data-move-back="${method}">${ICON_BACK} Toate → Neplanificate</button>
+           </div>`;
+    }
 
     return `
       <section class="board-col" data-drop="${method}">
@@ -142,7 +147,6 @@ export async function mount(root) {
           <a href="${url("vehicule")}?v=${v.id}">Încărcare 3D</a>
         </div>
         <div class="board-vehicle-meters">
-          ${bar("Greutate", v.kg / v.payload)}
           ${bar("Volum", v.m3 / v.capacityM3)}
         </div>
         <div class="board-vehicle-route${v.overKm ? " is-warning" : ""}">${route}</div>
@@ -159,7 +163,7 @@ export async function mount(root) {
       `<li><button type="button" class="dropdown-item${where === value ? " active" : ""}" data-move="${value}">${label}</button></li>`;
 
     return `
-      <div class="dropdown ms-auto">
+      <div class="dropdown${o.method === "neplanificat" ? " ms-auto" : ""}">
         <button type="button" class="btn btn-sm order-menu" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Mută comanda ${o.id}">${ICON_MORE}</button>
         <ul class="dropdown-menu dropdown-menu-end">
           <li><h6 class="dropdown-header">Mută la</h6></li>
@@ -168,6 +172,8 @@ export async function mount(root) {
           ${item("curier", "Curier")}
           ${item("neplanificat", "Neplanificate")}
           ${o.manual ? `<li><hr class="dropdown-divider"></li>${item("", "Revino la propunerea automată")}` : ""}
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item" href="${url(`foi-colete?colet=${o.id}-01`)}">Foi colete (${o.parcels})</a></li>
         </ul>
       </div>`;
   }
@@ -185,11 +191,12 @@ export async function mount(root) {
           <span class="order-time">${o.time}</span>
           ${o.big ? '<span class="order-tag is-big">mare</span>' : ""}
           ${o.onTheWay ? `<span class="order-tag is-way" title="${esc(o.reason)}">pe drum</span>` : ""}
+          ${o.method !== "neplanificat" ? `<button type="button" class="btn btn-sm order-back ms-auto" data-move="neplanificat" title="Trimite înapoi în Neplanificate" aria-label="Trimite ${o.id} înapoi în Neplanificate">${ICON_BACK}</button>` : ""}
           ${moveMenu(o, state)}
         </div>
         <div class="order-client">${esc(o.client)}</div>
         <div class="order-meta">${esc(o.city)}, ${o.county} · ${km(o.km)}</div>
-        <div class="order-meta">${count(o.parcels, "colet", "colete")} · ${kg(o.kg)} · ${m3(o.m3)}${o.cost ? ` · ~${lei(o.cost)}` : ""}</div>
+        <div class="order-meta">${count(o.parcels, "colet", "colete")} · ${m3(o.m3)}${o.cost ? ` · ~${lei(o.cost)}` : ""}</div>
         ${reason}
       </article>`;
   }
@@ -211,20 +218,7 @@ export async function mount(root) {
     routesMap.update(plan);
   }
 
-  function popup(o) {
-    const button = (method, label) =>
-      `<button type="button" class="btn btn-outline-secondary${o.method === method ? " active" : ""}" data-move="${method}" data-order="${o.id}">${label}</button>`;
-    return `
-      <div class="map-popup">
-        <div class="order-card-top"><span class="order-id">${o.id}</span> ${methodBadge(o.method)}</div>
-        <div class="order-client">${esc(o.client)}</div>
-        <div class="order-meta">${esc(o.city)} · ${km(o.km)} · ${count(o.parcels, "colet", "colete")} · ${kg(o.kg)}</div>
-        <div class="order-meta">${esc(o.reason)}</div>
-        <div class="btn-group btn-group-sm">
-          ${button("renania", "Renania")}${button("innoship", "Innoship")}${button("curier", "Curier")}
-        </div>
-      </div>`;
-  }
+  const popup = (o) => assignPopup(o, plan, routesMap.colorOf);
 
   function setView(next) {
     view = next;
@@ -255,7 +249,7 @@ export async function mount(root) {
   }
 
   root.addEventListener("click", (e) => {
-    const target = e.target.closest("[data-move], [data-move-all], [data-view], [data-action]");
+    const target = e.target.closest("[data-move], [data-move-all], [data-move-back], [data-view], [data-action]");
     if (!target || !root.contains(target)) return;
 
     if ("move" in target.dataset) {
@@ -265,6 +259,13 @@ export async function mount(root) {
       const method = target.dataset.moveAll;
       moveOrders(ids, method)
         .then(() => toast(`Am mutat ${count(ids.length, "comandă", "comenzi")} la ${METHODS[method].one}.`))
+        .catch((error) => toast(error.message, "danger"));
+    } else if (target.dataset.moveBack) {
+      const from = target.dataset.moveBack;
+      const ids = plan.orders.filter((o) => o.method === from).map((o) => o.id);
+      if (!window.confirm(`Trimiți înapoi în Neplanificate ${count(ids.length, "comanda", "comenzile")} de la ${METHODS[from].label}?`)) return;
+      moveOrders(ids, "neplanificat")
+        .then(() => toast(`Am trimis înapoi în Neplanificate ${count(ids.length, "comandă", "comenzi")}.`))
         .catch((error) => toast(error.message, "danger"));
     } else if (target.dataset.view) {
       setView(target.dataset.view);

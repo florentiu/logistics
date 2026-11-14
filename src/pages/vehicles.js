@@ -1,7 +1,7 @@
 import { getPlan, ready, subscribe } from "../tms/store.js";
 import { packAll } from "../tms/packing.js";
 import { createLoadView } from "../three/load-view.js";
-import { STOP_COLORS, count, esc, kg, km, num, progress, url } from "../tms/format.js";
+import { STOP_COLORS, count, esc, km, m3, num, progress, url } from "../tms/format.js";
 
 // Vehicule: fiecare mașină Renania cu comenzile ei, încărcate în 3D.
 // Coletele se încarcă invers ordinii de livrare: ultima oprire lângă cabină.
@@ -41,7 +41,7 @@ export async function mount(root) {
     // Coletele în ordinea încărcării: ultima oprire întâi, cele grele întâi
     const packages = [...vehicle.orders]
       .reverse()
-      .flatMap((o) => [...o.packages].sort((a, b) => b.kg - a.kg).map((p) => ({ ...p, id: o.id, stop: o.stop })));
+      .flatMap((o) => [...o.packages].sort((a, b) => b.l * b.w * b.h - a.l * a.w * a.h).map((p) => ({ ...p, id: o.id, stop: o.stop })));
     const { placed, rejected } = packAll(vehicle.cargo, packages);
 
     els.vehicles.innerHTML = plan.vehicles
@@ -55,7 +55,6 @@ export async function mount(root) {
               </div>
               <span class="small text-body-secondary">${km(v.km)}</span>
             </div>
-            ${mini("Greutate", v.kg / v.payload)}
             ${mini("Volum", v.m3 / v.capacityM3)}
           </a>`,
       )
@@ -71,7 +70,6 @@ export async function mount(root) {
         <div class="summary-count"><strong>${vehicle.orders.length}</strong> ${vehicle.orders.length === 1 ? "oprire" : "opriri"}</div>
       </div>
       <div class="summary-meters">
-        ${meter("Greutate", vehicle.kg, vehicle.payload, "kg")}
         ${meter("Volum", vehicle.m3, vehicle.capacityM3, "m³", 1)}
         ${meter("Traseu dus-întors", vehicle.km, state.settings.maxRouteKm, "km")}
       </div>
@@ -89,16 +87,23 @@ export async function mount(root) {
                 <span class="stop-num" style="background:${stopColor(o.stop)}">${o.stop}</span>
                 <div class="stop-info">
                   <div class="stop-city">${esc(o.city)} <span class="text-body-secondary fw-normal">· ${o.id}</span></div>
-                  <div class="stop-meta">${esc(o.client)} · ${count(o.parcels, "colet", "colete")} · ${kg(o.kg)}</div>
+                  <div class="stop-meta">${esc(o.client)} · ${count(o.parcels, "colet", "colete")} · ${m3(o.m3)}</div>
                 </div>
               </div>`,
           )
           .join("")
       : '<div class="stops-empty">Mașina nu are comenzi în planul de azi.</div>';
 
-    if (shownVehicle !== vehicle.id) {
-      view.setVehicle(vehicle);
-      shownVehicle = vehicle.id;
+    // logo-ul și numele firmei (din Setări) pe dubă
+    const company = state.settings.company;
+    const branding = {
+      name: company.name,
+      logoUrl: company.logoFile ? url(`logo-firma?v=${company.logoVersion}`) : null,
+    };
+    const vehicleKey = `${vehicle.id}|${branding.name}|${branding.logoUrl}`;
+    if (shownVehicle !== vehicleKey) {
+      view.setVehicle(vehicle, branding);
+      shownVehicle = vehicleKey;
       shownLoad = null;
     }
     const loadKey = packages.map((p) => `${p.id}:${p.stop}`).join(",");

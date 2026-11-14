@@ -11,7 +11,7 @@ use Throwable;
  * Distanțe și drumuri reale, de la serverul nostru de rutare (OSRM local:
  * npm run routing:setup, apoi docker compose up -d osrm).
  *
- * Adresa serverului: .env → routing.osrmUrl (implicit http://localhost:5000).
+ * Adresa serverului: .env → routing.osrmUrl (implicit http://localhost:5050).
  * Rezultatele se păstrează în baza de date. Dacă serverul nu răspunde,
  * metodele întorc null, iar planificarea folosește estimări.
  */
@@ -22,7 +22,7 @@ class Routing
 
     public function __construct(?string $baseUrl = null, ?BaseConnection $db = null)
     {
-        $this->baseUrl = rtrim($baseUrl ?? (string) env('routing.osrmUrl', 'http://localhost:5000'), '/');
+        $this->baseUrl = rtrim($baseUrl ?? (string) env('routing.osrmUrl', 'http://localhost:5050'), '/');
         $this->db      = $db ?? Database::connect();
     }
 
@@ -118,7 +118,7 @@ class Routing
 
         $route = $data['routes'][0];
         $value = [
-            'coords'  => array_map(static fn ($c) => [round($c[1], 5), round($c[0], 5)], $route['geometry']['coordinates']),
+            'coords'  => self::simplify(array_map(static fn ($c) => [round($c[1], 5), round($c[0], 5)], $route['geometry']['coordinates'])),
             'km'      => round($route['distance'] / 1000, 1),
             'minutes' => round($route['duration'] / 60),
         ];
@@ -131,6 +131,53 @@ class Routing
         ]);
 
         return $value;
+    }
+
+    /**
+     * Mai puține puncte pe drum, aceeași formă (Douglas-Peucker, toleranță ~10 m).
+     *
+     * @param list<array{0: float, 1: float}> $points [lat, lng]
+     */
+    public static function simplify(array $points, float $tolerance = 0.0001): array
+    {
+        $count = count($points);
+        if ($count < 3) {
+            return $points;
+        }
+
+        $keep  = array_fill(0, $count, false);
+        $keep[0] = $keep[$count - 1] = true;
+        $stack = [[0, $count - 1]];
+
+        while ($stack) {
+            [$first, $last] = array_pop($stack);
+            [$ay, $ax]      = $points[$first];
+            [$by, $bx]      = $points[$last];
+            $dx             = $bx - $ax;
+            $dy             = $by - $ay;
+            $length         = sqrt($dx * $dx + $dy * $dy);
+
+            $index = null;
+            $max   = $tolerance;
+            for ($i = $first + 1; $i < $last; $i++) {
+                [$py, $px] = $points[$i];
+                // capetele în același loc (cursă dus-întors): distanța până la acel punct
+                $distance = $length < 1e-9
+                    ? sqrt(($px - $ax) ** 2 + ($py - $ay) ** 2)
+                    : abs($dy * $px - $dx * $py + $bx * $ay - $by * $ax) / $length;
+                if ($distance > $max) {
+                    $max   = $distance;
+                    $index = $i;
+                }
+            }
+            if ($index !== null) {
+                $keep[$index] = true;
+                $stack[]      = [$first, $index];
+                $stack[]      = [$index, $last];
+            }
+        }
+
+        return array_values(array_filter($points, static fn ($i) => $keep[$i], ARRAY_FILTER_USE_KEY));
     }
 
     private function get(string $path): ?array

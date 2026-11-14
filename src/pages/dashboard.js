@@ -1,5 +1,5 @@
 import { getPlan, ready, subscribe } from "../tms/store.js";
-import { METHODS, count, dayPhase, kg, km, lei, methodDot, num, progress, url } from "../tms/format.js";
+import { METHODS, count, dayPhase, km, lei, m3, methodDot, num, progress, url } from "../tms/format.js";
 
 // Panou principal: unde suntem în zi, câte comenzi, cum sunt împărțite.
 
@@ -25,7 +25,7 @@ export async function mount(root) {
   function render() {
     const plan = getPlan();
     const state = plan;
-    const totalKg = plan.orders.reduce((t, o) => t + o.kg, 0);
+    const totalM3 = plan.orders.reduce((t, o) => t + o.m3, 0);
     const totalParcels = plan.orders.reduce((t, o) => t + o.parcels, 0);
     const open = plan.totals.neplanificat.count;
     const confirmedAt = state.confirmedAt
@@ -37,7 +37,7 @@ export async function mount(root) {
       `<div class="kpi">
          <div class="kpi-label">Comenzi în planul de azi</div>
          <div class="kpi-value">${num(plan.orders.length)}</div>
-         <div class="kpi-note">${kg(totalKg)} · ${count(totalParcels, "colet", "colete")}${plan.tomorrow.length ? ` · ${num(plan.tomorrow.length)} pentru mâine` : ""}</div>
+         <div class="kpi-note">${count(totalParcels, "colet", "colete")} · ${m3(totalM3)}${plan.tomorrow.length ? ` · ${num(plan.tomorrow.length)} pentru mâine` : ""}</div>
        </div>`,
       `<a class="kpi is-link ${open ? "is-danger" : "is-success"}" href="${url("planificare")}">
          <div class="kpi-label">De rezolvat</div>
@@ -58,7 +58,7 @@ export async function mount(root) {
           <td><span class="d-inline-flex align-items-center gap-2">${methodDot(m)} ${METHODS[m].label}</span></td>
           <td class="num">${num(t.count)}</td>
           <td class="num">${num(t.parcels)}</td>
-          <td class="num">${kg(t.kg)}</td>
+          <td class="num">${m3(t.m3)}</td>
           <td class="num">${m === "neplanificat" ? "—" : `~${lei(t.cost)}`}</td>
         </tr>`;
     };
@@ -67,7 +67,7 @@ export async function mount(root) {
       <header class="tms-card-head"><h2>Pe metode de transport</h2></header>
       <div class="table-scroll">
         <table class="table tms-table">
-          <thead><tr><th>Metodă</th><th class="num">Comenzi</th><th class="num">Colete</th><th class="num">Greutate</th><th class="num">Cost estimat</th></tr></thead>
+          <thead><tr><th>Metodă</th><th class="num">Comenzi</th><th class="num">Colete</th><th class="num">Volum</th><th class="num">Cost estimat</th></tr></thead>
           <tbody>${["renania", "innoship", "curier", "neplanificat"].map(methodRow).join("")}</tbody>
         </table>
       </div>
@@ -78,8 +78,8 @@ export async function mount(root) {
             (v) => `
               <div class="fleet-row">
                 <a href="${url("vehicule")}?v=${v.id}" class="fw-semibold text-decoration-none">${v.plate}</a>
-                ${progress(v.kg / v.payload, `Greutate ${v.plate}`)}
-                <span class="text-body-secondary">${num((v.kg / v.payload) * 100)}% · ${count(v.orders.length, "oprire", "opriri")} · ${km(v.km)}</span>
+                ${progress(v.m3 / v.capacityM3, `Volum ${v.plate}`)}
+                <span class="text-body-secondary">${num((v.m3 / v.capacityM3) * 100)}% volum · ${count(v.orders.length, "oprire", "opriri")} · ${km(v.km)}</span>
               </div>`,
           )
           .join("")}

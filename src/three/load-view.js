@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { createViewport } from "./viewport.js";
+import { FLOOR, createVan } from "./van.js";
 
 const CM = 0.01; // dimensiunile vin în cm, scena e în metri
 
-// Vederea 3D a spațiului de încărcare: podea, pereți transparenți,
-// cabina (doar ca reper pentru față) și coletele așezate.
+// Vederea 3D: duba (cu spațiul de încărcare transparent) și coletele așezate în ea.
 export function createLoadView(container) {
   const { scene, camera, controls } = createViewport(container);
 
@@ -22,7 +22,7 @@ export function createLoadView(container) {
     new THREE.MeshStandardMaterial({ color: 0xeceef3, roughness: 1 }),
   );
   ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.05;
+  ground.position.y = 0;
   ground.receiveShadow = true;
   scene.add(ground);
 
@@ -35,69 +35,32 @@ export function createLoadView(container) {
   function clear(group) {
     group.traverse((o) => {
       o.geometry?.dispose();
+      o.material?.map?.dispose();
       o.material?.dispose();
     });
     group.clear();
   }
 
-  // Desenează spațiul de încărcare al vehiculului și potrivește camera
-  function setVehicle(vehicle) {
+  // Desenează duba (cu spațiul de încărcare transparent) și potrivește camera
+  function setVehicle(vehicle, branding = {}) {
     clear(hold);
     const L = vehicle.cargo.l * CM;
     const W = vehicle.cargo.w * CM;
     const H = vehicle.cargo.h * CM;
     size = { L, W, H };
 
-    // Podea
-    const floor = new THREE.Mesh(
-      new THREE.BoxGeometry(L, 0.04, W),
-      new THREE.MeshStandardMaterial({ color: 0xd5dae3, roughness: 0.9 }),
-    );
-    floor.position.y = -0.02;
-    floor.receiveShadow = true;
-    hold.add(floor);
+    const van = createVan({ L, W, H, plate: vehicle.plate, brand: branding.name || "RENANIA", logoUrl: branding.logoUrl ?? null });
+    hold.add(van.group);
+    cargo.position.y = FLOOR; // coletele stau pe podeaua dubei
 
-    // Pereți transparenți + contur
-    const shell = new THREE.BoxGeometry(L, H, W);
-    const walls = new THREE.Mesh(
-      shell,
-      new THREE.MeshStandardMaterial({
-        color: 0x9aa5b8,
-        transparent: true,
-        opacity: 0.07,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      }),
-    );
-    walls.position.y = H / 2;
-    const outline = new THREE.LineSegments(
-      new THREE.EdgesGeometry(shell),
-      new THREE.LineBasicMaterial({ color: 0x8a93a6 }),
-    );
-    outline.position.y = H / 2;
-    hold.add(walls, outline);
-
-    // Cabina: arată unde e fața vehiculului
-    const CAB_GAP = 0.15;
-    const CAB_LENGTH = 1.4;
-    const cabH = Math.min(H, 2.4) * 0.9;
-    const cab = new THREE.Mesh(
-      new THREE.BoxGeometry(CAB_LENGTH, cabH, W),
-      new THREE.MeshStandardMaterial({ color: 0x3b6cf6, roughness: 0.5 }),
-    );
-    cab.position.set(L / 2 + CAB_GAP + CAB_LENGTH / 2, cabH / 2, 0);
-    cab.castShadow = true;
-    hold.add(cab);
-
-    // Camera: din spate-stânga, de sus, cât să încapă tot vehiculul (cu cabină)
-    // în cadru, ținând cont de proporțiile zonei 3D
-    const totalLength = L + CAB_GAP + CAB_LENGTH;
-    const target = new THREE.Vector3((CAB_GAP + CAB_LENGTH) / 2, H / 2, 0);
-    const radius = Math.hypot(totalLength / 2, W / 2, H / 2);
+    // Camera: din față-dreapta, puțin de sus, cât să încapă toată duba în cadru
+    const length = van.front - van.rear;
+    const target = new THREE.Vector3((van.front + van.rear) / 2, van.height / 2, 0);
+    const radius = Math.hypot(length / 2, van.width / 2, van.height / 2);
     const vFov = THREE.MathUtils.degToRad(camera.fov);
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-    const distance = radius / Math.sin(Math.min(vFov, hFov) / 2);
-    const direction = new THREE.Vector3(-0.6, 0.6, 0.9).normalize();
+    const distance = (radius / Math.sin(Math.min(vFov, hFov) / 2)) * 0.92;
+    const direction = new THREE.Vector3(0.75, 0.38, 0.95).normalize();
     controls.target.copy(target);
     camera.position.copy(target).addScaledVector(direction, distance);
     controls.minDistance = 2;

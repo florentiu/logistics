@@ -162,11 +162,43 @@
   @include text-truncate();
 }
 
+.trip-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+}
+
 .trip-link {
-  display: inline-block;
-  margin-top: 0.4rem;
   font-size: 12px;
   text-decoration: none;
+}
+
+// ---------- e-Transport ----------
+
+.etr-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 1rem;
+
+  p {
+    flex: 1;
+    min-width: 260px;
+  }
+}
+
+.etr-date {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+}
+
+.etr-table td {
+  white-space: nowrap;
 }
 
 .trips-map {

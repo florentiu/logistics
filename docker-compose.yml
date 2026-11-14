@@ -6,6 +6,7 @@ services:
     command: osrm-routed --algorithm mld --max-table-size 1000 /data/romania-latest.osrm
     volumes:
       - ./docker/osrm/data:/data
+    # 5000 e ocupat pe macOS (AirPlay); doar local, nu în rețea
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5050:5000"
     restart: unless-stopped

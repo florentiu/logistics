@@ -10,15 +10,9 @@ $routes->get('comenzi', 'Comenzi::index');
 $routes->post('comenzi/simuleaza', 'Comenzi::simulate');
 $routes->get('planificare', 'Planificare::index');
 $routes->get('curse', 'Curse::index');
-$routes->get('urmarire', 'Urmarire::index');
 
 // Flotă
 $routes->get('vehicule', 'Vehicule::index');
-$routes->get('soferi', 'Soferi::index');
-
-// Parteneri
-$routes->get('clienti', 'Clienti::index');
-$routes->get('curieri', 'Curieri::index');
 
 // Administrare
 $routes->get('setari', 'Setari::index');
@@ -35,6 +29,29 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
     $routes->get('setari', 'Setari::show');
     $routes->put('setari', 'Setari::update');
     $routes->delete('setari', 'Setari::reset');
+    $routes->post('setari/logo', 'Setari::uploadLogo');
+    $routes->delete('setari/logo', 'Setari::deleteLogo');
+
+    $routes->get('rute', 'Rute::index');
+    $routes->get('colete', 'Colete::index');
+    $routes->get('colete/(:segment)/(:num)', 'Colete::show/$1/$2');
+    $routes->put('colete/(:segment)/(:num)', 'Colete::update/$1/$2');
+    $routes->delete('colete/(:segment)/(:num)', 'Colete::reset/$1/$2');
 
     $routes->post('demo/reset', 'Demo::reset');
 });
+
+// RO e-Transport: declarațiile pentru cursa unei dube
+$routes->get('etransport/(:segment)/rezumat', 'Declaratii::summary/$1');
+$routes->get('etransport/(:segment)/xml/(:segment)', 'Declaratii::xml/$1/$2');
+$routes->get('etransport/(:segment)/zip', 'Declaratii::zip/$1');
+
+// Foile din tiplă (câte una pe colet), gata de printat
+$routes->get('etichete/comanda/(:segment)', 'Etichete::order/$1');
+$routes->get('etichete/cursa/(:segment)', 'Etichete::trip/$1');
+$routes->get('colet/(:segment)/(:num)', 'Etichete::parcel/$1/$2');
+$routes->post('colet/(:segment)/(:num)/previzualizare', 'Etichete::preview/$1/$2');
+$routes->get('foi-colete', 'FoiColete::index');
+
+// Logo-ul firmei (încărcat din Setări)
+$routes->get('logo-firma', 'Firma::logo');

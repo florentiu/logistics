@@ -8,6 +8,9 @@ use DateTimeImmutable;
  * Regulile de planificare (doar calcul, fără bază de date).
  *
  * Planificarea se face pe trasee, nu pe regiuni:
+ * Renania vinde echipamente de protecție: coletele sunt ușoare, dar ocupă loc,
+ * așa că se calculează după volum și număr de cutii, nu după greutate.
+ *
  *  1. Comenzile mari formează cursele mașinilor Renania. Cea mai îndepărtată deschide
  *     o cursă (ex. spre București); celelalte comenzi mari intră pe o cursă dacă sunt
  *     pe drum (ocol de cel mult maxDetourBigKm), altfel pornesc altă mașină.
@@ -16,7 +19,8 @@ use DateTimeImmutable;
  *  3. Restul comenzilor mici merg prin Innoship sau curier, după zonă.
  *  4. Ordinea opririlor se optimizează (2-opt), ca drumul să fie cât mai scurt.
  *
- * Distanțele sunt estimate: linie dreaptă × 1,2.
+ * Distanțele sunt reale (serverul de rutare, prin $matrix). Dacă lipsesc,
+ * se estimează: linie dreaptă × 1,2, cu 65 km/h.
  */
 class Planner
 {
@@ -34,7 +38,8 @@ class Planner
         'curier'       => 'Curier',
     ];
 
-    private const ROAD_FACTOR   = 1.2;  // drumul real e cam cu 20% mai lung decât linia dreaptă
+    private const ROAD_FACTOR   = 1.2;  // estimare: drumul e cam cu 20% mai lung decât linia dreaptă
+    private const ESTIMATED_KMH = 65;   // estimare: viteză medie
     private const USABLE_VOLUME = 0.85; // o mașină nu se umple niciodată 100% din volum
     private const START_KM      = 50;   // „costul” de a porni încă o mașină
 
@@ -46,15 +51,44 @@ class Planner
 
     /**
      * @param array<string, mixed>       $settings
-     * @param list<array<string, mixed>> $fleet    mașini: id, plate, type, cargo{l,w,h}, payload, driver
+     * @param list<array<string, mixed>> $fleet    mașini: id, plate, type, cargo{l,w,h}, driver
+     * @param array|null                 $matrix   distanțe reale (Routing::matrix) sau null = estimări
      */
-    public function __construct(private readonly array $settings, private readonly array $fleet)
-    {
+    public function __construct(
+        private readonly array $settings,
+        private readonly array $fleet,
+        private readonly ?array $matrix = null,
+    ) {
         $city        = DemoData::city($settings['depot']) ?? DemoData::city('Vidrasău');
         $this->depot = ['name' => $city['name'], 'lat' => $city['lat'], 'lng' => $city['lng']];
     }
 
-    public static function distanceKm(array $a, array $b): float
+    /** Distanța pe drum (km): reală dacă o avem, altfel estimată. */
+    private function dist(array $a, array $b): float
+    {
+        $from = Routing::key($a);
+        $to   = Routing::key($b);
+        if ($from === $to) {
+            return 0.0;
+        }
+
+        return $this->matrix['km'][$from][$to] ?? self::estimateKm($a, $b);
+    }
+
+    /** Timpul de condus (minute): real dacă îl avem, altfel estimat. */
+    private function minutes(array $a, array $b): float
+    {
+        $from = Routing::key($a);
+        $to   = Routing::key($b);
+        if ($from === $to) {
+            return 0.0;
+        }
+
+        return $this->matrix['min'][$from][$to] ?? self::estimateKm($a, $b) / self::ESTIMATED_KMH * 60;
+    }
+
+    /** Linie dreaptă × 1,2 (când nu avem distanța reală). */
+    public static function estimateKm(array $a, array $b): float
     {
         $rad  = M_PI / 180;
         $dLat = ($b['lat'] - $a['lat']) * $rad;
@@ -80,6 +114,11 @@ class Planner
             'receivedAt' => $row['received_at'],
             'time'       => $prefix . substr($row['received_at'], 11, 5),
             'client'     => $row['client'],
+            'clientCui'  => $row['client_cui'] ?? null,
+            'street'     => $row['street'] ?? null,
+            'streetNo'   => $row['street_no'] ?? null,
+            'postalCode' => $row['postal_code'] ?? null,
+            'lines'      => isset($row['lines']) ? (is_array($row['lines']) ? $row['lines'] : json_decode($row['lines'], true)) : [],
             'city'       => $row['city'],
             'county'     => $row['county'],
             'zone'       => $row['zone'],
@@ -93,12 +132,12 @@ class Planner
         ];
     }
 
-    /** Cât ar costa comanda prin curierul zonei. */
+    /** Cât ar costa comanda prin curierul zonei (curierii taxează pe colet). */
     private function courierCost(array $o): float
     {
         $rate = $this->settings['rates'][$this->settings['smallByZone'][$o['zone']] ?? 'innoship'];
 
-        return $rate['perParcel'] * $o['parcels'] + $rate['perKg'] * $o['kg'];
+        return $rate['perParcel'] * $o['parcels'];
     }
 
     /**
@@ -116,8 +155,8 @@ class Planner
             $move = $moves[$o['id']] ?? null;
 
             $o += [
-                'km'            => (int) round(self::distanceKm($this->depot, $o)),
-                'big'           => $o['kg'] >= $s['bigKg'] || $o['m3'] >= $s['bigM3'] || $o['hasPallet'],
+                'km'            => (int) round($this->dist($this->depot, $o)),
+                'big'           => $o['parcels'] >= $s['bigParcels'] || $o['m3'] >= $s['bigM3'] || $o['hasPallet'],
                 'manual'        => $move !== null,
                 'vehicleId'     => null,
                 'pinnedVehicle' => null,
@@ -151,7 +190,7 @@ class Planner
         foreach ($this->orders as &$o) {
             $rate = $s['rates'][$o['method']] ?? null;
             if ($rate) {
-                $o['cost'] = $rate['perParcel'] * $o['parcels'] + $rate['perKg'] * $o['kg'];
+                $o['cost'] = $rate['perParcel'] * $o['parcels'];
             }
             if ($o['onTheWay']) {
                 $saved += $this->courierCost($o);
@@ -198,6 +237,7 @@ class Planner
             'totals'   => $totals,
             'byZone'   => $byZone,
             'onTheWay' => ['count' => count($onTheWay), 'saved' => round($saved)],
+            'distances' => $this->matrix !== null ? 'reale' : 'estimate',
         ];
     }
 
@@ -208,17 +248,30 @@ class Planner
 
     // ---------- Trasee ----------
 
+    /** Timpul de condus pe un traseu (minute). */
+    private function routeMinutes(array $seq): float
+    {
+        $minutes = 0.0;
+        $here    = $this->depot;
+        foreach ($seq as $n) {
+            $minutes += $this->minutes($here, $this->orders[$n]);
+            $here = $this->orders[$n];
+        }
+
+        return $seq ? $minutes + $this->minutes($here, $this->depot) : 0.0;
+    }
+
     /** Lungimea unui traseu: depozit → opriri în ordine → depozit. */
     private function routeKm(array $seq): float
     {
         $km   = 0.0;
         $here = $this->depot;
         foreach ($seq as $n) {
-            $km += self::distanceKm($here, $this->orders[$n]);
+            $km += $this->dist($here, $this->orders[$n]);
             $here = $this->orders[$n];
         }
 
-        return $seq ? $km + self::distanceKm($here, $this->depot) : 0.0;
+        return $seq ? $km + $this->dist($here, $this->depot) : 0.0;
     }
 
     /**
@@ -234,7 +287,7 @@ class Planner
         for ($p = 0; $p <= $last; $p++) {
             $a     = $p === 0 ? $this->depot : $this->orders[$seq[$p - 1]];
             $b     = $p === $last ? $this->depot : $this->orders[$seq[$p]];
-            $delta = self::distanceKm($a, $o) + self::distanceKm($o, $b) - self::distanceKm($a, $b);
+            $delta = $this->dist($a, $o) + $this->dist($o, $b) - $this->dist($a, $b);
             if ($delta < $best[0]) {
                 $best = [$delta, $p];
             }
@@ -277,13 +330,13 @@ class Planner
         $routes = [];
         foreach ($this->fleet as $v) {
             $capacity        = $v['cargo']['l'] * $v['cargo']['w'] * $v['cargo']['h'] / 1e6;
-            $routes[$v['id']] = ['seq' => [], 'kg' => 0.0, 'm3' => 0.0, 'km' => 0.0, 'payload' => $v['payload'], 'capacityM3' => $capacity, 'usableM3' => $capacity * self::USABLE_VOLUME];
+            $routes[$v['id']] = ['seq' => [], 'm3' => 0.0, 'km' => 0.0, 'capacityM3' => $capacity, 'usableM3' => $capacity * self::USABLE_VOLUME];
         }
 
-        $fits   = static fn (array $r, array $o): bool => $r['kg'] + $o['kg'] <= $r['payload'] && $r['m3'] + $o['m3'] <= $r['usableM3'];
+        // încape după volum (coletele cu echipamente sunt ușoare; greutatea nu contează)
+        $fits   = static fn (array $r, array $o): bool => $r['m3'] + $o['m3'] <= $r['usableM3'];
         $insert = function (string $vid, string $n, int $pos) use (&$routes): void {
             array_splice($routes[$vid]['seq'], $pos, 0, [$n]);
-            $routes[$vid]['kg'] += $this->orders[$n]['kg'];
             $routes[$vid]['m3'] += $this->orders[$n]['m3'];
             $routes[$vid]['km']                = $this->routeKm($routes[$vid]['seq']);
             $this->orders[$n]['vehicleId'] = $vid;
@@ -335,7 +388,7 @@ class Planner
                 // o mașină încă nepornită costă în plus; la egalitate o luăm pe cea mai mare
                 $cost = $r['seq'] ? $delta : $delta + self::START_KM;
                 if ($choice === null || $cost < $choice[0] - 1e-6
-                    || (abs($cost - $choice[0]) <= 1e-6 && $r['payload'] > $routes[$choice[1]]['payload'])) {
+                    || (abs($cost - $choice[0]) <= 1e-6 && $r['capacityM3'] > $routes[$choice[1]]['capacityM3'])) {
                     $choice = [$cost, $vid, $pos];
                 }
             }
@@ -415,12 +468,11 @@ class Planner
             $result[] = $v + [
                 'orders'      => $seq,
                 'destination' => $toCity,
-                'kg'          => $r['kg'],
                 'm3'          => $r['m3'],
                 'capacityM3'  => $r['capacityM3'],
                 'km'          => $km,
+                'minutes'     => (int) round($this->routeMinutes($seq)),
                 'cost'        => $km * $s['costPerKm'],
-                'overKg'      => $r['kg'] > $v['payload'],
                 'overM3'      => $r['m3'] > $r['usableM3'],
                 'overKm'      => $km > $maxRoute,
             ];

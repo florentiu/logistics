@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Pregătește serverul de rutare OSRM cu harta României (OpenStreetMap, de pe Geofabrik).
 # Rulează o singură dată (și când vrei hartă mai nouă): npm run routing:setup
-# Apoi: docker compose up -d osrm   → http://localhost:5000
+# Apoi: docker compose up -d osrm   → http://localhost:5050
 set -e
 
 cd "$(dirname "$0")"

@@ -42,7 +42,7 @@ class Comenzi extends BaseController
         $model  = $filtered();
         $orders = $model->orderBy('received_at', 'DESC')->orderBy('id', 'DESC')->paginate($perPage);
         $totals = $filtered()
-            ->select('COUNT(*) AS orders, COALESCE(SUM(weight_kg), 0) AS kg, COALESCE(SUM(parcels), 0) AS parcels')
+            ->select('COUNT(*) AS orders, COALESCE(SUM(volume_m3), 0) AS m3, COALESCE(SUM(parcels), 0) AS parcels')
             ->first();
 
         $plan = $planning->plan();
