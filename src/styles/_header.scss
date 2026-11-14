@@ -1,0 +1,72 @@
+@use "config" as *;
+
+.header {
+  flex-shrink: 0;
+  height: $header-height;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 $spacer * 1.5;
+  background: $white;
+  border-bottom: $border-width solid $border-color;
+
+  @include media-breakpoint-down(md) {
+    padding: 0 $spacer;
+  }
+
+  &-title {
+    flex: 1;
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: $font-weight-semibold;
+    @include text-truncate();
+  }
+
+  &-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+}
+
+// Butonul ☰ — un .btn Bootstrap modificat
+.menu-btn {
+  --#{$prefix}btn-padding-x: 0;
+  --#{$prefix}btn-padding-y: 0;
+  --#{$prefix}btn-color: #{$body-color};
+  --#{$prefix}btn-border-color: #{$border-color};
+  --#{$prefix}btn-hover-bg: #{$sidebar-hover-bg};
+  --#{$prefix}btn-hover-border-color: #{$border-color};
+  --#{$prefix}btn-active-bg: #{$sidebar-hover-bg};
+  --#{$prefix}btn-active-border-color: #{$border-color};
+
+  display: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+
+  @include media-breakpoint-down(md) {
+    display: grid;
+  }
+}
+
+.header-context {
+  font-size: 0.8125rem;
+  color: $body-secondary-color;
+
+  @include media-breakpoint-down(md) {
+    display: none;
+  }
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: $primary;
+  color: $white;
+  font-size: 12px;
+  font-weight: $font-weight-semibold;
+}

@@ -1,0 +1,11 @@
+services:
+  # Server de rutare propriu: distanțe și drumuri reale, fără să trimitem
+  # adresele clienților la un serviciu extern. Date: npm run routing:setup
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:v5.27.1
+    command: osrm-routed --algorithm mld --max-table-size 1000 /data/romania-latest.osrm
+    volumes:
+      - ./docker/osrm/data:/data
+    ports:
+      - "5000:5000"
+    restart: unless-stopped

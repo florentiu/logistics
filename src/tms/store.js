@@ -1,0 +1,76 @@
+// Planul vine de pe server (GET /api/plan): comenzile, propunerea, mutările,
+// mașinile, traseele și confirmarea. Acțiunile trimit modificarea la server și
+// primesc înapoi planul recalculat.
+import { url } from "./format.js";
+import { toast } from "./toast.js";
+
+const REFRESH_MS = 30_000; // comenzi noi / mutări din alt tab apar singure
+const listeners = new Set();
+
+let plan = null;
+let signature = "";
+
+export const getPlan = () => plan;
+
+export function subscribe(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+function apply(data) {
+  const next = JSON.stringify(data);
+  if (next !== signature) {
+    signature = next;
+    plan = data;
+    listeners.forEach((fn) => fn(plan));
+  }
+  return plan;
+}
+
+/** Cerere JSON către API. La eroare aruncă Error cu mesajul de la server. */
+export async function api(method, path, body) {
+  const response = await fetch(url(path), {
+    method,
+    headers: { Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.error ?? `Eroare de la server (${response.status}).`);
+    error.fields = data.errors ?? {};
+    throw error;
+  }
+  return data;
+}
+
+let failed = false;
+
+export async function refresh() {
+  try {
+    apply(await api("GET", "api/plan"));
+    failed = false;
+  } catch (error) {
+    if (!failed) toast("Nu am putut încărca planul de pe server.", "danger");
+    failed = true;
+    console.error(error);
+  }
+}
+
+// Paginile așteaptă `ready` înainte de prima afișare
+export const ready = refresh();
+
+setInterval(() => {
+  if (document.visibilityState === "visible") refresh();
+}, REFRESH_MS);
+
+// Pagină întoarsă cu Back/Forward din memoria browserului: recitim planul
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) refresh();
+});
+
+// ---------- Acțiuni ----------
+
+export const moveOrders = async (orders, target) => apply(await api("POST", "api/plan/mutari", { orders, target }));
+export const moveOrder = (orderId, target) => moveOrders([orderId], target);
+export const clearMoves = async () => apply(await api("DELETE", "api/plan/mutari"));
+export const confirmPlan = async () => apply(await api("POST", "api/plan/confirmare"));

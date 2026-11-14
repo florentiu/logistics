@@ -1,0 +1,238 @@
+@use "config" as *;
+
+// Curse: lista curselor în stânga, harta în dreapta
+
+.trips-page {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  gap: $spacer;
+
+  @include media-breakpoint-down(xl) {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.trips-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  overflow-y: auto;
+
+  @include media-breakpoint-down(xl) {
+    order: 2;
+    overflow: visible;
+  }
+}
+
+.trips-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem;
+  font-size: $font-size-sm;
+  background: $white;
+  border: $border-width solid $border-color;
+  border-radius: $border-radius-lg;
+}
+
+.trips-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.trips-couriers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  color: $body-secondary-color;
+}
+
+.trips-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.trip-card {
+  padding: 0.8rem 0.9rem;
+  font-size: $font-size-sm;
+  background: $white;
+  border: $border-width solid $border-color;
+  border-left: 4px solid var(--trip-color);
+  border-radius: $border-radius-lg;
+  cursor: pointer;
+
+  &:hover {
+    border-color: tint-color($primary, 60%);
+    border-left-color: var(--trip-color);
+  }
+
+  &.is-active {
+    box-shadow: 0 0 0 2px var(--trip-color);
+  }
+
+  &.is-empty {
+    cursor: default;
+    color: $body-secondary-color;
+  }
+}
+
+.trip-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.trip-swatch {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--trip-color);
+}
+
+.trip-dest {
+  color: $body-secondary-color;
+}
+
+.trip-km {
+  margin-left: auto;
+  font-weight: $font-weight-semibold;
+}
+
+.trip-meta {
+  margin-top: 0.2rem;
+  font-size: 12px;
+  color: $body-secondary-color;
+}
+
+.trip-load {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+  font-size: 12px;
+  color: $body-secondary-color;
+
+  .progress {
+    --#{$prefix}progress-height: 5px;
+  }
+}
+
+.trip-stops {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 0.55rem;
+    padding: 0.35rem 0;
+    border-top: 1px dashed $border-color;
+  }
+}
+
+.trip-stop-num {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: $font-weight-semibold;
+  color: $white;
+  background: var(--trip-color);
+}
+
+.trip-stop-info {
+  min-width: 0;
+}
+
+.trip-stop-meta {
+  font-size: 12px;
+  color: $body-secondary-color;
+  @include text-truncate();
+}
+
+.trip-link {
+  display: inline-block;
+  margin-top: 0.4rem;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.trips-map {
+  min-height: 0;
+  isolation: isolate;
+  overflow: hidden;
+  border: $border-width solid $border-color;
+  border-radius: $border-radius-lg;
+
+  @include media-breakpoint-down(xl) {
+    order: 1;
+    height: 60vh;
+  }
+}
+
+// ---------- Marcaje pe hartă ----------
+
+.map-stop {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid $white;
+  border-radius: 50%;
+  font-family: $font-family-sans-serif;
+  font-size: 11px;
+  font-weight: $font-weight-bold;
+  color: $white;
+  background: var(--stop-color);
+  box-shadow: 0 1px 3px rgba($black, 0.35);
+
+  &.is-dim {
+    opacity: 0.3;
+  }
+
+  &.is-legend {
+    display: inline-grid;
+    width: 18px;
+    height: 18px;
+    font-size: 10px;
+  }
+}
+
+.map-depot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid $white;
+  border-radius: 6px;
+  font-family: $font-family-sans-serif;
+  font-size: 12px;
+  font-weight: $font-weight-bold;
+  color: $white;
+  background: $body-color;
+  box-shadow: 0 1px 3px rgba($black, 0.4);
+
+  &.is-legend {
+    display: inline-grid;
+    width: 18px;
+    height: 18px;
+    font-size: 10px;
+  }
+}
+
+.order-tag.is-way {
+  background: #e6f7ef;
+  color: #0b7a4b;
+}

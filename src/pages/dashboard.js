@@ -1,0 +1,120 @@
+import { getPlan, ready, subscribe } from "../tms/store.js";
+import { METHODS, count, dayPhase, kg, km, lei, methodDot, num, progress, url } from "../tms/format.js";
+
+// Panou principal: unde suntem în zi, câte comenzi, cum sunt împărțite.
+
+export async function mount(root) {
+  const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
+  const els = { kpis: ref("kpis"), methods: ref("methods"), zones: ref("zones") };
+
+  function phaseKpi(settings) {
+    const p = dayPhase(settings);
+    const notes = {
+      comenzi: `până la ${settings.cutoff} se primesc comenzile pentru planul de azi`,
+      planificare: `până la ${settings.planningEnd} trebuie confirmat planul`,
+      incheiat: `planificarea s-a încheiat la ${settings.planningEnd}`,
+    };
+    return `
+      <div class="kpi">
+        <div class="kpi-label">${p.title}</div>
+        <div class="kpi-value">${p.left ?? "Gata"}</div>
+        <div class="kpi-note">${notes[p.id]}</div>
+      </div>`;
+  }
+
+  function render() {
+    const plan = getPlan();
+    const state = plan;
+    const totalKg = plan.orders.reduce((t, o) => t + o.kg, 0);
+    const totalParcels = plan.orders.reduce((t, o) => t + o.parcels, 0);
+    const open = plan.totals.neplanificat.count;
+    const confirmedAt = state.confirmedAt
+      ? new Date(state.confirmedAt).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })
+      : null;
+
+    els.kpis.innerHTML = [
+      phaseKpi(state.settings),
+      `<div class="kpi">
+         <div class="kpi-label">Comenzi în planul de azi</div>
+         <div class="kpi-value">${num(plan.orders.length)}</div>
+         <div class="kpi-note">${kg(totalKg)} · ${count(totalParcels, "colet", "colete")}${plan.tomorrow.length ? ` · ${num(plan.tomorrow.length)} pentru mâine` : ""}</div>
+       </div>`,
+      `<a class="kpi is-link ${open ? "is-danger" : "is-success"}" href="${url("planificare")}">
+         <div class="kpi-label">De rezolvat</div>
+         <div class="kpi-value">${num(open)}</div>
+         <div class="kpi-note">${open ? `${count(open, "comandă", "comenzi")} fără transport → Planificare` : "toate comenzile au transport"}</div>
+       </a>`,
+      `<a class="kpi is-link${confirmedAt ? " is-success" : ""}" href="${url("planificare")}">
+         <div class="kpi-label">Planul de azi</div>
+         <div class="kpi-value">${confirmedAt ? "Confirmat" : "Neconfirmat"}</div>
+         <div class="kpi-note">${confirmedAt ? `la ${confirmedAt}` : `de confirmat până la ${state.settings.planningEnd}`}</div>
+       </a>`,
+    ].join("");
+
+    const methodRow = (m) => {
+      const t = plan.totals[m];
+      return `
+        <tr>
+          <td><span class="d-inline-flex align-items-center gap-2">${methodDot(m)} ${METHODS[m].label}</span></td>
+          <td class="num">${num(t.count)}</td>
+          <td class="num">${num(t.parcels)}</td>
+          <td class="num">${kg(t.kg)}</td>
+          <td class="num">${m === "neplanificat" ? "—" : `~${lei(t.cost)}`}</td>
+        </tr>`;
+    };
+
+    els.methods.innerHTML = `
+      <header class="tms-card-head"><h2>Pe metode de transport</h2></header>
+      <div class="table-scroll">
+        <table class="table tms-table">
+          <thead><tr><th>Metodă</th><th class="num">Comenzi</th><th class="num">Colete</th><th class="num">Greutate</th><th class="num">Cost estimat</th></tr></thead>
+          <tbody>${["renania", "innoship", "curier", "neplanificat"].map(methodRow).join("")}</tbody>
+        </table>
+      </div>
+      <div class="tms-card-body border-top">
+        <div class="planner-heading mb-2">Mașini Renania</div>
+        ${plan.vehicles
+          .map(
+            (v) => `
+              <div class="fleet-row">
+                <a href="${url("vehicule")}?v=${v.id}" class="fw-semibold text-decoration-none">${v.plate}</a>
+                ${progress(v.kg / v.payload, `Greutate ${v.plate}`)}
+                <span class="text-body-secondary">${num((v.kg / v.payload) * 100)}% · ${count(v.orders.length, "oprire", "opriri")} · ${km(v.km)}</span>
+              </div>`,
+          )
+          .join("")}
+      </div>`;
+
+    const short = { renania: "Renania", innoship: "Innoship", curier: "Curier", neplanificat: "Nepl." };
+    const cols = ["renania", "innoship", "curier", "neplanificat"];
+    els.zones.innerHTML = `
+      <header class="tms-card-head"><h2>Pe zone</h2></header>
+      <div class="table-scroll">
+        <table class="table tms-table">
+          <thead>
+            <tr>
+              <th>Zonă</th><th class="num">Total</th>
+              ${cols.map((m) => `<th class="num" title="${METHODS[m].label}"><span class="d-inline-flex align-items-center gap-1">${methodDot(m)} ${short[m]}</span></th>`).join("")}
+            </tr>
+          </thead>
+          <tbody>
+            ${plan.byZone
+              .map(
+                (z) => `
+                  <tr>
+                    <td>${z.name}</td>
+                    <td class="num fw-semibold">${z.total || "—"}</td>
+                    ${cols.map((m) => `<td class="num${z[m] ? "" : " cell-muted"}">${z[m] || "—"}</td>`).join("")}
+                  </tr>`,
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  await ready;
+  subscribe(render);
+  setInterval(render, 30_000);
+  render();
+}

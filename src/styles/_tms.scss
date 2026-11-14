@@ -1,0 +1,278 @@
+@use "config" as *;
+
+// Componente comune paginilor TMS
+
+.tms-card {
+  background: $white;
+  border: $border-width solid $border-color;
+  border-radius: $border-radius-lg;
+}
+
+.tms-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.1rem;
+  border-bottom: $border-width solid $border-color;
+
+  h2 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: $font-weight-semibold;
+  }
+}
+
+.tms-card-body {
+  padding: 1rem 1.1rem;
+}
+
+// ---------- Metode de transport ----------
+
+.method-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 3px;
+}
+
+@each $name, $color in $method-colors {
+  .method-dot-#{$name} {
+    background: $color;
+  }
+
+  .method-badge-#{$name} {
+    background: tint-color($color, 86%);
+    color: shade-color($color, 35%);
+  }
+}
+
+.method-badge {
+  font-weight: $font-weight-semibold;
+}
+
+// ---------- Etapa zilei (comenzi / planificare / încheiat) ----------
+
+.phase-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: $font-size-sm;
+  white-space: nowrap;
+
+  .icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  &.is-orders {
+    background: $sidebar-hover-bg;
+    color: $body-color;
+  }
+
+  &.is-planning {
+    background: $sidebar-active-bg;
+    color: shade-color($primary, 30%);
+  }
+
+  &.is-urgent {
+    background: tint-color($danger, 85%);
+    color: shade-color($danger, 30%);
+  }
+
+  &.is-done {
+    background: $sidebar-hover-bg;
+    color: $body-secondary-color;
+  }
+}
+
+// ---------- Panou principal ----------
+
+.dash {
+  display: flex;
+  flex-direction: column;
+  gap: $spacer;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: $spacer;
+
+  @include media-breakpoint-down(xl) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include media-breakpoint-down(sm) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.kpi {
+  display: block;
+  padding: 1rem 1.1rem;
+  color: $body-color;
+  text-decoration: none;
+  background: $white;
+  border: $border-width solid $border-color;
+  border-radius: $border-radius-lg;
+
+  &-label {
+    font-size: 12px;
+    color: $body-secondary-color;
+  }
+
+  &-value {
+    margin: 0.15rem 0;
+    font-size: 1.6rem;
+    font-weight: $font-weight-semibold;
+    line-height: 1.2;
+  }
+
+  &-note {
+    font-size: $font-size-sm;
+    color: $body-secondary-color;
+  }
+
+  &.is-link:hover {
+    border-color: tint-color($primary, 55%);
+  }
+
+  &.is-danger .kpi-value {
+    color: map-get($method-colors, neplanificat);
+  }
+
+  &.is-success .kpi-value {
+    color: $success;
+  }
+}
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: $spacer;
+  align-items: start;
+
+  @include media-breakpoint-down(xl) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fleet-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0;
+  font-size: $font-size-sm;
+
+  .progress {
+    --#{$prefix}progress-height: 6px;
+  }
+}
+
+.tms-table {
+  margin: 0;
+  font-size: $font-size-sm;
+
+  th {
+    font-size: 12px;
+    font-weight: $font-weight-semibold;
+    color: $body-secondary-color;
+    white-space: nowrap;
+  }
+
+  td,
+  th {
+    padding: 0.55rem 0.75rem;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// ---------- Comenzi ----------
+
+.page-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: $spacer;
+
+  .form-control,
+  .form-select {
+    width: auto;
+    min-width: 180px;
+  }
+}
+
+.table-scroll {
+  overflow: auto;
+}
+
+.orders-table td {
+  white-space: nowrap;
+
+  &.orders-reason {
+    min-width: 240px;
+    white-space: normal;
+  }
+}
+
+.page-toolbar input[type="search"] {
+  min-width: 260px;
+}
+
+.cell-muted {
+  color: $body-secondary-color;
+}
+
+// ---------- Setări ----------
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacer;
+  align-items: start;
+
+  @include media-breakpoint-down(xl) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.settings-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+
+  @include media-breakpoint-down(sm) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .form-label {
+    margin-bottom: 0.25rem;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+  }
+
+  .form-text {
+    margin-top: 0.2rem;
+    font-size: 12px;
+  }
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: $spacer;
+}

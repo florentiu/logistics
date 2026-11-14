@@ -1,0 +1,352 @@
+@use "config" as *;
+
+// Planificare: coloane pe metode de transport + hartă
+
+.board-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $spacer;
+}
+
+.board-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+
+.board-stats {
+  font-size: $font-size-sm;
+  color: $body-secondary-color;
+
+  strong {
+    color: $body-color;
+  }
+}
+
+.board-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.board {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(260px, 1fr));
+  gap: $spacer;
+  overflow-x: auto;
+
+  @include media-breakpoint-down(xl) {
+    flex: none;
+    height: 70vh;
+    min-height: 480px;
+  }
+}
+
+.board-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: $white;
+  border: $border-width solid $border-color;
+  border-radius: $border-radius-lg;
+
+  &-head {
+    padding: 0.75rem 0.9rem;
+    border-bottom: $border-width solid $border-color;
+  }
+
+  &-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    h2 {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: $font-weight-semibold;
+    }
+  }
+
+  &-count {
+    margin-left: auto;
+    padding: 0.05rem 0.5rem;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: $font-weight-semibold;
+    background: $sidebar-hover-bg;
+  }
+
+  &-meta {
+    margin-top: 0.25rem;
+    font-size: 12px;
+    color: $body-secondary-color;
+  }
+
+  &-actions {
+    display: flex;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+
+    .btn {
+      --#{$prefix}btn-padding-y: 0.15rem;
+      --#{$prefix}btn-font-size: 12px;
+    }
+  }
+
+  &-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.6rem;
+    background: #f8f9fb;
+    border-radius: 0 0 $border-radius-lg $border-radius-lg;
+  }
+}
+
+// Zonă în care se poate lăsa o comandă (drag & drop)
+.is-drop-target {
+  outline: 2px dashed $primary;
+  outline-offset: -2px;
+  background-color: $sidebar-active-bg !important;
+}
+
+.board-group-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+  padding: 0 0.15rem;
+  font-size: 12px;
+  font-weight: $font-weight-semibold;
+  color: $body-secondary-color;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+
+  span:last-child {
+    margin-left: auto;
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: $font-weight-normal;
+  }
+}
+
+.board-empty {
+  padding: 1.5rem 0.5rem;
+  text-align: center;
+  font-size: $font-size-sm;
+  color: $body-secondary-color;
+}
+
+// ---------- Mașinile Renania în coloană ----------
+
+.board-vehicle {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.6rem;
+  background: $white;
+  border: $border-width solid $border-color;
+  border-radius: $border-radius;
+
+  &-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    font-size: $font-size-sm;
+
+    a {
+      margin-left: auto;
+      font-size: 12px;
+      text-decoration: none;
+    }
+  }
+
+  &-type {
+    font-size: 12px;
+    color: $body-secondary-color;
+  }
+
+  &-meters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  &-route {
+    font-size: 12px;
+    color: $body-secondary-color;
+
+    &.is-warning {
+      color: shade-color($warning, 40%);
+      font-weight: $font-weight-semibold;
+    }
+  }
+
+  .board-empty {
+    padding: 0.6rem;
+    border: 1px dashed $border-color;
+    border-radius: $border-radius;
+  }
+}
+
+.bar {
+  font-size: 11px;
+  color: $body-secondary-color;
+
+  &-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 2px;
+  }
+
+  .progress {
+    --#{$prefix}progress-height: 4px;
+  }
+}
+
+// ---------- Cardul unei comenzi ----------
+
+.order-card {
+  padding: 0.5rem 0.6rem;
+  font-size: $font-size-sm;
+  background: $white;
+  border: $border-width solid $border-color;
+  border-radius: $border-radius;
+  box-shadow: 0 1px 1px rgba($black, 0.03);
+  cursor: grab;
+
+  &.is-dragging {
+    opacity: 0.45;
+  }
+
+  &-top {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+}
+
+.order-id {
+  font-weight: $font-weight-semibold;
+}
+
+.order-time {
+  font-size: 12px;
+  color: $body-secondary-color;
+}
+
+.order-tag {
+  padding: 0 0.35rem;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: $font-weight-semibold;
+  background: $sidebar-hover-bg;
+  color: $body-secondary-color;
+
+  &.is-big {
+    background: #fff1d6;
+    color: #8a5300;
+  }
+}
+
+.order-stop {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: $font-weight-semibold;
+  color: $white;
+  background: $primary;
+}
+
+.order-menu {
+  --#{$prefix}btn-padding-x: 0.2rem;
+  --#{$prefix}btn-padding-y: 0;
+  --#{$prefix}btn-border-width: 0;
+  margin-left: auto;
+  color: $body-secondary-color;
+
+  .icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.order-client {
+  margin-top: 1px;
+  font-weight: $font-weight-medium;
+  @include text-truncate();
+}
+
+.order-meta {
+  font-size: 12px;
+  color: $body-secondary-color;
+}
+
+.order-reason {
+  margin-top: 0.3rem;
+  font-size: 12px;
+  color: shade-color(map-get($method-colors, neplanificat), 20%);
+
+  &.is-manual {
+    color: $body-secondary-color;
+    font-style: italic;
+  }
+}
+
+// ---------- Harta ----------
+
+.board-map {
+  flex: 1;
+  min-height: 420px;
+  isolation: isolate;
+  overflow: hidden;
+  border: $border-width solid $border-color;
+  border-radius: $border-radius-lg;
+
+  @include media-breakpoint-down(xl) {
+    flex: none;
+    height: 70vh;
+  }
+}
+
+.map-popup {
+  min-width: 210px;
+  font-family: $font-family-sans-serif;
+  font-size: $font-size-sm;
+
+  .order-meta {
+    margin-bottom: 0.4rem;
+  }
+
+  .btn-group {
+    display: flex;
+    margin-top: 0.4rem;
+  }
+}
+
+.map-legend {
+  padding: 0.5rem 0.65rem;
+  font-size: 12px;
+  line-height: 1.7;
+  background: $white;
+  border-radius: $border-radius;
+  box-shadow: 0 1px 4px rgba($black, 0.15);
+
+  div {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+}

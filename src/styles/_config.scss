@@ -1,0 +1,54 @@
+// =============================================================
+//  Configurare Bootstrap — aici modificăm tema.
+//  Fișierul nu generează CSS, doar variabile, funcții și mixin-uri.
+//  Orice partial îl poate folosi cu:  @use "config" as *;
+//
+//  Bootstrap 5.3 încă folosește @import, de aceea și aici e @import.
+//  Lista completă de variabile: node_modules/bootstrap/scss/_variables.scss
+// =============================================================
+
+@import "bootstrap/scss/functions";
+
+// ---------- Override-uri Bootstrap ----------
+
+// Strict light: fără tema dark a Bootstrap
+$enable-dark-mode: false;
+
+// Culori
+$primary: #3b6cf6;
+$body-bg: #f4f5f8;
+$body-color: #1c2230;
+$body-secondary-color: #6a7284;
+$border-color: #e4e7ee;
+
+// Tipografie
+$font-family-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+// Colțuri
+$border-radius: 0.5rem;
+
+// ---------- Restul configurației Bootstrap ----------
+
+@import "bootstrap/scss/variables";
+@import "bootstrap/scss/variables-dark";
+@import "bootstrap/scss/maps";
+@import "bootstrap/scss/mixins";
+@import "bootstrap/scss/utilities";
+
+// ---------- Variabile proprii TMS ----------
+
+$header-height: 56px;
+$sidebar-width: 240px;
+
+$sidebar-color: #4a5163;
+$sidebar-hover-bg: #f1f3f7;
+$sidebar-active-bg: tint-color($primary, 88%);
+$sidebar-group-color: #8a91a2;
+
+// Metodele de transport (aceleași culori ca METHODS din src/tms/format.js)
+$method-colors: (
+  neplanificat: #e03131,
+  renania: $primary,
+  innoship: #7048e8,
+  curier: #f08c00,
+);
