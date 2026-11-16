@@ -18,7 +18,8 @@ export function roadRoute(points) {
   if (!memory.has(key)) {
     memory.set(
       key,
-      fetch(url(`api/rute?p=${key}`), { headers: { Accept: "application/json" } })
+      // ";" codat: unele proxy-uri (Traefik) transformă ";" din query în "&"
+      fetch(url(`api/rute?p=${encodeURIComponent(key)}`), { headers: { Accept: "application/json" } })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null),
     );
