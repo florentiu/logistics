@@ -2,7 +2,7 @@
 
 namespace Tests\Support\InMemory;
 
-use Tms\Planning\SettingsRepository;
+use Tms\Settings\SettingsRepository;
 
 final class InMemorySettings implements SettingsRepository
 {

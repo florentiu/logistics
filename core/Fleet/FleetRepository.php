@@ -2,13 +2,13 @@
 
 namespace Tms\Fleet;
 
-/** Mașinile flotei proprii. */
+/** Mașinile flotei proprii. Implementările dau rândurile prin Vehicle::fromRow. */
 interface FleetRepository
 {
     /**
      * În ordinea din flotă.
      *
-     * @return list<array{id: string, plate: string, type: string, cargo: array{l: int, w: int, h: int}, driver: string|null}>
+     * @return list<Vehicle>
      */
     public function all(): array;
 }

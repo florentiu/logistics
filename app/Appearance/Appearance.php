@@ -2,7 +2,7 @@
 
 namespace App\Appearance;
 
-use Tms\Planning\SettingsRepository;
+use Tms\Settings\SettingsRepository;
 
 /**
  * Aspectul aplicației, ales în pagina Aspect: tema, culoarea de accent,

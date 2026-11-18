@@ -4,12 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Infrastructure\OrderSearch;
 use DateTimeImmutable;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use Tms\Demo\OrderSimulator;
 use Tms\Geo\Locations;
-use Tms\Planning\Planner;
+use Tms\Planning\Method;
 use Tms\Planning\PlanService;
 use Tms\Shared\Clock;
 
@@ -20,7 +18,7 @@ class OrdersController extends Controller
 
     public function index(Request $request, PlanService $planning, OrderSearch $search, Clock $clock): View
     {
-        $methods = Planner::METHODS + ['maine' => 'Pentru mâine'];
+        $methods = Method::titles() + ['maine' => 'Pentru mâine'];
 
         $date    = $this->validDate($request->query('data')) ?? $clock->now()->format('Y-m-d');
         $text    = trim((string) $request->query('q'));
@@ -40,7 +38,7 @@ class OrdersController extends Controller
             ->selectRaw('COUNT(*) AS orders, COALESCE(SUM(volume_m3), 0) AS m3, COALESCE(SUM(parcels), 0) AS parcels')
             ->first();
 
-        $plan = $planning->plan();
+        $settings = $planning->plan()->settings;
 
         return view('comenzi.index', [
             'title'     => 'Comenzi',
@@ -51,21 +49,8 @@ class OrdersController extends Controller
             'methods'   => $methods,
             'perPages'  => self::PER_PAGE,
             'filters'   => ['data' => $date, 'q' => $text, 'zona' => $zone, 'metoda' => $method, 'pe_pagina' => $perPage],
-            'schedule'  => ['cutoff' => $plan['settings']['cutoff'], 'planningEnd' => $plan['settings']['planningEnd']],
-            'message'   => session('message'),
+            'schedule'  => ['cutoff' => $settings->cutoff, 'planningEnd' => $settings->planningEnd],
         ]);
-    }
-
-    /** Simulează o comandă primită acum (doar pentru demo). */
-    public function simulate(OrderSimulator $simulator): RedirectResponse
-    {
-        ['order' => $order, 'transport' => $transport] = $simulator->simulate();
-
-        $where = $transport['method'] === 'maine'
-            ? 'a intrat după ora limită, merge în planul de mâine'
-            : '→ ' . Planner::METHOD_ONE[$transport['method']];
-
-        return redirect('comenzi')->with('message', "Comandă nouă {$order['number']} · {$order['client']}, {$order['city']} {$where}");
     }
 
     private function validDate(mixed $value): ?string

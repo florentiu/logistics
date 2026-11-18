@@ -13,12 +13,11 @@
   <main class="auth-page">
     <div class="auth-card">
       <div class="card-body p-4">
-        @php $company = app(\Tms\Planning\PlanService::class)->settings()['company']; @endphp
         <div class="auth-brand">
-          @if (($company['logoFile'] ?? '') !== '')
-            <img src="{{ url('logo-firma?v=' . $company['logoVersion']) }}" alt="{{ $company['name'] ?: 'Logo' }}">
+          @if ($company->hasLogo())
+            <img src="{{ url('logo-firma?v=' . $company->logoVersion) }}" alt="{{ $company->name ?: 'Logo' }}">
           @else
-            <span class="sidebar-mark">TMS</span>{{ $company['name'] ?? '' }}
+            <span class="sidebar-mark">TMS</span>{{ $company->name }}
           @endif
         </div>
         <h1 class="h5 mb-1">Autentificare</h1>

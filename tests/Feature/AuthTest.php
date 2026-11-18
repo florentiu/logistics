@@ -1,7 +1,7 @@
 <?php
 
 use Tests\TenantFeatureTestCase;
-use Tms\Planning\Settings;
+use Tms\Settings\Settings;
 
 /**
  * Cine are acces: vizitatorul doar la login, dispecerul la tot în afară de
@@ -41,7 +41,7 @@ final class AuthTest extends TenantFeatureTestCase
         $this->api('GET', 'api/plan')->assertOk();
         $this->api('GET', 'api/setari')->assertOk();
         $this->api('DELETE', 'api/plan/mutari')->assertOk();
-        foreach ([['PUT', 'api/setari'], ['DELETE', 'api/setari'], ['DELETE', 'api/setari/logo'], ['POST', 'api/demo/reset'], ['PUT', 'api/aspect']] as [$method, $path]) {
+        foreach ([['PUT', 'api/setari'], ['DELETE', 'api/setari'], ['DELETE', 'api/setari/logo'], ['PUT', 'api/aspect']] as [$method, $path]) {
             $this->api($method, $path, self::validSettings())->assertForbidden()->assertExactJson(['error' => 'Doar un administrator poate face asta.']);
         }
 

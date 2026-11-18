@@ -2,8 +2,10 @@
 
 namespace Tms\ETransport;
 
-use Tms\Planning\Depot;
+use Tms\Planning\DayPlan;
+use Tms\Planning\PlannedOrder;
 use Tms\Planning\PlanService;
+use Tms\Planning\Trip;
 
 /**
  * Declarațiile RO e-Transport pentru cursa unei dube din planul de azi.
@@ -18,22 +20,27 @@ final class TripDeclarations
     /** Ce trebuie declarat pe cursă: totaluri, obligativitate, erori de schemă. */
     public function summary(string $vehicleId, string $date): array
     {
-        [$vehicle, $plan, $eTransport] = $this->trip($vehicleId);
+        [$day, $trip, $eTransport] = $this->trip($vehicleId);
 
-        $consignments = array_map(static function (array $order) use ($eTransport, $vehicle, $date) {
-            $errors = ETransport::validate($eTransport->xml($order, $vehicle, $date));
+        $consignments = array_map(static function (PlannedOrder $stop) use ($eTransport, $trip, $date) {
+            $errors = ETransport::validate($eTransport->xml($stop->order, $trip->vehicle, $date));
 
-            return $eTransport->summary($order) + [
+            return $eTransport->summary($stop->order, $stop->stop()) + [
                 'valid'  => ! $errors,
                 'errors' => array_slice($errors, 0, 3),
-                'file'   => ETransport::fileName($order, $vehicle, $date),
+                'file'   => ETransport::fileName($stop->order, $stop->stop(), $trip->vehicle, $date),
             ];
-        }, $vehicle['orders']);
+        }, $trip->stops);
 
         return [
-            'vehicle'        => ['id' => $vehicle['id'], 'plate' => $vehicle['plate'], 'plateCode' => ETransport::plate($vehicle['plate']), 'destination' => $vehicle['destination']],
+            'vehicle'        => [
+                'id'          => $trip->vehicle->id,
+                'plate'       => $trip->vehicle->plate,
+                'plateCode'   => ETransport::plate($trip->vehicle->plate),
+                'destination' => $trip->destination,
+            ],
             'date'           => $date,
-            'planConfirmed'  => $plan['confirmedAt'] !== null,
+            'planConfirmed'  => $day->isConfirmed(),
             'missingCompany' => $eTransport->missingCompanyData(),
             'limits'         => ['kg' => ETransport::LIMIT_KG, 'lei' => ETransport::LIMIT_LEI],
             'consignments'   => $consignments,
@@ -47,20 +54,16 @@ final class TripDeclarations
      */
     public function declaration(string $vehicleId, string $orderNumber, string $date): array
     {
-        [$vehicle, , $eTransport] = $this->trip($vehicleId);
+        [, $trip, $eTransport] = $this->trip($vehicleId);
 
-        $order = current(array_filter($vehicle['orders'], static fn ($o) => $o['id'] === $orderNumber));
-        if (! $order) {
-            throw new OrderNotOnTrip($orderNumber, $vehicle['plate']);
-        }
-
-        $xml    = $eTransport->xml($order, $vehicle, $date);
+        $stop   = $trip->stopFor($orderNumber) ?? throw new OrderNotOnTrip($orderNumber, $trip->vehicle->plate);
+        $xml    = $eTransport->xml($stop->order, $trip->vehicle, $date);
         $errors = ETransport::validate($xml);
         if ($errors) {
             throw InvalidDeclaration::for($eTransport, $errors);
         }
 
-        return ['name' => ETransport::fileName($order, $vehicle, $date), 'xml' => $xml];
+        return ['name' => ETransport::fileName($stop->order, $stop->stop(), $trip->vehicle, $date), 'xml' => $xml];
     }
 
     /**
@@ -70,41 +73,41 @@ final class TripDeclarations
      */
     public function archive(string $vehicleId, string $date, bool $onlyRequired): array
     {
-        [$vehicle, , $eTransport] = $this->trip($vehicleId);
+        [, $trip, $eTransport] = $this->trip($vehicleId);
 
-        $orders = array_values(array_filter(
-            $vehicle['orders'],
-            static fn ($o) => ! $onlyRequired || $eTransport->summary($o)['required'],
+        $stops = array_values(array_filter(
+            $trip->stops,
+            static fn (PlannedOrder $stop) => ! $onlyRequired || ETransport::isRequired($stop->order),
         ));
-        if (! $orders) {
+        if (! $stops) {
             throw new NothingToDeclare();
         }
 
         $files = [];
-        foreach ($orders as $order) {
-            $xml    = $eTransport->xml($order, $vehicle, $date);
+        foreach ($stops as $stop) {
+            $xml    = $eTransport->xml($stop->order, $trip->vehicle, $date);
             $errors = ETransport::validate($xml);
             if ($errors) {
-                throw InvalidDeclaration::for($eTransport, ["{$order['id']}: " . $errors[0]]);
+                throw InvalidDeclaration::for($eTransport, ["{$stop->order->number}: " . $errors[0]]);
             }
-            $files[ETransport::fileName($order, $vehicle, $date)] = $xml;
+            $files[ETransport::fileName($stop->order, $stop->stop(), $trip->vehicle, $date)] = $xml;
         }
 
         return [
-            'name'  => "eTransport_{$date}_" . ETransport::plate($vehicle['plate']) . ($onlyRequired ? '_obligatorii' : '') . '.zip',
+            'name'  => "eTransport_{$date}_" . ETransport::plate($trip->vehicle->plate) . ($onlyRequired ? '_obligatorii' : '') . '.zip',
             'files' => $files,
         ];
     }
 
-    /** @return array{0: array, 1: array, 2: ETransport} cursa, planul, generatorul */
+    /** @return array{0: DayPlan, 1: Trip, 2: ETransport} ziua, cursa, generatorul */
     private function trip(string $vehicleId): array
     {
-        $plan    = $this->planning->plan();
-        $vehicle = current(array_filter($plan['vehicles'], static fn ($v) => $v['id'] === $vehicleId));
-        if (! $vehicle || ! $vehicle['orders']) {
+        $day  = $this->planning->plan();
+        $trip = $day->plan->trip($vehicleId);
+        if ($trip === null || $trip->isEmpty()) {
             throw new TripNotFound();
         }
 
-        return [$vehicle, $plan, new ETransport($plan['settings']['company'], Depot::locate($plan['settings']['depot']))];
+        return [$day, $trip, new ETransport($day->settings->company, $day->settings->depot)];
     }
 }

@@ -1,0 +1,35 @@
+[
+    {
+        "id": "v1",
+        "plate": "B 01 TMS",
+        "type": "Dubă",
+        "cargo_l": 430,
+        "cargo_w": 175,
+        "cargo_h": 190,
+        "payload": 1200,
+        "driver": "Andrei Popa",
+        "sort": 1
+    },
+    {
+        "id": "v2",
+        "plate": "B 02 TMS",
+        "type": "Dubă",
+        "cargo_l": 430,
+        "cargo_w": 175,
+        "cargo_h": 190,
+        "payload": 1200,
+        "driver": "Mihai Ionescu",
+        "sort": 2
+    },
+    {
+        "id": "v3",
+        "plate": "B 03 TMS",
+        "type": "Dubă",
+        "cargo_l": 430,
+        "cargo_w": 175,
+        "cargo_h": 190,
+        "payload": 1200,
+        "driver": "Vasile Stan",
+        "sort": 3
+    }
+]

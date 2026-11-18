@@ -4,24 +4,26 @@ namespace Tests\Support;
 
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
-use Tms\Demo\DemoData;
+use Tms\Shared\Clock;
+use Tms\Shared\FixedClock;
 
 /**
- * Date fixe pentru teste: flota demo și comenzile demo din 7 zile până la
- * 18.11.2026, 17:00 (generatorul dă mereu aceleași comenzi pentru aceeași zi).
- * Planul acelei zile = comenzile de la 17.11, 16:00 până la 18.11, 16:00.
+ * Datele fixe ale testelor (TestData) puse în baza de test, cu ceasul aplicației
+ * oprit la 18.11.2026, 17:00. Planul acelei zile = comenzile de la 17.11, 16:00
+ * până la 18.11, 16:00.
  */
 trait TmsFixture
 {
     protected static function now(): DateTimeImmutable
     {
-        return new DateTimeImmutable('2026-11-18 17:00:00');
+        return new DateTimeImmutable(TestData::NOW);
     }
 
     protected function loadFixture(): void
     {
-        DB::table('vehicles')->insert(DemoData::FLEET);
-        foreach (array_chunk(DemoData::orders(7, self::now()), 100) as $chunk) {
+        $this->app->instance(Clock::class, new FixedClock(self::now()));
+        DB::table('vehicles')->insert(TestData::fleet());
+        foreach (array_chunk(TestData::orders(), 100) as $chunk) {
             DB::table('orders')->insert($chunk);
         }
     }

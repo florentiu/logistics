@@ -4,16 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Infrastructure\LogoFiles;
 use Symfony\Component\HttpFoundation\Response;
-use Tms\Planning\PlanService;
+use Tms\Settings\SettingsStore;
 
 /** GET /logo-firma: logo-ul încărcat din Setări (meniu, autentificare, dube). */
 class CompanyLogoController extends Controller
 {
     private const TYPES = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'webp' => 'image/webp'];
 
-    public function __invoke(PlanService $planning, LogoFiles $files): Response
+    public function __invoke(SettingsStore $settings, LogoFiles $files): Response
     {
-        $file = $planning->settings()['company']['logoFile'] ?? '';
+        $file = $settings->load()->company->logoFile;
         $path = $files->path($file);
         $type = self::TYPES[pathinfo($file, PATHINFO_EXTENSION)] ?? null;
         abort_unless($type && $path !== null, 404, 'Nu e încărcat niciun logo.');

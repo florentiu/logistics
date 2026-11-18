@@ -1,13 +1,19 @@
 <?php
 
 use Tests\Support\Golden;
+use Tests\Support\TestData;
 use Tests\Support\TmsFixture;
 use Tests\TenantTestCase;
 use Tms\ETransport\ETransport;
+use Tms\Labels\CorrectionForm;
+use Tms\Labels\LabelField;
 use Tms\Labels\ParcelLabels;
+use Tms\Planning\DayPlan;
 use Tms\Planning\Depot;
+use Tms\Planning\Method;
 use Tms\Planning\PlanService;
-use Tms\Planning\Settings;
+use Tms\Settings\Company;
+use Tms\Settings\Settings;
 
 /**
  * Foile pentru colete și declarațiile e-Transport, fotografiate înainte de refactorizare.
@@ -22,7 +28,7 @@ final class LabelsAndETransportCharacterizationTest extends TenantTestCase
     private const DATE = '2026-11-19';
 
     private PlanService $planning;
-    private array $plan;
+    private DayPlan $day;
 
     protected function setUp(): void
     {
@@ -31,25 +37,23 @@ final class LabelsAndETransportCharacterizationTest extends TenantTestCase
         $this->loadMoves();
 
         $this->planning = app(PlanService::class);
-        $settings       = Settings::DEFAULTS;
-        $settings['company'] = ['name' => 'Firma Test SRL', 'cui' => '12345678', 'street' => 'Str. Depozitului', 'number' => '7', 'postalCode' => '010101', 'logoFile' => '', 'logoVersion' => 0];
-        $this->planning->saveSettings($settings);
-        $this->plan = $this->planning->plan(self::now()); // planul zilei fixe rămâne în cache
+        $this->planning->saveSettings(Settings::defaults()->withCompany(TestData::company()));
+        $this->day = $this->planning->plan();
     }
 
-    private function firstWith(string $method): array
+    private function firstWith(Method $method): string
     {
-        return current(array_filter($this->plan['orders'], static fn ($o) => $o['method'] === $method));
+        return $this->day->plan->numbers($method)[0];
     }
 
     public function testLabelsForOrders(): void
     {
         $labels = app(ParcelLabels::class, ['planning' => $this->planning]);
         $result = [];
-        foreach (['flota', 'platforma', 'curier'] as $method) {
-            $result[$method] = self::withoutQr($labels->forOrder($this->firstWith($method)['id'], self::DATE));
+        foreach ([Method::Flota, Method::Platforma, Method::Curier] as $method) {
+            $result[$method->value] = self::withoutQr($labels->forOrder($this->firstWith($method), self::DATE));
         }
-        $result['tomorrow'] = self::withoutQr($labels->forOrder($this->plan['tomorrow'][0]['id'], self::DATE));
+        $result['tomorrow'] = self::withoutQr($labels->forOrder($this->day->tomorrow[0]->number, self::DATE));
         $result['missing']  = $labels->forOrder('CMD-99999', self::DATE);
 
         $this->assertGolden('foi-comenzi', $result);
@@ -57,52 +61,52 @@ final class LabelsAndETransportCharacterizationTest extends TenantTestCase
 
     public function testLabelsForTrip(): void
     {
-        $trip = app(ParcelLabels::class, ['planning' => $this->planning])->forTrip('v1', self::DATE);
+        $sheets = app(ParcelLabels::class, ['planning' => $this->planning])->forTrip('v1', self::DATE);
 
         $this->assertNull(app(ParcelLabels::class, ['planning' => $this->planning])->forTrip('v9', self::DATE));
-        $this->assertGolden('foi-cursa-v1', ['vehicle' => $trip['vehicle']['plate'], 'labels' => self::withoutQr($trip['labels'])]);
+        $this->assertGolden('foi-cursa-v1', ['vehicle' => $sheets['trip']->vehicle->plate, 'labels' => self::withoutQr($sheets['labels'])]);
     }
 
     public function testManualCorrections(): void
     {
         $labels = app(ParcelLabels::class, ['planning' => $this->planning]);
-        $order  = $this->firstWith('flota')['id'];
+        $order  = $this->firstWith(Method::Flota);
 
-        [$values, $errors] = ParcelLabels::clean(['recipient.name' => '  Client Corectat  ', 'notes' => 'Fragil', 'content.kg' => '9,5', 'date' => 'mâine', 'transport.stop' => '2a', 'necunoscut' => 'x']);
+        $form = CorrectionForm::submit(['recipient.name' => '  Client Corectat  ', 'notes' => 'Fragil', 'content.kg' => '9,5', 'date' => 'mâine', 'transport.stop' => '2a', 'necunoscut' => 'x']);
         $labels->save($order, 1, self::DATE, ['recipient.name' => 'Client Corectat', 'notes' => 'Fragil', 'content.kg' => '9.5']);
         $edited = self::withoutQr($labels->forOrder($order, self::DATE));
         $keys   = $labels->editedKeys();
         $labels->reset($order, 1);
 
         $this->assertGolden('corecturi-foi', [
-            'clean'      => [$values, $errors],
+            'clean'      => [$form->values, $form->errors],
             'edited'     => $edited,
             'editedKeys' => $keys,
             'afterReset' => $labels->editedKeys(),
-            'fields'     => ParcelLabels::FIELDS,
+            'fields'     => array_merge(...array_map(static fn (LabelField $f) => [$f->value => [$f->level()->value, $f->label()]], LabelField::cases())),
         ]);
     }
 
     public function testETransportForTrip(): void
     {
-        $vehicle    = current(array_filter($this->plan['vehicles'], static fn ($v) => $v['id'] === 'v1'));
-        $eTransport = new ETransport($this->plan['settings']['company'], Depot::locate($this->plan['settings']['depot']));
+        $trip       = $this->day->plan->trip('v1');
+        $eTransport = new ETransport($this->day->settings->company, $this->day->settings->depot);
 
         $declarations = [];
-        foreach ($vehicle['orders'] as $order) {
-            $xml            = $eTransport->xml($order, $vehicle, self::DATE);
-            $declarations[] = $eTransport->summary($order) + [
+        foreach ($trip->stops as $stop) {
+            $xml            = $eTransport->xml($stop->order, $trip->vehicle, self::DATE);
+            $declarations[] = $eTransport->summary($stop->order, $stop->stop()) + [
                 'errors' => ETransport::validate($xml),
-                'file'   => ETransport::fileName($order, $vehicle, self::DATE),
+                'file'   => ETransport::fileName($stop->order, $stop->stop(), $trip->vehicle, self::DATE),
                 'xml'    => $xml,
             ];
         }
-        $empty = new ETransport(['name' => '', 'cui' => '', 'street' => ''], Depot::locate('București'));
+        $empty = new ETransport(new Company(), Depot::locate('București'));
 
         $this->assertGolden('etransport-v1', [
             'missingCompany' => $eTransport->missingCompanyData(),
             'missingEmpty'   => $empty->missingCompanyData(),
-            'invalidXml'     => ETransport::validate($empty->xml($vehicle['orders'][0], $vehicle, self::DATE)),
+            'invalidXml'     => ETransport::validate($empty->xml($trip->stops[0]->order, $trip->vehicle, self::DATE)),
             'plate'          => ETransport::plate('B 01 TMS'),
             'declarations'   => $declarations,
         ]);

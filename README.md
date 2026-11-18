@@ -18,10 +18,13 @@ docker compose up -d postgres            # PostgreSQL 17 pe 127.0.0.1:5434
 composer install && npm install && npm run build
 cp .env.example .env && php artisan key:generate
 php artisan migrate                       # baza centrală (firmele și domeniile)
-php artisan tms:firma demo "Firma Demo SRL" --demo
-php artisan tms:utilizator demo email@firma.ro --nume="Nume Prenume" --rol=admin   # cere parola
-php artisan serve                         # http://demo.localhost:8000
+php artisan tms:firma acme "Acme Logistic SRL"
+php artisan tms:utilizator acme email@firma.ro --nume="Nume Prenume" --rol=admin   # cere parola
+php artisan serve                         # http://acme.localhost:8000
 ```
+
+- O firmă nouă pornește fără comenzi și fără flotă: ele vin din ERP. Nu există
+  date demo.
 
 - `*.localhost` merge în browser fără configurare.
 - Distanțele reale vin de la serverul de rutare: `npm run routing:setup`, apoi
@@ -31,9 +34,8 @@ php artisan serve                         # http://demo.localhost:8000
 
 ## Firme
 
-- `php artisan tms:firma <id> "<nume>" [--domain=…] [--demo]` creează baza
+- `php artisan tms:firma <id> "<nume>" [--domain=…]` creează baza
   `tms_firma_<id>`, o migrează și adaugă domeniul (implicit `<id>.localhost`).
-  Cu `--demo`, pune și flota, comenzile și planurile demo.
 - Totul despre firmă stă în baza ei: utilizatorii, comenzile, flota, setările,
   aspectul, cache-ul de rute. Baza centrală știe doar ce firme există și ce domenii au.
 - Migrările unei firme sunt în `database/migrations/tenant/`. Pentru toate firmele:
@@ -47,8 +49,8 @@ php artisan serve                         # http://demo.localhost:8000
   Nu există înregistrare publică.
 - **dispecer:** planificare, curse, vehicule, foi pentru colete, e-Transport. Setările
   și Aspectul le vede, dar nu le poate schimba.
-- **admin:** tot ce face dispecerul, plus Setările, Aspectul și regenerarea datelor
-  demo (Gate-urile din `AppServiceProvider`).
+- **admin:** tot ce face dispecerul, plus Setările și Aspectul (Gate-ul din
+  `AppServiceProvider`).
 - Paginile cer autentificare. API-ul (`/api/*`) răspunde cu 401/403 în JSON, iar
   paginile duc singure la login când sesiunea expiră.
 - La email greșit și la parolă greșită apare același mesaj. Încercările sunt
@@ -121,16 +123,19 @@ php artisan config:cache && php artisan route:cache && php artisan view:cache
 php artisan test
 ```
 
+- Toate testele folosesc aceleași date fixe: 3 dube și comenzile din 12–18.11.2026,
+  în `tests/Support/fixtures/`, cu ceasul oprit la 18.11.2026, 17:00. Sunt doar
+  pentru teste, aplicația nu le încarcă niciodată.
 - `tests/Unit` testează nucleul în memorie, plus testul de arhitectură.
-- `tests/Characterization` compară comportamentul pe date și oră fixe cu
-  `tests/Support/golden/`. Rulează pe PostgreSQL (`tms_testing_core`).
+- `tests/Characterization` compară comportamentul cu `tests/Support/golden/`.
+  Rulează pe PostgreSQL (`tms_testing_core`).
 - `tests/Feature` face cereri HTTP pe o firmă de test (`test.localhost`, baza
   `tms_firma_test`, cu baza centrală `tms_testing`): pagini, API, acces, aspect,
   izolarea firmelor.
 
-Testul în browser al navigării are nevoie de aplicația pornită, de un administrator
-și de Chrome:
+Testul în browser al navigării are nevoie de aplicația pornită, de Chrome și de un
+administrator al unei firme care are comenzi și flotă:
 
 ```
-TMS_URL=http://demo.localhost:8000 TMS_EMAIL=… TMS_PASSWORD=… npm run test:e2e
+TMS_URL=http://acme.localhost:8000 TMS_EMAIL=… TMS_PASSWORD=… npm run test:e2e
 ```

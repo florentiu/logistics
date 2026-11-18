@@ -22,17 +22,15 @@ $menu = [
         ['url' => 'aspect', 'label' => 'Aspect', 'icon' => '<path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3z"/><path d="M13 17h8M17 13v8"/>'],
     ],
 ];
-
-// Firma (din Setări): logo-ul, dacă e încărcat, altfel numele
-$company = app(\Tms\Planning\PlanService::class)->settings()['company'];
 @endphp
+{{-- Firma (din Setări, prin AppServiceProvider): logo-ul, dacă e încărcat, altfel numele --}}
 <aside class="sidebar" id="sidebar">
   <a href="{{ url('/') }}" class="sidebar-brand" title="Panou principal">
-    @if (($company['logoFile'] ?? '') !== '')
-      <span class="sidebar-logo"><img src="{{ url('logo-firma?v=' . $company['logoVersion']) }}" alt="{{ $company['name'] ?: 'Logo' }}"></span>
+    @if ($company->hasLogo())
+      <span class="sidebar-logo"><img src="{{ url('logo-firma?v=' . $company->logoVersion) }}" alt="{{ $company->name ?: 'Logo' }}"></span>
     @else
       <span class="sidebar-mark">TMS</span>
-      @if (($company['name'] ?? '') !== '')<span class="sidebar-name">{{ $company['name'] }}</span>@endif
+      @if ($company->name !== '')<span class="sidebar-name">{{ $company->name }}</span>@endif
     @endif
   </a>
 

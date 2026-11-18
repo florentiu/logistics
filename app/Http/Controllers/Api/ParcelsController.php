@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Tms\Labels\CorrectionForm;
 use Tms\Labels\ParcelLabels;
+use Tms\Labels\ParcelList;
 
 /**
  * GET    /api/colete                 coletele din planul de azi, grupate pe transport
@@ -15,9 +17,9 @@ use Tms\Labels\ParcelLabels;
  */
 class ParcelsController extends Controller
 {
-    public function index(ParcelLabels $labels): JsonResponse
+    public function index(ParcelList $parcels): JsonResponse
     {
-        return $this->json(['groups' => $labels->groups()]);
+        return $this->json(['groups' => $parcels->groups()]);
     }
 
     public function show(Request $request, ParcelLabels $labels, string $order, int $n): JsonResponse
@@ -29,11 +31,11 @@ class ParcelsController extends Controller
 
     public function update(Request $request, ParcelLabels $labels, string $order, int $n): JsonResponse
     {
-        [$values, $errors] = ParcelLabels::clean($request->json('fields') ?? []);
-        if ($errors) {
-            return $this->json(['error' => 'Verifică câmpurile marcate.', 'errors' => $errors], 422);
+        $form = CorrectionForm::submit($request->json('fields') ?? []);
+        if (! $form->isValid()) {
+            return $this->json(['error' => 'Verifică câmpurile marcate.', 'errors' => $form->errors], 422);
         }
-        $labels->save($order, $n, $this->dayParam($request), $values);
+        $labels->save($order, $n, $this->dayParam($request), $form->values);
 
         return $this->show($request, $labels, $order, $n);
     }

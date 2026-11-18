@@ -1,13 +1,14 @@
 // Test în browser pentru navigarea fără reîncărcare (src/navigator.js).
 //
-//   TMS_URL=http://demo.localhost:8000 TMS_EMAIL=admin@firma.ro TMS_PASSWORD=… npm run test:e2e
+//   TMS_URL=http://acme.localhost:8000 TMS_EMAIL=admin@firma.ro TMS_PASSWORD=… npm run test:e2e
 //
-// Rulează pe o aplicație pornită, cu un administrator. Nu salvează nimic.
+// Rulează pe o aplicație pornită, cu un administrator al unei firme care are comenzi
+// și flotă. Nu salvează nimic.
 // Folosește Chrome-ul instalat (CHROME_PATH, implicit cel de pe macOS).
 
 import { chromium } from "playwright-core";
 
-const base = (process.env.TMS_URL ?? "http://demo.localhost:8000").replace(/\/$/, "");
+const base = (process.env.TMS_URL ?? "http://acme.localhost:8000").replace(/\/$/, "");
 const email = process.env.TMS_EMAIL;
 const password = process.env.TMS_PASSWORD;
 const chrome = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";

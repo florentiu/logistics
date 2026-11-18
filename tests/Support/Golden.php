@@ -2,6 +2,8 @@
 
 namespace Tests\Support;
 
+use Tms\Labels\ParcelLabel;
+
 /**
  * Compară un rezultat cu fișierul de referință din tests/Support/golden/.
  *
@@ -26,9 +28,13 @@ trait Golden
         $this->assertSame(file_get_contents($file), $actual, "Rezultatul diferă de referința {$name}.json");
     }
 
-    /** Codurile QR sunt SVG-uri lungi: în referință păstrăm doar amprenta lor. */
+    /**
+     * Foile ca în referință. Codurile QR sunt SVG-uri lungi, așa că păstrăm doar amprenta lor.
+     *
+     * @param list<ParcelLabel> $labels
+     */
     protected static function withoutQr(array $labels): array
     {
-        return array_map(static fn ($l) => ['qr' => sha1($l['qr'])] + $l, $labels);
+        return array_map(static fn (ParcelLabel $l) => ['qr' => sha1($l->toArray()['qr'])] + $l->toArray(), $labels);
     }
 }

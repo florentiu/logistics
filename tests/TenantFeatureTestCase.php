@@ -4,16 +4,19 @@ namespace Tests;
 
 use App\Models\Tenant;
 use App\Models\User;
+use DateTimeImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
-use Tms\Demo\DemoData;
+use Tests\Support\TestData;
+use Tms\Shared\Clock;
+use Tms\Shared\FixedClock;
 
 /**
  * Teste HTTP pe o firmă reală: baza centrală de test (tms_testing) + firma „test”
  * (test.localhost, baza tms_firma_test). Firma se creează o dată; la fiecare test
- * datele ei se pun din nou: flota și comenzile demo până acum, plus un administrator
- * și un dispecer.
+ * datele ei se pun din nou: flota și comenzile fixe ale testelor (TestData), plus un
+ * administrator și un dispecer. Ceasul aplicației stă la ora datelor fixe.
  */
 abstract class TenantFeatureTestCase extends TestCase
 {
@@ -26,6 +29,7 @@ abstract class TenantFeatureTestCase extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->app->instance(Clock::class, new FixedClock(new DateTimeImmutable(TestData::NOW)));
 
         if (! self::$centralMigrated) {
             Artisan::call('migrate', ['--force' => true]);
@@ -38,8 +42,8 @@ abstract class TenantFeatureTestCase extends TestCase
             foreach (['plan_items', 'plans', 'order_moves', 'settings', 'label_overrides', 'orders', 'vehicles', 'users'] as $table) {
                 DB::table($table)->delete();
             }
-            DB::table('vehicles')->insert(DemoData::FLEET);
-            foreach (array_chunk(DemoData::orders(7), 100) as $chunk) {
+            DB::table('vehicles')->insert(TestData::fleet());
+            foreach (array_chunk(TestData::orders(), 100) as $chunk) {
                 DB::table('orders')->insert($chunk);
             }
             User::create(['name' => 'Șef Test', 'email' => 'admin@example.com', 'password' => self::PASSWORD, 'role' => 'admin']);

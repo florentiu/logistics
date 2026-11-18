@@ -1,8 +1,8 @@
 <?php
 
-namespace Tms\Planning;
+namespace Tms\Settings;
 
-/** Setările salvate ale planificării (doar ce diferă de valorile implicite sau tot, după caz). */
+/** Setări salvate ca un singur document JSON (setările firmei, aspectul). */
 interface SettingsRepository
 {
     /** Setările salvate; [] dacă nu s-a salvat nimic. */

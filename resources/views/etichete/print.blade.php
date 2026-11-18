@@ -157,7 +157,11 @@
 
             <div class="content">
               <div class="caption">Conținut</div>
-              <div class="what">{{ $l['content']['name'] }} — {{ $l['content']['qty'] }} {{ $l['content']['unit'] }}</div>
+              @if ($l['content']['name'] !== '')
+                <div class="what">{{ $l['content']['name'] }}@if ($l['content']['qty'] !== '') — {{ $l['content']['qty'] }} {{ $l['content']['unit'] }}@endif</div>
+              @else
+                <div class="write"><span class="field"></span></div>
+              @endif
               @if ($l['notes'] !== '')<div class="notes">{{ $l['notes'] }}</div>@endif
             </div>
 

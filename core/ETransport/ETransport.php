@@ -4,6 +4,10 @@ namespace Tms\ETransport;
 
 use DOMDocument;
 use LibXMLError;
+use Tms\Fleet\Vehicle;
+use Tms\Orders\Order;
+use Tms\Planning\Depot;
+use Tms\Settings\Company;
 
 /**
  * Declarațiile RO e-Transport (ANAF) pentru cursele flotei proprii.
@@ -38,11 +42,8 @@ final class ETransport
         'VN' => 39,
     ];
 
-    /**
-     * @param array $company firma: name, cui, street, number, postalCode
-     * @param array $depot   localitatea depozitului: name, county
-     */
-    public function __construct(private readonly array $company, private readonly array $depot)
+    /** @param Depot $depot locul de plecare (strada și numărul sunt ale firmei) */
+    public function __construct(private readonly Company $company, private readonly Depot $depot)
     {
     }
 
@@ -50,13 +51,13 @@ final class ETransport
     public function missingCompanyData(): array
     {
         $missing = [];
-        if (trim($this->company['name'] ?? '') === '') {
+        if (trim($this->company->name) === '') {
             $missing[] = 'denumirea firmei';
         }
-        if (! preg_match('/^(\d{2,10}|\d{13})$/', $this->company['cui'] ?? '')) {
+        if (! Company::isValidCui($this->company->cui)) {
             $missing[] = 'CUI-ul firmei';
         }
-        if (trim($this->company['street'] ?? '') === '') {
+        if (trim($this->company->street) === '') {
             $missing[] = 'strada depozitului';
         }
 
@@ -68,39 +69,56 @@ final class ETransport
         return preg_replace('/[^0-9A-Z]/', '', strtoupper($plate));
     }
 
-    /** Rezumatul unei partide: totaluri, dacă e obligatorie, ce lipsește. */
-    public function summary(array $order): array
+    /**
+     * Rezumatul unei partide: totaluri, dacă e obligatorie, ce lipsește.
+     *
+     * @param ?int $stop oprirea pe cursă
+     */
+    public function summary(Order $order, ?int $stop = null): array
     {
-        $lines   = $order['lines'] ?? [];
-        $gross   = round(array_sum(array_column($lines, 'grossKg')), 2);
-        $value   = round(array_sum(array_column($lines, 'valueLei')), 2);
         $missing = [];
-        if (! $lines) {
+        if (! $order->lines) {
             $missing[] = 'liniile de marfă';
         }
-        if (empty($order['clientCui'])) {
+        if (empty($order->clientCui)) {
             $missing[] = 'CUI-ul clientului';
         }
-        if (empty($order['street'])) {
+        if (empty($order->street)) {
             $missing[] = 'strada de livrare';
         }
 
         return [
-            'id'        => $order['id'],
-            'stop'      => $order['stop'],
-            'client'    => $order['client'],
-            'clientCui' => $order['clientCui'],
-            'address'   => trim(($order['street'] ?? '') . ' ' . ($order['streetNo'] ?? '')) . ", {$order['city']}, {$order['county']}",
-            'lines'     => count($lines),
-            'grossKg'   => $gross,
-            'valueLei'  => $value,
-            'required'  => $gross > self::LIMIT_KG || $value > self::LIMIT_LEI,
+            'id'        => $order->number,
+            'stop'      => $stop,
+            'client'    => $order->client,
+            'clientCui' => $order->clientCui,
+            'address'   => trim(($order->street ?? '') . ' ' . ($order->streetNo ?? '')) . ", {$order->city}, {$order->county}",
+            'lines'     => count($order->lines),
+            'grossKg'   => self::grossKg($order),
+            'valueLei'  => self::valueLei($order),
+            'required'  => self::isRequired($order),
             'missing'   => $missing,
         ];
     }
 
-    /** Declarația (XML) pentru livrarea unei comenzi cu duba dată. */
-    public function xml(array $order, array $vehicle, string $date): string
+    /** Partida trece de prag (500 kg brut sau 10.000 lei fără TVA), deci se declară. */
+    public static function isRequired(Order $order): bool
+    {
+        return self::grossKg($order) > self::LIMIT_KG || self::valueLei($order) > self::LIMIT_LEI;
+    }
+
+    private static function grossKg(Order $order): float
+    {
+        return round(array_sum(array_column($order->lines, 'grossKg')), 2);
+    }
+
+    private static function valueLei(Order $order): float
+    {
+        return round(array_sum(array_column($order->lines, 'valueLei')), 2);
+    }
+
+    /** Declarația (XML) pentru livrarea unei comenzi cu mașina dată. */
+    public function xml(Order $order, Vehicle $vehicle, string $date): string
     {
         $doc               = new DOMDocument('1.0', 'UTF-8');
         $doc->formatOutput = true;
@@ -118,12 +136,12 @@ final class ETransport
         $dec = static fn ($n) => number_format((float) $n, 2, '.', '');
 
         $root = $doc->appendChild($el('eTransport', [
-            'codDeclarant' => $this->company['cui'] ?? '',
-            'refDeclarant' => $order['id'],
+            'codDeclarant' => $this->company->cui,
+            'refDeclarant' => $order->number,
         ]));
         $notification = $root->appendChild($el('notificare', ['codTipOperatiune' => self::OPERATION]));
 
-        foreach ($order['lines'] ?? [] as $line) {
+        foreach ($order->lines as $line) {
             $notification->appendChild($el('bunuriTransportate', [
                 'codScopOperatiune' => self::PURPOSE,
                 'codTarifar'        => $line['cn'],
@@ -138,39 +156,39 @@ final class ETransport
 
         $notification->appendChild($el('partenerComercial', [
             'codTara'  => 'RO',
-            'cod'      => $order['clientCui'] ?? null,
-            'denumire' => $order['client'],
+            'cod'      => $order->clientCui,
+            'denumire' => $order->client,
         ]));
 
         $notification->appendChild($el('dateTransport', [
-            'nrVehicul'            => self::plate($vehicle['plate']),
+            'nrVehicul'            => self::plate($vehicle->plate),
             'codTaraOrgTransport'  => 'RO',
-            'codOrgTransport'      => $this->company['cui'] ?? null,
-            'denumireOrgTransport' => $this->company['name'],
+            'codOrgTransport'      => $this->company->cui,
+            'denumireOrgTransport' => $this->company->name,
             'dataTransport'        => $date,
         ]));
 
         $start = $notification->appendChild($el('locStartTraseuRutier'));
         $start->appendChild($el('locatie', [
-            'codJudet'           => self::COUNTIES[$this->depot['county']] ?? null,
-            'denumireLocalitate' => $this->depot['name'],
-            'denumireStrada'     => $this->company['street'] ?? null,
-            'numar'              => $this->company['number'] ?? null,
-            'codPostal'          => $this->company['postalCode'] ?? null,
+            'codJudet'           => self::COUNTIES[$this->depot->county] ?? null,
+            'denumireLocalitate' => $this->depot->name,
+            'denumireStrada'     => $this->company->street,
+            'numar'              => $this->company->number,
+            'codPostal'          => $this->company->postalCode,
         ]));
 
         $end = $notification->appendChild($el('locFinalTraseuRutier'));
         $end->appendChild($el('locatie', [
-            'codJudet'           => self::COUNTIES[$order['county']] ?? null,
-            'denumireLocalitate' => $order['city'],
-            'denumireStrada'     => $order['street'] ?? null,
-            'numar'              => $order['streetNo'] ?? null,
-            'codPostal'          => $order['postalCode'] ?? null,
+            'codJudet'           => self::COUNTIES[$order->county] ?? null,
+            'denumireLocalitate' => $order->city,
+            'denumireStrada'     => $order->street,
+            'numar'              => $order->streetNo,
+            'codPostal'          => $order->postalCode,
         ]));
 
         $notification->appendChild($el('documenteTransport', [
             'tipDocument'   => self::DOC_AVIZ,
-            'numarDocument' => $order['id'],
+            'numarDocument' => $order->number,
             'dataDocument'  => $date,
         ]));
 
@@ -198,8 +216,9 @@ final class ETransport
         return array_values(array_unique($errors));
     }
 
-    public static function fileName(array $order, array $vehicle, string $date): string
+    /** Numele fișierului: ziua, mașina, oprirea și comanda. */
+    public static function fileName(Order $order, int $stop, Vehicle $vehicle, string $date): string
     {
-        return "eTransport_{$date}_" . self::plate($vehicle['plate']) . "_{$order['stop']}_{$order['id']}.xml";
+        return "eTransport_{$date}_" . self::plate($vehicle->plate) . "_{$stop}_{$order->number}.xml";
     }
 }

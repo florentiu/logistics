@@ -17,12 +17,14 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Tms\Fleet\FleetRepository;
 use Tms\Labels\LabelOverrideRepository;
 use Tms\Orders\OrderRepository;
 use Tms\Planning\PlanRepository;
-use Tms\Planning\SettingsRepository;
+use Tms\Settings\SettingsRepository;
+use Tms\Settings\SettingsStore;
 use Tms\Routing\HttpClient;
 use Tms\Routing\OsrmRoads;
 use Tms\Routing\RoadCache;
@@ -47,7 +49,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->bind(OrderRepository::class, DbOrderRepository::class);
         $this->app->bind(FleetRepository::class, DbFleetRepository::class);
-        $this->app->bind(SettingsRepository::class, DbSettingsRepository::class); // setările planificării
+        $this->app->bind(SettingsRepository::class, DbSettingsRepository::class); // setările firmei
         $this->app->bind(PlanRepository::class, DbPlanRepository::class);
         $this->app->bind(LabelOverrideRepository::class, DbLabelOverrideRepository::class);
         $this->app->bind(RoadCache::class, DbRoadCache::class);
@@ -71,8 +73,10 @@ class AppServiceProvider extends ServiceProvider
     {
         // Ce poate doar administratorul firmei
         Gate::define('setari.schimba', static fn (User $user) => $user->isAdmin()); // Setări, Aspect, logo
-        Gate::define('demo.reset', static fn (User $user) => $user->isAdmin());
 
         Paginator::defaultView('pagination.tms');
+
+        // Firma (din Setări) pentru logo și nume, în meniu și pe pagina de autentificare
+        View::composer(['partials.sidebar', 'auth.login'], static fn ($view) => $view->with('company', app(SettingsStore::class)->load()->company));
     }
 }

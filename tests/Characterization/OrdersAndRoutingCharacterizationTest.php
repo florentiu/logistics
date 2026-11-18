@@ -3,7 +3,6 @@
 use App\Infrastructure\OrderSearch;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
-use Tms\Orders\OrderRepository;
 use Tms\Routing\RoadNetwork;
 use Tests\Support\Golden;
 use Tests\Support\TmsFixture;
@@ -37,7 +36,6 @@ final class OrdersAndRoutingCharacterizationTest extends TenantTestCase
             'search'     => $numbers($search->query(null, 'Bra', null)),
             'zone'       => $numbers($search->query('2026-11-17', null, 'banat')),
             'all'        => $numbers($search->query('2026-11-16', 'SRL', 'muntenia')),
-            'nextNumber' => app(OrderRepository::class)->nextNumber(),
             'present'    => OrderSearch::present((array) DB::table('orders')->orderBy('id')->first()),
         ]);
     }

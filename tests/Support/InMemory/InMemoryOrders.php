@@ -2,34 +2,37 @@
 
 namespace Tests\Support\InMemory;
 
-use Tms\Orders\OrderNumber;
+use Tms\Orders\Order;
 use Tms\Orders\OrderRepository;
 
 final class InMemoryOrders implements OrderRepository
 {
-    /** @param list<array<string, mixed>> $rows */
-    public function __construct(private array $rows = [])
+    /** @var list<Order> */
+    private array $orders;
+
+    /** @param list<array<string, mixed>> $rows rânduri ca în tabela orders */
+    public function __construct(array $rows = [])
     {
-        usort($this->rows, static fn ($a, $b) => $a['received_at'] <=> $b['received_at']);
+        usort($rows, static fn ($a, $b) => $a['received_at'] <=> $b['received_at']);
+        $this->orders = array_map(Order::fromRow(...), $rows);
     }
 
-    public function find(string $number): ?array
+    public function find(string $number): ?Order
     {
-        return current(array_filter($this->rows, static fn ($r) => $r['number'] === $number)) ?: null;
-    }
+        foreach ($this->orders as $order) {
+            if ($order->number === $number) {
+                return $order;
+            }
+        }
 
-    public function nextNumber(): string
-    {
-        return OrderNumber::next(count($this->rows));
-    }
-
-    public function add(array $row): void
-    {
-        $this->rows[] = $row;
+        return null;
     }
 
     public function between(string $from, ?string $to): array
     {
-        return array_values(array_filter($this->rows, static fn ($r) => $r['received_at'] >= $from && ($to === null || $r['received_at'] < $to)));
+        return array_values(array_filter(
+            $this->orders,
+            static fn (Order $o) => $o->receivedAt >= $from && ($to === null || $o->receivedAt < $to),
+        ));
     }
 }

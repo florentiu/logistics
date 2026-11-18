@@ -1,11 +1,10 @@
 <?php
 
-use Illuminate\Support\Facades\DB;
 use Tests\TenantFeatureTestCase;
 
 /**
  * Paginile și API-ul unei firme, prin HTTP, pentru un administrator autentificat.
- * Datele demo sunt generate până acum, deci verificăm forma, nu valorile.
+ * Valorile le verifică testele de caracterizare; aici verificăm forma răspunsurilor.
  *
  * @internal
  */
@@ -22,18 +21,6 @@ final class AppSmokeTest extends TenantFeatureTestCase
         foreach (['/', 'comenzi', 'comenzi?metoda=flota&q=SRL', 'planificare', 'curse', 'vehicule', 'setari', 'aspect', 'foi-colete'] as $page) {
             $this->get($this->url($page))->assertOk();
         }
-    }
-
-    public function testSimulatedOrder(): void
-    {
-        [$before, $last] = $this->tenant->run(static fn () => [DB::table('orders')->count(), DB::table('orders')->max('id')]);
-
-        $this->post($this->url('comenzi/simuleaza'))->assertRedirect($this->url('comenzi'));
-
-        $added = $this->tenant->run(static fn () => [DB::table('orders')->count(), (array) DB::table('orders')->orderByDesc('id')->first()]);
-        $this->assertSame($before + 1, $added[0]);
-        $this->assertSame('CMD-' . (30001 + $last), $added[1]['number']);
-        $this->assertStringStartsWith("Comandă nouă {$added[1]['number']} · {$added[1]['client']}", session('message'));
     }
 
     public function testPlanApi(): void
@@ -75,8 +62,8 @@ final class AppSmokeTest extends TenantFeatureTestCase
     {
         $this->api('GET', 'api/comenzi')->assertStatus(400);
 
-        $from   = urlencode(date('Y-m-d', strtotime('-1 day')) . ' 00:00:00');
-        $to     = urlencode(date('Y-m-d') . ' 23:59:59');
+        $from   = urlencode('2026-11-17 00:00:00');
+        $to     = urlencode('2026-11-18 23:59:59');
         $orders = $this->api('GET', "api/comenzi?de_la={$from}&pana_la={$to}")->assertOk()->json();
         $this->assertNotEmpty($orders);
         $this->assertSame(['number', 'received_at', 'client', 'city', 'county', 'zone', 'lat', 'lng', 'parcels', 'weight_kg', 'volume_m3', 'packages'], array_keys($orders[0]));

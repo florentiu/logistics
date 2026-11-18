@@ -4,6 +4,7 @@ namespace App\Infrastructure;
 
 use Illuminate\Database\ConnectionInterface;
 use Tms\Fleet\FleetRepository;
+use Tms\Fleet\Vehicle;
 
 /** Mașinile din tabela vehicles (baza firmei). */
 final class DbFleetRepository implements FleetRepository
@@ -14,12 +15,6 @@ final class DbFleetRepository implements FleetRepository
 
     public function all(): array
     {
-        return array_map(static fn ($v) => [
-            'id'     => $v['id'],
-            'plate'  => $v['plate'],
-            'type'   => $v['type'],
-            'cargo'  => ['l' => (int) $v['cargo_l'], 'w' => (int) $v['cargo_w'], 'h' => (int) $v['cargo_h']],
-            'driver' => $v['driver'],
-        ], Rows::all($this->db->table('vehicles')->orderBy('sort')->get()));
+        return array_map(Vehicle::fromRow(...), Rows::all($this->db->table('vehicles')->orderBy('sort')->get()));
     }
 }

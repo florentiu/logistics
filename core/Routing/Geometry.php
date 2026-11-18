@@ -2,13 +2,15 @@
 
 namespace Tms\Routing;
 
+use Tms\Geo\Point;
+
 /** Calcule pe puncte și drumuri, fără server de rutare. */
 final class Geometry
 {
-    /** Cheia unui punct: "lat,lng" cu 5 zecimale (~1 m). */
+    /** Cheia unui punct dat ca array (vezi Point::key). */
     public static function key(array $point): string
     {
-        return sprintf('%.5f,%.5f', $point['lat'], $point['lng']);
+        return Point::of($point)->key();
     }
 
     /**

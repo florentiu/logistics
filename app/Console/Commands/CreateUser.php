@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Validator;
 /**
  * Un cont nou într-o firmă (în baza firmei). Parola se cere în terminal.
  *
- *   php artisan tms:utilizator demo ana@firma.ro --nume="Ana Pop" --rol=admin
+ *   php artisan tms:utilizator acme ana@firma.ro --nume="Ana Pop" --rol=admin
  */
 class CreateUser extends Command
 {

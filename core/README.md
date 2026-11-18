@@ -33,13 +33,14 @@ conexiunea curentă.
 
 | Namespace | Ce face |
 |---|---|
-| `Tms\Planning` | `Planner` (algoritmul pe trasee), `PlanService` (planul zilei, mutări, confirmare, setări), `Settings` (valori implicite + validare), `Depot` |
-| `Tms\Labels` | `ParcelLabels`: foile din tiplă, corecturile de mână, lista coletelor pe transport |
+| `Tms\Planning` | `PlanService` (planul zilei, mutări, confirmare, setări) → `DayPlan` (ziua: fereastra, setările, confirmarea, mâine) → `Plan` (ce a hotărât planificarea) → `PlannedOrder` și `Trip` (cursa gata făcută). `Planner` (propunerea și costurile), `FleetRoutes` (cursele flotei, regulă cu regulă), `Route` (cursa în lucru, 2-opt), `PlanningRules` (pragurile din Setări), `Method` (enum: flota, platforma, curier, neplanificat), `MoveTarget` (mutarea dispecerului), `Insertion`, `Depot` |
+| `Tms\Settings` | `Settings` (programul zilei, depozitul, regulile, firma; `windowFor($zi)`), `Company` (datele firmei, logo-ul, regula CUI-ului), `SettingsForm` (validarea din pagina Setări, câmp cu câmp), `SettingsStore` (citește, salvează, resetează, pune logo-ul), interfața `SettingsRepository` |
+| `Tms\Labels` | `ParcelLabels` (foile unei comenzi sau curse: alege contextul), `ParcelLabel` (foaia unui colet), `LabelFactory` (o completează), `LabelTransport` și `Sender` (blocurile transport și expeditor), `QrSvg`, `LabelCorrections` (corecturile de mână), `LabelField` și `LabelLevel` (enum: ce se corectează și unde), `CorrectionForm` (validarea formularului), `ParcelList` (coletele zilei pe transport), `ParcelCode` (CMD-30337-03) |
 | `Tms\ETransport` | `ETransport` (XML-ul ANAF + validarea pe schemă, în `schema/`), `TripDeclarations` (declarațiile unei curse), excepțiile pentru erori |
-| `Tms\Routing` | `OsrmRoads` (serverul de rutare, cu cache), `EstimatedRoads` (fără server), `Geometry` |
-| `Tms\Geo` | `Locations`: zone, localități, județe |
-| `Tms\Orders`, `Tms\Fleet` | interfețele pentru comenzi și flotă, `OrderNumber` (CMD-30001) |
-| `Tms\Demo` | `DemoData` (date demo deterministe pe zi), `OrderSimulator` |
+| `Tms\Routing` | `DistanceMatrix` (distanțe reale sau estimate), `OsrmRoads` (serverul de rutare, cu cache), `EstimatedRoads` (fără server), `Geometry` |
+| `Tms\Geo` | `Point`, `Locations`: zone, localități, județe |
+| `Tms\Orders` | `Order`, `Package`, interfața `OrderRepository` |
+| `Tms\Fleet` | `Vehicle`, interfața `FleetRepository` |
 | `Tms\Shared` | `Clock` (`SystemClock`, `FixedClock`), `UrlGenerator` |
 
 ## Interfețele și implementările lor
@@ -48,7 +49,7 @@ conexiunea curentă.
 |---|---|---|
 | `Orders\OrderRepository` | `DbOrderRepository` | `InMemoryOrders` |
 | `Fleet\FleetRepository` | `DbFleetRepository` | `InMemoryFleet` |
-| `Planning\SettingsRepository` | `DbSettingsRepository` | `InMemorySettings` |
+| `Settings\SettingsRepository` (setările firmei, aspectul) | `DbSettingsRepository` | `InMemorySettings` |
 | `Planning\PlanRepository` (mutări, planuri confirmate) | `DbPlanRepository` | `InMemoryPlans` |
 | `Labels\LabelOverrideRepository` | `DbLabelOverrideRepository` | `InMemoryLabelOverrides` |
 | `Routing\RoadNetwork` | `OsrmRoads` din nucleu, cu `LaravelHttpClient` + `DbRoadCache` | `EstimatedRoads` |
@@ -67,8 +68,25 @@ Legăturile sunt în
 
 ## Convenții
 
-- Datele circulă ca **array-uri**, în forma JSON-ului din API. Obiecte tipizate
-  (`Order`, `Vehicle`, `Plan`) se pot introduce mai târziu, pas cu pas.
+- **În nucleu se lucrează cu obiecte.** Repository-urile dau `Order` și `Vehicle`.
+  `PlanService::plan()` dă un `DayPlan`. Foile de colet și e-Transport îl citesc
+  prin metode (`$day->plan->trip('v1')`, `->order('CMD-30001')`,
+  `->ordersWith(Method::Curier)`), nu prin chei de array.
+- **Array-uri există doar la margini:** în `fromRow()` (rândul din bază) și în
+  `toArray()` (JSON-ul din API; `DayPlan` e `JsonSerializable`, deci controllerul îl
+  dă direct). Forma JSON-ului nu s-a schimbat.
+- Obiectele de valoare (`Order`, `Package`, `Vehicle`, `Point`, `MoveTarget`,
+  `Trip`, `Plan`, `DayPlan`, `ParcelLabel`, `CorrectionForm`) sunt `readonly`. Se
+  schimbă doar `PlannedOrder` și `Route`, cât timp se face planul, prin metode cu
+  nume (`pickUpOnTheWay`, `leaveUnplanned`, `insert`). O foaie corectată e o foaie
+  nouă: `$label->with([...])`.
+- Setările sunt un obiect (`$settings->cutoff`, `$settings->company->name`,
+  `$settings->depot->point`). `Settings::DEFAULTS` rămâne singura sursă a
+  valorilor implicite și a formei din API; cheile vechi din baza de date se ignoră
+  la citire.
+- Array-uri au rămas doar unde sunt date, nu concepte: datele de referință din
+  `Locations`, conținutul foii (`ParcelLabel` îl ține ca document și îl dă
+  view-ului) și JSON-ul de la margini.
 - „Acum” vine din `Clock`, niciodată din `date()` sau `new DateTimeImmutable()`.
   Așa planul unei zile se poate calcula și testa la orice oră.
 - Erorile de domeniu sunt excepții (`DomainException` și subclasele din
@@ -82,13 +100,16 @@ Legăturile sunt în
 php artisan test
 ```
 
-- `tests/Characterization/` compară comportamentul pe date și oră fixe
-  (18.11.2026, 17:00) cu referințele din `tests/Support/golden/`, prin
-  implementările Laravel, pe PostgreSQL.
+- Datele testelor sunt fixe (`tests/Support/fixtures/`, citite prin
+  `Tests\Support\TestData`), iar ceasul e oprit la 18.11.2026, 17:00.
+- `tests/Characterization/` compară comportamentul cu referințele din
+  `tests/Support/golden/`, prin implementările Laravel, pe PostgreSQL.
 - Dacă schimbi **intenționat** comportamentul, regenerezi referințele cu
   `UPDATE_GOLDEN=1 php artisan test` și verifici diferența în git înainte de commit.
-- `tests/Unit/` testează nucleul în memorie, fără bază de date și fără framework
-  (dă exact aceleași referințe), plus testul de arhitectură.
+- `tests/Unit/` testează nucleul în memorie, fără bază de date și fără framework:
+  câte un test pe fiecare regulă a planificării (`PlannerTest`, `RouteTest`,
+  `PlanningRulesTest`, `OrderTest`), aceleași referințe ca prin bază și testul de
+  arhitectură. Când schimbi o regulă, testul ei spune pe nume ce s-a stricat.
 - `tests/Feature/` face cereri HTTP pe o firmă de test: pagini, API, acces, aspect,
   izolarea firmelor.
 
@@ -107,8 +128,8 @@ aplicației e fixă (`phpunit.xml`), ca să apară aceeași în codurile QR.
 
 ## Ce e încă provizoriu
 
-- Conținutul coletelor (pe foi și în e-Transport) vine din catalogul demo
-  (`DemoData::productFor`, după dimensiunea cutiei). Așa rămâne până vin
-  produsele și liniile reale din ERP.
+- Nu știm încă ce produs e în fiecare colet. Pe foaie, câmpul „Conținut” rămâne gol
+  și se scrie de mână sau se completează din aplicație, până vin datele din ERP.
+  Declarațiile e-Transport folosesc liniile comenzii (coloana `lines`).
 - Lista paginată din pagina Comenzi și `/api/comenzi` sunt interogări de afișare,
   în `app/Infrastructure/OrderSearch.php`, nu în nucleu.

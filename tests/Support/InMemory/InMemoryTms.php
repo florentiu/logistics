@@ -3,37 +3,43 @@
 namespace Tests\Support\InMemory;
 
 use DateTimeImmutable;
-use Tms\Demo\DemoData;
+use Tests\Support\TestData;
+use Tms\Labels\LabelCorrections;
+use Tms\Labels\LabelFactory;
 use Tms\Labels\ParcelLabels;
+use Tms\Labels\QrSvg;
 use Tms\Planning\PlanService;
 use Tms\Routing\EstimatedRoads;
+use Tms\Settings\SettingsStore;
+use Tms\Shared\Clock;
 use Tms\Shared\FixedClock;
 use Tms\Shared\UrlGenerator;
 
 /**
  * Nucleul construit doar cu implementări în memorie (fără bază de date și fără
- * framework), pe aceleași date fixe ca TmsFixture: comenzile demo până la
- * 18.11.2026, 17:00.
+ * framework), pe aceleași date fixe ca TmsFixture (TestData), la 18.11.2026, 17:00.
  */
 trait InMemoryTms
 {
-    private const NOW = '2026-11-18 17:00:00';
+    private const NOW = TestData::NOW;
 
     private ?InMemoryOrders $memOrders = null;
     private ?InMemoryPlans $memPlans   = null;
 
-    private function memService(): PlanService
+    /** @param ?Clock $clock implicit oprit la 18.11.2026, 17:00 */
+    private function memService(?Clock $clock = null): PlanService
     {
-        $this->memOrders ??= new InMemoryOrders(DemoData::orders(7, new DateTimeImmutable(self::NOW)));
+        $this->memOrders ??= new InMemoryOrders(TestData::orders());
         $this->memPlans  ??= new InMemoryPlans();
+        $clock           ??= new FixedClock(new DateTimeImmutable(self::NOW));
 
         return new PlanService(
             $this->memOrders,
-            new InMemoryFleet(DemoData::FLEET),
-            new InMemorySettings(),
+            new InMemoryFleet(TestData::fleet()),
+            new SettingsStore(new InMemorySettings(), $clock),
             $this->memPlans,
             new EstimatedRoads(),
-            new FixedClock(new DateTimeImmutable(self::NOW)),
+            $clock,
         );
     }
 
@@ -46,14 +52,19 @@ trait InMemoryTms
             }
         };
 
-        return new ParcelLabels($planning, $this->memOrders, new InMemoryLabelOverrides(), $urls, new FixedClock(new DateTimeImmutable(self::NOW)));
+        return new ParcelLabels(
+            $planning,
+            $this->memOrders,
+            new LabelFactory($urls, new QrSvg()),
+            new LabelCorrections(new InMemoryLabelOverrides(), new FixedClock(new DateTimeImmutable(self::NOW))),
+        );
     }
 
     /** Aceleași mutări ca TmsFixture::loadMoves. */
     private function moveLikeFixture(PlanService $service): void
     {
         $window = array_values(array_filter(
-            DemoData::orders(7, new DateTimeImmutable(self::NOW)),
+            TestData::orders(),
             static fn ($o) => $o['received_at'] >= '2026-11-17 16:00:00' && $o['received_at'] < '2026-11-18 16:00:00',
         ));
         usort($window, static fn ($a, $b) => $a['received_at'] <=> $b['received_at']);

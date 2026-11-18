@@ -222,21 +222,5 @@ export async function mount(form, page) {
     }
   });
 
-  const resetButton = form.querySelector('[data-action="reset-demo"]');
-  resetButton.addEventListener("click", async () => {
-    if (!window.confirm("Regenerez datele demo (comenzi, planuri) și șterg mutările și setările?")) return;
-    resetButton.disabled = true;
-    try {
-      await api("POST", "api/demo/reset");
-      await load(api("GET", "api/setari"));
-      refresh();
-      toast("Datele demo au fost regenerate.");
-    } catch (error) {
-      toast(error.message, "danger");
-    } finally {
-      resetButton.disabled = false;
-    }
-  });
-
   await load(api("GET", "api/setari"));
 }

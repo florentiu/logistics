@@ -3,7 +3,7 @@
 namespace App\Infrastructure;
 
 use Illuminate\Database\ConnectionInterface;
-use Tms\Orders\OrderNumber;
+use Tms\Orders\Order;
 use Tms\Orders\OrderRepository;
 
 /** Comenzile din tabela orders (baza firmei). */
@@ -21,21 +21,13 @@ final class DbOrderRepository implements OrderRepository
         }
 
         // id după oră: la aceeași oră, ordinea în care au fost primite
-        return Rows::all($query->orderBy('received_at')->orderBy('id')->get());
+        return array_map(Order::fromRow(...), Rows::all($query->orderBy('received_at')->orderBy('id')->get()));
     }
 
-    public function find(string $number): ?array
+    public function find(string $number): ?Order
     {
-        return Rows::one($this->db->table('orders')->where('number', $number)->orderBy('id')->first());
-    }
+        $row = Rows::one($this->db->table('orders')->where('number', $number)->orderBy('id')->first());
 
-    public function nextNumber(): string
-    {
-        return OrderNumber::next((int) ($this->db->table('orders')->max('id') ?? 0));
-    }
-
-    public function add(array $row): void
-    {
-        $this->db->table('orders')->insert($row);
+        return $row !== null ? Order::fromRow($row) : null;
     }
 }

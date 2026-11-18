@@ -49,7 +49,7 @@ return [
          * Tenant database names are created like this:
          * prefix + tenant_id + suffix.
          */
-        'prefix' => 'tms_firma_', // baza firmei „demo”: tms_firma_demo
+        'prefix' => 'tms_firma_', // baza firmei „acme”: tms_firma_acme
         'suffix' => '',
 
         /**
@@ -191,8 +191,5 @@ return [
     /**
      * Parameters used by the tenants:seed command.
      */
-    'seeder_parameters' => [
-        '--class' => 'Database\\Seeders\\TenantDatabaseSeeder', // datele demo ale unei firme
-        // '--force' => true, // This needs to be true to seed tenant databases in production
-    ],
+    'seeder_parameters' => [], // nu există date de pornire: comenzile și flota vin din ERP
 ];

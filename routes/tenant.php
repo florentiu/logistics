@@ -23,7 +23,6 @@ Route::middleware(['web', InitializeTenancyByDomain::class, PreventAccessFromCen
 
         // Operațiuni
         Route::get('comenzi', [OrdersController::class, 'index']);
-        Route::post('comenzi/simuleaza', [OrdersController::class, 'simulate']);
         Route::view('planificare', 'planificare.index', ['title' => 'Planificare']);
         Route::view('curse', 'curse.index', ['title' => 'Curse']);
         Route::view('foi-colete', 'foi-colete.index', ['title' => 'Foi colete']);
@@ -61,8 +60,6 @@ Route::middleware(['web', InitializeTenancyByDomain::class, PreventAccessFromCen
             Route::get('colete/{order}/{n}', [Api\ParcelsController::class, 'show'])->whereNumber('n');
             Route::put('colete/{order}/{n}', [Api\ParcelsController::class, 'update'])->whereNumber('n');
             Route::delete('colete/{order}/{n}', [Api\ParcelsController::class, 'reset'])->whereNumber('n');
-
-            Route::post('demo/reset', [Api\DemoController::class, 'reset'])->middleware('permission:demo.reset');
         });
 
         // RO e-Transport: declarațiile pentru cursa unei dube

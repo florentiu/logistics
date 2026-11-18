@@ -3,7 +3,7 @@
 namespace App\Infrastructure;
 
 use Illuminate\Database\ConnectionInterface;
-use Tms\Planning\SettingsRepository;
+use Tms\Settings\SettingsRepository;
 
 /** Setări salvate ca JSON într-un rând din tabela settings („planning”, „appearance”). */
 final class DbSettingsRepository implements SettingsRepository

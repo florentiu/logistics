@@ -78,7 +78,7 @@ export async function mount(root, page) {
                       ${o.parcels
                         .map(
                           (p) => `<button type="button" class="labels-chip${selected?.order === o.id && selected?.n === p.n ? " is-active" : ""}${p.edited ? " is-edited" : ""}"
-                            data-order="${o.id}" data-n="${p.n}" title="${esc(p.product)} · ${p.qty} ${p.unit}" aria-label="Colet ${p.code}">${p.n}</button>`,
+                            data-order="${o.id}" data-n="${p.n}" title="${p.dims} · ${p.kg} kg" aria-label="Colet ${p.code}">${p.n}</button>`,
                         )
                         .join("")}
                     </div>
@@ -105,7 +105,7 @@ export async function mount(root, page) {
       ? `
         <div class="labels-code">Colet ${code} <span>· ${p.n} din ${p.total}</span></div>
         <div class="labels-meta">${esc(p.client)} · ${esc(p.city)} · ${esc(p.group)}</div>
-        <div class="labels-meta">${esc(p.product)} — ${p.qty} ${p.unit} · ${p.dims} · ${p.kg} kg</div>`
+        <div class="labels-meta">${p.dims} · ${p.kg} kg</div>`
       : `<div class="labels-code">Colet ${code}</div><div class="labels-meta">Comanda nu e în planul de azi.</div>`;
 
     showSaved();

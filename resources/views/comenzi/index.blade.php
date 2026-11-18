@@ -8,7 +8,6 @@
    * @var array<string, string>  $schedule
    * @var list<int>              $perPages
    * @var array<string, mixed>   $filters
-   * @var string|null            $message
    */
   $fmt  = static fn ($n, int $d = 0) => number_format((float) $n, $d, ',', '.');
   $page = $orders->currentPage();
@@ -20,13 +19,6 @@
 
 @section('content')
 <div data-module="orders" data-schedule="{{ json_encode($schedule) }}">
-  @if ($message)
-    <div class="alert alert-success alert-dismissible fade show py-2 small" role="status">
-      {{ $message }}
-      <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Închide"></button>
-    </div>
-  @endif
-
   <div class="page-toolbar">
     <form method="get" action="{{ url('comenzi') }}" class="d-flex flex-wrap gap-2" data-ref="filters">
       <input type="date" name="data" value="{{ $filters['data'] }}" class="form-control form-control-sm" aria-label="Ziua">
@@ -52,10 +44,6 @@
     </form>
 
     <span class="ms-auto" data-ref="phase"></span>
-    <form method="post" action="{{ url('comenzi/simuleaza') }}">
-      @csrf
-      <button type="submit" class="btn btn-sm btn-primary">Simulează o comandă nouă</button>
-    </form>
   </div>
 
   <div class="tms-card table-scroll">
@@ -89,7 +77,7 @@
               @if ($t['method'] === 'maine')
                 <span class="badge text-bg-light border">Mâine</span>
               @elseif ($t['method'])
-                <span class="badge method-badge method-badge-{{ $t['method'] }}">{{ Tms\Planning\Planner::METHOD_ONE[$t['method']] }}</span>
+                <span class="badge method-badge method-badge-{{ $t['method'] }}">{{ Tms\Planning\Method::from($t['method'])->label() }}</span>
               @else
                 <span class="cell-muted">—</span>
               @endif

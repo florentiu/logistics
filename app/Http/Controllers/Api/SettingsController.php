@@ -8,6 +8,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Tms\Geo\Locations;
 use Tms\Planning\PlanService;
+use Tms\Settings\SettingsForm;
+use Tms\Settings\SettingsStore;
 
 /**
  * GET    /api/setari         setările planificării + opțiunile pentru formular
@@ -21,7 +23,7 @@ class SettingsController extends Controller
     public function show(PlanService $planning): JsonResponse
     {
         return $this->json([
-            'settings' => $planning->settings(),
+            'settings' => $planning->settings()->toArray(),
             'cities'   => Locations::cityNames(),
             'zones'    => Locations::ZONES,
             'fleet'    => $planning->fleet(),
@@ -30,11 +32,11 @@ class SettingsController extends Controller
 
     public function update(Request $request, PlanService $planning): JsonResponse
     {
-        [$settings, $errors] = $planning->validateSettings($request->json()->all());
-        if ($errors) {
-            return $this->json(['error' => 'Verifică valorile marcate.', 'errors' => $errors], 422);
+        $form = SettingsForm::submit($request->json()->all(), $planning->settings());
+        if (! $form->isValid()) {
+            return $this->json(['error' => 'Verifică valorile marcate.', 'errors' => $form->errors()], 422);
         }
-        $planning->saveSettings($settings);
+        $planning->saveSettings($form->settings());
 
         return $this->show($planning);
     }
@@ -46,7 +48,7 @@ class SettingsController extends Controller
         return $this->show($planning);
     }
 
-    public function uploadLogo(Request $request, PlanService $planning, LogoFiles $files): JsonResponse
+    public function uploadLogo(Request $request, PlanService $planning, SettingsStore $settings, LogoFiles $files): JsonResponse
     {
         $file  = $request->file('logo');
         $types = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp'];
@@ -65,15 +67,15 @@ class SettingsController extends Controller
         if ($info[0] > 4000 || $info[1] > 4000) {
             return $this->json(['error' => 'Imaginea e prea mare (cel mult 4000 × 4000 px).'], 422);
         }
-        $planning->setLogo($files->store($file, $types[$mime]));
+        $settings->setLogo($files->store($file, $types[$mime]));
 
         return $this->show($planning);
     }
 
-    public function deleteLogo(PlanService $planning, LogoFiles $files): JsonResponse
+    public function deleteLogo(PlanService $planning, SettingsStore $settings, LogoFiles $files): JsonResponse
     {
         $files->delete();
-        $planning->setLogo('');
+        $settings->setLogo('');
 
         return $this->show($planning);
     }

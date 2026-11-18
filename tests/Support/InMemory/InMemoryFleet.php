@@ -3,25 +3,20 @@
 namespace Tests\Support\InMemory;
 
 use Tms\Fleet\FleetRepository;
+use Tms\Fleet\Vehicle;
 
 final class InMemoryFleet implements FleetRepository
 {
-    /** @param list<array<string, mixed>> $vehicles rânduri ca în tabela vehicles */
-    public function __construct(private readonly array $vehicles)
+    /** @param list<array<string, mixed>> $rows rânduri ca în tabela vehicles */
+    public function __construct(private readonly array $rows)
     {
     }
 
     public function all(): array
     {
-        $rows = $this->vehicles;
+        $rows = $this->rows;
         usort($rows, static fn ($a, $b) => $a['sort'] <=> $b['sort']);
 
-        return array_map(static fn ($v) => [
-            'id'     => $v['id'],
-            'plate'  => $v['plate'],
-            'type'   => $v['type'],
-            'cargo'  => ['l' => (int) $v['cargo_l'], 'w' => (int) $v['cargo_w'], 'h' => (int) $v['cargo_h']],
-            'driver' => $v['driver'],
-        ], $rows);
+        return array_map(Vehicle::fromRow(...), $rows);
     }
 }

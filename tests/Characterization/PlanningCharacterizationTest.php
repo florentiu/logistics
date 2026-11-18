@@ -5,11 +5,14 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Golden;
 use Tests\Support\TmsFixture;
 use Tests\TenantTestCase;
-use Tms\Demo\DemoData;
 use Tms\Geo\Locations;
 use Tms\Planning\Depot;
+use Tms\Planning\Method;
 use Tms\Planning\PlanService;
-use Tms\Planning\Settings;
+use Tms\Settings\Settings;
+use Tms\Settings\SettingsForm;
+use Tms\Settings\SettingsStore;
+use Tms\Shared\FixedClock;
 
 /**
  * Comportamentul planificării, fotografiat înainte de refactorizare
@@ -28,26 +31,20 @@ final class PlanningCharacterizationTest extends TenantTestCase
         $this->loadFixture();
     }
 
-    public function testDemoOrdersAreStable(): void
+    public function testLocations(): void
     {
-        $orders = DemoData::orders(7, self::now());
-
-        $this->assertGolden('demo-orders', [
-            'count'  => count($orders),
-            'sha1'   => sha1(json_encode($orders)),
-            'first'  => $orders[0],
-            'fleet'  => DemoData::FLEET,
+        $this->assertGolden('localitati', [
             'cities' => Locations::cityNames(),
-            'depot'  => Depot::locate('nu există'),
+            'depot'  => Depot::locate('nu există')->toArray(),
         ]);
     }
 
     public function testPlanWithMoves(): void
     {
         $moves = $this->loadMoves();
-        $plan  = (app(PlanService::class))->plan(self::now());
+        $plan  = app(PlanService::class)->plan();
 
-        $this->assertSame(count($moves), $plan['movesCount']);
+        $this->assertSame(count($moves), $plan->movesCount);
         $this->assertGolden('plan-cu-mutari', $plan);
     }
 
@@ -57,7 +54,7 @@ final class PlanningCharacterizationTest extends TenantTestCase
         $planning = app(PlanService::class);
         $planning->clearMoves();
 
-        $this->assertGolden('plan-fara-mutari', $planning->plan(self::now()));
+        $this->assertGolden('plan-fara-mutari', $planning->plan());
     }
 
     public function testMoveTargets(): void
@@ -75,14 +72,19 @@ final class PlanningCharacterizationTest extends TenantTestCase
 
     public function testConfirmedPastDayAndLookups(): void
     {
+        // ieri la 18:40 dispecerul a trimis prin platformă ce nu a încăput și a confirmat
+        $yesterday = app()->make(PlanService::class, ['clock' => new FixedClock(new DateTimeImmutable('2026-11-17 18:40:00'))]);
+        $open      = $yesterday->plan()->plan->numbers(Method::Neplanificat);
+        $yesterday->move($open, 'platforma');
+        $yesterday->confirm();
+
         $planning = app(PlanService::class);
-        $planning->confirmPastDay(new DateTimeImmutable('2026-11-17'));
 
         $items = Rows::all(DB::table('plan_items')->orderBy('order_number')->get());
         $plans = Rows::all(DB::table('plans')->get());
 
-        $plan    = $planning->plan(self::now());
-        $sample  = [$items[0]['order_number'], $items[3]['order_number'], $plan['orders'][0]['id'], $plan['tomorrow'][0]['id'] ?? 'lipsă', 'CMD-99999'];
+        $day     = $planning->plan();
+        $sample  = [$items[0]['order_number'], $items[3]['order_number'], $day->plan->orders[0]->order->number, $day->tomorrow[0]->number ?? 'lipsă', 'CMD-99999'];
         $methods = [];
         foreach (['flota', 'platforma', 'curier', 'neplanificat', 'maine'] as $method) {
             $methods[$method] = $planning->numbersWithMethod($method);
@@ -99,15 +101,16 @@ final class PlanningCharacterizationTest extends TenantTestCase
     public function testSettings(): void
     {
         $planning = app(PlanService::class);
-        $this->assertSame(Settings::DEFAULTS, $planning->settings());
+        $this->assertSame(Settings::DEFAULTS, $planning->settings()->toArray());
 
         $valid                    = Settings::DEFAULTS;
         $valid['company']['name'] = 'Firma Test SRL';
         $valid['company']['cui']  = 'RO12345678';
         $valid['depot']           = 'Brașov';
         $valid['maxDetourKm']     = '20';
-        [$clean, $errors]         = $planning->validateSettings($valid);
-        $this->assertSame([], $errors);
+        $form                     = SettingsForm::submit($valid, $planning->settings());
+        $this->assertSame([], $form->errors());
+        $clean = $form->settings();
 
         $invalid = [
             'cutoff'      => '25:00',
@@ -122,18 +125,20 @@ final class PlanningCharacterizationTest extends TenantTestCase
         $planning->saveSettings($clean);
         $saved = $planning->settings();
 
-        $planning->setLogo('logo-firma.png');
-        $withLogo = $planning->settings()['company'];
-        $this->assertSame('logo-firma.png', $withLogo['logoFile']);
-        $this->assertGreaterThan(0, $withLogo['logoVersion']);
+        app(SettingsStore::class)->setLogo('logo-firma.png');
+        $withLogo = $planning->settings()->company;
+        $this->assertSame('logo-firma.png', $withLogo->logoFile);
+        $this->assertGreaterThan(0, $withLogo->logoVersion);
+        $this->assertSame('Brașov', $planning->settings()->depot->name); // logo-ul nu atinge restul setărilor
 
         $planning->resetSettings();
+        $rejected = SettingsForm::submit($invalid, $planning->settings());
 
         $this->assertGolden('setari', [
-            'clean'   => $clean,
-            'invalid' => $planning->validateSettings($invalid),
-            'saved'   => $saved,
-            'reset'   => $planning->settings(),
+            'clean'   => $clean->toArray(),
+            'invalid' => [$rejected->settings()->toArray(), $rejected->errors()],
+            'saved'   => $saved->toArray(),
+            'reset'   => $planning->settings()->toArray(),
         ]);
     }
 }
