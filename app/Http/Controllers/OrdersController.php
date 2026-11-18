@@ -9,6 +9,7 @@ use Illuminate\View\View;
 use Tms\Geo\Locations;
 use Tms\Planning\OrderTransport;
 use Tms\Planning\PlanService;
+use Tms\Planning\TransportLookup;
 use Tms\Shared\Clock;
 
 /** Comenzi: tabelul cu filtre și paginare, randat pe server. */
@@ -16,7 +17,7 @@ class OrdersController extends Controller
 {
     private const PER_PAGE = [20, 50, 100];
 
-    public function index(Request $request, PlanService $planning, OrderSearch $search, Clock $clock): View
+    public function index(Request $request, PlanService $planning, TransportLookup $transports, OrderSearch $search, Clock $clock): View
     {
         $methods = OrderTransport::filters();
 
@@ -28,7 +29,8 @@ class OrdersController extends Controller
         $perPage = in_array($perPage, self::PER_PAGE, true) ? $perPage : self::PER_PAGE[0];
 
         // Metoda de transport nu e o coloană: o luăm din planificare (azi) sau din planurile confirmate
-        $numbers = $method !== '' ? ($planning->numbersWith($method) ?: ['']) : null;
+        $day     = $planning->plan();
+        $numbers = $method !== '' ? ($transports->numbersWith($day, $method) ?: ['']) : null;
         $query   = static fn () => $search->query($date, $text, $zone, $numbers);
 
         $orders = $query()->orderByDesc('received_at')->orderByDesc('id')
@@ -38,12 +40,12 @@ class OrdersController extends Controller
             ->selectRaw('COUNT(*) AS orders, COALESCE(SUM(volume_m3), 0) AS m3, COALESCE(SUM(parcels), 0) AS parcels')
             ->first();
 
-        $settings = $planning->plan()->settings;
+        $settings = $day->settings;
 
         return view('comenzi.index', [
             'title'     => 'Comenzi',
             'orders'    => $orders,
-            'transport' => $planning->transportFor(array_column($orders->items(), 'number')),
+            'transport' => $transports->find($day, array_column($orders->items(), 'number')),
             'totals'    => $totals,
             'zones'     => Locations::ZONES,
             'methods'   => $methods,

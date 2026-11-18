@@ -15,10 +15,12 @@ use Tms\Settings\SettingsStore;
 use Tms\Shared\Clock;
 
 /**
- * Planificarea zilei, cu datele din depozitele primite (bază de date sau memorie).
+ * Planul de azi și ce face dispecerul cu el: îl calculează, mută comenzi, îl
+ * confirmă. Orice schimbare (mutări, setări) îl face din nou neconfirmat.
  *
  * Planul de azi = comenzile primite de ieri de la ora limită până azi la ora limită.
- * Ce intră azi după ora limită merge în planul de mâine.
+ * Ce intră azi după ora limită merge în planul de mâine. Unde pleacă o comandă
+ * oarecare (pagina Comenzi) spune TransportLookup.
  */
 final class PlanService
 {
@@ -198,72 +200,5 @@ final class PlanService
     {
         $this->plans->deleteSnapshot($this->clock->now()->format('Y-m-d'));
         $this->cache = null;
-    }
-
-    // ---------- Pentru pagina Comenzi ----------
-
-    /**
-     * Transportul fiecărei comenzi: din planul de azi (calculat), „mâine”,
-     * din planul confirmat al zilei ei sau necunoscut.
-     *
-     * @param list<string> $numbers
-     *
-     * @return array<string, OrderTransport>
-     */
-    public function transportFor(array $numbers): array
-    {
-        if (! $numbers) {
-            return [];
-        }
-        $day   = $this->plan();
-        $known = [];
-
-        foreach ($day->plan->orders as $o) {
-            $known[$o->order->number] = OrderTransport::by($o->method, $o->reason);
-        }
-        foreach ($day->tomorrow as $o) {
-            $known[$o->number] = OrderTransport::tomorrow($day->settings->cutoff);
-        }
-
-        $missing = array_values(array_diff($numbers, array_keys($known)));
-        foreach ($missing ? $this->plans->confirmedTransport($missing) : [] as $number => $confirmed) {
-            $method = Method::tryFrom($confirmed['method']);
-            if ($method !== null) {
-                $known[$number] = OrderTransport::by($method, $confirmed['reason']);
-            }
-        }
-
-        $out = [];
-        foreach ($numbers as $number) {
-            $out[$number] = $known[$number] ?? OrderTransport::unknown();
-        }
-
-        return $out;
-    }
-
-    /**
-     * Numerele comenzilor după filtrul din pagina Comenzi (OrderTransport::filters()):
-     * o metodă (planul de azi și planurile confirmate) sau „mâine”.
-     *
-     * @return list<string>
-     */
-    public function numbersWith(string $filter): array
-    {
-        $day = $this->plan();
-
-        if ($filter === OrderTransport::TOMORROW) {
-            return array_map(static fn (Order $o) => $o->number, $day->tomorrow);
-        }
-        $method = Method::tryFrom($filter);
-        if ($method === null) {
-            return [];
-        }
-
-        $live      = $day->plan->numbers($method);
-        $liveIds   = array_map(static fn (PlannedOrder $o) => $o->order->number, $day->plan->orders);
-        $confirmed = $this->plans->confirmedNumbersWithMethod($method->value);
-
-        // pentru comenzile din planul de azi contează calculul de acum, nu confirmarea veche
-        return array_values(array_unique([...$live, ...array_diff($confirmed, $liveIds)]));
     }
 }

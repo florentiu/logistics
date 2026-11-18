@@ -6,6 +6,7 @@ use Tms\Orders\OrderRepository;
 use Tms\Planning\DayPlan;
 use Tms\Planning\OrderTransport;
 use Tms\Planning\PlanService;
+use Tms\Planning\TransportLookup;
 use Tms\Planning\Trip;
 
 /**
@@ -22,6 +23,7 @@ final class ParcelLabels
         private readonly OrderRepository $orders,
         private readonly LabelFactory $factory,
         private readonly LabelCorrections $corrections,
+        private readonly TransportLookup $transports,
     ) {
     }
 
@@ -124,7 +126,7 @@ final class ParcelLabels
         $plan    = $this->day()->plan;
         $planned = $plan->order($number);
         if ($planned === null) {
-            return new LabelTransport($this->planning->transportFor([$number])[$number]);
+            return new LabelTransport($this->transports->find($this->day(), [$number])[$number]);
         }
         $trip = $planned->vehicleId !== null ? $plan->trip($planned->vehicleId) : null;
 

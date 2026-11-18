@@ -9,6 +9,7 @@ use Tms\Labels\LabelFactory;
 use Tms\Labels\ParcelLabels;
 use Tms\Labels\QrSvg;
 use Tms\Planning\PlanService;
+use Tms\Planning\TransportLookup;
 use Tms\Routing\EstimatedRoads;
 use Tms\Settings\SettingsStore;
 use Tms\Shared\Clock;
@@ -57,6 +58,7 @@ trait InMemoryTms
             $this->memOrders,
             new LabelFactory($urls, new QrSvg()),
             new LabelCorrections(new InMemoryLabelOverrides(), new FixedClock(new DateTimeImmutable(self::NOW))),
+            new TransportLookup($this->memPlans),
         );
     }
 
