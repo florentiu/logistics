@@ -21,6 +21,7 @@
     },
     "autoload": {
         "psr-4": {
+            "Tms\\": "core/",
             "App\\": "app/",
             "Config\\": "app/Config/"
         },

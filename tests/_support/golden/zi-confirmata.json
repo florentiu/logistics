@@ -1,0 +1,575 @@
+{
+    "plans": [
+        {
+            "plan_date": "2026-11-17",
+            "confirmed_at": "2026-11-17 18:40:00"
+        }
+    ],
+    "items": [
+        {
+            "id": 1,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30275",
+            "method": "flota",
+            "vehicle_id": "v2",
+            "stop": 5,
+            "reason": "Pe drumul spre Reghin · ocol 3 km"
+        },
+        {
+            "id": 2,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30276",
+            "method": "flota",
+            "vehicle_id": "v1",
+            "stop": 2,
+            "reason": "Pe drumul spre Iași · ocol 1 km"
+        },
+        {
+            "id": 3,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30277",
+            "method": "platforma",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Oltenia → Platformă curierat"
+        },
+        {
+            "id": 4,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30278",
+            "method": "platforma",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Oltenia → Platformă curierat"
+        },
+        {
+            "id": 5,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30279",
+            "method": "flota",
+            "vehicle_id": "v1",
+            "stop": 3,
+            "reason": "Pe drumul spre Iași · ocol 6 km"
+        },
+        {
+            "id": 6,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30280",
+            "method": "curier",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Banat → Curier"
+        },
+        {
+            "id": 7,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30281",
+            "method": "platforma",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": 8,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30282",
+            "method": "flota",
+            "vehicle_id": "v2",
+            "stop": 11,
+            "reason": "Pe drumul spre Reghin · ocol 0 km"
+        },
+        {
+            "id": 9,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30283",
+            "method": "flota",
+            "vehicle_id": "v1",
+            "stop": 1,
+            "reason": "Pe drumul spre Iași · ocol 1 km"
+        },
+        {
+            "id": 10,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30284",
+            "method": "platforma",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Oltenia → Platformă curierat"
+        },
+        {
+            "id": 11,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30285",
+            "method": "platforma",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Oltenia → Platformă curierat"
+        },
+        {
+            "id": 12,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30286",
+            "method": "platforma",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Muntenia → Platformă curierat"
+        },
+        {
+            "id": 13,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30287",
+            "method": "platforma",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": 14,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30288",
+            "method": "flota",
+            "vehicle_id": "v3",
+            "stop": 3,
+            "reason": "Comandă mare · pe drumul spre Sibiu"
+        },
+        {
+            "id": 15,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30289",
+            "method": "platforma",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Mutată manual"
+        },
+        {
+            "id": 16,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30290",
+            "method": "flota",
+            "vehicle_id": "v1",
+            "stop": 4,
+            "reason": "Comandă mare · capătul cursei (389 km)"
+        },
+        {
+            "id": 17,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30291",
+            "method": "flota",
+            "vehicle_id": "v2",
+            "stop": 10,
+            "reason": "Pe drumul spre Reghin · ocol 1 km"
+        },
+        {
+            "id": 18,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30292",
+            "method": "platforma",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": 19,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30293",
+            "method": "flota",
+            "vehicle_id": "v2",
+            "stop": 3,
+            "reason": "Comandă mare · pe drumul spre Reghin"
+        },
+        {
+            "id": 20,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30294",
+            "method": "flota",
+            "vehicle_id": "v2",
+            "stop": 6,
+            "reason": "Pe drumul spre Reghin · ocol 4 km"
+        },
+        {
+            "id": 21,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30295",
+            "method": "platforma",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": 22,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30296",
+            "method": "flota",
+            "vehicle_id": "v3",
+            "stop": 5,
+            "reason": "Comandă mare · pe drumul spre Sibiu"
+        },
+        {
+            "id": 23,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30297",
+            "method": "flota",
+            "vehicle_id": "v2",
+            "stop": 1,
+            "reason": "Pe drumul spre Reghin · ocol 0 km"
+        },
+        {
+            "id": 24,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30298",
+            "method": "flota",
+            "vehicle_id": "v2",
+            "stop": 7,
+            "reason": "Pe drumul spre Reghin · ocol 7 km"
+        },
+        {
+            "id": 25,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30299",
+            "method": "platforma",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Moldova → Platformă curierat"
+        },
+        {
+            "id": 26,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30300",
+            "method": "platforma",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": 27,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30301",
+            "method": "platforma",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Moldova → Platformă curierat"
+        },
+        {
+            "id": 28,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30302",
+            "method": "flota",
+            "vehicle_id": "v3",
+            "stop": 6,
+            "reason": "Comandă mare · pe drumul spre Sibiu"
+        },
+        {
+            "id": 29,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30303",
+            "method": "curier",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Banat → Curier"
+        },
+        {
+            "id": 30,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30304",
+            "method": "curier",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Crișana-Maramureș → Curier"
+        },
+        {
+            "id": 31,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30305",
+            "method": "curier",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Crișana-Maramureș → Curier"
+        },
+        {
+            "id": 32,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30306",
+            "method": "flota",
+            "vehicle_id": "v2",
+            "stop": 2,
+            "reason": "Pe drumul spre Reghin · ocol 1 km"
+        },
+        {
+            "id": 33,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30307",
+            "method": "platforma",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Moldova → Platformă curierat"
+        },
+        {
+            "id": 34,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30308",
+            "method": "curier",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Banat → Curier"
+        },
+        {
+            "id": 35,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30309",
+            "method": "flota",
+            "vehicle_id": "v3",
+            "stop": 2,
+            "reason": "Pe drumul spre Sibiu · ocol 0 km"
+        },
+        {
+            "id": 36,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30310",
+            "method": "flota",
+            "vehicle_id": "v3",
+            "stop": 4,
+            "reason": "Pe drumul spre Sibiu · ocol 1 km"
+        },
+        {
+            "id": 37,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30311",
+            "method": "curier",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Crișana-Maramureș → Curier"
+        },
+        {
+            "id": 38,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30312",
+            "method": "platforma",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": 39,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30313",
+            "method": "flota",
+            "vehicle_id": "v1",
+            "stop": 5,
+            "reason": "Pe drumul spre Iași · ocol 3 km"
+        },
+        {
+            "id": 40,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30314",
+            "method": "platforma",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": 41,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30315",
+            "method": "flota",
+            "vehicle_id": "v2",
+            "stop": 9,
+            "reason": "Comandă mare · pe drumul spre Reghin"
+        },
+        {
+            "id": 42,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30316",
+            "method": "flota",
+            "vehicle_id": "v3",
+            "stop": 1,
+            "reason": "Comandă mare · pe drumul spre Sibiu"
+        },
+        {
+            "id": 43,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30317",
+            "method": "flota",
+            "vehicle_id": "v2",
+            "stop": 4,
+            "reason": "Pe drumul spre Reghin · ocol 0 km"
+        },
+        {
+            "id": 44,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30318",
+            "method": "platforma",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": 45,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30319",
+            "method": "platforma",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Oltenia → Platformă curierat"
+        },
+        {
+            "id": 46,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30320",
+            "method": "flota",
+            "vehicle_id": "v2",
+            "stop": 8,
+            "reason": "Pe drumul spre Reghin · ocol 7 km"
+        },
+        {
+            "id": 47,
+            "plan_date": "2026-11-17",
+            "order_number": "CMD-30321",
+            "method": "curier",
+            "vehicle_id": null,
+            "stop": null,
+            "reason": "Comandă mică, nu e pe drumul mașinii · Banat → Curier"
+        }
+    ],
+    "byMethod": {
+        "flota": [
+            "CMD-30326",
+            "CMD-30329",
+            "CMD-30331",
+            "CMD-30333",
+            "CMD-30334",
+            "CMD-30336",
+            "CMD-30338",
+            "CMD-30339",
+            "CMD-30340",
+            "CMD-30341",
+            "CMD-30343",
+            "CMD-30345",
+            "CMD-30346",
+            "CMD-30349",
+            "CMD-30352",
+            "CMD-30357",
+            "CMD-30361",
+            "CMD-30365",
+            "CMD-30367",
+            "CMD-30370",
+            "CMD-30373",
+            "CMD-30375",
+            "CMD-30380",
+            "CMD-30275",
+            "CMD-30276",
+            "CMD-30279",
+            "CMD-30282",
+            "CMD-30283",
+            "CMD-30288",
+            "CMD-30290",
+            "CMD-30291",
+            "CMD-30293",
+            "CMD-30294",
+            "CMD-30296",
+            "CMD-30297",
+            "CMD-30298",
+            "CMD-30302",
+            "CMD-30306",
+            "CMD-30309",
+            "CMD-30310",
+            "CMD-30313",
+            "CMD-30315",
+            "CMD-30316",
+            "CMD-30317",
+            "CMD-30320"
+        ],
+        "platforma": [
+            "CMD-30323",
+            "CMD-30324",
+            "CMD-30328",
+            "CMD-30332",
+            "CMD-30335",
+            "CMD-30337",
+            "CMD-30342",
+            "CMD-30344",
+            "CMD-30351",
+            "CMD-30353",
+            "CMD-30356",
+            "CMD-30358",
+            "CMD-30360",
+            "CMD-30363",
+            "CMD-30364",
+            "CMD-30368",
+            "CMD-30371",
+            "CMD-30374",
+            "CMD-30376",
+            "CMD-30377",
+            "CMD-30378",
+            "CMD-30379",
+            "CMD-30277",
+            "CMD-30278",
+            "CMD-30281",
+            "CMD-30284",
+            "CMD-30285",
+            "CMD-30286",
+            "CMD-30287",
+            "CMD-30289",
+            "CMD-30292",
+            "CMD-30295",
+            "CMD-30299",
+            "CMD-30300",
+            "CMD-30301",
+            "CMD-30307",
+            "CMD-30312",
+            "CMD-30314",
+            "CMD-30318",
+            "CMD-30319"
+        ],
+        "curier": [
+            "CMD-30322",
+            "CMD-30325",
+            "CMD-30327",
+            "CMD-30350",
+            "CMD-30354",
+            "CMD-30355",
+            "CMD-30359",
+            "CMD-30362",
+            "CMD-30366",
+            "CMD-30369",
+            "CMD-30372",
+            "CMD-30280",
+            "CMD-30303",
+            "CMD-30304",
+            "CMD-30305",
+            "CMD-30308",
+            "CMD-30311",
+            "CMD-30321"
+        ],
+        "neplanificat": [
+            "CMD-30330",
+            "CMD-30347",
+            "CMD-30348"
+        ],
+        "maine": [
+            "CMD-30381",
+            "CMD-30382"
+        ]
+    },
+    "transportFor": {
+        "CMD-30275": {
+            "method": "flota",
+            "reason": "Pe drumul spre Reghin · ocol 3 km"
+        },
+        "CMD-30278": {
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Oltenia → Platformă curierat"
+        },
+        "CMD-30322": {
+            "method": "curier",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Banat → Curier"
+        },
+        "CMD-30381": {
+            "method": "maine",
+            "reason": "Intrată după 16:00 → planul de mâine"
+        },
+        "CMD-99999": {
+            "method": null,
+            "reason": "Planul zilei nu a fost confirmat"
+        }
+    }
+}

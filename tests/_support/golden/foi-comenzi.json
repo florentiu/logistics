@@ -1,0 +1,281 @@
+{
+    "flota": [
+        {
+            "qr": "6dceb524202867c9447245faa41a316eb2b50eea",
+            "code": "CMD-30326-01",
+            "n": 1,
+            "total": 3,
+            "link": "http://example.com/colet/CMD-30326/1",
+            "order": "CMD-30326",
+            "received": "2026-11-17 16:27:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Est Distribuție SRL",
+                "cui": "78592057",
+                "street": "Str. Depozitelor 114",
+                "city": "Ploiești",
+                "county": "Prahova",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 03 TMS",
+                "destination": "Focșani",
+                "stop": 5,
+                "stops": 9,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Prosoape din bumbac",
+                "qty": 10,
+                "unit": "buc.",
+                "dims": "50 × 40 × 30 cm",
+                "kg": 3
+            }
+        },
+        {
+            "qr": "c01f062d1ea7af341824de0d76215749e82022e6",
+            "code": "CMD-30326-02",
+            "n": 2,
+            "total": 3,
+            "link": "http://example.com/colet/CMD-30326/2",
+            "order": "CMD-30326",
+            "received": "2026-11-17 16:27:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Est Distribuție SRL",
+                "cui": "78592057",
+                "street": "Str. Depozitelor 114",
+                "city": "Ploiești",
+                "county": "Prahova",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 03 TMS",
+                "destination": "Focșani",
+                "stop": 5,
+                "stops": 9,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Caiete",
+                "qty": 40,
+                "unit": "buc.",
+                "dims": "40 × 30 × 30 cm",
+                "kg": 2
+            }
+        },
+        {
+            "qr": "dfaac0762fc0d388ddebbddd58deb86906b45d65",
+            "code": "CMD-30326-03",
+            "n": 3,
+            "total": 3,
+            "link": "http://example.com/colet/CMD-30326/3",
+            "order": "CMD-30326",
+            "received": "2026-11-17 16:27:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Est Distribuție SRL",
+                "cui": "78592057",
+                "street": "Str. Depozitelor 114",
+                "city": "Ploiești",
+                "county": "Prahova",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 03 TMS",
+                "destination": "Focșani",
+                "stop": 5,
+                "stops": 9,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Caiete",
+                "qty": 40,
+                "unit": "buc.",
+                "dims": "40 × 30 × 30 cm",
+                "kg": 4
+            }
+        }
+    ],
+    "platforma": [
+        {
+            "qr": "4529cc0159c7d7816adb223741a7c23b3b113da9",
+            "code": "CMD-30322-01",
+            "n": 1,
+            "total": 1,
+            "link": "http://example.com/colet/CMD-30322/1",
+            "order": "CMD-30322",
+            "received": "2026-11-17 16:04:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Est Distribuție SRL",
+                "cui": "78592057",
+                "street": "Bd. Republicii 38",
+                "city": "Timișoara",
+                "county": "Timiș",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "platforma",
+                "label": "Platformă curierat",
+                "plate": null,
+                "destination": null,
+                "stop": null,
+                "stops": null,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Tricouri din bumbac",
+                "qty": 30,
+                "unit": "buc.",
+                "dims": "60 × 40 × 40 cm",
+                "kg": 9
+            }
+        }
+    ],
+    "curier": [
+        {
+            "qr": "f5c31c900adb391e98a8f617e711cfb88f6c51bb",
+            "code": "CMD-30325-01",
+            "n": 1,
+            "total": 1,
+            "link": "http://example.com/colet/CMD-30325/1",
+            "order": "CMD-30325",
+            "received": "2026-11-17 16:27:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Carpați Market SRL",
+                "cui": "49417478",
+                "street": "Calea Victoriei 115",
+                "city": "Satu Mare",
+                "county": "Satu Mare",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "curier",
+                "label": "Curier",
+                "plate": null,
+                "destination": null,
+                "stop": null,
+                "stops": null,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Tricouri din bumbac",
+                "qty": 30,
+                "unit": "buc.",
+                "dims": "60 × 40 × 40 cm",
+                "kg": 6
+            }
+        }
+    ],
+    "tomorrow": [
+        {
+            "qr": "e389c5d5d5c3af882f40c0f3efee403e1e7eb12e",
+            "code": "CMD-30381-01",
+            "n": 1,
+            "total": 1,
+            "link": "http://example.com/colet/CMD-30381/1",
+            "order": "CMD-30381",
+            "received": "2026-11-18 16:18:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Carpați Horeca SRL",
+                "cui": "41706403",
+                "street": "Bd. Republicii 160",
+                "city": "Odorheiu Secuiesc",
+                "county": "Harghita",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "maine",
+                "label": "Planul de mâine",
+                "plate": null,
+                "destination": null,
+                "stop": null,
+                "stops": null,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Tricouri din bumbac",
+                "qty": 30,
+                "unit": "buc.",
+                "dims": "60 × 40 × 40 cm",
+                "kg": 9
+            }
+        }
+    ],
+    "missing": null
+}

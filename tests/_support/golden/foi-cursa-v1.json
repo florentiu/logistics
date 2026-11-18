@@ -1,0 +1,1670 @@
+{
+    "vehicle": "B 01 TMS",
+    "labels": [
+        {
+            "qr": "a8688075a14f3127ba1e73bb2e3f4c197688ada5",
+            "code": "CMD-30338-01",
+            "n": 1,
+            "total": 9,
+            "link": "http://example.com/colet/CMD-30338/1",
+            "order": "CMD-30338",
+            "received": "2026-11-17 18:29:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Prima Horeca SRL",
+                "cui": "20739548",
+                "street": "Bd. Independenței 138",
+                "city": "Slatina",
+                "county": "Olt",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 1,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Caiete",
+                "qty": 40,
+                "unit": "buc.",
+                "dims": "40 × 30 × 30 cm",
+                "kg": 3
+            }
+        },
+        {
+            "qr": "7c25be05d738b5a10b07ffdaa598c0cac4edd876",
+            "code": "CMD-30338-02",
+            "n": 2,
+            "total": 9,
+            "link": "http://example.com/colet/CMD-30338/2",
+            "order": "CMD-30338",
+            "received": "2026-11-17 18:29:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Prima Horeca SRL",
+                "cui": "20739548",
+                "street": "Bd. Independenței 138",
+                "city": "Slatina",
+                "county": "Olt",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 1,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Încălțăminte sport",
+                "qty": 8,
+                "unit": "perechi",
+                "dims": "60 × 40 × 35 cm",
+                "kg": 11
+            }
+        },
+        {
+            "qr": "127e4463138e80dddc189f0f2677b8a2be70297c",
+            "code": "CMD-30338-03",
+            "n": 3,
+            "total": 9,
+            "link": "http://example.com/colet/CMD-30338/3",
+            "order": "CMD-30338",
+            "received": "2026-11-17 18:29:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Prima Horeca SRL",
+                "cui": "20739548",
+                "street": "Bd. Independenței 138",
+                "city": "Slatina",
+                "county": "Olt",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 1,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Caiete",
+                "qty": 40,
+                "unit": "buc.",
+                "dims": "40 × 30 × 30 cm",
+                "kg": 3
+            }
+        },
+        {
+            "qr": "640c990fe95e0b08938551db15e2a7762bf97e84",
+            "code": "CMD-30338-04",
+            "n": 4,
+            "total": 9,
+            "link": "http://example.com/colet/CMD-30338/4",
+            "order": "CMD-30338",
+            "received": "2026-11-17 18:29:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Prima Horeca SRL",
+                "cui": "20739548",
+                "street": "Bd. Independenței 138",
+                "city": "Slatina",
+                "county": "Olt",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 1,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Prosoape din bumbac",
+                "qty": 10,
+                "unit": "buc.",
+                "dims": "50 × 40 × 30 cm",
+                "kg": 2
+            }
+        },
+        {
+            "qr": "ce61b1537f873177a03a136b3aad60ca7381be20",
+            "code": "CMD-30338-05",
+            "n": 5,
+            "total": 9,
+            "link": "http://example.com/colet/CMD-30338/5",
+            "order": "CMD-30338",
+            "received": "2026-11-17 18:29:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Prima Horeca SRL",
+                "cui": "20739548",
+                "street": "Bd. Independenței 138",
+                "city": "Slatina",
+                "county": "Olt",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 1,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Încălțăminte sport",
+                "qty": 8,
+                "unit": "perechi",
+                "dims": "60 × 40 × 35 cm",
+                "kg": 9
+            }
+        },
+        {
+            "qr": "51b239a8e4abcee314b1c1bdebe6b68d5540b455",
+            "code": "CMD-30338-06",
+            "n": 6,
+            "total": 9,
+            "link": "http://example.com/colet/CMD-30338/6",
+            "order": "CMD-30338",
+            "received": "2026-11-17 18:29:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Prima Horeca SRL",
+                "cui": "20739548",
+                "street": "Bd. Independenței 138",
+                "city": "Slatina",
+                "county": "Olt",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 1,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Încălțăminte sport",
+                "qty": 8,
+                "unit": "perechi",
+                "dims": "60 × 40 × 35 cm",
+                "kg": 9
+            }
+        },
+        {
+            "qr": "6ca52fe26c8373965df975989518e44fd7e27950",
+            "code": "CMD-30338-07",
+            "n": 7,
+            "total": 9,
+            "link": "http://example.com/colet/CMD-30338/7",
+            "order": "CMD-30338",
+            "received": "2026-11-17 18:29:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Prima Horeca SRL",
+                "cui": "20739548",
+                "street": "Bd. Independenței 138",
+                "city": "Slatina",
+                "county": "Olt",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 1,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Încălțăminte sport",
+                "qty": 8,
+                "unit": "perechi",
+                "dims": "60 × 40 × 35 cm",
+                "kg": 8
+            }
+        },
+        {
+            "qr": "c14485f74912908104159a4fed972ee21300c9d6",
+            "code": "CMD-30338-08",
+            "n": 8,
+            "total": 9,
+            "link": "http://example.com/colet/CMD-30338/8",
+            "order": "CMD-30338",
+            "received": "2026-11-17 18:29:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Prima Horeca SRL",
+                "cui": "20739548",
+                "street": "Bd. Independenței 138",
+                "city": "Slatina",
+                "county": "Olt",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 1,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Tricouri din bumbac",
+                "qty": 30,
+                "unit": "buc.",
+                "dims": "60 × 40 × 40 cm",
+                "kg": 9
+            }
+        },
+        {
+            "qr": "8668dcbdef20d76025aa7b927b1fd1fddfaa610f",
+            "code": "CMD-30338-09",
+            "n": 9,
+            "total": 9,
+            "link": "http://example.com/colet/CMD-30338/9",
+            "order": "CMD-30338",
+            "received": "2026-11-17 18:29:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Prima Horeca SRL",
+                "cui": "20739548",
+                "street": "Bd. Independenței 138",
+                "city": "Slatina",
+                "county": "Olt",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 1,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Prosoape din bumbac",
+                "qty": 10,
+                "unit": "buc.",
+                "dims": "50 × 40 × 30 cm",
+                "kg": 4
+            }
+        },
+        {
+            "qr": "9a6006fc586bc8263010569c495489dabadbafcf",
+            "code": "CMD-30334-01",
+            "n": 1,
+            "total": 1,
+            "link": "http://example.com/colet/CMD-30334/1",
+            "order": "CMD-30334",
+            "received": "2026-11-17 17:43:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Carpați Trading SRL",
+                "cui": "32423866",
+                "street": "Str. Morii 110",
+                "city": "Slatina",
+                "county": "Olt",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 2,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Încălțăminte sport",
+                "qty": 8,
+                "unit": "perechi",
+                "dims": "60 × 40 × 35 cm",
+                "kg": 11
+            }
+        },
+        {
+            "qr": "bb55091236827f6ba09c40d9bf5de93bf3860ee4",
+            "code": "CMD-30373-01",
+            "n": 1,
+            "total": 2,
+            "link": "http://example.com/colet/CMD-30373/1",
+            "order": "CMD-30373",
+            "received": "2026-11-18 15:15:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Siret Horeca SRL",
+                "cui": "39682000",
+                "street": "Str. Morii 118",
+                "city": "Târgu Jiu",
+                "county": "Gorj",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 3,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Tricouri din bumbac",
+                "qty": 30,
+                "unit": "buc.",
+                "dims": "60 × 40 × 40 cm",
+                "kg": 8
+            }
+        },
+        {
+            "qr": "19dcb1f5e8cee240049e295f99c489795be045a6",
+            "code": "CMD-30373-02",
+            "n": 2,
+            "total": 2,
+            "link": "http://example.com/colet/CMD-30373/2",
+            "order": "CMD-30373",
+            "received": "2026-11-18 15:15:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Siret Horeca SRL",
+                "cui": "39682000",
+                "street": "Str. Morii 118",
+                "city": "Târgu Jiu",
+                "county": "Gorj",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 3,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Tricouri din bumbac",
+                "qty": 30,
+                "unit": "buc.",
+                "dims": "60 × 40 × 40 cm",
+                "kg": 7
+            }
+        },
+        {
+            "qr": "a9b0b937d5c8f19c93c8a4102ddaafc6f5cfb950",
+            "code": "CMD-30365-01",
+            "n": 1,
+            "total": 9,
+            "link": "http://example.com/colet/CMD-30365/1",
+            "order": "CMD-30365",
+            "received": "2026-11-18 13:13:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Olt Comerț SRL",
+                "cui": "32549024",
+                "street": "Str. Fabricii 36",
+                "city": "Târgu Jiu",
+                "county": "Gorj",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 4,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Încălțăminte sport",
+                "qty": 8,
+                "unit": "perechi",
+                "dims": "60 × 40 × 35 cm",
+                "kg": 12
+            }
+        },
+        {
+            "qr": "893e62d31387bf84fa1945f7d804c53f9eb27126",
+            "code": "CMD-30365-02",
+            "n": 2,
+            "total": 9,
+            "link": "http://example.com/colet/CMD-30365/2",
+            "order": "CMD-30365",
+            "received": "2026-11-18 13:13:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Olt Comerț SRL",
+                "cui": "32549024",
+                "street": "Str. Fabricii 36",
+                "city": "Târgu Jiu",
+                "county": "Gorj",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 4,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Prosoape din bumbac",
+                "qty": 10,
+                "unit": "buc.",
+                "dims": "50 × 40 × 30 cm",
+                "kg": 2
+            }
+        },
+        {
+            "qr": "6dba453c3c3a83bf619b7a658feb8a5c9af16156",
+            "code": "CMD-30365-03",
+            "n": 3,
+            "total": 9,
+            "link": "http://example.com/colet/CMD-30365/3",
+            "order": "CMD-30365",
+            "received": "2026-11-18 13:13:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Olt Comerț SRL",
+                "cui": "32549024",
+                "street": "Str. Fabricii 36",
+                "city": "Târgu Jiu",
+                "county": "Gorj",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 4,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Caiete",
+                "qty": 40,
+                "unit": "buc.",
+                "dims": "40 × 30 × 30 cm",
+                "kg": 3
+            }
+        },
+        {
+            "qr": "05fc33f4cd3ac7308391e88064354ca31b1ac996",
+            "code": "CMD-30365-04",
+            "n": 4,
+            "total": 9,
+            "link": "http://example.com/colet/CMD-30365/4",
+            "order": "CMD-30365",
+            "received": "2026-11-18 13:13:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Olt Comerț SRL",
+                "cui": "32549024",
+                "street": "Str. Fabricii 36",
+                "city": "Târgu Jiu",
+                "county": "Gorj",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 4,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Tricouri din bumbac",
+                "qty": 30,
+                "unit": "buc.",
+                "dims": "60 × 40 × 40 cm",
+                "kg": 9
+            }
+        },
+        {
+            "qr": "cbfd8ebd77e3f815a4f7b27c957de989dd59f6b5",
+            "code": "CMD-30365-05",
+            "n": 5,
+            "total": 9,
+            "link": "http://example.com/colet/CMD-30365/5",
+            "order": "CMD-30365",
+            "received": "2026-11-18 13:13:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Olt Comerț SRL",
+                "cui": "32549024",
+                "street": "Str. Fabricii 36",
+                "city": "Târgu Jiu",
+                "county": "Gorj",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 4,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Caiete",
+                "qty": 40,
+                "unit": "buc.",
+                "dims": "40 × 30 × 30 cm",
+                "kg": 5
+            }
+        },
+        {
+            "qr": "1eeb782a24e7b502cf7a6ba1a5289515f35b6086",
+            "code": "CMD-30365-06",
+            "n": 6,
+            "total": 9,
+            "link": "http://example.com/colet/CMD-30365/6",
+            "order": "CMD-30365",
+            "received": "2026-11-18 13:13:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Olt Comerț SRL",
+                "cui": "32549024",
+                "street": "Str. Fabricii 36",
+                "city": "Târgu Jiu",
+                "county": "Gorj",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 4,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Tricouri din bumbac",
+                "qty": 30,
+                "unit": "buc.",
+                "dims": "60 × 40 × 40 cm",
+                "kg": 7
+            }
+        },
+        {
+            "qr": "ed584e65ae58001c24ad15c93c3d2c2522709fa1",
+            "code": "CMD-30365-07",
+            "n": 7,
+            "total": 9,
+            "link": "http://example.com/colet/CMD-30365/7",
+            "order": "CMD-30365",
+            "received": "2026-11-18 13:13:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Olt Comerț SRL",
+                "cui": "32549024",
+                "street": "Str. Fabricii 36",
+                "city": "Târgu Jiu",
+                "county": "Gorj",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 4,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Prosoape din bumbac",
+                "qty": 10,
+                "unit": "buc.",
+                "dims": "50 × 40 × 30 cm",
+                "kg": 3
+            }
+        },
+        {
+            "qr": "562a7efe7804808cb7ee76999d2e46ad4f53b0cd",
+            "code": "CMD-30365-08",
+            "n": 8,
+            "total": 9,
+            "link": "http://example.com/colet/CMD-30365/8",
+            "order": "CMD-30365",
+            "received": "2026-11-18 13:13:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Olt Comerț SRL",
+                "cui": "32549024",
+                "street": "Str. Fabricii 36",
+                "city": "Târgu Jiu",
+                "county": "Gorj",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 4,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Tricouri din bumbac",
+                "qty": 30,
+                "unit": "buc.",
+                "dims": "60 × 40 × 40 cm",
+                "kg": 5
+            }
+        },
+        {
+            "qr": "768a7d650bdb2cedc2b6a9b8ff113f2267f48edc",
+            "code": "CMD-30365-09",
+            "n": 9,
+            "total": 9,
+            "link": "http://example.com/colet/CMD-30365/9",
+            "order": "CMD-30365",
+            "received": "2026-11-18 13:13:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Olt Comerț SRL",
+                "cui": "32549024",
+                "street": "Str. Fabricii 36",
+                "city": "Târgu Jiu",
+                "county": "Gorj",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 4,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Încălțăminte sport",
+                "qty": 8,
+                "unit": "perechi",
+                "dims": "60 × 40 × 35 cm",
+                "kg": 11
+            }
+        },
+        {
+            "qr": "e7a112374056f6166b58b52d0237efeee877e1b4",
+            "code": "CMD-30367-01",
+            "n": 1,
+            "total": 2,
+            "link": "http://example.com/colet/CMD-30367/1",
+            "order": "CMD-30367",
+            "received": "2026-11-18 13:40:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Alfa Logistic SRL",
+                "cui": "59784862",
+                "street": "Str. Industriei 168",
+                "city": "Târgu Jiu",
+                "county": "Gorj",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 5,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Prosoape din bumbac",
+                "qty": 10,
+                "unit": "buc.",
+                "dims": "50 × 40 × 30 cm",
+                "kg": 4
+            }
+        },
+        {
+            "qr": "9f0859d9bb8e64687727bdad0212e914d6e13264",
+            "code": "CMD-30367-02",
+            "n": 2,
+            "total": 2,
+            "link": "http://example.com/colet/CMD-30367/2",
+            "order": "CMD-30367",
+            "received": "2026-11-18 13:40:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Alfa Logistic SRL",
+                "cui": "59784862",
+                "street": "Str. Industriei 168",
+                "city": "Târgu Jiu",
+                "county": "Gorj",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 5,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Tricouri din bumbac",
+                "qty": 30,
+                "unit": "buc.",
+                "dims": "60 × 40 × 40 cm",
+                "kg": 5
+            }
+        },
+        {
+            "qr": "81ae8c684691eccebf0c352030261fd59050aa42",
+            "code": "CMD-30349-01",
+            "n": 1,
+            "total": 3,
+            "link": "http://example.com/colet/CMD-30349/1",
+            "order": "CMD-30349",
+            "received": "2026-11-18 10:40:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Est Market SRL",
+                "cui": "48054889",
+                "street": "Str. Morii 76",
+                "city": "Râmnicu Vâlcea",
+                "county": "Vâlcea",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 6,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Tricouri din bumbac",
+                "qty": 30,
+                "unit": "buc.",
+                "dims": "60 × 40 × 40 cm",
+                "kg": 7
+            }
+        },
+        {
+            "qr": "baa52fa97c60ab90b64c848acc5bb75ec607e27c",
+            "code": "CMD-30349-02",
+            "n": 2,
+            "total": 3,
+            "link": "http://example.com/colet/CMD-30349/2",
+            "order": "CMD-30349",
+            "received": "2026-11-18 10:40:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Est Market SRL",
+                "cui": "48054889",
+                "street": "Str. Morii 76",
+                "city": "Râmnicu Vâlcea",
+                "county": "Vâlcea",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 6,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Prosoape din bumbac",
+                "qty": 10,
+                "unit": "buc.",
+                "dims": "50 × 40 × 30 cm",
+                "kg": 4
+            }
+        },
+        {
+            "qr": "cd4a0ca14e0a7c6099ed459f59a25628daf65666",
+            "code": "CMD-30349-03",
+            "n": 3,
+            "total": 3,
+            "link": "http://example.com/colet/CMD-30349/3",
+            "order": "CMD-30349",
+            "received": "2026-11-18 10:40:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Est Market SRL",
+                "cui": "48054889",
+                "street": "Str. Morii 76",
+                "city": "Râmnicu Vâlcea",
+                "county": "Vâlcea",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 6,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Tricouri din bumbac",
+                "qty": 30,
+                "unit": "buc.",
+                "dims": "60 × 40 × 40 cm",
+                "kg": 8
+            }
+        },
+        {
+            "qr": "93887401746d570780060d85bf77a2c1cde7ba2b",
+            "code": "CMD-30331-01",
+            "n": 1,
+            "total": 2,
+            "link": "http://example.com/colet/CMD-30331/1",
+            "order": "CMD-30331",
+            "received": "2026-11-17 16:53:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Siret Comerț SRL",
+                "cui": "36424198",
+                "street": "Str. Fabricii 10",
+                "city": "Râmnicu Vâlcea",
+                "county": "Vâlcea",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 7,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Încălțăminte sport",
+                "qty": 8,
+                "unit": "perechi",
+                "dims": "60 × 40 × 35 cm",
+                "kg": 12
+            }
+        },
+        {
+            "qr": "21548e304283b749965305a4bbf8b6d780f3f8c8",
+            "code": "CMD-30331-02",
+            "n": 2,
+            "total": 2,
+            "link": "http://example.com/colet/CMD-30331/2",
+            "order": "CMD-30331",
+            "received": "2026-11-17 16:53:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Siret Comerț SRL",
+                "cui": "36424198",
+                "street": "Str. Fabricii 10",
+                "city": "Râmnicu Vâlcea",
+                "county": "Vâlcea",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 7,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Prosoape din bumbac",
+                "qty": 10,
+                "unit": "buc.",
+                "dims": "50 × 40 × 30 cm",
+                "kg": 4
+            }
+        },
+        {
+            "qr": "359b51a0de4a45aebfce5a6dfab580dc19bdcdd0",
+            "code": "CMD-30343-01",
+            "n": 1,
+            "total": 3,
+            "link": "http://example.com/colet/CMD-30343/1",
+            "order": "CMD-30343",
+            "received": "2026-11-18 08:28:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Nord Trading SRL",
+                "cui": "31765372",
+                "street": "Șos. Națională 115",
+                "city": "Pitești",
+                "county": "Argeș",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 8,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Tricouri din bumbac",
+                "qty": 30,
+                "unit": "buc.",
+                "dims": "60 × 40 × 40 cm",
+                "kg": 5
+            }
+        },
+        {
+            "qr": "1d69026035ac32f9bd133cbe5a4840cad3541af9",
+            "code": "CMD-30343-02",
+            "n": 2,
+            "total": 3,
+            "link": "http://example.com/colet/CMD-30343/2",
+            "order": "CMD-30343",
+            "received": "2026-11-18 08:28:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Nord Trading SRL",
+                "cui": "31765372",
+                "street": "Șos. Națională 115",
+                "city": "Pitești",
+                "county": "Argeș",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 8,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Încălțăminte sport",
+                "qty": 8,
+                "unit": "perechi",
+                "dims": "60 × 40 × 35 cm",
+                "kg": 10
+            }
+        },
+        {
+            "qr": "acdfab0020dce4724c09305bb80e070f5edbba0f",
+            "code": "CMD-30343-03",
+            "n": 3,
+            "total": 3,
+            "link": "http://example.com/colet/CMD-30343/3",
+            "order": "CMD-30343",
+            "received": "2026-11-18 08:28:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Nord Trading SRL",
+                "cui": "31765372",
+                "street": "Șos. Națională 115",
+                "city": "Pitești",
+                "county": "Argeș",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 8,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Încălțăminte sport",
+                "qty": 8,
+                "unit": "perechi",
+                "dims": "60 × 40 × 35 cm",
+                "kg": 8
+            }
+        },
+        {
+            "qr": "8bbde5773a8aa9c73e2e1292ebbef87e612a82fb",
+            "code": "CMD-30329-01",
+            "n": 1,
+            "total": 3,
+            "link": "http://example.com/colet/CMD-30329/1",
+            "order": "CMD-30329",
+            "received": "2026-11-17 16:37:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Olt Grup SRL",
+                "cui": "99102042",
+                "street": "Str. Gării 22",
+                "city": "Pitești",
+                "county": "Argeș",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 9,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Prosoape din bumbac",
+                "qty": 10,
+                "unit": "buc.",
+                "dims": "50 × 40 × 30 cm",
+                "kg": 3
+            }
+        },
+        {
+            "qr": "0702db3088c0a6a750e0c5bcdc2c3a0c5ebecf83",
+            "code": "CMD-30329-02",
+            "n": 2,
+            "total": 3,
+            "link": "http://example.com/colet/CMD-30329/2",
+            "order": "CMD-30329",
+            "received": "2026-11-17 16:37:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Olt Grup SRL",
+                "cui": "99102042",
+                "street": "Str. Gării 22",
+                "city": "Pitești",
+                "county": "Argeș",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 9,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Prosoape din bumbac",
+                "qty": 10,
+                "unit": "buc.",
+                "dims": "50 × 40 × 30 cm",
+                "kg": 3
+            }
+        },
+        {
+            "qr": "103cb11a5fd9b98ad4c37f0704efce73a3ba1d9b",
+            "code": "CMD-30329-03",
+            "n": 3,
+            "total": 3,
+            "link": "http://example.com/colet/CMD-30329/3",
+            "order": "CMD-30329",
+            "received": "2026-11-17 16:37:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Olt Grup SRL",
+                "cui": "99102042",
+                "street": "Str. Gării 22",
+                "city": "Pitești",
+                "county": "Argeș",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 9,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Prosoape din bumbac",
+                "qty": 10,
+                "unit": "buc.",
+                "dims": "50 × 40 × 30 cm",
+                "kg": 4
+            }
+        },
+        {
+            "qr": "a6119f4f311c9e97a2f45ba5c926b504115f319b",
+            "code": "CMD-30341-01",
+            "n": 1,
+            "total": 3,
+            "link": "http://example.com/colet/CMD-30341/1",
+            "order": "CMD-30341",
+            "received": "2026-11-18 08:18:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Central Horeca SRL",
+                "cui": "71646451",
+                "street": "Str. Morii 155",
+                "city": "Pitești",
+                "county": "Argeș",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 10,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Tricouri din bumbac",
+                "qty": 30,
+                "unit": "buc.",
+                "dims": "60 × 40 × 40 cm",
+                "kg": 5
+            }
+        },
+        {
+            "qr": "3c3c9307e682f5e0db06800c0307ba854984347d",
+            "code": "CMD-30341-02",
+            "n": 2,
+            "total": 3,
+            "link": "http://example.com/colet/CMD-30341/2",
+            "order": "CMD-30341",
+            "received": "2026-11-18 08:18:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Central Horeca SRL",
+                "cui": "71646451",
+                "street": "Str. Morii 155",
+                "city": "Pitești",
+                "county": "Argeș",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 10,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Tricouri din bumbac",
+                "qty": 30,
+                "unit": "buc.",
+                "dims": "60 × 40 × 40 cm",
+                "kg": 8
+            }
+        },
+        {
+            "qr": "fcaa75749fd7f8cbcd3e4dbecf9106997a4e765b",
+            "code": "CMD-30341-03",
+            "n": 3,
+            "total": 3,
+            "link": "http://example.com/colet/CMD-30341/3",
+            "order": "CMD-30341",
+            "received": "2026-11-18 08:18:00",
+            "date": "2026-11-19",
+            "recipient": {
+                "name": "Central Horeca SRL",
+                "cui": "71646451",
+                "street": "Str. Morii 155",
+                "city": "Pitești",
+                "county": "Argeș",
+                "postal": null
+            },
+            "sender": {
+                "name": "Firma Test SRL",
+                "cui": "12345678",
+                "street": "Str. Depozitului 7",
+                "city": "București",
+                "county": "București"
+            },
+            "transport": {
+                "method": "flota",
+                "label": "Mașina proprie",
+                "plate": "B 01 TMS",
+                "destination": "Târgu Jiu",
+                "stop": 10,
+                "stops": 10,
+                "uitRequired": false,
+                "uit": "",
+                "awb": ""
+            },
+            "notes": "",
+            "edited": [],
+            "content": {
+                "name": "Prosoape din bumbac",
+                "qty": 10,
+                "unit": "buc.",
+                "dims": "50 × 40 × 30 cm",
+                "kg": 2
+            }
+        }
+    ]
+}

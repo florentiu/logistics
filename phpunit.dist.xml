@@ -45,6 +45,10 @@
     <php>
         <server name="app.baseURL" value="http://example.com/"/>
         <server name="CODEIGNITER_SCREAM_DEPRECATIONS" value="0"/>
+        <!-- Testele nu folosesc serverul de rutare: distanțele sunt estimate (deterministe) -->
+        <env name="routing.osrmUrl" value="http://127.0.0.1:1"/>
+        <!-- Adresa aplicației în teste nu depinde de .env-ul local (apare în codurile QR) -->
+        <env name="app.baseURL" value="http://example.com/"/>
         <!-- Directory containing phpunit.xml -->
         <const name="HOMEPATH" value="./"/>
         <!-- Directory containing the Paths config file -->

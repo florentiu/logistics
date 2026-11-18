@@ -1,0 +1,178 @@
+{
+    "clean": {
+        "cutoff": "16:00",
+        "planningEnd": "19:00",
+        "depot": "Brașov",
+        "bigParcels": 8.0,
+        "bigM3": 0.6,
+        "maxRouteKm": 800.0,
+        "maxDetourKm": 20.0,
+        "maxDetourBigKm": 60.0,
+        "costPerKm": 2.5,
+        "rates": {
+            "platforma": {
+                "perParcel": 18.0
+            },
+            "curier": {
+                "perParcel": 16.0
+            }
+        },
+        "company": {
+            "name": "Firma Test SRL",
+            "cui": "12345678",
+            "street": "",
+            "number": "",
+            "postalCode": "",
+            "logoFile": "",
+            "logoVersion": 0
+        },
+        "smallByZone": {
+            "bucuresti-ilfov": "curier",
+            "muntenia": "platforma",
+            "oltenia": "platforma",
+            "dobrogea": "curier",
+            "moldova": "platforma",
+            "transilvania": "platforma",
+            "banat": "curier",
+            "crisana-maramures": "curier"
+        }
+    },
+    "invalid": [
+        {
+            "cutoff": "16:00",
+            "planningEnd": "10:00",
+            "depot": "București",
+            "bigParcels": 8,
+            "bigM3": 0.6,
+            "maxRouteKm": 800,
+            "maxDetourKm": 15,
+            "maxDetourBigKm": 60,
+            "costPerKm": 2.5,
+            "rates": {
+                "platforma": {
+                    "perParcel": 18
+                },
+                "curier": {
+                    "perParcel": 16
+                }
+            },
+            "company": {
+                "name": "",
+                "cui": "12a",
+                "street": "",
+                "number": "",
+                "postalCode": "",
+                "logoFile": "",
+                "logoVersion": 0
+            },
+            "smallByZone": {
+                "bucuresti-ilfov": "curier",
+                "muntenia": "platforma",
+                "oltenia": "platforma",
+                "dobrogea": "curier",
+                "moldova": "platforma",
+                "transilvania": "platforma",
+                "banat": "curier",
+                "crisana-maramures": "curier"
+            }
+        },
+        {
+            "cutoff": "Ora nu e validă.",
+            "depot": "Alege o localitate din listă.",
+            "bigParcels": "Trebuie să fie un număr pozitiv.",
+            "bigM3": "Trebuie să fie un număr pozitiv.",
+            "maxRouteKm": "Trebuie să fie un număr pozitiv.",
+            "maxDetourKm": "Trebuie să fie un număr pozitiv.",
+            "maxDetourBigKm": "Trebuie să fie un număr pozitiv.",
+            "costPerKm": "Trebuie să fie un număr pozitiv.",
+            "platforma.perParcel": "Trebuie să fie un număr pozitiv.",
+            "curier.perParcel": "Trebuie să fie un număr pozitiv.",
+            "company.name": "Completează denumirea firmei.",
+            "company.cui": "CUI-ul are doar cifre (fără RO).",
+            "small:bucuresti-ilfov": "Alege platforma sau curierul.",
+            "small:muntenia": "Alege platforma sau curierul.",
+            "small:oltenia": "Alege platforma sau curierul.",
+            "small:dobrogea": "Alege platforma sau curierul.",
+            "small:moldova": "Alege platforma sau curierul.",
+            "small:transilvania": "Alege platforma sau curierul.",
+            "small:banat": "Alege platforma sau curierul.",
+            "small:crisana-maramures": "Alege platforma sau curierul."
+        }
+    ],
+    "saved": {
+        "cutoff": "16:00",
+        "planningEnd": "19:00",
+        "depot": "Brașov",
+        "bigParcels": 8,
+        "bigM3": 0.6,
+        "maxRouteKm": 800,
+        "maxDetourKm": 20,
+        "maxDetourBigKm": 60,
+        "costPerKm": 2.5,
+        "rates": {
+            "platforma": {
+                "perParcel": 18
+            },
+            "curier": {
+                "perParcel": 16
+            }
+        },
+        "company": {
+            "name": "Firma Test SRL",
+            "cui": "12345678",
+            "street": "",
+            "number": "",
+            "postalCode": "",
+            "logoFile": "",
+            "logoVersion": 0
+        },
+        "smallByZone": {
+            "bucuresti-ilfov": "curier",
+            "muntenia": "platforma",
+            "oltenia": "platforma",
+            "dobrogea": "curier",
+            "moldova": "platforma",
+            "transilvania": "platforma",
+            "banat": "curier",
+            "crisana-maramures": "curier"
+        }
+    },
+    "reset": {
+        "cutoff": "16:00",
+        "planningEnd": "19:00",
+        "depot": "București",
+        "bigParcels": 8,
+        "bigM3": 0.6,
+        "maxRouteKm": 800,
+        "maxDetourKm": 15,
+        "maxDetourBigKm": 60,
+        "costPerKm": 2.5,
+        "rates": {
+            "platforma": {
+                "perParcel": 18
+            },
+            "curier": {
+                "perParcel": 16
+            }
+        },
+        "company": {
+            "name": "",
+            "cui": "",
+            "street": "",
+            "number": "",
+            "postalCode": "",
+            "logoFile": "",
+            "logoVersion": 0
+        },
+        "smallByZone": {
+            "bucuresti-ilfov": "curier",
+            "muntenia": "platforma",
+            "oltenia": "platforma",
+            "dobrogea": "curier",
+            "moldova": "platforma",
+            "transilvania": "platforma",
+            "banat": "curier",
+            "crisana-maramures": "curier"
+        }
+    }
+}

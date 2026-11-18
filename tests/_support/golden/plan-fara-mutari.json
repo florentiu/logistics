@@ -1,0 +1,6229 @@
+{
+    "planDate": "2026-11-18",
+    "window": {
+        "from": "2026-11-17 16:00:00",
+        "to": "2026-11-18 16:00:00"
+    },
+    "settings": {
+        "cutoff": "16:00",
+        "planningEnd": "19:00",
+        "depot": "București",
+        "bigParcels": 8,
+        "bigM3": 0.6,
+        "maxRouteKm": 800,
+        "maxDetourKm": 15,
+        "maxDetourBigKm": 60,
+        "costPerKm": 2.5,
+        "rates": {
+            "platforma": {
+                "perParcel": 18
+            },
+            "curier": {
+                "perParcel": 16
+            }
+        },
+        "company": {
+            "name": "",
+            "cui": "",
+            "street": "",
+            "number": "",
+            "postalCode": "",
+            "logoFile": "",
+            "logoVersion": 0
+        },
+        "smallByZone": {
+            "bucuresti-ilfov": "curier",
+            "muntenia": "platforma",
+            "oltenia": "platforma",
+            "dobrogea": "curier",
+            "moldova": "platforma",
+            "transilvania": "platforma",
+            "banat": "curier",
+            "crisana-maramures": "curier"
+        }
+    },
+    "fleet": [
+        {
+            "id": "v1",
+            "plate": "B 01 TMS",
+            "type": "Dubă",
+            "cargo": {
+                "l": 430,
+                "w": 175,
+                "h": 190
+            },
+            "driver": "Andrei Popa"
+        },
+        {
+            "id": "v2",
+            "plate": "B 02 TMS",
+            "type": "Dubă",
+            "cargo": {
+                "l": 430,
+                "w": 175,
+                "h": 190
+            },
+            "driver": "Mihai Ionescu"
+        },
+        {
+            "id": "v3",
+            "plate": "B 03 TMS",
+            "type": "Dubă",
+            "cargo": {
+                "l": 430,
+                "w": 175,
+                "h": 190
+            },
+            "driver": "Vasile Stan"
+        }
+    ],
+    "zones": {
+        "bucuresti-ilfov": "București-Ilfov",
+        "muntenia": "Muntenia",
+        "oltenia": "Oltenia",
+        "dobrogea": "Dobrogea",
+        "moldova": "Moldova",
+        "transilvania": "Transilvania",
+        "banat": "Banat",
+        "crisana-maramures": "Crișana-Maramureș"
+    },
+    "confirmedAt": null,
+    "movesCount": 0,
+    "depot": {
+        "name": "București",
+        "lat": 44.4268,
+        "lng": 26.1025
+    },
+    "orders": [
+        {
+            "id": "CMD-30322",
+            "receivedAt": "2026-11-17 16:04:00",
+            "time": "ieri 16:04",
+            "client": "Est Distribuție SRL",
+            "clientCui": "78592057",
+            "street": "Bd. Republicii",
+            "streetNo": "38",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 8.1,
+                    "grossKg": 9,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Timișoara",
+            "county": "TM",
+            "zone": "banat",
+            "lat": 45.7593,
+            "lng": 21.1857,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 9
+                }
+            ],
+            "kg": 9.0,
+            "m3": 0.096,
+            "parcels": 1,
+            "hasPallet": false,
+            "km": 496,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 16,
+            "method": "curier",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Banat → Curier"
+        },
+        {
+            "id": "CMD-30323",
+            "receivedAt": "2026-11-17 16:17:00",
+            "time": "ieri 16:17",
+            "client": "Delta Market SRL",
+            "clientCui": "89453291",
+            "street": "Str. Industriei",
+            "streetNo": "72",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 40,
+                    "unit": "H87",
+                    "netKg": 4.5,
+                    "grossKg": 5,
+                    "valueLei": 800
+                }
+            ],
+            "city": "Cluj-Napoca",
+            "county": "CJ",
+            "zone": "transilvania",
+            "lat": 46.7934,
+            "lng": 23.6552,
+            "packages": [
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 5
+                }
+            ],
+            "kg": 5.0,
+            "m3": 0.036,
+            "parcels": 1,
+            "hasPallet": false,
+            "km": 390,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 18,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": "CMD-30324",
+            "receivedAt": "2026-11-17 16:25:00",
+            "time": "ieri 16:25",
+            "client": "Est Horeca SRL",
+            "clientCui": "61091957",
+            "street": "Str. Depozitelor",
+            "streetNo": "158",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 8.1,
+                    "grossKg": 9,
+                    "valueLei": 960
+                },
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 8,
+                    "unit": "PR",
+                    "netKg": 7.2,
+                    "grossKg": 8,
+                    "valueLei": 960
+                },
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 40,
+                    "unit": "H87",
+                    "netKg": 1.8,
+                    "grossKg": 2,
+                    "valueLei": 800
+                }
+            ],
+            "city": "Cluj-Napoca",
+            "county": "CJ",
+            "zone": "transilvania",
+            "lat": 46.7428,
+            "lng": 23.643,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 9
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 8
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 2
+                }
+            ],
+            "kg": 19.0,
+            "m3": 0.216,
+            "parcels": 3,
+            "hasPallet": false,
+            "km": 385,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 54,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": "CMD-30325",
+            "receivedAt": "2026-11-17 16:27:00",
+            "time": "ieri 16:27",
+            "client": "Carpați Market SRL",
+            "clientCui": "49417478",
+            "street": "Calea Victoriei",
+            "streetNo": "115",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 5.4,
+                    "grossKg": 6,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Satu Mare",
+            "county": "SM",
+            "zone": "crisana-maramures",
+            "lat": 47.8187,
+            "lng": 22.8736,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 6
+                }
+            ],
+            "kg": 6.0,
+            "m3": 0.096,
+            "parcels": 1,
+            "hasPallet": false,
+            "km": 542,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 16,
+            "method": "curier",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Crișana-Maramureș → Curier"
+        },
+        {
+            "id": "CMD-30326",
+            "receivedAt": "2026-11-17 16:27:00",
+            "time": "ieri 16:27",
+            "client": "Est Distribuție SRL",
+            "clientCui": "78592057",
+            "street": "Str. Depozitelor",
+            "streetNo": "114",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 2.7,
+                    "grossKg": 3,
+                    "valueLei": 750
+                },
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 80,
+                    "unit": "H87",
+                    "netKg": 5.4,
+                    "grossKg": 6,
+                    "valueLei": 1600
+                }
+            ],
+            "city": "Ploiești",
+            "county": "PH",
+            "zone": "muntenia",
+            "lat": 44.9596,
+            "lng": 25.9927,
+            "packages": [
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 2
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 4
+                }
+            ],
+            "kg": 9.0,
+            "m3": 0.132,
+            "parcels": 3,
+            "hasPallet": false,
+            "km": 72,
+            "big": false,
+            "manual": false,
+            "vehicleId": "v3",
+            "pinnedVehicle": null,
+            "stop": 7,
+            "onTheWay": true,
+            "detour": 1,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Pe drumul spre Brașov · ocol 1 km"
+        },
+        {
+            "id": "CMD-30327",
+            "receivedAt": "2026-11-17 16:31:00",
+            "time": "ieri 16:31",
+            "client": "Olt Trading SRL",
+            "clientCui": "56706711",
+            "street": "Calea Victoriei",
+            "streetNo": "53",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 6.3,
+                    "grossKg": 7,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Timișoara",
+            "county": "TM",
+            "zone": "banat",
+            "lat": 45.7276,
+            "lng": 21.1701,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 7
+                }
+            ],
+            "kg": 7.0,
+            "m3": 0.096,
+            "parcels": 1,
+            "hasPallet": false,
+            "km": 496,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 16,
+            "method": "curier",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Banat → Curier"
+        },
+        {
+            "id": "CMD-30328",
+            "receivedAt": "2026-11-17 16:33:00",
+            "time": "ieri 16:33",
+            "client": "Nord Horeca SRL",
+            "clientCui": "18216962",
+            "street": "Str. Fabricii",
+            "streetNo": "172",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 8,
+                    "unit": "PR",
+                    "netKg": 8.1,
+                    "grossKg": 9,
+                    "valueLei": 960
+                },
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 40,
+                    "unit": "H87",
+                    "netKg": 1.8,
+                    "grossKg": 2,
+                    "valueLei": 800
+                }
+            ],
+            "city": "Giurgiu",
+            "county": "GR",
+            "zone": "muntenia",
+            "lat": 43.8853,
+            "lng": 25.9904,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 9
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 2
+                }
+            ],
+            "kg": 11.0,
+            "m3": 0.12,
+            "parcels": 2,
+            "hasPallet": false,
+            "km": 73,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 36,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Muntenia → Platformă curierat"
+        },
+        {
+            "id": "CMD-30329",
+            "receivedAt": "2026-11-17 16:37:00",
+            "time": "ieri 16:37",
+            "client": "Olt Grup SRL",
+            "clientCui": "99102042",
+            "street": "Str. Gării",
+            "streetNo": "22",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 9,
+                    "grossKg": 10,
+                    "valueLei": 2250
+                }
+            ],
+            "city": "Pitești",
+            "county": "AG",
+            "zone": "muntenia",
+            "lat": 44.8445,
+            "lng": 24.8773,
+            "packages": [
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 4
+                }
+            ],
+            "kg": 10.0,
+            "m3": 0.18,
+            "parcels": 3,
+            "hasPallet": false,
+            "km": 129,
+            "big": false,
+            "manual": false,
+            "vehicleId": "v1",
+            "pinnedVehicle": null,
+            "stop": 9,
+            "onTheWay": true,
+            "detour": 0,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Pe drumul spre Târgu Jiu · ocol 0 km"
+        },
+        {
+            "id": "CMD-30330",
+            "receivedAt": "2026-11-17 16:48:00",
+            "time": "ieri 16:48",
+            "client": "Olt Market SRL",
+            "clientCui": "14962463",
+            "street": "Str. Libertății",
+            "streetNo": "119",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 60,
+                    "unit": "H87",
+                    "netKg": 14.399999999999999,
+                    "grossKg": 16,
+                    "valueLei": 1920
+                },
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 48,
+                    "unit": "PR",
+                    "netKg": 49.50000000000001,
+                    "grossKg": 55,
+                    "valueLei": 5760
+                },
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 160,
+                    "unit": "H87",
+                    "netKg": 14.4,
+                    "grossKg": 16,
+                    "valueLei": 3200
+                },
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 40,
+                    "unit": "H87",
+                    "netKg": 11.700000000000001,
+                    "grossKg": 13,
+                    "valueLei": 3000
+                }
+            ],
+            "city": "Slobozia",
+            "county": "IL",
+            "zone": "muntenia",
+            "lat": 44.5448,
+            "lng": 27.371,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 9
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 9
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 10
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 10
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 5
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 10
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 8
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 7
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 8
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 5
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 2
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 2
+                }
+            ],
+            "kg": 100.0,
+            "m3": 1.08,
+            "parcels": 16,
+            "hasPallet": false,
+            "km": 122,
+            "big": true,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 0,
+            "method": "neplanificat",
+            "reason": "Comandă mare: nu e pe drumul niciunei curse (ocol de 77 km) și nu mai e mașină liberă"
+        },
+        {
+            "id": "CMD-30331",
+            "receivedAt": "2026-11-17 16:53:00",
+            "time": "ieri 16:53",
+            "client": "Siret Comerț SRL",
+            "clientCui": "36424198",
+            "street": "Str. Fabricii",
+            "streetNo": "10",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 8,
+                    "unit": "PR",
+                    "netKg": 10.8,
+                    "grossKg": 12,
+                    "valueLei": 960
+                },
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 3.6,
+                    "grossKg": 4,
+                    "valueLei": 750
+                }
+            ],
+            "city": "Râmnicu Vâlcea",
+            "county": "VL",
+            "zone": "oltenia",
+            "lat": 45.1105,
+            "lng": 24.4083,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 12
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 4
+                }
+            ],
+            "kg": 16.0,
+            "m3": 0.144,
+            "parcels": 2,
+            "hasPallet": false,
+            "km": 185,
+            "big": false,
+            "manual": false,
+            "vehicleId": "v1",
+            "pinnedVehicle": null,
+            "stop": 7,
+            "onTheWay": true,
+            "detour": 3,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Pe drumul spre Târgu Jiu · ocol 3 km"
+        },
+        {
+            "id": "CMD-30332",
+            "receivedAt": "2026-11-17 16:58:00",
+            "time": "ieri 16:58",
+            "client": "Siret Horeca SRL",
+            "clientCui": "39682000",
+            "street": "Bd. Republicii",
+            "streetNo": "84",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 40,
+                    "unit": "H87",
+                    "netKg": 2.7,
+                    "grossKg": 3,
+                    "valueLei": 800
+                },
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 8,
+                    "unit": "PR",
+                    "netKg": 7.2,
+                    "grossKg": 8,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Luduș",
+            "county": "MS",
+            "zone": "transilvania",
+            "lat": 46.5057,
+            "lng": 24.0991,
+            "packages": [
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 8
+                }
+            ],
+            "kg": 11.0,
+            "m3": 0.12,
+            "parcels": 2,
+            "hasPallet": false,
+            "km": 335,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 36,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": "CMD-30333",
+            "receivedAt": "2026-11-17 17:23:00",
+            "time": "ieri 17:23",
+            "client": "Siret Logistic SRL",
+            "clientCui": "85008453",
+            "street": "Str. Libertății",
+            "streetNo": "146",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 8,
+                    "unit": "PR",
+                    "netKg": 10.8,
+                    "grossKg": 12,
+                    "valueLei": 960
+                },
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 4.5,
+                    "grossKg": 5,
+                    "valueLei": 960
+                },
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 40,
+                    "unit": "H87",
+                    "netKg": 3.6,
+                    "grossKg": 4,
+                    "valueLei": 800
+                }
+            ],
+            "city": "Brașov",
+            "county": "BV",
+            "zone": "transilvania",
+            "lat": 45.647,
+            "lng": 25.6049,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 12
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 5
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 4
+                }
+            ],
+            "kg": 21.0,
+            "m3": 0.216,
+            "parcels": 3,
+            "hasPallet": false,
+            "km": 169,
+            "big": false,
+            "manual": false,
+            "vehicleId": "v3",
+            "pinnedVehicle": null,
+            "stop": 6,
+            "onTheWay": true,
+            "detour": 0,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Pe drumul spre Brașov · ocol 0 km"
+        },
+        {
+            "id": "CMD-30334",
+            "receivedAt": "2026-11-17 17:43:00",
+            "time": "ieri 17:43",
+            "client": "Carpați Trading SRL",
+            "clientCui": "32423866",
+            "street": "Str. Morii",
+            "streetNo": "110",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 8,
+                    "unit": "PR",
+                    "netKg": 9.9,
+                    "grossKg": 11,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Slatina",
+            "county": "OT",
+            "zone": "oltenia",
+            "lat": 44.4317,
+            "lng": 24.3742,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 11
+                }
+            ],
+            "kg": 11.0,
+            "m3": 0.084,
+            "parcels": 1,
+            "hasPallet": false,
+            "km": 165,
+            "big": false,
+            "manual": false,
+            "vehicleId": "v1",
+            "pinnedVehicle": null,
+            "stop": 2,
+            "onTheWay": true,
+            "detour": 1,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Pe drumul spre Târgu Jiu · ocol 1 km"
+        },
+        {
+            "id": "CMD-30335",
+            "receivedAt": "2026-11-17 18:09:00",
+            "time": "ieri 18:09",
+            "client": "Nord Horeca SRL",
+            "clientCui": "18216962",
+            "street": "Calea Victoriei",
+            "streetNo": "157",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 1.8,
+                    "grossKg": 2,
+                    "valueLei": 750
+                }
+            ],
+            "city": "Alba Iulia",
+            "county": "AB",
+            "zone": "transilvania",
+            "lat": 46.0905,
+            "lng": 23.5731,
+            "packages": [
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 2
+                }
+            ],
+            "kg": 2.0,
+            "m3": 0.06,
+            "parcels": 1,
+            "hasPallet": false,
+            "km": 325,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 18,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": "CMD-30336",
+            "receivedAt": "2026-11-17 18:24:00",
+            "time": "ieri 18:24",
+            "client": "Carpați Trading SRL",
+            "clientCui": "32423866",
+            "street": "Bd. Republicii",
+            "streetNo": "30",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 7.2,
+                    "grossKg": 8,
+                    "valueLei": 960
+                },
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 50,
+                    "unit": "H87",
+                    "netKg": 14.400000000000002,
+                    "grossKg": 16,
+                    "valueLei": 3750
+                },
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 120,
+                    "unit": "H87",
+                    "netKg": 11.7,
+                    "grossKg": 13,
+                    "valueLei": 2400
+                },
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 8,
+                    "unit": "PR",
+                    "netKg": 7.2,
+                    "grossKg": 8,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Ploiești",
+            "county": "PH",
+            "zone": "muntenia",
+            "lat": 44.9228,
+            "lng": 25.9871,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 8
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 5
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 8
+                }
+            ],
+            "kg": 45.0,
+            "m3": 0.588,
+            "parcels": 10,
+            "hasPallet": false,
+            "km": 67,
+            "big": true,
+            "manual": false,
+            "vehicleId": "v3",
+            "pinnedVehicle": null,
+            "stop": 2,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Comandă mare · pe drumul spre Brașov"
+        },
+        {
+            "id": "CMD-30337",
+            "receivedAt": "2026-11-17 18:26:00",
+            "time": "ieri 18:26",
+            "client": "Nord Comerț SRL",
+            "clientCui": "36437791",
+            "street": "Str. Morii",
+            "streetNo": "12",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 4.5,
+                    "grossKg": 5,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Bacău",
+            "county": "BC",
+            "zone": "moldova",
+            "lat": 46.5656,
+            "lng": 26.8864,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 5
+                }
+            ],
+            "kg": 5.0,
+            "m3": 0.096,
+            "parcels": 1,
+            "hasPallet": false,
+            "km": 295,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 18,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Moldova → Platformă curierat"
+        },
+        {
+            "id": "CMD-30338",
+            "receivedAt": "2026-11-17 18:29:00",
+            "time": "ieri 18:29",
+            "client": "Prima Horeca SRL",
+            "clientCui": "20739548",
+            "street": "Bd. Independenței",
+            "streetNo": "138",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 80,
+                    "unit": "H87",
+                    "netKg": 5.4,
+                    "grossKg": 6,
+                    "valueLei": 1600
+                },
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 32,
+                    "unit": "PR",
+                    "netKg": 33.300000000000004,
+                    "grossKg": 37,
+                    "valueLei": 3840
+                },
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 20,
+                    "unit": "H87",
+                    "netKg": 5.4,
+                    "grossKg": 6,
+                    "valueLei": 1500
+                },
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 8.1,
+                    "grossKg": 9,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Slatina",
+            "county": "OT",
+            "zone": "oltenia",
+            "lat": 44.4058,
+            "lng": 24.3812,
+            "packages": [
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 11
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 2
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 9
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 9
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 8
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 9
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 4
+                }
+            ],
+            "kg": 58.0,
+            "m3": 0.624,
+            "parcels": 9,
+            "hasPallet": false,
+            "km": 164,
+            "big": true,
+            "manual": false,
+            "vehicleId": "v1",
+            "pinnedVehicle": null,
+            "stop": 1,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Comandă mare · pe drumul spre Târgu Jiu"
+        },
+        {
+            "id": "CMD-30339",
+            "receivedAt": "2026-11-18 07:38:00",
+            "time": "07:38",
+            "client": "Carpați Market SRL",
+            "clientCui": "49417478",
+            "street": "Str. Fabricii",
+            "streetNo": "141",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 40,
+                    "unit": "H87",
+                    "netKg": 2.7,
+                    "grossKg": 3,
+                    "valueLei": 800
+                }
+            ],
+            "city": "Otopeni",
+            "county": "IF",
+            "zone": "bucuresti-ilfov",
+            "lat": 44.5716,
+            "lng": 26.1053,
+            "packages": [
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 3
+                }
+            ],
+            "kg": 3.0,
+            "m3": 0.036,
+            "parcels": 1,
+            "hasPallet": false,
+            "km": 19,
+            "big": false,
+            "manual": false,
+            "vehicleId": "v3",
+            "pinnedVehicle": null,
+            "stop": 9,
+            "onTheWay": true,
+            "detour": 0,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Pe drumul spre Brașov · ocol 0 km"
+        },
+        {
+            "id": "CMD-30340",
+            "receivedAt": "2026-11-18 08:16:00",
+            "time": "08:16",
+            "client": "Central Logistic SRL",
+            "clientCui": "16694669",
+            "street": "Str. Fabricii",
+            "streetNo": "121",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 80,
+                    "unit": "PR",
+                    "netKg": 198,
+                    "grossKg": 220,
+                    "valueLei": 9600
+                }
+            ],
+            "city": "Brașov",
+            "county": "BV",
+            "zone": "transilvania",
+            "lat": 45.6645,
+            "lng": 25.5776,
+            "packages": [
+                {
+                    "l": 120,
+                    "w": 80,
+                    "h": 170,
+                    "kg": 220
+                }
+            ],
+            "kg": 220.0,
+            "m3": 1.632,
+            "parcels": 1,
+            "hasPallet": true,
+            "km": 172,
+            "big": true,
+            "manual": false,
+            "vehicleId": "v3",
+            "pinnedVehicle": null,
+            "stop": 5,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Comandă mare · pe drumul spre Brașov"
+        },
+        {
+            "id": "CMD-30341",
+            "receivedAt": "2026-11-18 08:18:00",
+            "time": "08:18",
+            "client": "Central Horeca SRL",
+            "clientCui": "71646451",
+            "street": "Str. Morii",
+            "streetNo": "155",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 60,
+                    "unit": "H87",
+                    "netKg": 11.7,
+                    "grossKg": 13,
+                    "valueLei": 1920
+                },
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 1.8,
+                    "grossKg": 2,
+                    "valueLei": 750
+                }
+            ],
+            "city": "Pitești",
+            "county": "AG",
+            "zone": "muntenia",
+            "lat": 44.8319,
+            "lng": 24.8957,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 5
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 8
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 2
+                }
+            ],
+            "kg": 15.0,
+            "m3": 0.252,
+            "parcels": 3,
+            "hasPallet": false,
+            "km": 127,
+            "big": false,
+            "manual": false,
+            "vehicleId": "v1",
+            "pinnedVehicle": null,
+            "stop": 10,
+            "onTheWay": true,
+            "detour": 2,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Pe drumul spre Târgu Jiu · ocol 2 km"
+        },
+        {
+            "id": "CMD-30342",
+            "receivedAt": "2026-11-18 08:23:00",
+            "time": "08:23",
+            "client": "Central Grup SRL",
+            "clientCui": "33840098",
+            "street": "Str. Libertății",
+            "streetNo": "176",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 2.7,
+                    "grossKg": 3,
+                    "valueLei": 750
+                },
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 8,
+                    "unit": "PR",
+                    "netKg": 8.1,
+                    "grossKg": 9,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Miercurea Ciuc",
+            "county": "HR",
+            "zone": "transilvania",
+            "lat": 46.3884,
+            "lng": 25.8166,
+            "packages": [
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 9
+                }
+            ],
+            "kg": 12.0,
+            "m3": 0.144,
+            "parcels": 2,
+            "hasPallet": false,
+            "km": 263,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 36,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": "CMD-30343",
+            "receivedAt": "2026-11-18 08:28:00",
+            "time": "08:28",
+            "client": "Nord Trading SRL",
+            "clientCui": "31765372",
+            "street": "Șos. Națională",
+            "streetNo": "115",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 4.5,
+                    "grossKg": 5,
+                    "valueLei": 960
+                },
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 16,
+                    "unit": "PR",
+                    "netKg": 16.2,
+                    "grossKg": 18,
+                    "valueLei": 1920
+                }
+            ],
+            "city": "Pitești",
+            "county": "AG",
+            "zone": "muntenia",
+            "lat": 44.8592,
+            "lng": 24.8452,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 5
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 10
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 8
+                }
+            ],
+            "kg": 23.0,
+            "m3": 0.264,
+            "parcels": 3,
+            "hasPallet": false,
+            "km": 133,
+            "big": false,
+            "manual": false,
+            "vehicleId": "v1",
+            "pinnedVehicle": null,
+            "stop": 8,
+            "onTheWay": true,
+            "detour": 0,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Pe drumul spre Târgu Jiu · ocol 0 km"
+        },
+        {
+            "id": "CMD-30344",
+            "receivedAt": "2026-11-18 08:37:00",
+            "time": "08:37",
+            "client": "Nord Comerț SRL",
+            "clientCui": "36437791",
+            "street": "Str. Fabricii",
+            "streetNo": "123",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 5.4,
+                    "grossKg": 6,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Slobozia",
+            "county": "IL",
+            "zone": "muntenia",
+            "lat": 44.5556,
+            "lng": 27.398,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 6
+                }
+            ],
+            "kg": 6.0,
+            "m3": 0.096,
+            "parcels": 1,
+            "hasPallet": false,
+            "km": 125,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 18,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Muntenia → Platformă curierat"
+        },
+        {
+            "id": "CMD-30345",
+            "receivedAt": "2026-11-18 08:40:00",
+            "time": "08:40",
+            "client": "Orizont Distribuție SRL",
+            "clientCui": "39278259",
+            "street": "Str. Morii",
+            "streetNo": "94",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 80,
+                    "unit": "PR",
+                    "netKg": 216,
+                    "grossKg": 240,
+                    "valueLei": 9600
+                }
+            ],
+            "city": "Focșani",
+            "county": "VN",
+            "zone": "moldova",
+            "lat": 45.683,
+            "lng": 27.205,
+            "packages": [
+                {
+                    "l": 120,
+                    "w": 80,
+                    "h": 180,
+                    "kg": 240
+                }
+            ],
+            "kg": 240.0,
+            "m3": 1.728,
+            "parcels": 1,
+            "hasPallet": true,
+            "km": 197,
+            "big": true,
+            "manual": false,
+            "vehicleId": "v2",
+            "pinnedVehicle": null,
+            "stop": 4,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Comandă mare · capătul cursei (197 km)"
+        },
+        {
+            "id": "CMD-30346",
+            "receivedAt": "2026-11-18 08:45:00",
+            "time": "08:45",
+            "client": "Prima Distribuție SRL",
+            "clientCui": "45401924",
+            "street": "Str. Depozitelor",
+            "streetNo": "59",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 8.1,
+                    "grossKg": 9,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Voluntari",
+            "county": "IF",
+            "zone": "bucuresti-ilfov",
+            "lat": 44.4906,
+            "lng": 26.1944,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 9
+                }
+            ],
+            "kg": 9.0,
+            "m3": 0.096,
+            "parcels": 1,
+            "hasPallet": false,
+            "km": 12,
+            "big": false,
+            "manual": false,
+            "vehicleId": "v2",
+            "pinnedVehicle": null,
+            "stop": 1,
+            "onTheWay": true,
+            "detour": 0,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Pe drumul spre Focșani · ocol 0 km"
+        },
+        {
+            "id": "CMD-30347",
+            "receivedAt": "2026-11-18 08:52:00",
+            "time": "08:52",
+            "client": "Siret Comerț SRL",
+            "clientCui": "36424198",
+            "street": "Str. Libertății",
+            "streetNo": "121",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 210,
+                    "unit": "H87",
+                    "netKg": 41.4,
+                    "grossKg": 46,
+                    "valueLei": 6720
+                },
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 40,
+                    "unit": "H87",
+                    "netKg": 2.7,
+                    "grossKg": 3,
+                    "valueLei": 800
+                },
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 32,
+                    "unit": "PR",
+                    "netKg": 35.1,
+                    "grossKg": 39,
+                    "valueLei": 3840
+                },
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 7.2,
+                    "grossKg": 8,
+                    "valueLei": 2250
+                }
+            ],
+            "city": "Baia Mare",
+            "county": "MM",
+            "zone": "crisana-maramures",
+            "lat": 47.6527,
+            "lng": 23.5683,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 8
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 8
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 5
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 7
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 11
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 2
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 5
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 2
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 7
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 10
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 6
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 9
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 9
+                }
+            ],
+            "kg": 96.0,
+            "m3": 1.224,
+            "parcels": 15,
+            "hasPallet": false,
+            "km": 490,
+            "big": true,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 0,
+            "method": "neplanificat",
+            "reason": "Comandă mare la 490 km: dus-întors trece de 800 km pe zi"
+        },
+        {
+            "id": "CMD-30348",
+            "receivedAt": "2026-11-18 09:05:00",
+            "time": "09:05",
+            "client": "Olt Distribuție SRL",
+            "clientCui": "13071984",
+            "street": "Str. Fabricii",
+            "streetNo": "155",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 40,
+                    "unit": "H87",
+                    "netKg": 11.700000000000001,
+                    "grossKg": 13,
+                    "valueLei": 3000
+                },
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 160,
+                    "unit": "H87",
+                    "netKg": 13.5,
+                    "grossKg": 15,
+                    "valueLei": 3200
+                },
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 16,
+                    "unit": "PR",
+                    "netKg": 18,
+                    "grossKg": 20,
+                    "valueLei": 1920
+                }
+            ],
+            "city": "Baia Mare",
+            "county": "MM",
+            "zone": "crisana-maramures",
+            "lat": 47.6476,
+            "lng": 23.5784,
+            "packages": [
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 5
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 8
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 2
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 12
+                }
+            ],
+            "kg": 48.0,
+            "m3": 0.552,
+            "parcels": 10,
+            "hasPallet": false,
+            "km": 489,
+            "big": true,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 0,
+            "method": "neplanificat",
+            "reason": "Comandă mare la 489 km: dus-întors trece de 800 km pe zi"
+        },
+        {
+            "id": "CMD-30349",
+            "receivedAt": "2026-11-18 10:40:00",
+            "time": "10:40",
+            "client": "Est Market SRL",
+            "clientCui": "48054889",
+            "street": "Str. Morii",
+            "streetNo": "76",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 60,
+                    "unit": "H87",
+                    "netKg": 13.5,
+                    "grossKg": 15,
+                    "valueLei": 1920
+                },
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 3.6,
+                    "grossKg": 4,
+                    "valueLei": 750
+                }
+            ],
+            "city": "Râmnicu Vâlcea",
+            "county": "VL",
+            "zone": "oltenia",
+            "lat": 45.0941,
+            "lng": 24.4003,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 7
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 8
+                }
+            ],
+            "kg": 19.0,
+            "m3": 0.252,
+            "parcels": 3,
+            "hasPallet": false,
+            "km": 184,
+            "big": false,
+            "manual": false,
+            "vehicleId": "v1",
+            "pinnedVehicle": null,
+            "stop": 6,
+            "onTheWay": true,
+            "detour": 9,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Pe drumul spre Târgu Jiu · ocol 9 km"
+        },
+        {
+            "id": "CMD-30350",
+            "receivedAt": "2026-11-18 10:53:00",
+            "time": "10:53",
+            "client": "Vest Grup SRL",
+            "clientCui": "37530790",
+            "street": "Șos. Națională",
+            "streetNo": "70",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 40,
+                    "unit": "H87",
+                    "netKg": 2.7,
+                    "grossKg": 3,
+                    "valueLei": 800
+                },
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 3.6,
+                    "grossKg": 4,
+                    "valueLei": 750
+                },
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 7.2,
+                    "grossKg": 8,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Oradea",
+            "county": "BH",
+            "zone": "crisana-maramures",
+            "lat": 47.032,
+            "lng": 21.8795,
+            "packages": [
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 8
+                }
+            ],
+            "kg": 15.0,
+            "m3": 0.192,
+            "parcels": 3,
+            "hasPallet": false,
+            "km": 525,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 48,
+            "method": "curier",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Crișana-Maramureș → Curier"
+        },
+        {
+            "id": "CMD-30351",
+            "receivedAt": "2026-11-18 11:03:00",
+            "time": "11:03",
+            "client": "Olt Distribuție SRL",
+            "clientCui": "13071984",
+            "street": "Str. Depozitelor",
+            "streetNo": "149",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 8,
+                    "unit": "PR",
+                    "netKg": 9,
+                    "grossKg": 10,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Sibiu",
+            "county": "SB",
+            "zone": "transilvania",
+            "lat": 45.7986,
+            "lng": 24.1025,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 10
+                }
+            ],
+            "kg": 10.0,
+            "m3": 0.084,
+            "parcels": 1,
+            "hasPallet": false,
+            "km": 263,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 18,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": "CMD-30352",
+            "receivedAt": "2026-11-18 11:04:00",
+            "time": "11:04",
+            "client": "Est Comerț SRL",
+            "clientCui": "35172718",
+            "street": "Str. Fabricii",
+            "streetNo": "60",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 1.8,
+                    "grossKg": 2,
+                    "valueLei": 750
+                },
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 80,
+                    "unit": "H87",
+                    "netKg": 7.2,
+                    "grossKg": 8,
+                    "valueLei": 1600
+                }
+            ],
+            "city": "Brașov",
+            "county": "BV",
+            "zone": "transilvania",
+            "lat": 45.6672,
+            "lng": 25.557,
+            "packages": [
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 2
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 5
+                }
+            ],
+            "kg": 10.0,
+            "m3": 0.132,
+            "parcels": 3,
+            "hasPallet": false,
+            "km": 173,
+            "big": false,
+            "manual": false,
+            "vehicleId": "v3",
+            "pinnedVehicle": null,
+            "stop": 4,
+            "onTheWay": true,
+            "detour": 3,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Pe drumul spre Brașov · ocol 3 km"
+        },
+        {
+            "id": "CMD-30353",
+            "receivedAt": "2026-11-18 11:08:00",
+            "time": "11:08",
+            "client": "Alfa Grup SRL",
+            "clientCui": "45574348",
+            "street": "Calea Victoriei",
+            "streetNo": "99",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 40,
+                    "unit": "H87",
+                    "netKg": 4.5,
+                    "grossKg": 5,
+                    "valueLei": 800
+                }
+            ],
+            "city": "Reghin",
+            "county": "MS",
+            "zone": "transilvania",
+            "lat": 46.7826,
+            "lng": 24.674,
+            "packages": [
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 5
+                }
+            ],
+            "kg": 5.0,
+            "m3": 0.036,
+            "parcels": 1,
+            "hasPallet": false,
+            "km": 341,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 18,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": "CMD-30354",
+            "receivedAt": "2026-11-18 11:09:00",
+            "time": "11:09",
+            "client": "Nord Grup SRL",
+            "clientCui": "51056316",
+            "street": "Șos. Națională",
+            "streetNo": "54",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 40,
+                    "unit": "H87",
+                    "netKg": 4.5,
+                    "grossKg": 5,
+                    "valueLei": 800
+                },
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 6.3,
+                    "grossKg": 7,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Satu Mare",
+            "county": "SM",
+            "zone": "crisana-maramures",
+            "lat": 47.8098,
+            "lng": 22.8832,
+            "packages": [
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 5
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 7
+                }
+            ],
+            "kg": 12.0,
+            "m3": 0.132,
+            "parcels": 2,
+            "hasPallet": false,
+            "km": 541,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 32,
+            "method": "curier",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Crișana-Maramureș → Curier"
+        },
+        {
+            "id": "CMD-30355",
+            "receivedAt": "2026-11-18 11:13:00",
+            "time": "11:13",
+            "client": "Est Grup SRL",
+            "clientCui": "16999361",
+            "street": "Calea Victoriei",
+            "streetNo": "163",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 2.7,
+                    "grossKg": 3,
+                    "valueLei": 750
+                },
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 40,
+                    "unit": "H87",
+                    "netKg": 1.8,
+                    "grossKg": 2,
+                    "valueLei": 800
+                }
+            ],
+            "city": "Reșița",
+            "county": "CS",
+            "zone": "banat",
+            "lat": 45.3288,
+            "lng": 21.8993,
+            "packages": [
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 2
+                }
+            ],
+            "kg": 5.0,
+            "m3": 0.096,
+            "parcels": 2,
+            "hasPallet": false,
+            "km": 415,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 32,
+            "method": "curier",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Banat → Curier"
+        },
+        {
+            "id": "CMD-30356",
+            "receivedAt": "2026-11-18 11:18:00",
+            "time": "11:18",
+            "client": "Vest Distribuție SRL",
+            "clientCui": "26743483",
+            "street": "Bd. Independenței",
+            "streetNo": "136",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 40,
+                    "unit": "H87",
+                    "netKg": 4.5,
+                    "grossKg": 5,
+                    "valueLei": 800
+                },
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 8,
+                    "unit": "PR",
+                    "netKg": 9,
+                    "grossKg": 10,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Târgu Mureș",
+            "county": "MS",
+            "zone": "transilvania",
+            "lat": 46.5513,
+            "lng": 24.5479,
+            "packages": [
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 5
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 10
+                }
+            ],
+            "kg": 15.0,
+            "m3": 0.12,
+            "parcels": 2,
+            "hasPallet": false,
+            "km": 319,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 36,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": "CMD-30357",
+            "receivedAt": "2026-11-18 11:48:00",
+            "time": "11:48",
+            "client": "Vest Trading SRL",
+            "clientCui": "77155933",
+            "street": "Șos. Națională",
+            "streetNo": "146",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 4.5,
+                    "grossKg": 5,
+                    "valueLei": 960
+                },
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 2.7,
+                    "grossKg": 3,
+                    "valueLei": 750
+                },
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 8,
+                    "unit": "PR",
+                    "netKg": 10.8,
+                    "grossKg": 12,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Buzău",
+            "county": "BZ",
+            "zone": "muntenia",
+            "lat": 45.1664,
+            "lng": 26.8484,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 5
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 12
+                }
+            ],
+            "kg": 20.0,
+            "m3": 0.24,
+            "parcels": 3,
+            "hasPallet": false,
+            "km": 121,
+            "big": false,
+            "manual": false,
+            "vehicleId": "v2",
+            "pinnedVehicle": null,
+            "stop": 3,
+            "onTheWay": true,
+            "detour": 1,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Pe drumul spre Focșani · ocol 1 km"
+        },
+        {
+            "id": "CMD-30358",
+            "receivedAt": "2026-11-18 11:52:00",
+            "time": "11:52",
+            "client": "Alfa Grup SRL",
+            "clientCui": "45574348",
+            "street": "Str. Depozitelor",
+            "streetNo": "22",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 40,
+                    "unit": "H87",
+                    "netKg": 3.6,
+                    "grossKg": 4,
+                    "valueLei": 800
+                }
+            ],
+            "city": "Miercurea Ciuc",
+            "county": "HR",
+            "zone": "transilvania",
+            "lat": 46.3887,
+            "lng": 25.8059,
+            "packages": [
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 4
+                }
+            ],
+            "kg": 4.0,
+            "m3": 0.036,
+            "parcels": 1,
+            "hasPallet": false,
+            "km": 263,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 18,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": "CMD-30359",
+            "receivedAt": "2026-11-18 11:52:00",
+            "time": "11:52",
+            "client": "Est Grup SRL",
+            "clientCui": "16999361",
+            "street": "Șos. Națională",
+            "streetNo": "169",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 80,
+                    "unit": "H87",
+                    "netKg": 3.6,
+                    "grossKg": 4,
+                    "valueLei": 1600
+                },
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 2.7,
+                    "grossKg": 3,
+                    "valueLei": 750
+                }
+            ],
+            "city": "Mangalia",
+            "county": "CT",
+            "zone": "dobrogea",
+            "lat": 43.8187,
+            "lng": 28.6082,
+            "packages": [
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 2
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 2
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                }
+            ],
+            "kg": 7.0,
+            "m3": 0.132,
+            "parcels": 3,
+            "hasPallet": false,
+            "km": 253,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 48,
+            "method": "curier",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Dobrogea → Curier"
+        },
+        {
+            "id": "CMD-30360",
+            "receivedAt": "2026-11-18 12:00:00",
+            "time": "12:00",
+            "client": "Delta Logistic SRL",
+            "clientCui": "96665076",
+            "street": "Șos. Națională",
+            "streetNo": "35",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 5.4,
+                    "grossKg": 6,
+                    "valueLei": 960
+                },
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 8,
+                    "unit": "PR",
+                    "netKg": 7.2,
+                    "grossKg": 8,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Sfântu Gheorghe",
+            "county": "CV",
+            "zone": "transilvania",
+            "lat": 45.8672,
+            "lng": 25.7968,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 6
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 8
+                }
+            ],
+            "kg": 14.0,
+            "m3": 0.18,
+            "parcels": 2,
+            "hasPallet": false,
+            "km": 194,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 36,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": "CMD-30361",
+            "receivedAt": "2026-11-18 12:03:00",
+            "time": "12:03",
+            "client": "Carpați Horeca SRL",
+            "clientCui": "41706403",
+            "street": "Str. Depozitelor",
+            "streetNo": "3",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 40,
+                    "unit": "H87",
+                    "netKg": 4.5,
+                    "grossKg": 5,
+                    "valueLei": 800
+                }
+            ],
+            "city": "Ploiești",
+            "county": "PH",
+            "zone": "muntenia",
+            "lat": 44.9165,
+            "lng": 26.0403,
+            "packages": [
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 5
+                }
+            ],
+            "kg": 5.0,
+            "m3": 0.036,
+            "parcels": 1,
+            "hasPallet": false,
+            "km": 66,
+            "big": false,
+            "manual": false,
+            "vehicleId": "v3",
+            "pinnedVehicle": null,
+            "stop": 8,
+            "onTheWay": true,
+            "detour": 2,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Pe drumul spre Brașov · ocol 2 km"
+        },
+        {
+            "id": "CMD-30362",
+            "receivedAt": "2026-11-18 12:45:00",
+            "time": "12:45",
+            "client": "Nord Comerț SRL",
+            "clientCui": "36437791",
+            "street": "Str. Gării",
+            "streetNo": "169",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 2.7,
+                    "grossKg": 3,
+                    "valueLei": 750
+                },
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 7.2,
+                    "grossKg": 8,
+                    "valueLei": 960
+                },
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 8,
+                    "unit": "PR",
+                    "netKg": 9,
+                    "grossKg": 10,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Tulcea",
+            "county": "TL",
+            "zone": "dobrogea",
+            "lat": 45.1443,
+            "lng": 28.8302,
+            "packages": [
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 8
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 10
+                }
+            ],
+            "kg": 21.0,
+            "m3": 0.24,
+            "parcels": 3,
+            "hasPallet": false,
+            "km": 275,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 48,
+            "method": "curier",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Dobrogea → Curier"
+        },
+        {
+            "id": "CMD-30363",
+            "receivedAt": "2026-11-18 12:49:00",
+            "time": "12:49",
+            "client": "Carpați Comerț SRL",
+            "clientCui": "52328770",
+            "street": "Bd. Independenței",
+            "streetNo": "78",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 80,
+                    "unit": "H87",
+                    "netKg": 5.4,
+                    "grossKg": 6,
+                    "valueLei": 1600
+                },
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 2.7,
+                    "grossKg": 3,
+                    "valueLei": 750
+                }
+            ],
+            "city": "Galați",
+            "county": "GL",
+            "zone": "moldova",
+            "lat": 45.4498,
+            "lng": 27.9905,
+            "packages": [
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 2
+                }
+            ],
+            "kg": 9.0,
+            "m3": 0.132,
+            "parcels": 3,
+            "hasPallet": false,
+            "km": 225,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 54,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Moldova → Platformă curierat"
+        },
+        {
+            "id": "CMD-30364",
+            "receivedAt": "2026-11-18 13:00:00",
+            "time": "13:00",
+            "client": "Nord Horeca SRL",
+            "clientCui": "18216962",
+            "street": "Str. Morii",
+            "streetNo": "117",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 80,
+                    "unit": "H87",
+                    "netKg": 4.5,
+                    "grossKg": 5,
+                    "valueLei": 1600
+                }
+            ],
+            "city": "Suceava",
+            "county": "SV",
+            "zone": "moldova",
+            "lat": 47.6416,
+            "lng": 26.2337,
+            "packages": [
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 2
+                }
+            ],
+            "kg": 5.0,
+            "m3": 0.072,
+            "parcels": 2,
+            "hasPallet": false,
+            "km": 429,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 36,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Moldova → Platformă curierat"
+        },
+        {
+            "id": "CMD-30365",
+            "receivedAt": "2026-11-18 13:13:00",
+            "time": "13:13",
+            "client": "Olt Comerț SRL",
+            "clientCui": "32549024",
+            "street": "Str. Fabricii",
+            "streetNo": "36",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 16,
+                    "unit": "PR",
+                    "netKg": 20.700000000000003,
+                    "grossKg": 23,
+                    "valueLei": 1920
+                },
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 20,
+                    "unit": "H87",
+                    "netKg": 4.5,
+                    "grossKg": 5,
+                    "valueLei": 1500
+                },
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 80,
+                    "unit": "H87",
+                    "netKg": 7.2,
+                    "grossKg": 8,
+                    "valueLei": 1600
+                },
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 90,
+                    "unit": "H87",
+                    "netKg": 18.9,
+                    "grossKg": 21,
+                    "valueLei": 2880
+                }
+            ],
+            "city": "Târgu Jiu",
+            "county": "GJ",
+            "zone": "oltenia",
+            "lat": 45.0167,
+            "lng": 23.2823,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 12
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 2
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 9
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 5
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 7
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 5
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 11
+                }
+            ],
+            "kg": 57.0,
+            "m3": 0.648,
+            "parcels": 9,
+            "hasPallet": false,
+            "km": 279,
+            "big": true,
+            "manual": false,
+            "vehicleId": "v1",
+            "pinnedVehicle": null,
+            "stop": 4,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Comandă mare · pe drumul spre Târgu Jiu"
+        },
+        {
+            "id": "CMD-30366",
+            "receivedAt": "2026-11-18 13:37:00",
+            "time": "13:37",
+            "client": "Vest Market SRL",
+            "clientCui": "27520099",
+            "street": "Calea Victoriei",
+            "streetNo": "107",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 7.2,
+                    "grossKg": 8,
+                    "valueLei": 960
+                },
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 2.7,
+                    "grossKg": 3,
+                    "valueLei": 750
+                }
+            ],
+            "city": "Mangalia",
+            "county": "CT",
+            "zone": "dobrogea",
+            "lat": 43.8162,
+            "lng": 28.5884,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 8
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                }
+            ],
+            "kg": 11.0,
+            "m3": 0.156,
+            "parcels": 2,
+            "hasPallet": false,
+            "km": 252,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 32,
+            "method": "curier",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Dobrogea → Curier"
+        },
+        {
+            "id": "CMD-30367",
+            "receivedAt": "2026-11-18 13:40:00",
+            "time": "13:40",
+            "client": "Alfa Logistic SRL",
+            "clientCui": "59784862",
+            "street": "Str. Industriei",
+            "streetNo": "168",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 3.6,
+                    "grossKg": 4,
+                    "valueLei": 750
+                },
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 4.5,
+                    "grossKg": 5,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Târgu Jiu",
+            "county": "GJ",
+            "zone": "oltenia",
+            "lat": 45.0284,
+            "lng": 23.3025,
+            "packages": [
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 5
+                }
+            ],
+            "kg": 9.0,
+            "m3": 0.156,
+            "parcels": 2,
+            "hasPallet": false,
+            "km": 277,
+            "big": false,
+            "manual": false,
+            "vehicleId": "v1",
+            "pinnedVehicle": null,
+            "stop": 5,
+            "onTheWay": true,
+            "detour": 1,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Pe drumul spre Târgu Jiu · ocol 1 km"
+        },
+        {
+            "id": "CMD-30368",
+            "receivedAt": "2026-11-18 13:43:00",
+            "time": "13:43",
+            "client": "Vest Market SRL",
+            "clientCui": "27520099",
+            "street": "Str. Morii",
+            "streetNo": "58",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 20,
+                    "unit": "H87",
+                    "netKg": 4.5,
+                    "grossKg": 5,
+                    "valueLei": 1500
+                }
+            ],
+            "city": "Alba Iulia",
+            "county": "AB",
+            "zone": "transilvania",
+            "lat": 46.0582,
+            "lng": 23.5648,
+            "packages": [
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 2
+                }
+            ],
+            "kg": 5.0,
+            "m3": 0.12,
+            "parcels": 2,
+            "hasPallet": false,
+            "km": 323,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 36,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": "CMD-30369",
+            "receivedAt": "2026-11-18 14:27:00",
+            "time": "14:27",
+            "client": "Alfa Grup SRL",
+            "clientCui": "45574348",
+            "street": "Bd. Republicii",
+            "streetNo": "44",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 40,
+                    "unit": "H87",
+                    "netKg": 3.6,
+                    "grossKg": 4,
+                    "valueLei": 800
+                },
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 2.7,
+                    "grossKg": 3,
+                    "valueLei": 750
+                }
+            ],
+            "city": "Reșița",
+            "county": "CS",
+            "zone": "banat",
+            "lat": 45.301,
+            "lng": 21.8706,
+            "packages": [
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                }
+            ],
+            "kg": 7.0,
+            "m3": 0.096,
+            "parcels": 2,
+            "hasPallet": false,
+            "km": 417,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 32,
+            "method": "curier",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Banat → Curier"
+        },
+        {
+            "id": "CMD-30370",
+            "receivedAt": "2026-11-18 14:47:00",
+            "time": "14:47",
+            "client": "Prima Horeca SRL",
+            "clientCui": "20739548",
+            "street": "Str. Fabricii",
+            "streetNo": "56",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 80,
+                    "unit": "H87",
+                    "netKg": 5.4,
+                    "grossKg": 6,
+                    "valueLei": 1600
+                },
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 4.5,
+                    "grossKg": 5,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Ploiești",
+            "county": "PH",
+            "zone": "muntenia",
+            "lat": 44.9122,
+            "lng": 25.9955,
+            "packages": [
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 5
+                }
+            ],
+            "kg": 11.0,
+            "m3": 0.168,
+            "parcels": 3,
+            "hasPallet": false,
+            "km": 66,
+            "big": false,
+            "manual": false,
+            "vehicleId": "v3",
+            "pinnedVehicle": null,
+            "stop": 1,
+            "onTheWay": true,
+            "detour": 0,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Pe drumul spre Brașov · ocol 0 km"
+        },
+        {
+            "id": "CMD-30371",
+            "receivedAt": "2026-11-18 14:54:00",
+            "time": "14:54",
+            "client": "Dunărea Logistic SRL",
+            "clientCui": "57186595",
+            "street": "Str. Gării",
+            "streetNo": "90",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 9.9,
+                    "grossKg": 11,
+                    "valueLei": 2250
+                }
+            ],
+            "city": "Giurgiu",
+            "county": "GR",
+            "zone": "muntenia",
+            "lat": 43.8926,
+            "lng": 25.9669,
+            "packages": [
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 4
+                }
+            ],
+            "kg": 11.0,
+            "m3": 0.18,
+            "parcels": 3,
+            "hasPallet": false,
+            "km": 72,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 54,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Muntenia → Platformă curierat"
+        },
+        {
+            "id": "CMD-30372",
+            "receivedAt": "2026-11-18 15:07:00",
+            "time": "15:07",
+            "client": "Alfa Logistic SRL",
+            "clientCui": "59784862",
+            "street": "Șos. Națională",
+            "streetNo": "57",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 40,
+                    "unit": "H87",
+                    "netKg": 3.6,
+                    "grossKg": 4,
+                    "valueLei": 800
+                }
+            ],
+            "city": "Satu Mare",
+            "county": "SM",
+            "zone": "crisana-maramures",
+            "lat": 47.7839,
+            "lng": 22.9136,
+            "packages": [
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 4
+                }
+            ],
+            "kg": 4.0,
+            "m3": 0.036,
+            "parcels": 1,
+            "hasPallet": false,
+            "km": 536,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 16,
+            "method": "curier",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Crișana-Maramureș → Curier"
+        },
+        {
+            "id": "CMD-30373",
+            "receivedAt": "2026-11-18 15:15:00",
+            "time": "15:15",
+            "client": "Siret Horeca SRL",
+            "clientCui": "39682000",
+            "street": "Str. Morii",
+            "streetNo": "118",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 60,
+                    "unit": "H87",
+                    "netKg": 13.5,
+                    "grossKg": 15,
+                    "valueLei": 1920
+                }
+            ],
+            "city": "Târgu Jiu",
+            "county": "GJ",
+            "zone": "oltenia",
+            "lat": 45.011,
+            "lng": 23.2798,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 8
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 7
+                }
+            ],
+            "kg": 15.0,
+            "m3": 0.192,
+            "parcels": 2,
+            "hasPallet": false,
+            "km": 279,
+            "big": false,
+            "manual": false,
+            "vehicleId": "v1",
+            "pinnedVehicle": null,
+            "stop": 3,
+            "onTheWay": true,
+            "detour": 1,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Pe drumul spre Târgu Jiu · ocol 1 km"
+        },
+        {
+            "id": "CMD-30374",
+            "receivedAt": "2026-11-18 15:27:00",
+            "time": "15:27",
+            "client": "Est Grup SRL",
+            "clientCui": "16999361",
+            "street": "Str. Fabricii",
+            "streetNo": "50",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 1.8,
+                    "grossKg": 2,
+                    "valueLei": 750
+                },
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 16,
+                    "unit": "PR",
+                    "netKg": 18,
+                    "grossKg": 20,
+                    "valueLei": 1920
+                }
+            ],
+            "city": "Slobozia",
+            "county": "IL",
+            "zone": "muntenia",
+            "lat": 44.5483,
+            "lng": 27.3516,
+            "packages": [
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 2
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 9
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 11
+                }
+            ],
+            "kg": 22.0,
+            "m3": 0.228,
+            "parcels": 3,
+            "hasPallet": false,
+            "km": 120,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 54,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Muntenia → Platformă curierat"
+        },
+        {
+            "id": "CMD-30375",
+            "receivedAt": "2026-11-18 15:28:00",
+            "time": "15:28",
+            "client": "Est Market SRL",
+            "clientCui": "48054889",
+            "street": "Str. Libertății",
+            "streetNo": "97",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 80,
+                    "unit": "H87",
+                    "netKg": 7.2,
+                    "grossKg": 8,
+                    "valueLei": 1600
+                }
+            ],
+            "city": "Buzău",
+            "county": "BZ",
+            "zone": "muntenia",
+            "lat": 45.1484,
+            "lng": 26.8525,
+            "packages": [
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 4
+                }
+            ],
+            "kg": 8.0,
+            "m3": 0.072,
+            "parcels": 2,
+            "hasPallet": false,
+            "km": 120,
+            "big": false,
+            "manual": false,
+            "vehicleId": "v2",
+            "pinnedVehicle": null,
+            "stop": 2,
+            "onTheWay": true,
+            "detour": 1,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Pe drumul spre Focșani · ocol 1 km"
+        },
+        {
+            "id": "CMD-30376",
+            "receivedAt": "2026-11-18 15:34:00",
+            "time": "15:34",
+            "client": "Delta Comerț SRL",
+            "clientCui": "11080374",
+            "street": "Str. Industriei",
+            "streetNo": "177",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 4.5,
+                    "grossKg": 5,
+                    "valueLei": 960
+                },
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 3.6,
+                    "grossKg": 4,
+                    "valueLei": 750
+                }
+            ],
+            "city": "Iași",
+            "county": "IS",
+            "zone": "moldova",
+            "lat": 47.1729,
+            "lng": 27.6296,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 5
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 4
+                }
+            ],
+            "kg": 9.0,
+            "m3": 0.156,
+            "parcels": 2,
+            "hasPallet": false,
+            "km": 393,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 36,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Moldova → Platformă curierat"
+        },
+        {
+            "id": "CMD-30377",
+            "receivedAt": "2026-11-18 15:45:00",
+            "time": "15:45",
+            "client": "Siret Market SRL",
+            "clientCui": "31234370",
+            "street": "Str. Fabricii",
+            "streetNo": "120",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 5.4,
+                    "grossKg": 6,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Sighișoara",
+            "county": "MS",
+            "zone": "transilvania",
+            "lat": 46.2265,
+            "lng": 24.8056,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 6
+                }
+            ],
+            "kg": 6.0,
+            "m3": 0.096,
+            "parcels": 1,
+            "hasPallet": false,
+            "km": 269,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 18,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": "CMD-30378",
+            "receivedAt": "2026-11-18 15:47:00",
+            "time": "15:47",
+            "client": "Carpați Trading SRL",
+            "clientCui": "32423866",
+            "street": "Bd. Republicii",
+            "streetNo": "117",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 3.6,
+                    "grossKg": 4,
+                    "valueLei": 750
+                }
+            ],
+            "city": "Târgoviște",
+            "county": "DB",
+            "zone": "muntenia",
+            "lat": 44.9379,
+            "lng": 25.4413,
+            "packages": [
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 4
+                }
+            ],
+            "kg": 4.0,
+            "m3": 0.06,
+            "parcels": 1,
+            "hasPallet": false,
+            "km": 93,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 18,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Muntenia → Platformă curierat"
+        },
+        {
+            "id": "CMD-30379",
+            "receivedAt": "2026-11-18 15:52:00",
+            "time": "15:52",
+            "client": "Central Distribuție SRL",
+            "clientCui": "33596377",
+            "street": "Str. Morii",
+            "streetNo": "177",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 3.6,
+                    "grossKg": 4,
+                    "valueLei": 750
+                },
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 5.4,
+                    "grossKg": 6,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Sighișoara",
+            "county": "MS",
+            "zone": "transilvania",
+            "lat": 46.1996,
+            "lng": 24.7777,
+            "packages": [
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 6
+                }
+            ],
+            "kg": 10.0,
+            "m3": 0.156,
+            "parcels": 2,
+            "hasPallet": false,
+            "km": 267,
+            "big": false,
+            "manual": false,
+            "vehicleId": null,
+            "pinnedVehicle": null,
+            "stop": null,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 36,
+            "method": "platforma",
+            "reason": "Comandă mică, nu e pe drumul mașinii · Transilvania → Platformă curierat"
+        },
+        {
+            "id": "CMD-30380",
+            "receivedAt": "2026-11-18 15:52:00",
+            "time": "15:52",
+            "client": "Vest Horeca SRL",
+            "clientCui": "26056684",
+            "street": "Bd. Republicii",
+            "streetNo": "174",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "48201030",
+                    "name": "Caiete",
+                    "qty": 120,
+                    "unit": "H87",
+                    "netKg": 9.9,
+                    "grossKg": 11,
+                    "valueLei": 2400
+                },
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 56,
+                    "unit": "PR",
+                    "netKg": 61.2,
+                    "grossKg": 68,
+                    "valueLei": 6720
+                },
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 120,
+                    "unit": "H87",
+                    "netKg": 26.099999999999998,
+                    "grossKg": 29,
+                    "valueLei": 3840
+                },
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 7.2,
+                    "grossKg": 8,
+                    "valueLei": 2250
+                }
+            ],
+            "city": "Brașov",
+            "county": "BV",
+            "zone": "transilvania",
+            "lat": 45.64,
+            "lng": 25.579,
+            "packages": [
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 11
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 7
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 9
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 9
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 11
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 8
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 8
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 2
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 11
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 6
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 2
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 3
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 8
+                },
+                {
+                    "l": 40,
+                    "w": 30,
+                    "h": 30,
+                    "kg": 4
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 9
+                }
+            ],
+            "kg": 116.0,
+            "m3": 1.26,
+            "parcels": 17,
+            "hasPallet": false,
+            "km": 169,
+            "big": true,
+            "manual": false,
+            "vehicleId": "v3",
+            "pinnedVehicle": null,
+            "stop": 3,
+            "onTheWay": false,
+            "detour": null,
+            "cost": 0,
+            "method": "flota",
+            "reason": "Comandă mare · pe drumul spre Brașov"
+        }
+    ],
+    "vehicles": [
+        {
+            "id": "v1",
+            "plate": "B 01 TMS",
+            "type": "Dubă",
+            "cargo": {
+                "l": 430,
+                "w": 175,
+                "h": 190
+            },
+            "driver": "Andrei Popa",
+            "orders": [
+                {
+                    "id": "CMD-30338",
+                    "receivedAt": "2026-11-17 18:29:00",
+                    "time": "ieri 18:29",
+                    "client": "Prima Horeca SRL",
+                    "clientCui": "20739548",
+                    "street": "Bd. Independenței",
+                    "streetNo": "138",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "48201030",
+                            "name": "Caiete",
+                            "qty": 80,
+                            "unit": "H87",
+                            "netKg": 5.4,
+                            "grossKg": 6,
+                            "valueLei": 1600
+                        },
+                        {
+                            "cn": "64041100",
+                            "name": "Încălțăminte sport",
+                            "qty": 32,
+                            "unit": "PR",
+                            "netKg": 33.300000000000004,
+                            "grossKg": 37,
+                            "valueLei": 3840
+                        },
+                        {
+                            "cn": "63026000",
+                            "name": "Prosoape din bumbac",
+                            "qty": 20,
+                            "unit": "H87",
+                            "netKg": 5.4,
+                            "grossKg": 6,
+                            "valueLei": 1500
+                        },
+                        {
+                            "cn": "61091000",
+                            "name": "Tricouri din bumbac",
+                            "qty": 30,
+                            "unit": "H87",
+                            "netKg": 8.1,
+                            "grossKg": 9,
+                            "valueLei": 960
+                        }
+                    ],
+                    "city": "Slatina",
+                    "county": "OT",
+                    "zone": "oltenia",
+                    "lat": 44.4058,
+                    "lng": 24.3812,
+                    "packages": [
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 3
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 11
+                        },
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 3
+                        },
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 2
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 9
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 9
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 8
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 9
+                        },
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 4
+                        }
+                    ],
+                    "kg": 58.0,
+                    "m3": 0.624,
+                    "parcels": 9,
+                    "hasPallet": false,
+                    "km": 164,
+                    "big": true,
+                    "manual": false,
+                    "vehicleId": "v1",
+                    "pinnedVehicle": null,
+                    "stop": 1,
+                    "onTheWay": false,
+                    "detour": null,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Comandă mare · pe drumul spre Târgu Jiu"
+                },
+                {
+                    "id": "CMD-30334",
+                    "receivedAt": "2026-11-17 17:43:00",
+                    "time": "ieri 17:43",
+                    "client": "Carpați Trading SRL",
+                    "clientCui": "32423866",
+                    "street": "Str. Morii",
+                    "streetNo": "110",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "64041100",
+                            "name": "Încălțăminte sport",
+                            "qty": 8,
+                            "unit": "PR",
+                            "netKg": 9.9,
+                            "grossKg": 11,
+                            "valueLei": 960
+                        }
+                    ],
+                    "city": "Slatina",
+                    "county": "OT",
+                    "zone": "oltenia",
+                    "lat": 44.4317,
+                    "lng": 24.3742,
+                    "packages": [
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 11
+                        }
+                    ],
+                    "kg": 11.0,
+                    "m3": 0.084,
+                    "parcels": 1,
+                    "hasPallet": false,
+                    "km": 165,
+                    "big": false,
+                    "manual": false,
+                    "vehicleId": "v1",
+                    "pinnedVehicle": null,
+                    "stop": 2,
+                    "onTheWay": true,
+                    "detour": 1,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Pe drumul spre Târgu Jiu · ocol 1 km"
+                },
+                {
+                    "id": "CMD-30373",
+                    "receivedAt": "2026-11-18 15:15:00",
+                    "time": "15:15",
+                    "client": "Siret Horeca SRL",
+                    "clientCui": "39682000",
+                    "street": "Str. Morii",
+                    "streetNo": "118",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "61091000",
+                            "name": "Tricouri din bumbac",
+                            "qty": 60,
+                            "unit": "H87",
+                            "netKg": 13.5,
+                            "grossKg": 15,
+                            "valueLei": 1920
+                        }
+                    ],
+                    "city": "Târgu Jiu",
+                    "county": "GJ",
+                    "zone": "oltenia",
+                    "lat": 45.011,
+                    "lng": 23.2798,
+                    "packages": [
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 8
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 7
+                        }
+                    ],
+                    "kg": 15.0,
+                    "m3": 0.192,
+                    "parcels": 2,
+                    "hasPallet": false,
+                    "km": 279,
+                    "big": false,
+                    "manual": false,
+                    "vehicleId": "v1",
+                    "pinnedVehicle": null,
+                    "stop": 3,
+                    "onTheWay": true,
+                    "detour": 1,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Pe drumul spre Târgu Jiu · ocol 1 km"
+                },
+                {
+                    "id": "CMD-30365",
+                    "receivedAt": "2026-11-18 13:13:00",
+                    "time": "13:13",
+                    "client": "Olt Comerț SRL",
+                    "clientCui": "32549024",
+                    "street": "Str. Fabricii",
+                    "streetNo": "36",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "64041100",
+                            "name": "Încălțăminte sport",
+                            "qty": 16,
+                            "unit": "PR",
+                            "netKg": 20.700000000000003,
+                            "grossKg": 23,
+                            "valueLei": 1920
+                        },
+                        {
+                            "cn": "63026000",
+                            "name": "Prosoape din bumbac",
+                            "qty": 20,
+                            "unit": "H87",
+                            "netKg": 4.5,
+                            "grossKg": 5,
+                            "valueLei": 1500
+                        },
+                        {
+                            "cn": "48201030",
+                            "name": "Caiete",
+                            "qty": 80,
+                            "unit": "H87",
+                            "netKg": 7.2,
+                            "grossKg": 8,
+                            "valueLei": 1600
+                        },
+                        {
+                            "cn": "61091000",
+                            "name": "Tricouri din bumbac",
+                            "qty": 90,
+                            "unit": "H87",
+                            "netKg": 18.9,
+                            "grossKg": 21,
+                            "valueLei": 2880
+                        }
+                    ],
+                    "city": "Târgu Jiu",
+                    "county": "GJ",
+                    "zone": "oltenia",
+                    "lat": 45.0167,
+                    "lng": 23.2823,
+                    "packages": [
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 12
+                        },
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 2
+                        },
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 3
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 9
+                        },
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 5
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 7
+                        },
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 3
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 5
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 11
+                        }
+                    ],
+                    "kg": 57.0,
+                    "m3": 0.648,
+                    "parcels": 9,
+                    "hasPallet": false,
+                    "km": 279,
+                    "big": true,
+                    "manual": false,
+                    "vehicleId": "v1",
+                    "pinnedVehicle": null,
+                    "stop": 4,
+                    "onTheWay": false,
+                    "detour": null,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Comandă mare · pe drumul spre Târgu Jiu"
+                },
+                {
+                    "id": "CMD-30367",
+                    "receivedAt": "2026-11-18 13:40:00",
+                    "time": "13:40",
+                    "client": "Alfa Logistic SRL",
+                    "clientCui": "59784862",
+                    "street": "Str. Industriei",
+                    "streetNo": "168",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "63026000",
+                            "name": "Prosoape din bumbac",
+                            "qty": 10,
+                            "unit": "H87",
+                            "netKg": 3.6,
+                            "grossKg": 4,
+                            "valueLei": 750
+                        },
+                        {
+                            "cn": "61091000",
+                            "name": "Tricouri din bumbac",
+                            "qty": 30,
+                            "unit": "H87",
+                            "netKg": 4.5,
+                            "grossKg": 5,
+                            "valueLei": 960
+                        }
+                    ],
+                    "city": "Târgu Jiu",
+                    "county": "GJ",
+                    "zone": "oltenia",
+                    "lat": 45.0284,
+                    "lng": 23.3025,
+                    "packages": [
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 4
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 5
+                        }
+                    ],
+                    "kg": 9.0,
+                    "m3": 0.156,
+                    "parcels": 2,
+                    "hasPallet": false,
+                    "km": 277,
+                    "big": false,
+                    "manual": false,
+                    "vehicleId": "v1",
+                    "pinnedVehicle": null,
+                    "stop": 5,
+                    "onTheWay": true,
+                    "detour": 1,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Pe drumul spre Târgu Jiu · ocol 1 km"
+                },
+                {
+                    "id": "CMD-30349",
+                    "receivedAt": "2026-11-18 10:40:00",
+                    "time": "10:40",
+                    "client": "Est Market SRL",
+                    "clientCui": "48054889",
+                    "street": "Str. Morii",
+                    "streetNo": "76",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "61091000",
+                            "name": "Tricouri din bumbac",
+                            "qty": 60,
+                            "unit": "H87",
+                            "netKg": 13.5,
+                            "grossKg": 15,
+                            "valueLei": 1920
+                        },
+                        {
+                            "cn": "63026000",
+                            "name": "Prosoape din bumbac",
+                            "qty": 10,
+                            "unit": "H87",
+                            "netKg": 3.6,
+                            "grossKg": 4,
+                            "valueLei": 750
+                        }
+                    ],
+                    "city": "Râmnicu Vâlcea",
+                    "county": "VL",
+                    "zone": "oltenia",
+                    "lat": 45.0941,
+                    "lng": 24.4003,
+                    "packages": [
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 7
+                        },
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 4
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 8
+                        }
+                    ],
+                    "kg": 19.0,
+                    "m3": 0.252,
+                    "parcels": 3,
+                    "hasPallet": false,
+                    "km": 184,
+                    "big": false,
+                    "manual": false,
+                    "vehicleId": "v1",
+                    "pinnedVehicle": null,
+                    "stop": 6,
+                    "onTheWay": true,
+                    "detour": 9,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Pe drumul spre Târgu Jiu · ocol 9 km"
+                },
+                {
+                    "id": "CMD-30331",
+                    "receivedAt": "2026-11-17 16:53:00",
+                    "time": "ieri 16:53",
+                    "client": "Siret Comerț SRL",
+                    "clientCui": "36424198",
+                    "street": "Str. Fabricii",
+                    "streetNo": "10",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "64041100",
+                            "name": "Încălțăminte sport",
+                            "qty": 8,
+                            "unit": "PR",
+                            "netKg": 10.8,
+                            "grossKg": 12,
+                            "valueLei": 960
+                        },
+                        {
+                            "cn": "63026000",
+                            "name": "Prosoape din bumbac",
+                            "qty": 10,
+                            "unit": "H87",
+                            "netKg": 3.6,
+                            "grossKg": 4,
+                            "valueLei": 750
+                        }
+                    ],
+                    "city": "Râmnicu Vâlcea",
+                    "county": "VL",
+                    "zone": "oltenia",
+                    "lat": 45.1105,
+                    "lng": 24.4083,
+                    "packages": [
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 12
+                        },
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 4
+                        }
+                    ],
+                    "kg": 16.0,
+                    "m3": 0.144,
+                    "parcels": 2,
+                    "hasPallet": false,
+                    "km": 185,
+                    "big": false,
+                    "manual": false,
+                    "vehicleId": "v1",
+                    "pinnedVehicle": null,
+                    "stop": 7,
+                    "onTheWay": true,
+                    "detour": 3,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Pe drumul spre Târgu Jiu · ocol 3 km"
+                },
+                {
+                    "id": "CMD-30343",
+                    "receivedAt": "2026-11-18 08:28:00",
+                    "time": "08:28",
+                    "client": "Nord Trading SRL",
+                    "clientCui": "31765372",
+                    "street": "Șos. Națională",
+                    "streetNo": "115",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "61091000",
+                            "name": "Tricouri din bumbac",
+                            "qty": 30,
+                            "unit": "H87",
+                            "netKg": 4.5,
+                            "grossKg": 5,
+                            "valueLei": 960
+                        },
+                        {
+                            "cn": "64041100",
+                            "name": "Încălțăminte sport",
+                            "qty": 16,
+                            "unit": "PR",
+                            "netKg": 16.2,
+                            "grossKg": 18,
+                            "valueLei": 1920
+                        }
+                    ],
+                    "city": "Pitești",
+                    "county": "AG",
+                    "zone": "muntenia",
+                    "lat": 44.8592,
+                    "lng": 24.8452,
+                    "packages": [
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 5
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 10
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 8
+                        }
+                    ],
+                    "kg": 23.0,
+                    "m3": 0.264,
+                    "parcels": 3,
+                    "hasPallet": false,
+                    "km": 133,
+                    "big": false,
+                    "manual": false,
+                    "vehicleId": "v1",
+                    "pinnedVehicle": null,
+                    "stop": 8,
+                    "onTheWay": true,
+                    "detour": 0,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Pe drumul spre Târgu Jiu · ocol 0 km"
+                },
+                {
+                    "id": "CMD-30329",
+                    "receivedAt": "2026-11-17 16:37:00",
+                    "time": "ieri 16:37",
+                    "client": "Olt Grup SRL",
+                    "clientCui": "99102042",
+                    "street": "Str. Gării",
+                    "streetNo": "22",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "63026000",
+                            "name": "Prosoape din bumbac",
+                            "qty": 30,
+                            "unit": "H87",
+                            "netKg": 9,
+                            "grossKg": 10,
+                            "valueLei": 2250
+                        }
+                    ],
+                    "city": "Pitești",
+                    "county": "AG",
+                    "zone": "muntenia",
+                    "lat": 44.8445,
+                    "lng": 24.8773,
+                    "packages": [
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 3
+                        },
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 3
+                        },
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 4
+                        }
+                    ],
+                    "kg": 10.0,
+                    "m3": 0.18,
+                    "parcels": 3,
+                    "hasPallet": false,
+                    "km": 129,
+                    "big": false,
+                    "manual": false,
+                    "vehicleId": "v1",
+                    "pinnedVehicle": null,
+                    "stop": 9,
+                    "onTheWay": true,
+                    "detour": 0,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Pe drumul spre Târgu Jiu · ocol 0 km"
+                },
+                {
+                    "id": "CMD-30341",
+                    "receivedAt": "2026-11-18 08:18:00",
+                    "time": "08:18",
+                    "client": "Central Horeca SRL",
+                    "clientCui": "71646451",
+                    "street": "Str. Morii",
+                    "streetNo": "155",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "61091000",
+                            "name": "Tricouri din bumbac",
+                            "qty": 60,
+                            "unit": "H87",
+                            "netKg": 11.7,
+                            "grossKg": 13,
+                            "valueLei": 1920
+                        },
+                        {
+                            "cn": "63026000",
+                            "name": "Prosoape din bumbac",
+                            "qty": 10,
+                            "unit": "H87",
+                            "netKg": 1.8,
+                            "grossKg": 2,
+                            "valueLei": 750
+                        }
+                    ],
+                    "city": "Pitești",
+                    "county": "AG",
+                    "zone": "muntenia",
+                    "lat": 44.8319,
+                    "lng": 24.8957,
+                    "packages": [
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 5
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 8
+                        },
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 2
+                        }
+                    ],
+                    "kg": 15.0,
+                    "m3": 0.252,
+                    "parcels": 3,
+                    "hasPallet": false,
+                    "km": 127,
+                    "big": false,
+                    "manual": false,
+                    "vehicleId": "v1",
+                    "pinnedVehicle": null,
+                    "stop": 10,
+                    "onTheWay": true,
+                    "detour": 2,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Pe drumul spre Târgu Jiu · ocol 2 km"
+                }
+            ],
+            "destination": "Târgu Jiu",
+            "m3": 2.7960000000000003,
+            "capacityM3": 14.2975,
+            "km": 592,
+            "minutes": 547,
+            "cost": 1480.0,
+            "overM3": false,
+            "overKm": false
+        },
+        {
+            "id": "v2",
+            "plate": "B 02 TMS",
+            "type": "Dubă",
+            "cargo": {
+                "l": 430,
+                "w": 175,
+                "h": 190
+            },
+            "driver": "Mihai Ionescu",
+            "orders": [
+                {
+                    "id": "CMD-30346",
+                    "receivedAt": "2026-11-18 08:45:00",
+                    "time": "08:45",
+                    "client": "Prima Distribuție SRL",
+                    "clientCui": "45401924",
+                    "street": "Str. Depozitelor",
+                    "streetNo": "59",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "61091000",
+                            "name": "Tricouri din bumbac",
+                            "qty": 30,
+                            "unit": "H87",
+                            "netKg": 8.1,
+                            "grossKg": 9,
+                            "valueLei": 960
+                        }
+                    ],
+                    "city": "Voluntari",
+                    "county": "IF",
+                    "zone": "bucuresti-ilfov",
+                    "lat": 44.4906,
+                    "lng": 26.1944,
+                    "packages": [
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 9
+                        }
+                    ],
+                    "kg": 9.0,
+                    "m3": 0.096,
+                    "parcels": 1,
+                    "hasPallet": false,
+                    "km": 12,
+                    "big": false,
+                    "manual": false,
+                    "vehicleId": "v2",
+                    "pinnedVehicle": null,
+                    "stop": 1,
+                    "onTheWay": true,
+                    "detour": 0,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Pe drumul spre Focșani · ocol 0 km"
+                },
+                {
+                    "id": "CMD-30375",
+                    "receivedAt": "2026-11-18 15:28:00",
+                    "time": "15:28",
+                    "client": "Est Market SRL",
+                    "clientCui": "48054889",
+                    "street": "Str. Libertății",
+                    "streetNo": "97",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "48201030",
+                            "name": "Caiete",
+                            "qty": 80,
+                            "unit": "H87",
+                            "netKg": 7.2,
+                            "grossKg": 8,
+                            "valueLei": 1600
+                        }
+                    ],
+                    "city": "Buzău",
+                    "county": "BZ",
+                    "zone": "muntenia",
+                    "lat": 45.1484,
+                    "lng": 26.8525,
+                    "packages": [
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 4
+                        },
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 4
+                        }
+                    ],
+                    "kg": 8.0,
+                    "m3": 0.072,
+                    "parcels": 2,
+                    "hasPallet": false,
+                    "km": 120,
+                    "big": false,
+                    "manual": false,
+                    "vehicleId": "v2",
+                    "pinnedVehicle": null,
+                    "stop": 2,
+                    "onTheWay": true,
+                    "detour": 1,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Pe drumul spre Focșani · ocol 1 km"
+                },
+                {
+                    "id": "CMD-30357",
+                    "receivedAt": "2026-11-18 11:48:00",
+                    "time": "11:48",
+                    "client": "Vest Trading SRL",
+                    "clientCui": "77155933",
+                    "street": "Șos. Națională",
+                    "streetNo": "146",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "61091000",
+                            "name": "Tricouri din bumbac",
+                            "qty": 30,
+                            "unit": "H87",
+                            "netKg": 4.5,
+                            "grossKg": 5,
+                            "valueLei": 960
+                        },
+                        {
+                            "cn": "63026000",
+                            "name": "Prosoape din bumbac",
+                            "qty": 10,
+                            "unit": "H87",
+                            "netKg": 2.7,
+                            "grossKg": 3,
+                            "valueLei": 750
+                        },
+                        {
+                            "cn": "64041100",
+                            "name": "Încălțăminte sport",
+                            "qty": 8,
+                            "unit": "PR",
+                            "netKg": 10.8,
+                            "grossKg": 12,
+                            "valueLei": 960
+                        }
+                    ],
+                    "city": "Buzău",
+                    "county": "BZ",
+                    "zone": "muntenia",
+                    "lat": 45.1664,
+                    "lng": 26.8484,
+                    "packages": [
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 5
+                        },
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 3
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 12
+                        }
+                    ],
+                    "kg": 20.0,
+                    "m3": 0.24,
+                    "parcels": 3,
+                    "hasPallet": false,
+                    "km": 121,
+                    "big": false,
+                    "manual": false,
+                    "vehicleId": "v2",
+                    "pinnedVehicle": null,
+                    "stop": 3,
+                    "onTheWay": true,
+                    "detour": 1,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Pe drumul spre Focșani · ocol 1 km"
+                },
+                {
+                    "id": "CMD-30345",
+                    "receivedAt": "2026-11-18 08:40:00",
+                    "time": "08:40",
+                    "client": "Orizont Distribuție SRL",
+                    "clientCui": "39278259",
+                    "street": "Str. Morii",
+                    "streetNo": "94",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "64041100",
+                            "name": "Încălțăminte sport",
+                            "qty": 80,
+                            "unit": "PR",
+                            "netKg": 216,
+                            "grossKg": 240,
+                            "valueLei": 9600
+                        }
+                    ],
+                    "city": "Focșani",
+                    "county": "VN",
+                    "zone": "moldova",
+                    "lat": 45.683,
+                    "lng": 27.205,
+                    "packages": [
+                        {
+                            "l": 120,
+                            "w": 80,
+                            "h": 180,
+                            "kg": 240
+                        }
+                    ],
+                    "kg": 240.0,
+                    "m3": 1.728,
+                    "parcels": 1,
+                    "hasPallet": true,
+                    "km": 197,
+                    "big": true,
+                    "manual": false,
+                    "vehicleId": "v2",
+                    "pinnedVehicle": null,
+                    "stop": 4,
+                    "onTheWay": false,
+                    "detour": null,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Comandă mare · capătul cursei (197 km)"
+                }
+            ],
+            "destination": "Focșani",
+            "m3": 2.136,
+            "capacityM3": 14.2975,
+            "km": 396,
+            "minutes": 366,
+            "cost": 990.0,
+            "overM3": false,
+            "overKm": false
+        },
+        {
+            "id": "v3",
+            "plate": "B 03 TMS",
+            "type": "Dubă",
+            "cargo": {
+                "l": 430,
+                "w": 175,
+                "h": 190
+            },
+            "driver": "Vasile Stan",
+            "orders": [
+                {
+                    "id": "CMD-30370",
+                    "receivedAt": "2026-11-18 14:47:00",
+                    "time": "14:47",
+                    "client": "Prima Horeca SRL",
+                    "clientCui": "20739548",
+                    "street": "Str. Fabricii",
+                    "streetNo": "56",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "48201030",
+                            "name": "Caiete",
+                            "qty": 80,
+                            "unit": "H87",
+                            "netKg": 5.4,
+                            "grossKg": 6,
+                            "valueLei": 1600
+                        },
+                        {
+                            "cn": "61091000",
+                            "name": "Tricouri din bumbac",
+                            "qty": 30,
+                            "unit": "H87",
+                            "netKg": 4.5,
+                            "grossKg": 5,
+                            "valueLei": 960
+                        }
+                    ],
+                    "city": "Ploiești",
+                    "county": "PH",
+                    "zone": "muntenia",
+                    "lat": 44.9122,
+                    "lng": 25.9955,
+                    "packages": [
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 3
+                        },
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 3
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 5
+                        }
+                    ],
+                    "kg": 11.0,
+                    "m3": 0.168,
+                    "parcels": 3,
+                    "hasPallet": false,
+                    "km": 66,
+                    "big": false,
+                    "manual": false,
+                    "vehicleId": "v3",
+                    "pinnedVehicle": null,
+                    "stop": 1,
+                    "onTheWay": true,
+                    "detour": 0,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Pe drumul spre Brașov · ocol 0 km"
+                },
+                {
+                    "id": "CMD-30336",
+                    "receivedAt": "2026-11-17 18:24:00",
+                    "time": "ieri 18:24",
+                    "client": "Carpați Trading SRL",
+                    "clientCui": "32423866",
+                    "street": "Bd. Republicii",
+                    "streetNo": "30",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "61091000",
+                            "name": "Tricouri din bumbac",
+                            "qty": 30,
+                            "unit": "H87",
+                            "netKg": 7.2,
+                            "grossKg": 8,
+                            "valueLei": 960
+                        },
+                        {
+                            "cn": "63026000",
+                            "name": "Prosoape din bumbac",
+                            "qty": 50,
+                            "unit": "H87",
+                            "netKg": 14.400000000000002,
+                            "grossKg": 16,
+                            "valueLei": 3750
+                        },
+                        {
+                            "cn": "48201030",
+                            "name": "Caiete",
+                            "qty": 120,
+                            "unit": "H87",
+                            "netKg": 11.7,
+                            "grossKg": 13,
+                            "valueLei": 2400
+                        },
+                        {
+                            "cn": "64041100",
+                            "name": "Încălțăminte sport",
+                            "qty": 8,
+                            "unit": "PR",
+                            "netKg": 7.2,
+                            "grossKg": 8,
+                            "valueLei": 960
+                        }
+                    ],
+                    "city": "Ploiești",
+                    "county": "PH",
+                    "zone": "muntenia",
+                    "lat": 44.9228,
+                    "lng": 25.9871,
+                    "packages": [
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 8
+                        },
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 3
+                        },
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 5
+                        },
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 4
+                        },
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 3
+                        },
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 3
+                        },
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 4
+                        },
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 3
+                        },
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 4
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 8
+                        }
+                    ],
+                    "kg": 45.0,
+                    "m3": 0.588,
+                    "parcels": 10,
+                    "hasPallet": false,
+                    "km": 67,
+                    "big": true,
+                    "manual": false,
+                    "vehicleId": "v3",
+                    "pinnedVehicle": null,
+                    "stop": 2,
+                    "onTheWay": false,
+                    "detour": null,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Comandă mare · pe drumul spre Brașov"
+                },
+                {
+                    "id": "CMD-30380",
+                    "receivedAt": "2026-11-18 15:52:00",
+                    "time": "15:52",
+                    "client": "Vest Horeca SRL",
+                    "clientCui": "26056684",
+                    "street": "Bd. Republicii",
+                    "streetNo": "174",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "48201030",
+                            "name": "Caiete",
+                            "qty": 120,
+                            "unit": "H87",
+                            "netKg": 9.9,
+                            "grossKg": 11,
+                            "valueLei": 2400
+                        },
+                        {
+                            "cn": "64041100",
+                            "name": "Încălțăminte sport",
+                            "qty": 56,
+                            "unit": "PR",
+                            "netKg": 61.2,
+                            "grossKg": 68,
+                            "valueLei": 6720
+                        },
+                        {
+                            "cn": "61091000",
+                            "name": "Tricouri din bumbac",
+                            "qty": 120,
+                            "unit": "H87",
+                            "netKg": 26.099999999999998,
+                            "grossKg": 29,
+                            "valueLei": 3840
+                        },
+                        {
+                            "cn": "63026000",
+                            "name": "Prosoape din bumbac",
+                            "qty": 30,
+                            "unit": "H87",
+                            "netKg": 7.2,
+                            "grossKg": 8,
+                            "valueLei": 2250
+                        }
+                    ],
+                    "city": "Brașov",
+                    "county": "BV",
+                    "zone": "transilvania",
+                    "lat": 45.64,
+                    "lng": 25.579,
+                    "packages": [
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 4
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 11
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 7
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 9
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 9
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 11
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 8
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 8
+                        },
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 2
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 11
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 6
+                        },
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 2
+                        },
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 3
+                        },
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 4
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 8
+                        },
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 4
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 9
+                        }
+                    ],
+                    "kg": 116.0,
+                    "m3": 1.26,
+                    "parcels": 17,
+                    "hasPallet": false,
+                    "km": 169,
+                    "big": true,
+                    "manual": false,
+                    "vehicleId": "v3",
+                    "pinnedVehicle": null,
+                    "stop": 3,
+                    "onTheWay": false,
+                    "detour": null,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Comandă mare · pe drumul spre Brașov"
+                },
+                {
+                    "id": "CMD-30352",
+                    "receivedAt": "2026-11-18 11:04:00",
+                    "time": "11:04",
+                    "client": "Est Comerț SRL",
+                    "clientCui": "35172718",
+                    "street": "Str. Fabricii",
+                    "streetNo": "60",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "63026000",
+                            "name": "Prosoape din bumbac",
+                            "qty": 10,
+                            "unit": "H87",
+                            "netKg": 1.8,
+                            "grossKg": 2,
+                            "valueLei": 750
+                        },
+                        {
+                            "cn": "48201030",
+                            "name": "Caiete",
+                            "qty": 80,
+                            "unit": "H87",
+                            "netKg": 7.2,
+                            "grossKg": 8,
+                            "valueLei": 1600
+                        }
+                    ],
+                    "city": "Brașov",
+                    "county": "BV",
+                    "zone": "transilvania",
+                    "lat": 45.6672,
+                    "lng": 25.557,
+                    "packages": [
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 2
+                        },
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 3
+                        },
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 5
+                        }
+                    ],
+                    "kg": 10.0,
+                    "m3": 0.132,
+                    "parcels": 3,
+                    "hasPallet": false,
+                    "km": 173,
+                    "big": false,
+                    "manual": false,
+                    "vehicleId": "v3",
+                    "pinnedVehicle": null,
+                    "stop": 4,
+                    "onTheWay": true,
+                    "detour": 3,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Pe drumul spre Brașov · ocol 3 km"
+                },
+                {
+                    "id": "CMD-30340",
+                    "receivedAt": "2026-11-18 08:16:00",
+                    "time": "08:16",
+                    "client": "Central Logistic SRL",
+                    "clientCui": "16694669",
+                    "street": "Str. Fabricii",
+                    "streetNo": "121",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "64041100",
+                            "name": "Încălțăminte sport",
+                            "qty": 80,
+                            "unit": "PR",
+                            "netKg": 198,
+                            "grossKg": 220,
+                            "valueLei": 9600
+                        }
+                    ],
+                    "city": "Brașov",
+                    "county": "BV",
+                    "zone": "transilvania",
+                    "lat": 45.6645,
+                    "lng": 25.5776,
+                    "packages": [
+                        {
+                            "l": 120,
+                            "w": 80,
+                            "h": 170,
+                            "kg": 220
+                        }
+                    ],
+                    "kg": 220.0,
+                    "m3": 1.632,
+                    "parcels": 1,
+                    "hasPallet": true,
+                    "km": 172,
+                    "big": true,
+                    "manual": false,
+                    "vehicleId": "v3",
+                    "pinnedVehicle": null,
+                    "stop": 5,
+                    "onTheWay": false,
+                    "detour": null,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Comandă mare · pe drumul spre Brașov"
+                },
+                {
+                    "id": "CMD-30333",
+                    "receivedAt": "2026-11-17 17:23:00",
+                    "time": "ieri 17:23",
+                    "client": "Siret Logistic SRL",
+                    "clientCui": "85008453",
+                    "street": "Str. Libertății",
+                    "streetNo": "146",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "64041100",
+                            "name": "Încălțăminte sport",
+                            "qty": 8,
+                            "unit": "PR",
+                            "netKg": 10.8,
+                            "grossKg": 12,
+                            "valueLei": 960
+                        },
+                        {
+                            "cn": "61091000",
+                            "name": "Tricouri din bumbac",
+                            "qty": 30,
+                            "unit": "H87",
+                            "netKg": 4.5,
+                            "grossKg": 5,
+                            "valueLei": 960
+                        },
+                        {
+                            "cn": "48201030",
+                            "name": "Caiete",
+                            "qty": 40,
+                            "unit": "H87",
+                            "netKg": 3.6,
+                            "grossKg": 4,
+                            "valueLei": 800
+                        }
+                    ],
+                    "city": "Brașov",
+                    "county": "BV",
+                    "zone": "transilvania",
+                    "lat": 45.647,
+                    "lng": 25.6049,
+                    "packages": [
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 35,
+                            "kg": 12
+                        },
+                        {
+                            "l": 60,
+                            "w": 40,
+                            "h": 40,
+                            "kg": 5
+                        },
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 4
+                        }
+                    ],
+                    "kg": 21.0,
+                    "m3": 0.216,
+                    "parcels": 3,
+                    "hasPallet": false,
+                    "km": 169,
+                    "big": false,
+                    "manual": false,
+                    "vehicleId": "v3",
+                    "pinnedVehicle": null,
+                    "stop": 6,
+                    "onTheWay": true,
+                    "detour": 0,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Pe drumul spre Brașov · ocol 0 km"
+                },
+                {
+                    "id": "CMD-30326",
+                    "receivedAt": "2026-11-17 16:27:00",
+                    "time": "ieri 16:27",
+                    "client": "Est Distribuție SRL",
+                    "clientCui": "78592057",
+                    "street": "Str. Depozitelor",
+                    "streetNo": "114",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "63026000",
+                            "name": "Prosoape din bumbac",
+                            "qty": 10,
+                            "unit": "H87",
+                            "netKg": 2.7,
+                            "grossKg": 3,
+                            "valueLei": 750
+                        },
+                        {
+                            "cn": "48201030",
+                            "name": "Caiete",
+                            "qty": 80,
+                            "unit": "H87",
+                            "netKg": 5.4,
+                            "grossKg": 6,
+                            "valueLei": 1600
+                        }
+                    ],
+                    "city": "Ploiești",
+                    "county": "PH",
+                    "zone": "muntenia",
+                    "lat": 44.9596,
+                    "lng": 25.9927,
+                    "packages": [
+                        {
+                            "l": 50,
+                            "w": 40,
+                            "h": 30,
+                            "kg": 3
+                        },
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 2
+                        },
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 4
+                        }
+                    ],
+                    "kg": 9.0,
+                    "m3": 0.132,
+                    "parcels": 3,
+                    "hasPallet": false,
+                    "km": 72,
+                    "big": false,
+                    "manual": false,
+                    "vehicleId": "v3",
+                    "pinnedVehicle": null,
+                    "stop": 7,
+                    "onTheWay": true,
+                    "detour": 1,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Pe drumul spre Brașov · ocol 1 km"
+                },
+                {
+                    "id": "CMD-30361",
+                    "receivedAt": "2026-11-18 12:03:00",
+                    "time": "12:03",
+                    "client": "Carpați Horeca SRL",
+                    "clientCui": "41706403",
+                    "street": "Str. Depozitelor",
+                    "streetNo": "3",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "48201030",
+                            "name": "Caiete",
+                            "qty": 40,
+                            "unit": "H87",
+                            "netKg": 4.5,
+                            "grossKg": 5,
+                            "valueLei": 800
+                        }
+                    ],
+                    "city": "Ploiești",
+                    "county": "PH",
+                    "zone": "muntenia",
+                    "lat": 44.9165,
+                    "lng": 26.0403,
+                    "packages": [
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 5
+                        }
+                    ],
+                    "kg": 5.0,
+                    "m3": 0.036,
+                    "parcels": 1,
+                    "hasPallet": false,
+                    "km": 66,
+                    "big": false,
+                    "manual": false,
+                    "vehicleId": "v3",
+                    "pinnedVehicle": null,
+                    "stop": 8,
+                    "onTheWay": true,
+                    "detour": 2,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Pe drumul spre Brașov · ocol 2 km"
+                },
+                {
+                    "id": "CMD-30339",
+                    "receivedAt": "2026-11-18 07:38:00",
+                    "time": "07:38",
+                    "client": "Carpați Market SRL",
+                    "clientCui": "49417478",
+                    "street": "Str. Fabricii",
+                    "streetNo": "141",
+                    "postalCode": null,
+                    "lines": [
+                        {
+                            "cn": "48201030",
+                            "name": "Caiete",
+                            "qty": 40,
+                            "unit": "H87",
+                            "netKg": 2.7,
+                            "grossKg": 3,
+                            "valueLei": 800
+                        }
+                    ],
+                    "city": "Otopeni",
+                    "county": "IF",
+                    "zone": "bucuresti-ilfov",
+                    "lat": 44.5716,
+                    "lng": 26.1053,
+                    "packages": [
+                        {
+                            "l": 40,
+                            "w": 30,
+                            "h": 30,
+                            "kg": 3
+                        }
+                    ],
+                    "kg": 3.0,
+                    "m3": 0.036,
+                    "parcels": 1,
+                    "hasPallet": false,
+                    "km": 19,
+                    "big": false,
+                    "manual": false,
+                    "vehicleId": "v3",
+                    "pinnedVehicle": null,
+                    "stop": 9,
+                    "onTheWay": true,
+                    "detour": 0,
+                    "cost": 0,
+                    "method": "flota",
+                    "reason": "Pe drumul spre Brașov · ocol 0 km"
+                }
+            ],
+            "destination": "Brașov",
+            "m3": 4.199999999999999,
+            "capacityM3": 14.2975,
+            "km": 352,
+            "minutes": 325,
+            "cost": 880.0,
+            "overM3": false,
+            "overKm": false
+        }
+    ],
+    "totals": {
+        "neplanificat": {
+            "count": 3,
+            "kg": 244.0,
+            "m3": 2.8560000000000003,
+            "parcels": 41,
+            "cost": 0
+        },
+        "flota": {
+            "count": 23,
+            "kg": 950.0,
+            "m3": 9.132,
+            "parcels": 86,
+            "cost": 3350.0
+        },
+        "platforma": {
+            "count": 22,
+            "kg": 200.0,
+            "m3": 2.5440000000000005,
+            "parcels": 39,
+            "cost": 702
+        },
+        "curier": {
+            "count": 11,
+            "kg": 104.0,
+            "m3": 1.368,
+            "parcels": 21,
+            "cost": 336
+        }
+    },
+    "byZone": [
+        {
+            "id": "bucuresti-ilfov",
+            "name": "București-Ilfov",
+            "total": 2,
+            "neplanificat": 0,
+            "flota": 2,
+            "platforma": 0,
+            "curier": 0
+        },
+        {
+            "id": "muntenia",
+            "name": "Muntenia",
+            "total": 15,
+            "neplanificat": 1,
+            "flota": 9,
+            "platforma": 5,
+            "curier": 0
+        },
+        {
+            "id": "oltenia",
+            "name": "Oltenia",
+            "total": 7,
+            "neplanificat": 0,
+            "flota": 7,
+            "platforma": 0,
+            "curier": 0
+        },
+        {
+            "id": "dobrogea",
+            "name": "Dobrogea",
+            "total": 3,
+            "neplanificat": 0,
+            "flota": 0,
+            "platforma": 0,
+            "curier": 3
+        },
+        {
+            "id": "moldova",
+            "name": "Moldova",
+            "total": 5,
+            "neplanificat": 0,
+            "flota": 1,
+            "platforma": 4,
+            "curier": 0
+        },
+        {
+            "id": "transilvania",
+            "name": "Transilvania",
+            "total": 17,
+            "neplanificat": 0,
+            "flota": 4,
+            "platforma": 13,
+            "curier": 0
+        },
+        {
+            "id": "banat",
+            "name": "Banat",
+            "total": 4,
+            "neplanificat": 0,
+            "flota": 0,
+            "platforma": 0,
+            "curier": 4
+        },
+        {
+            "id": "crisana-maramures",
+            "name": "Crișana-Maramureș",
+            "total": 6,
+            "neplanificat": 2,
+            "flota": 0,
+            "platforma": 0,
+            "curier": 4
+        }
+    ],
+    "onTheWay": {
+        "count": 17,
+        "saved": 698.0
+    },
+    "distances": "estimate",
+    "tomorrow": [
+        {
+            "id": "CMD-30381",
+            "receivedAt": "2026-11-18 16:18:00",
+            "time": "16:18",
+            "client": "Carpați Horeca SRL",
+            "clientCui": "41706403",
+            "street": "Bd. Republicii",
+            "streetNo": "160",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 8.1,
+                    "grossKg": 9,
+                    "valueLei": 960
+                }
+            ],
+            "city": "Odorheiu Secuiesc",
+            "county": "HR",
+            "zone": "transilvania",
+            "lat": 46.2762,
+            "lng": 25.258,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 9
+                }
+            ],
+            "kg": 9.0,
+            "m3": 0.096,
+            "parcels": 1,
+            "hasPallet": false
+        },
+        {
+            "id": "CMD-30382",
+            "receivedAt": "2026-11-18 16:29:00",
+            "time": "16:29",
+            "client": "Olt Market SRL",
+            "clientCui": "14962463",
+            "street": "Șos. Națională",
+            "streetNo": "124",
+            "postalCode": null,
+            "lines": [
+                {
+                    "cn": "61091000",
+                    "name": "Tricouri din bumbac",
+                    "qty": 30,
+                    "unit": "H87",
+                    "netKg": 7.2,
+                    "grossKg": 8,
+                    "valueLei": 960
+                },
+                {
+                    "cn": "64041100",
+                    "name": "Încălțăminte sport",
+                    "qty": 8,
+                    "unit": "PR",
+                    "netKg": 9,
+                    "grossKg": 10,
+                    "valueLei": 960
+                },
+                {
+                    "cn": "63026000",
+                    "name": "Prosoape din bumbac",
+                    "qty": 10,
+                    "unit": "H87",
+                    "netKg": 3.6,
+                    "grossKg": 4,
+                    "valueLei": 750
+                }
+            ],
+            "city": "Târgu Jiu",
+            "county": "GJ",
+            "zone": "oltenia",
+            "lat": 45.0071,
+            "lng": 23.2799,
+            "packages": [
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 40,
+                    "kg": 8
+                },
+                {
+                    "l": 60,
+                    "w": 40,
+                    "h": 35,
+                    "kg": 10
+                },
+                {
+                    "l": 50,
+                    "w": 40,
+                    "h": 30,
+                    "kg": 4
+                }
+            ],
+            "kg": 22.0,
+            "m3": 0.24,
+            "parcels": 3,
+            "hasPallet": false
+        }
+    ]
+}
