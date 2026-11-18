@@ -8,6 +8,7 @@ use Tests\TenantTestCase;
 use Tms\Geo\Locations;
 use Tms\Planning\Depot;
 use Tms\Planning\Method;
+use Tms\Planning\OrderTransport;
 use Tms\Planning\PlanService;
 use Tms\Settings\Settings;
 use Tms\Settings\SettingsForm;
@@ -87,14 +88,14 @@ final class PlanningCharacterizationTest extends TenantTestCase
         $sample  = [$items[0]['order_number'], $items[3]['order_number'], $day->plan->orders[0]->order->number, $day->tomorrow[0]->number ?? 'lipsă', 'CMD-99999'];
         $methods = [];
         foreach (['flota', 'platforma', 'curier', 'neplanificat', 'maine'] as $method) {
-            $methods[$method] = $planning->numbersWithMethod($method);
+            $methods[$method] = $planning->numbersWith($method);
         }
 
         $this->assertGolden('zi-confirmata', [
             'plans'       => $plans,
             'items'       => $items,
             'byMethod'    => $methods,
-            'transportFor' => $planning->transportFor($sample),
+            'transportFor' => array_map(static fn (OrderTransport $t) => $t->toArray(), $planning->transportFor($sample)),
         ]);
     }
 

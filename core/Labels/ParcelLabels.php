@@ -4,6 +4,7 @@ namespace Tms\Labels;
 
 use Tms\Orders\OrderRepository;
 use Tms\Planning\DayPlan;
+use Tms\Planning\OrderTransport;
 use Tms\Planning\PlanService;
 use Tms\Planning\Trip;
 
@@ -123,11 +124,11 @@ final class ParcelLabels
         $plan    = $this->day()->plan;
         $planned = $plan->order($number);
         if ($planned === null) {
-            return new LabelTransport($this->planning->transportFor([$number])[$number]['method'] ?? null);
+            return new LabelTransport($this->planning->transportFor([$number])[$number]);
         }
         $trip = $planned->vehicleId !== null ? $plan->trip($planned->vehicleId) : null;
 
-        return new LabelTransport($planned->method->value, $planned->stop, $trip);
+        return new LabelTransport(OrderTransport::by($planned->method, $planned->reason), $planned->stop, $trip);
     }
 
     private function sender(): Sender

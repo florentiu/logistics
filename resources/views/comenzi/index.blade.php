@@ -4,7 +4,7 @@
    * @var array<string, mixed>   $totals
    * @var array<string, string>  $zones
    * @var array<string, string>  $methods
-   * @var array<string, array>   $transport
+   * @var array<string, \Tms\Planning\OrderTransport> $transport
    * @var array<string, string>  $schedule
    * @var list<int>              $perPages
    * @var array<string, mixed>   $filters
@@ -74,15 +74,15 @@
             <td class="num">{{ $fmt($o['volume_m3'], 1) }} m³</td>
             @php $t = $transport[$o['number']]; @endphp
             <td>
-              @if ($t['method'] === 'maine')
+              @if ($t->tomorrow)
                 <span class="badge text-bg-light border">Mâine</span>
-              @elseif ($t['method'])
-                <span class="badge method-badge method-badge-{{ $t['method'] }}">{{ Tms\Planning\Method::from($t['method'])->label() }}</span>
+              @elseif ($t->method)
+                <span class="badge method-badge method-badge-{{ $t->method->value }}">{{ $t->method->label() }}</span>
               @else
                 <span class="cell-muted">—</span>
               @endif
             </td>
-            <td class="cell-muted orders-reason">{{ $t['reason'] }}</td>
+            <td class="cell-muted orders-reason">{{ $t->reason }}</td>
             <td><a class="btn btn-sm btn-outline-secondary icon-btn" href="{{ url('foi-colete?colet=' . $o['number'] . '-01') }}" title="Foi colete" aria-label="Foi colete pentru {{ $o['number'] }}"><svg class="icon" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></a></td>
           </tr>
         @endforeach

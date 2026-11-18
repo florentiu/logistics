@@ -7,7 +7,7 @@ use DateTimeImmutable;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Tms\Geo\Locations;
-use Tms\Planning\Method;
+use Tms\Planning\OrderTransport;
 use Tms\Planning\PlanService;
 use Tms\Shared\Clock;
 
@@ -18,7 +18,7 @@ class OrdersController extends Controller
 
     public function index(Request $request, PlanService $planning, OrderSearch $search, Clock $clock): View
     {
-        $methods = Method::titles() + ['maine' => 'Pentru mâine'];
+        $methods = OrderTransport::filters();
 
         $date    = $this->validDate($request->query('data')) ?? $clock->now()->format('Y-m-d');
         $text    = trim((string) $request->query('q'));
@@ -28,7 +28,7 @@ class OrdersController extends Controller
         $perPage = in_array($perPage, self::PER_PAGE, true) ? $perPage : self::PER_PAGE[0];
 
         // Metoda de transport nu e o coloană: o luăm din planificare (azi) sau din planurile confirmate
-        $numbers = $method !== '' ? ($planning->numbersWithMethod($method) ?: ['']) : null;
+        $numbers = $method !== '' ? ($planning->numbersWith($method) ?: ['']) : null;
         $query   = static fn () => $search->query($date, $text, $zone, $numbers);
 
         $orders = $query()->orderByDesc('received_at')->orderByDesc('id')

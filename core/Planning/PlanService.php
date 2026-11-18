@@ -204,57 +204,64 @@ final class PlanService
 
     /**
      * Transportul fiecărei comenzi: din planul de azi (calculat), „mâine”,
-     * sau din planul confirmat al zilei ei.
+     * din planul confirmat al zilei ei sau necunoscut.
      *
      * @param list<string> $numbers
      *
-     * @return array<string, array{method: ?string, reason: string}>
+     * @return array<string, OrderTransport>
      */
     public function transportFor(array $numbers): array
     {
         if (! $numbers) {
             return [];
         }
-        $day    = $this->plan();
-        $result = [];
+        $day   = $this->plan();
+        $known = [];
 
         foreach ($day->plan->orders as $o) {
-            $result[$o->order->number] = ['method' => $o->method->value, 'reason' => $o->reason];
+            $known[$o->order->number] = OrderTransport::by($o->method, $o->reason);
         }
         foreach ($day->tomorrow as $o) {
-            $result[$o->number] = ['method' => 'maine', 'reason' => "Intrată după {$day->settings->cutoff} → planul de mâine"];
+            $known[$o->number] = OrderTransport::tomorrow($day->settings->cutoff);
         }
 
-        $missing = array_values(array_diff($numbers, array_keys($result)));
-        if ($missing) {
-            $result = $this->plans->confirmedTransport($missing) + $result;
+        $missing = array_values(array_diff($numbers, array_keys($known)));
+        foreach ($missing ? $this->plans->confirmedTransport($missing) : [] as $number => $confirmed) {
+            $method = Method::tryFrom($confirmed['method']);
+            if ($method !== null) {
+                $known[$number] = OrderTransport::by($method, $confirmed['reason']);
+            }
         }
 
         $out = [];
-        foreach ($numbers as $n) {
-            $out[$n] = $result[$n] ?? ['method' => null, 'reason' => 'Planul zilei nu a fost confirmat'];
+        foreach ($numbers as $number) {
+            $out[$number] = $known[$number] ?? OrderTransport::unknown();
         }
 
         return $out;
     }
 
     /**
-     * Numerele comenzilor cu metoda dată (planul de azi, mâine și planurile confirmate).
+     * Numerele comenzilor după filtrul din pagina Comenzi (OrderTransport::filters()):
+     * o metodă (planul de azi și planurile confirmate) sau „mâine”.
      *
-     * @param string $method o metodă sau „maine”
+     * @return list<string>
      */
-    public function numbersWithMethod(string $method): array
+    public function numbersWith(string $filter): array
     {
         $day = $this->plan();
 
-        if ($method === 'maine') {
+        if ($filter === OrderTransport::TOMORROW) {
             return array_map(static fn (Order $o) => $o->number, $day->tomorrow);
         }
+        $method = Method::tryFrom($filter);
+        if ($method === null) {
+            return [];
+        }
 
-        $known     = Method::tryFrom($method);
-        $live      = $known !== null ? $day->plan->numbers($known) : [];
+        $live      = $day->plan->numbers($method);
         $liveIds   = array_map(static fn (PlannedOrder $o) => $o->order->number, $day->plan->orders);
-        $confirmed = $this->plans->confirmedNumbersWithMethod($method);
+        $confirmed = $this->plans->confirmedNumbersWithMethod($method->value);
 
         // pentru comenzile din planul de azi contează calculul de acum, nu confirmarea veche
         return array_values(array_unique([...$live, ...array_diff($confirmed, $liveIds)]));

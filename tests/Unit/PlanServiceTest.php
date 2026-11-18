@@ -5,6 +5,7 @@ use Tests\Support\Golden;
 use Tests\Support\InMemory\InMemoryTms;
 use Tests\Support\MovableClock;
 use Tms\Planning\Method;
+use Tms\Planning\OrderTransport;
 
 /**
  * Nucleul fără bază de date și fără framework: aceleași rezultate ca prin
@@ -42,11 +43,27 @@ final class PlanServiceTest extends TestCase
         $confirmed = $service->confirm();
 
         $this->assertSame(self::NOW, $confirmed->confirmedAt->format('Y-m-d H:i:s'));
-        $this->assertSame(['method' => 'curier', 'reason' => 'Mutată manual'], $service->transportFor([$open[0]])[$open[0]]);
+        $this->assertSame(['method' => 'curier', 'reason' => 'Mutată manual'], $service->transportFor([$open[0]])[$open[0]]->toArray());
 
         // o mutare nouă face planul din nou neconfirmat
         $service->move([$open[0]], null);
         $this->assertFalse($service->plan()->isConfirmed());
+    }
+
+    public function testTransportIsTodaysMethodTomorrowOrUnknown(): void
+    {
+        $service = $this->memService();
+        $day     = $service->plan();
+        $today   = $day->plan->orders[0];
+        $late    = $day->tomorrow[0]->number; // intrată după ora limită
+        $found   = $service->transportFor([$today->order->number, $late, 'CMD-99999']);
+
+        $this->assertSame([$today->method, $today->reason], [$found[$today->order->number]->method, $found[$today->order->number]->reason]);
+        $this->assertSame([true, 'maine', 'Intrată după 16:00 → planul de mâine'], [$found[$late]->tomorrow, $found[$late]->key(), $found[$late]->reason]);
+        $this->assertSame([false, null], [$found['CMD-99999']->isKnown(), $found['CMD-99999']->key()]);
+
+        $this->assertSame(array_map(static fn ($o) => $o->number, $day->tomorrow), $service->numbersWith(OrderTransport::TOMORROW));
+        $this->assertSame([], $service->numbersWith('xyz'));
     }
 
     public function testPlanIsKeptForTheDayAndFollowsTheClockIntoTheNextOne(): void

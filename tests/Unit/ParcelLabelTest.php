@@ -8,6 +8,8 @@ use Tms\Labels\LabelLevel;
 use Tms\Labels\LabelTransport;
 use Tms\Labels\ParcelLabel;
 use Tms\Labels\Sender;
+use Tms\Planning\Method;
+use Tms\Planning\OrderTransport;
 
 /**
  * Foaia unui colet: corecturile, nivelurile lor și ce scrie la transport.
@@ -64,9 +66,16 @@ final class ParcelLabelTest extends TestCase
 
     public function testTransportSaysHowTheParcelLeaves(): void
     {
-        $labels = array_map(static fn (?string $method) => (new LabelTransport($method))->label(), ['flota', 'curier', 'neplanificat', 'maine', null, 'xyz']);
+        $transports = [
+            OrderTransport::by(Method::Flota, ''),
+            OrderTransport::by(Method::Curier, ''),
+            OrderTransport::by(Method::Neplanificat, ''),
+            OrderTransport::tomorrow('16:00'),
+            OrderTransport::unknown(),
+        ];
+        $labels = array_map(static fn (OrderTransport $t) => (new LabelTransport($t))->label(), $transports);
 
-        $this->assertSame(['Mașina proprie', 'Curier', 'De planificat', 'Planul de mâine', '—', '—'], $labels);
+        $this->assertSame(['Mașina proprie', 'Curier', 'De planificat', 'Planul de mâine', '—'], $labels);
     }
 
     private function label(): ParcelLabel
@@ -79,7 +88,7 @@ final class ParcelLabelTest extends TestCase
             1,
             'http://example.com/colet/A/1',
             '<svg/>',
-            new LabelTransport('curier'),
+            new LabelTransport(OrderTransport::by(Method::Curier, '')),
             new Sender('Firma Test SRL', null, 'Str. Depozitului 7', 'București', 'București'),
             '2026-11-19',
         );
