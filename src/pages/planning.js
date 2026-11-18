@@ -144,7 +144,7 @@ export async function mount(root, page) {
         <div class="board-vehicle-head">
           <strong>${esc(v.plate)}</strong>
           <span class="board-vehicle-type">${v.destination ? `→ ${esc(v.destination)}` : esc(v.type)}</span>
-          <a href="${url("vehicule")}?v=${v.id}">Încărcare 3D</a>
+          <a href="${url("vehicles")}?v=${v.id}">Încărcare 3D</a>
         </div>
         <div class="board-vehicle-meters">
           ${bar("Volum", v.m3 / v.capacityM3)}
@@ -173,7 +173,7 @@ export async function mount(root, page) {
           ${item("neplanificat", "Neplanificate")}
           ${o.manual ? `<li><hr class="dropdown-divider"></li>${item("", "Revino la propunerea automată")}` : ""}
           <li><hr class="dropdown-divider"></li>
-          <li><a class="dropdown-item" href="${url(`foi-colete?colet=${o.id}-01`)}">Foi colete (${o.parcels})</a></li>
+          <li><a class="dropdown-item" href="${url(`labels?parcel=${o.id}-01`)}">Foi colete (${o.parcels})</a></li>
         </ul>
       </div>`;
   }

@@ -47,7 +47,7 @@ export async function mount(root, page) {
     els.vehicles.innerHTML = plan.vehicles
       .map(
         (v) => `
-          <a class="vehicle-item${v.id === selected ? " active" : ""}" href="${url("vehicule")}?v=${v.id}" data-vehicle="${v.id}">
+          <a class="vehicle-item${v.id === selected ? " active" : ""}" href="${url("vehicles")}?v=${v.id}" data-vehicle="${v.id}">
             <div class="vehicle-item-head">
               <div>
                 <span class="vehicle-plate">${esc(v.plate)}</span>
@@ -75,7 +75,7 @@ export async function mount(root, page) {
       </div>
       ${
         rejected.length
-          ? `<div class="alert alert-warning small py-2 mb-0">${count(rejected.length, "colet nu încape", "colete nu încap")} fizic în mașină. Mută o comandă pe altă mașină din <a href="${url("planificare")}">Planificare</a>.</div>`
+          ? `<div class="alert alert-warning small py-2 mb-0">${count(rejected.length, "colet nu încape", "colete nu încap")} fizic în mașină. Mută o comandă pe altă mașină din <a href="${url("planning")}">Planificare</a>.</div>`
           : ""
       }`;
 
@@ -98,7 +98,7 @@ export async function mount(root, page) {
     const company = state.settings.company;
     const branding = {
       name: company.name,
-      logoUrl: company.logoFile ? url(`logo-firma?v=${company.logoVersion}`) : null,
+      logoUrl: company.logoFile ? url(`company-logo?v=${company.logoVersion}`) : null,
     };
     const vehicleKey = `${vehicle.id}|${branding.name}|${branding.logoUrl}`;
     if (shownVehicle !== vehicleKey) {

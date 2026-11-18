@@ -18,7 +18,7 @@ final readonly class LabelFactory
         $labels = [];
         foreach ($order->packages as $i => $package) {
             $n        = $i + 1;
-            $link     = $this->urls->to("colet/{$order->number}/{$n}");
+            $link     = $this->urls->to("labels/parcel/{$order->number}/{$n}");
             $labels[] = ParcelLabel::sheet($order, $package, $n, $link, $this->qr->render($link), $transport, $sender, $date);
         }
 

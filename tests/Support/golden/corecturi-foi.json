@@ -14,11 +14,11 @@
     ],
     "edited": [
         {
-            "qr": "6dceb524202867c9447245faa41a316eb2b50eea",
+            "qr": "ad9666ae93f02b8c7f00aa0fcd739f13dd7b9612",
             "code": "CMD-30326-01",
             "n": 1,
             "total": 3,
-            "link": "http://example.com/colet/CMD-30326/1",
+            "link": "http://example.com/labels/parcel/CMD-30326/1",
             "order": "CMD-30326",
             "received": "2026-11-17 16:27:00",
             "date": "2026-11-19",
@@ -63,11 +63,11 @@
             }
         },
         {
-            "qr": "c01f062d1ea7af341824de0d76215749e82022e6",
+            "qr": "5521e886487f4e03405e58301fb066cec5083d50",
             "code": "CMD-30326-02",
             "n": 2,
             "total": 3,
-            "link": "http://example.com/colet/CMD-30326/2",
+            "link": "http://example.com/labels/parcel/CMD-30326/2",
             "order": "CMD-30326",
             "received": "2026-11-17 16:27:00",
             "date": "2026-11-19",
@@ -110,11 +110,11 @@
             }
         },
         {
-            "qr": "dfaac0762fc0d388ddebbddd58deb86906b45d65",
+            "qr": "f0e76b9f18bc1ddaf461283db870c8230c4aadef",
             "code": "CMD-30326-03",
             "n": 3,
             "total": 3,
-            "link": "http://example.com/colet/CMD-30326/3",
+            "link": "http://example.com/labels/parcel/CMD-30326/3",
             "order": "CMD-30326",
             "received": "2026-11-17 16:27:00",
             "date": "2026-11-19",

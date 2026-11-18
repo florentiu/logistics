@@ -15,7 +15,7 @@
       <div class="card-body p-4">
         <div class="auth-brand">
           @if ($company->hasLogo())
-            <img src="{{ url('logo-firma?v=' . $company->logoVersion) }}" alt="{{ $company->name ?: 'Logo' }}">
+            <img src="{{ url('company-logo?v=' . $company->logoVersion) }}" alt="{{ $company->name ?: 'Logo' }}">
           @else
             <span class="sidebar-mark">TMS</span>{{ $company->name }}
           @endif

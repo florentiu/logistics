@@ -97,7 +97,7 @@
   @if (! $embed)
   <div class="toolbar">
     <h1>{{ $heading }}</h1>
-    <span class="count">{!! count($labels) !!} {!! count($labels) === 1 ? 'colet' : 'colete' !!} · livrare {!! date('d.m.Y', strtotime($query['data'])) !!}</span>
+    <span class="count">{!! count($labels) !!} {!! count($labels) === 1 ? 'colet' : 'colete' !!} · livrare {!! date('d.m.Y', strtotime($query['date'])) !!}</span>
     <span class="spacer"></span>
     @if ($allLink)<a href="{{ $allLink }}">Toate coletele comenzii</a>@endif
     <a href="{{ $switch('a6') }}" class="{!! $format === 'a6' ? 'active' : '' !!}">A6 · o foaie pe pagină</a>

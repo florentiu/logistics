@@ -10,10 +10,10 @@ use Tms\Labels\ParcelLabels;
 use Tms\Labels\ParcelList;
 
 /**
- * GET    /api/colete                 coletele din planul de azi, grupate pe transport
- * GET    /api/colete/{comanda}/{n}   câmpurile foii (valoarea de acum + cea automată)
- * PUT    /api/colete/{comanda}/{n}   salvează corecturile ({fields: {cheie: valoare}})
- * DELETE /api/colete/{comanda}/{n}   revine la datele automate
+ * GET    /api/parcels                 coletele din planul de azi, grupate pe transport
+ * GET    /api/parcels/{comanda}/{n}   câmpurile foii (valoarea de acum + cea automată)
+ * PUT    /api/parcels/{comanda}/{n}   salvează corecturile ({fields: {cheie: valoare}})
+ * DELETE /api/parcels/{comanda}/{n}   revine la datele automate
  */
 class ParcelsController extends Controller
 {

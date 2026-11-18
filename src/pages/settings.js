@@ -21,7 +21,7 @@ const time = (name, value) => `<input type="time" class="form-control" id="f-${n
 function logoBlock(company) {
   const has = Boolean(company.logoFile);
   return `
-    <div class="logo-preview">${has ? `<img src="${url(`logo-firma?v=${company.logoVersion}`)}" alt="Logo ${esc(company.name)}">` : '<span class="text-body-secondary small">Niciun logo</span>'}</div>
+    <div class="logo-preview">${has ? `<img src="${url(`company-logo?v=${company.logoVersion}`)}" alt="Logo ${esc(company.name)}">` : '<span class="text-body-secondary small">Niciun logo</span>'}</div>
     <div class="logo-controls">
       <label class="form-label mb-1" for="logo-file">Logo (apare pe dubele din Vehicule)</label>
       <input type="file" class="form-control form-control-sm" id="logo-file" accept="image/png,image/jpeg,image/webp" data-action="logo-upload">
@@ -171,14 +171,14 @@ export async function mount(form, page) {
       smallByZone: Object.fromEntries(Object.keys(data.zones).map((id) => [id, values.get(`small:${id}`)])),
     };
 
-    if (await load(api("PUT", "api/setari", body))) {
+    if (await load(api("PUT", "api/settings", body))) {
       refresh();
       toast("Setările au fost salvate. Propunerile s-au recalculat.");
     }
   });
 
   form.querySelector('[data-action="defaults"]').addEventListener("click", async () => {
-    if (await load(api("DELETE", "api/setari"))) {
+    if (await load(api("DELETE", "api/settings"))) {
       refresh();
       toast("Am pus valorile implicite.");
     }
@@ -198,7 +198,7 @@ export async function mount(form, page) {
     const body = new FormData();
     body.append("logo", e.target.files[0]);
     try {
-      const response = await http("api/setari/logo", { method: "POST", body, headers: { Accept: "application/json" } });
+      const response = await http("api/settings/logo", { method: "POST", body, headers: { Accept: "application/json" } });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Nu am putut încărca logo-ul.");
       showLogo(result.settings);
@@ -214,7 +214,7 @@ export async function mount(form, page) {
     if (!e.target.closest('[data-action="logo-remove"]')) return;
     if (!window.confirm("Ștergi logo-ul firmei?")) return;
     try {
-      showLogo((await api("DELETE", "api/setari/logo")).settings);
+      showLogo((await api("DELETE", "api/settings/logo")).settings);
       refresh();
       toast("Logo-ul a fost șters.");
     } catch (error) {
@@ -222,5 +222,5 @@ export async function mount(form, page) {
     }
   });
 
-  await load(api("GET", "api/setari"));
+  await load(api("GET", "api/settings"));
 }

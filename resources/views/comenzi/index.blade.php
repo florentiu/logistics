@@ -11,7 +11,7 @@
    */
   $fmt  = static fn ($n, int $d = 0) => number_format((float) $n, $d, ',', '.');
   $page = $orders->currentPage();
-  $per  = $filters['pe_pagina'];
+  $per  = $filters['per_page'];
   $from = $totals['orders'] ? ($page - 1) * $per + 1 : 0;
   $to   = min($page * $per, (int) $totals['orders']);
 @endphp
@@ -20,22 +20,22 @@
 @section('content')
 <div data-module="orders" data-schedule="{{ json_encode($schedule) }}">
   <div class="page-toolbar">
-    <form method="get" action="{{ url('comenzi') }}" class="d-flex flex-wrap gap-2" data-ref="filters">
-      <input type="date" name="data" value="{{ $filters['data'] }}" class="form-control form-control-sm" aria-label="Ziua">
+    <form method="get" action="{{ url('orders') }}" class="d-flex flex-wrap gap-2" data-ref="filters">
+      <input type="date" name="date" value="{{ $filters['date'] }}" class="form-control form-control-sm" aria-label="Ziua">
       <input type="search" name="q" value="{{ $filters['q'] }}" class="form-control form-control-sm" placeholder="Caută nr., client sau oraș" aria-label="Caută">
-      <select name="zona" class="form-select form-select-sm" aria-label="Zonă">
+      <select name="zone" class="form-select form-select-sm" aria-label="Zonă">
         <option value="">Toate zonele</option>
         @foreach ($zones as $id => $name)
-          <option value="{{ $id }}" @selected($filters['zona'] === $id)>{{ $name }}</option>
+          <option value="{{ $id }}" @selected($filters['zone'] === $id)>{{ $name }}</option>
         @endforeach
       </select>
-      <select name="metoda" class="form-select form-select-sm" aria-label="Transport">
+      <select name="method" class="form-select form-select-sm" aria-label="Transport">
         <option value="">Toate transporturile</option>
         @foreach ($methods as $id => $name)
-          <option value="{{ $id }}" @selected($filters['metoda'] === $id)>{{ $name }}</option>
+          <option value="{{ $id }}" @selected($filters['method'] === $id)>{{ $name }}</option>
         @endforeach
       </select>
-      <select name="pe_pagina" class="form-select form-select-sm" aria-label="Pe pagină">
+      <select name="per_page" class="form-select form-select-sm" aria-label="Pe pagină">
         @foreach ($perPages as $n)
           <option value="{{ $n }}" @selected($per === $n)>{{ $n }} pe pagină</option>
         @endforeach
@@ -83,7 +83,7 @@
               @endif
             </td>
             <td class="cell-muted orders-reason">{{ $t->reason }}</td>
-            <td><a class="btn btn-sm btn-outline-secondary icon-btn" href="{{ url('foi-colete?colet=' . $o['number'] . '-01') }}" title="Foi colete" aria-label="Foi colete pentru {{ $o['number'] }}"><svg class="icon" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></a></td>
+            <td><a class="btn btn-sm btn-outline-secondary icon-btn" href="{{ url('labels?parcel=' . $o['number'] . '-01') }}" title="Foi colete" aria-label="Foi colete pentru {{ $o['number'] }}"><svg class="icon" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></a></td>
           </tr>
         @endforeach
 

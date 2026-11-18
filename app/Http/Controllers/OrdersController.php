@@ -21,11 +21,11 @@ class OrdersController extends Controller
     {
         $methods = OrderTransport::filters();
 
-        $date    = $this->validDate($request->query('data')) ?? $clock->now()->format('Y-m-d');
+        $date    = $this->validDate($request->query('date')) ?? $clock->now()->format('Y-m-d');
         $text    = trim((string) $request->query('q'));
-        $zone    = array_key_exists((string) $request->query('zona'), Locations::ZONES) ? (string) $request->query('zona') : '';
-        $method  = array_key_exists((string) $request->query('metoda'), $methods) ? (string) $request->query('metoda') : '';
-        $perPage = (int) $request->query('pe_pagina');
+        $zone    = array_key_exists((string) $request->query('zone'), Locations::ZONES) ? (string) $request->query('zone') : '';
+        $method  = array_key_exists((string) $request->query('method'), $methods) ? (string) $request->query('method') : '';
+        $perPage = (int) $request->query('per_page');
         $perPage = in_array($perPage, self::PER_PAGE, true) ? $perPage : self::PER_PAGE[0];
 
         // Metoda de transport nu e o coloană: o luăm din planificare (azi) sau din planurile confirmate
@@ -50,7 +50,7 @@ class OrdersController extends Controller
             'zones'     => Locations::ZONES,
             'methods'   => $methods,
             'perPages'  => self::PER_PAGE,
-            'filters'   => ['data' => $date, 'q' => $text, 'zona' => $zone, 'metoda' => $method, 'pe_pagina' => $perPage],
+            'filters'   => ['date' => $date, 'q' => $text, 'zone' => $zone, 'method' => $method, 'per_page' => $perPage],
             'schedule'  => ['cutoff' => $settings->cutoff, 'planningEnd' => $settings->planningEnd],
         ]);
     }

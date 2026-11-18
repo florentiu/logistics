@@ -15,10 +15,10 @@ abstract class Controller
         return response()->json($data, $status, [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
-    /** Ziua din ?data=Y-m-d (livrarea / transportul); implicit mâine. */
+    /** Ziua din ?date=Y-m-d (livrarea / transportul); implicit mâine. */
     protected function dayParam(Request $request): string
     {
-        $day = DateTimeImmutable::createFromFormat('!Y-m-d', (string) $request->query('data'));
+        $day = DateTimeImmutable::createFromFormat('!Y-m-d', (string) $request->query('date'));
 
         return ($day ?: app(Clock::class)->now()->modify('tomorrow'))->format('Y-m-d');
     }

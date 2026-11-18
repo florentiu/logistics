@@ -100,7 +100,7 @@ final class ParcelLabelTest extends TestCase
             $order,
             $order->packages[0],
             1,
-            'http://example.com/colet/A/1',
+            'http://example.com/labels/parcel/A/1',
             '<svg/>',
             new LabelTransport(OrderTransport::by(Method::Curier, '')),
             new Sender('Firma Test SRL', null, 'Str. Depozitului 7', 'București', 'București'),

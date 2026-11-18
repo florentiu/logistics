@@ -3,7 +3,7 @@ import { toast } from "../tms/toast.js";
 import { api } from "../tms/store.js";
 
 // Foi colete: alegi fiecare colet, îi vezi foaia din tiplă și o printezi doar pe ea.
-// Foaia vine de la server (/colet/{comanda}/{n}?embed=1), într-un iframe la mărimea A6.
+// Foaia vine de la server (/labels/parcel/{comanda}/{n}?embed=1), într-un iframe la mărimea A6.
 
 const A6 = { w: 396.85, h: 559.37 }; // 105 × 148 mm în pixeli CSS
 
@@ -34,7 +34,7 @@ export async function mount(root, page) {
   let groups = [];
   let parcels = []; // toate coletele, în ordinea din listă (pentru Anterior / Următor)
   let selected = null; // { order, n }
-  let date = params.get("data") || tomorrow();
+  let date = params.get("date") || tomorrow();
   els.date.value = date;
 
   // ---------- Previzualizarea la mărimea locului ----------
@@ -109,8 +109,8 @@ export async function mount(root, page) {
       : `<div class="labels-code">Colet ${code}</div><div class="labels-meta">Comanda nu e în planul de azi.</div>`;
 
     showSaved();
-    els.open.href = url(`colet/${order}/${n}?data=${date}`);
-    els.orderAll.href = url(`etichete/comanda/${order}?data=${date}`);
+    els.open.href = url(`labels/parcel/${order}/${n}?date=${date}`);
+    els.orderAll.href = url(`labels/order/${order}?date=${date}`);
     els.prev.disabled = index <= 0;
     els.next.disabled = index < 0 || index >= parcels.length - 1;
 
@@ -119,14 +119,14 @@ export async function mount(root, page) {
     chip?.classList.add("is-active");
     if (scroll) chip?.scrollIntoView({ block: "center" });
 
-    history.replaceState(null, "", `?colet=${code}&data=${date}`);
+    history.replaceState(null, "", `?parcel=${code}&date=${date}`);
     loadForm();
   }
 
   // Foaia salvată (de la server); după editare, previzualizarea vine din formular
   function showSaved() {
     els.frame.removeAttribute("srcdoc");
-    els.frame.src = url(`colet/${selected.order}/${selected.n}?embed=1&data=${date}&t=${Date.now()}`);
+    els.frame.src = url(`labels/parcel/${selected.order}/${selected.n}?embed=1&date=${date}&t=${Date.now()}`);
   }
 
   // ---------- Formularul (mereu deschis, pentru corecturi de mână) ----------
@@ -145,7 +145,7 @@ export async function mount(root, page) {
     if (!selected) return;
     els.form.innerHTML = '<div class="text-center py-4"><div class="spinner-border spinner-border-sm text-primary" role="status"><span class="visually-hidden">Se încarcă…</span></div></div>';
     try {
-      formData = await api("GET", `api/colete/${selected.order}/${selected.n}?data=${date}`);
+      formData = await api("GET", `api/parcels/${selected.order}/${selected.n}?date=${date}`);
     } catch (error) {
       els.form.innerHTML = `<div class="alert alert-danger small m-3">${esc(error.message)}</div>`;
       return;
@@ -206,7 +206,7 @@ export async function mount(root, page) {
     clearTimeout(previewTimer);
     previewTimer = setTimeout(async () => {
       try {
-        const response = await http(`colet/${selected.order}/${selected.n}/previzualizare?data=${date}`, {
+        const response = await http(`labels/parcel/${selected.order}/${selected.n}/preview?date=${date}`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "text/html" },
           body: JSON.stringify({ fields: collect() }),
@@ -220,7 +220,7 @@ export async function mount(root, page) {
 
   async function refreshList() {
     try {
-      groups = (await api("GET", "api/colete")).groups;
+      groups = (await api("GET", "api/parcels")).groups;
       buildParcels();
       renderList();
     } catch {
@@ -253,7 +253,7 @@ export async function mount(root, page) {
     if (e.target.closest('[data-form="reset"]')) {
       if (!window.confirm("Ștergi corecturile acestui colet și pe cele ale comenzii (destinatar, transport)?")) return;
       try {
-        formData = await api("DELETE", `api/colete/${selected.order}/${selected.n}?data=${date}`);
+        formData = await api("DELETE", `api/parcels/${selected.order}/${selected.n}?date=${date}`);
         renderForm();
         showSaved();
         refreshList();
@@ -268,7 +268,7 @@ export async function mount(root, page) {
     e.preventDefault();
     els.form.querySelectorAll(".is-invalid").forEach((el) => el.classList.remove("is-invalid"));
     try {
-      formData = await api("PUT", `api/colete/${selected.order}/${selected.n}?data=${date}`, { fields: collect() });
+      formData = await api("PUT", `api/parcels/${selected.order}/${selected.n}?date=${date}`, { fields: collect() });
       renderForm();
       showSaved();
       refreshList();
@@ -316,7 +316,7 @@ export async function mount(root, page) {
   // ---------- Pornire ----------
 
   try {
-    const response = await http("api/colete", { headers: { Accept: "application/json" } });
+    const response = await http("api/parcels", { headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error();
     groups = (await response.json()).groups;
   } catch {
@@ -333,9 +333,9 @@ export async function mount(root, page) {
   renderList();
   fit();
 
-  // ce colet arătăm întâi: ?colet=CMD-30337-03, ?cursa=v1 sau primul din listă
-  const wanted = params.get("colet")?.match(/^(.+)-(\d+)$/);
-  const trip = params.get("cursa");
+  // ce colet arătăm întâi: ?parcel=CMD-30337-03, ?trip=v1 sau primul din listă
+  const wanted = params.get("parcel")?.match(/^(.+)-(\d+)$/);
+  const trip = params.get("trip");
   if (wanted) {
     select(wanted[1], Number(wanted[2]), { scroll: true });
   } else if (trip) {

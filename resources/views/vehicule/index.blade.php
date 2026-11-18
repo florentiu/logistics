@@ -21,7 +21,7 @@
       <div class="stops-list" data-ref="stops"></div>
       <div class="stops-foot">
         Se încarcă invers: ultima oprire stă lângă cabină, prima lângă uși.
-        Comenzile se mută între mașini din <a href="{{ url('planificare') }}">Planificare</a>.
+        Comenzile se mută între mașini din <a href="{{ url('planning') }}">Planificare</a>.
       </div>
     </div>
   </section>

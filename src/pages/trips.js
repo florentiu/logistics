@@ -79,8 +79,8 @@ export async function mount(root, page) {
         </ol>
         <div class="trip-actions">
           <button type="button" class="btn btn-sm btn-primary" data-etransport="${v.id}">e-Transport</button>
-          <a class="btn btn-sm btn-outline-secondary" href="${url(`foi-colete?cursa=${v.id}`)}">Foi colete</a>
-          <a class="trip-link" href="${url("vehicule")}?v=${v.id}">Încărcare 3D</a>
+          <a class="btn btn-sm btn-outline-secondary" href="${url(`labels?trip=${v.id}`)}">Foi colete</a>
+          <a class="trip-link" href="${url("vehicles")}?v=${v.id}">Încărcare 3D</a>
         </div>
       </article>`;
   }
@@ -103,7 +103,7 @@ export async function mount(root, page) {
         <div><strong>${num(plan.onTheWay.count)}</strong> colete mici luate pe drum · ~${lei(plan.onTheWay.saved)} economisiți la curier</div>
       </div>
       <div class="trips-couriers">${couriers}</div>
-      ${plan.totals.neplanificat.count ? `<a class="small" href="${url("planificare")}">Rezolvă neplanificatele în Planificare →</a>` : ""}`;
+      ${plan.totals.neplanificat.count ? `<a class="small" href="${url("planning")}">Rezolvă neplanificatele în Planificare →</a>` : ""}`;
 
     map.update(plan); // întâi harta: de la ea vin culorile dubelor
     els.trips.innerHTML = plan.vehicles.map((v) => tripCard(v, plan)).join("");
@@ -139,7 +139,7 @@ export async function mount(root, page) {
 
     let data;
     try {
-      const response = await http(`etransport/${etr.vehicle}/rezumat?data=${etr.date}`, { headers: { Accept: "application/json" } });
+      const response = await http(`etransport/${etr.vehicle}/summary?date=${etr.date}`, { headers: { Accept: "application/json" } });
       data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Eroare de la server.");
     } catch (error) {
@@ -163,7 +163,7 @@ export async function mount(root, page) {
           UIT-ul se cere cu cel mult 3 zile înainte de plecare, e valabil 5 zile și se dă șoferului.
         </p>
       </div>
-      ${blocked ? `<div class="alert alert-warning small">Ca să generez declarațiile, completează în <a href="${url("setari")}">Setări</a>: ${esc(data.missingCompany.join(", "))}.</div>` : ""}
+      ${blocked ? `<div class="alert alert-warning small">Ca să generez declarațiile, completează în <a href="${url("settings")}">Setări</a>: ${esc(data.missingCompany.join(", "))}.</div>` : ""}
       ${data.planConfirmed ? "" : '<div class="alert alert-secondary small py-2">Planul de azi nu e confirmat încă. Declară după confirmare, ca să nu se mai schimbe cursa.</div>'}
       <div class="table-scroll">
         <table class="table tms-table align-middle etr-table">
@@ -186,7 +186,7 @@ export async function mount(root, page) {
                     <td>${c.required ? '<span class="badge bg-danger-subtle text-danger-emphasis">Obligatoriu</span>' : '<span class="badge bg-secondary-subtle text-secondary-emphasis">Sub prag</span>'}</td>
                     <td class="text-end">
                       ${c.valid
-                        ? `<a class="btn btn-sm btn-outline-secondary" href="${url(`${base}/xml/${c.id}?data=${data.date}`)}" download>XML</a>`
+                        ? `<a class="btn btn-sm btn-outline-secondary" href="${url(`${base}/xml/${c.id}?date=${data.date}`)}" download>XML</a>`
                         : blocked
                           ? '<span class="cell-muted">—</span>'
                           : `<span class="text-danger small" title="${esc(c.errors.join("\n"))}">Date lipsă</span>`}
@@ -200,8 +200,8 @@ export async function mount(root, page) {
 
     etr.footer.innerHTML = `
       <span class="me-auto small text-body-secondary">${count(data.consignments.length, "declarație", "declarații")} · ${count(required, "obligatorie", "obligatorii")} · verificate pe schema ANAF v2</span>
-      <a class="btn btn-outline-primary${blocked || !required ? " disabled" : ""}" href="${url(`${base}/zip?doar=obligatorii&data=${data.date}`)}" download>Descarcă obligatoriile (ZIP)</a>
-      <a class="btn btn-primary${blocked ? " disabled" : ""}" href="${url(`${base}/zip?data=${data.date}`)}" download>Descarcă toate (ZIP)</a>`;
+      <a class="btn btn-outline-primary${blocked || !required ? " disabled" : ""}" href="${url(`${base}/zip?only=required&date=${data.date}`)}" download>Descarcă obligatoriile (ZIP)</a>
+      <a class="btn btn-primary${blocked ? " disabled" : ""}" href="${url(`${base}/zip?date=${data.date}`)}" download>Descarcă toate (ZIP)</a>`;
 
     etr.body.querySelector('[data-ref="etr-date"]').addEventListener("change", (e) => {
       etr.date = e.target.value || tomorrow();

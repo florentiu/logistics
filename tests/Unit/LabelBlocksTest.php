@@ -98,7 +98,7 @@ final class LabelBlocksTest extends TestCase
 
         $this->assertSame(['A-01', 'A-02', 'A-03'], array_map(static fn ($s) => $s->code, $sheets));
         $this->assertSame([[1, 3], [2, 3], [3, 3]], array_map(static fn ($s) => [$s->n, $s->total], $sheets));
-        $this->assertSame('http://example.com/colet/A/2', $sheets[1]->link);
+        $this->assertSame('http://example.com/labels/parcel/A/2', $sheets[1]->link);
         $this->assertCount(3, array_unique(array_map(static fn ($s) => $s->qr, $sheets))); // câte un cod QR pe colet
         $this->assertStringStartsWith('<svg', $sheets[0]->qr);
     }

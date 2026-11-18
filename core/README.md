@@ -119,7 +119,9 @@ Legăturile sunt în
   Așa planul unei zile se poate calcula și testa la orice oră.
 - Erorile de domeniu sunt excepții (`DomainException` și subclasele din
   `Tms\ETransport`). Controllerul le transformă în coduri HTTP.
-- Textele pentru utilizator sunt în română. Nu apar nume de clienți sau furnizori.
+- **Adresele sunt în engleză** (căile și parametrii: `/orders?method=…&date=…`,
+  `/labels/parcel/{nr}/{n}`, `/api/plan/moves`). Textele pentru utilizator sunt în
+  română. Nu apar nume de clienți sau furnizori.
   Tot ce ține de firmă (nume, logo, depozit) vine din Setări.
 
 ## Testele
@@ -173,5 +175,5 @@ aplicației e fixă (`phpunit.xml`), ca să apară aceeași în codurile QR.
 - Nu știm încă ce produs e în fiecare colet. Pe foaie, câmpul „Conținut” rămâne gol
   și se scrie de mână sau se completează din aplicație, până vin datele din ERP.
   Declarațiile e-Transport folosesc liniile comenzii (coloana `lines`).
-- Lista paginată din pagina Comenzi și `/api/comenzi` sunt interogări de afișare,
+- Lista paginată din pagina Comenzi și `/api/orders` sunt interogări de afișare,
   în `app/Infrastructure/OrderSearch.php`, nu în nucleu.

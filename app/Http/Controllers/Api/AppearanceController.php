@@ -9,10 +9,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * GET    /api/aspect                 aspectul salvat + variantele pentru formular
- * POST   /api/aspect/previzualizare  tokenurile pentru alegerile trimise (fără să le salveze)
- * PUT    /api/aspect                 salvează (doar administratorul)
- * DELETE /api/aspect                 revine la aspectul implicit (doar administratorul)
+ * GET    /api/appearance                 aspectul salvat + variantele pentru formular
+ * POST   /api/appearance/preview  tokenurile pentru alegerile trimise (fără să le salveze)
+ * PUT    /api/appearance                 salvează (doar administratorul)
+ * DELETE /api/appearance                 revine la aspectul implicit (doar administratorul)
  */
 class AppearanceController extends Controller
 {

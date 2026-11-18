@@ -20,7 +20,7 @@ export function roadRoute(points) {
     memory.set(
       key,
       // ";" codat: unele proxy-uri (Traefik) transformă ";" din query în "&"
-      http(`api/rute?p=${encodeURIComponent(key)}`, { headers: { Accept: "application/json" } })
+      http(`api/routes?p=${encodeURIComponent(key)}`, { headers: { Accept: "application/json" } })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null),
     );

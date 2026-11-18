@@ -100,7 +100,7 @@ export async function mount(form, page) {
 
   async function preview() {
     try {
-      const result = await request("POST", "api/aspect/previzualizare", values());
+      const result = await request("POST", "api/appearance/preview", values());
       if (page.disposed) return; // răspuns venit după plecarea de pe pagină: nu mai schimbăm tema
       applyTokens(result.tokens, result.scheme);
       // accentul temei noi, cât timp e bifat „Culoarea temei”
@@ -141,7 +141,7 @@ export async function mount(form, page) {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
-      load(await request("PUT", "api/aspect", values()));
+      load(await request("PUT", "api/appearance", values()));
       toast("Aspectul a fost salvat.");
     } catch (error) {
       toast(error.message, "danger");
@@ -151,7 +151,7 @@ export async function mount(form, page) {
   form.querySelector('[data-action="defaults"]').addEventListener("click", async () => {
     if (!window.confirm("Revii la aspectul implicit (tema Grafit)?")) return;
     try {
-      load(await request("DELETE", "api/aspect"));
+      load(await request("DELETE", "api/appearance"));
       toast("Ai revenit la aspectul implicit.");
     } catch (error) {
       toast(error.message, "danger");
@@ -159,7 +159,7 @@ export async function mount(form, page) {
   });
 
   try {
-    load(await request("GET", "api/aspect"));
+    load(await request("GET", "api/appearance"));
   } catch (error) {
     toast(error.message, "danger");
   }

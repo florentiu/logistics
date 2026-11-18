@@ -59,19 +59,19 @@ try {
   // după antetul Sec-Fetch-Site, pe care o pagină străină nu-l poate falsifica.)
   const token = await page.evaluate(() => document.querySelector('meta[name="csrf-token"]').content);
   const send = (headers) =>
-    context.request.fetch(`${base}/api/plan/mutari`, { method: "DELETE", headers: { Accept: "application/json", "Sec-Fetch-Site": "cross-site", ...headers } }).then((r) => r.status());
+    context.request.fetch(`${base}/api/plan/moves`, { method: "DELETE", headers: { Accept: "application/json", "Sec-Fetch-Site": "cross-site", ...headers } }).then((r) => r.status());
   const csrf = [await send({}), await send({ "X-CSRF-TOKEN": token })];
   check("CSRF: de pe alt site fără token 419, cu token 200", csrf[0] === 419 && csrf[1] === 200, csrf.join(" / "));
 
   // ---------- meniul, pagină cu pagină ----------
   const pages = [
-    ["Comenzi", "/comenzi", '[data-module="orders"] table tbody tr'],
-    ["Planificare", "/planificare", ".board-page .board-col"],
-    ["Curse", "/curse", ".leaflet-container"],
-    ["Vehicule", "/vehicule", ".viewport canvas"],
-    ["Foi colete", "/foi-colete", ".labels-chip"],
-    ["Setări", "/setari", ".settings-grid .tms-card"],
-    ["Aspect", "/aspect", ".theme-tile"],
+    ["Comenzi", "/orders", '[data-module="orders"] table tbody tr'],
+    ["Planificare", "/planning", ".board-page .board-col"],
+    ["Curse", "/trips", ".leaflet-container"],
+    ["Vehicule", "/vehicles", ".viewport canvas"],
+    ["Foi colete", "/labels", ".labels-chip"],
+    ["Setări", "/settings", ".settings-grid .tms-card"],
+    ["Aspect", "/appearance", ".theme-tile"],
     ["Panou principal", "/", ".kpi"],
   ];
   for (const [label, url, ready] of pages) {
@@ -106,13 +106,13 @@ try {
   check("Înapoi", (await samePage()) && (await path()) === "/");
   await page.goForward();
   await page.waitForSelector(".leaflet-container");
-  check("Înainte", (await samePage()) && (await path()) === "/curse");
+  check("Înainte", (await samePage()) && (await path()) === "/trips");
 
   // ---------- Comenzi: filtre și paginare (formular GET) ----------
   await nav("Comenzi");
-  await page.waitForURL(/\/comenzi$/);
+  await page.waitForURL(/\/orders$/);
   await page.fill('input[name="data"]', "");
-  await page.selectOption('select[name="zona"]', "transilvania");
+  await page.selectOption('select[name="zone"]', "transilvania");
   await page.waitForFunction(() => location.search.includes("zona=transilvania"));
   await page.waitForLoadState("networkidle");
   const zones = await page.$$eval('[data-module="orders"] tbody tr td:nth-child(5)', (tds) => [...new Set(tds.map((td) => td.textContent.trim()))]);
@@ -137,10 +137,10 @@ try {
   });
   await nav("Planificare");
   await page.waitForTimeout(300);
-  check("Aspect nesalvat: confirmare, „Rămân” rămâne", asked === 1 && (await path()) === "/aspect");
+  check("Aspect nesalvat: confirmare, „Rămân” rămâne", asked === 1 && (await path()) === "/appearance");
   page.once("dialog", (d) => d.accept());
   await nav("Planificare");
-  await page.waitForURL(/\/planificare$/);
+  await page.waitForURL(/\/planning$/);
   await page.waitForSelector(".board-page .board-col");
   const accent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--tms-accent").trim());
   check("după plecare revine tema salvată", accent === saved, `${accent} (salvat: ${saved})`);
@@ -155,10 +155,10 @@ try {
   });
   await nav("Curse");
   await page.waitForTimeout(300);
-  check("Foi colete nesalvat: confirmare", message.includes("nesalvate") && (await path()) === "/foi-colete", message);
+  check("Foi colete nesalvat: confirmare", message.includes("nesalvate") && (await path()) === "/labels", message);
   page.once("dialog", (d) => d.accept());
   await nav("Curse");
-  await page.waitForURL(/\/curse$/);
+  await page.waitForURL(/\/trips$/);
 
   // ---------- telefon: meniul se închide ----------
   await page.setViewportSize({ width: 390, height: 844 });

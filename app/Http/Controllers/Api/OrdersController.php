@@ -10,17 +10,17 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * GET /api/comenzi?de_la=2026-11-13 00:00:00&pana_la=2026-11-14 23:59:59
+ * GET /api/orders?from=2026-11-13 00:00:00&to=2026-11-14 23:59:59
  * Toate comenzile primite în interval (fără paginare).
  */
 class OrdersController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $from = $this->validDateTime($request->query('de_la'));
-        $to   = $this->validDateTime($request->query('pana_la'));
+        $from = $this->validDateTime($request->query('from'));
+        $to   = $this->validDateTime($request->query('to'));
         if (! $from || ! $to) {
-            return $this->json(['error' => 'Parametrii de_la și pana_la trebuie să fie de forma YYYY-MM-DD HH:MM:SS.'], 400);
+            return $this->json(['error' => 'Parametrii from și to trebuie să fie de forma YYYY-MM-DD HH:MM:SS.'], 400);
         }
 
         $rows = DB::table('orders')->where('received_at', '>=', $from)->where('received_at', '<=', $to)

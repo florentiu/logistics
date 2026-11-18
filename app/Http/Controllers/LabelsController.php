@@ -10,12 +10,12 @@ use Tms\Labels\ParcelLabels;
 /**
  * Foile din tiplă (câte una pe colet), gata de printat.
  *
- * /etichete/comanda/{nr}       toate coletele unei comenzi
- * /etichete/cursa/{duba}       toate coletele unei curse, în ordinea opririlor
- * /colet/{nr}/{n}              un colet (aici duce codul QR)
+ * /labels/order/{nr}          toate coletele unei comenzi
+ * /labels/trip/{duba}          toate coletele unei curse, în ordinea opririlor
+ * /labels/parcel/{nr}/{n}      un colet (aici duce codul QR)
  *
  * ?format=a6 (o foaie pe pagină, implicit) sau a4 (4 foi A6 pe o pagină A4)
- * ?data=Y-m-d ziua livrării (implicit mâine)
+ * ?date=Y-m-d ziua livrării (implicit mâine)
  */
 class LabelsController extends Controller
 {
@@ -41,10 +41,10 @@ class LabelsController extends Controller
         $label = $labels->forOrder($number, $this->dayParam($request))[$n - 1] ?? null;
         abort_unless($label, 404, "Coletul {$n} al comenzii {$number} nu există.");
 
-        return $this->render($request, "Colet {$label->code}", "Colet {$label->code}", [$label], url("etichete/comanda/{$number}"));
+        return $this->render($request, "Colet {$label->code}", "Colet {$label->code}", [$label], url("labels/order/{$number}"));
     }
 
-    /** POST /colet/{nr}/{n}/previzualizare {fields: {...}}: foaia cu valorile din formular, fără să le salveze. */
+    /** POST /labels/parcel/{nr}/{n}/preview {fields: {...}}: foaia cu valorile din formular, fără să le salveze. */
     public function preview(Request $request, ParcelLabels $labels, string $number, int $n): View
     {
         $label = $labels->preview($number, $n, $this->dayParam($request), $request->json('fields') ?? []);
@@ -57,7 +57,7 @@ class LabelsController extends Controller
             'labels'  => [$label],
             'format'  => 'a6',
             'allLink' => null,
-            'query'   => ['data' => $this->dayParam($request)],
+            'query'   => ['date' => $this->dayParam($request)],
         ]);
     }
 
@@ -71,7 +71,7 @@ class LabelsController extends Controller
             'labels'  => $labels,
             'format'  => $request->query('format') === 'a4' ? 'a4' : 'a6',
             'allLink' => $allLink,
-            'query'   => ['data' => $this->dayParam($request)],
+            'query'   => ['date' => $this->dayParam($request)],
         ]);
     }
 }

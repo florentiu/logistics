@@ -11,9 +11,9 @@ use Tms\Planning\PlanService;
 
 /**
  * GET    /api/plan               planul de azi (propunere + mutări)
- * POST   /api/plan/mutari        {orders: ["CMD-30001"], target: "platforma" | "vehicle:v1" | null}
- * DELETE /api/plan/mutari        anulează toate mutările
- * POST   /api/plan/confirmare    confirmă planul de azi
+ * POST   /api/plan/moves        {orders: ["CMD-30001"], target: "platforma" | "vehicle:v1" | null}
+ * DELETE /api/plan/moves        anulează toate mutările
+ * POST   /api/plan/confirm    confirmă planul de azi
  */
 class PlanController extends Controller
 {

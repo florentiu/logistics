@@ -13,9 +13,9 @@ use ZipArchive;
 /**
  * Declarațiile RO e-Transport pentru cursa unei dube (planul de azi).
  *
- * GET /etransport/{duba}/rezumat?data=Y-m-d         ce trebuie declarat (JSON)
- * GET /etransport/{duba}/xml/{comanda}?data=Y-m-d   declarația unei livrări (XML)
- * GET /etransport/{duba}/zip?data=Y-m-d[&doar=obligatorii]  toate declarațiile cursei
+ * GET /etransport/{duba}/summary?date=Y-m-d         ce trebuie declarat (JSON)
+ * GET /etransport/{duba}/xml/{comanda}?date=Y-m-d   declarația unei livrări (XML)
+ * GET /etransport/{duba}/zip?date=Y-m-d[&only=required]  toate declarațiile cursei
  */
 class DeclarationsController extends Controller
 {
@@ -42,7 +42,7 @@ class DeclarationsController extends Controller
     public function zip(Request $request, TripDeclarations $declarations, string $vehicleId): Response
     {
         try {
-            $archive = $declarations->archive($vehicleId, $this->dayParam($request), $request->query('doar') === 'obligatorii');
+            $archive = $declarations->archive($vehicleId, $this->dayParam($request), $request->query('only') === 'required');
         } catch (DeclarationException $e) {
             return $this->failure($e);
         }

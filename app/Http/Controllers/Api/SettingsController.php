@@ -12,11 +12,11 @@ use Tms\Settings\SettingsForm;
 use Tms\Settings\SettingsStore;
 
 /**
- * GET    /api/setari         setările planificării + opțiunile pentru formular
- * PUT    /api/setari         salvează (422 cu erori pe câmp dacă ceva nu e valid)
- * DELETE /api/setari         revine la valorile implicite
- * POST   /api/setari/logo    PNG, JPG sau WebP, cel mult 2 MB (câmpul „logo”)
- * DELETE /api/setari/logo
+ * GET    /api/settings         setările planificării + opțiunile pentru formular
+ * PUT    /api/settings         salvează (422 cu erori pe câmp dacă ceva nu e valid)
+ * DELETE /api/settings         revine la valorile implicite
+ * POST   /api/settings/logo    PNG, JPG sau WebP, cel mult 2 MB (câmpul „logo”)
+ * DELETE /api/settings/logo
  */
 class SettingsController extends Controller
 {

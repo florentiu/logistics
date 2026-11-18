@@ -21,7 +21,7 @@ final class AuthTest extends TenantFeatureTestCase
 
     public function testGuestSeesOnlyTheLoginPage(): void
     {
-        foreach (['/', 'planificare', 'curse', 'setari', 'etichete/cursa/v1', 'logo-firma'] as $page) {
+        foreach (['/', 'planning', 'trips', 'settings', 'labels/trip/v1', 'company-logo'] as $page) {
             $this->get($this->url($page))->assertRedirect($this->url('login'));
         }
         $this->get($this->url('login'))->assertOk()->assertSee('Autentificare')->assertSee('Intră în cont');
@@ -29,7 +29,7 @@ final class AuthTest extends TenantFeatureTestCase
 
     public function testGuestGetsJson401FromTheApi(): void
     {
-        foreach (['api/plan', 'api/setari', 'api/colete'] as $path) {
+        foreach (['api/plan', 'api/settings', 'api/parcels'] as $path) {
             $this->api('GET', $path)->assertUnauthorized()->assertExactJson(['error' => 'Sesiunea a expirat. Autentifică-te din nou.']);
         }
     }
@@ -39,13 +39,13 @@ final class AuthTest extends TenantFeatureTestCase
         $this->loginAs('dispecer');
 
         $this->api('GET', 'api/plan')->assertOk();
-        $this->api('GET', 'api/setari')->assertOk();
-        $this->api('DELETE', 'api/plan/mutari')->assertOk();
-        foreach ([['PUT', 'api/setari'], ['DELETE', 'api/setari'], ['DELETE', 'api/setari/logo'], ['PUT', 'api/aspect']] as [$method, $path]) {
+        $this->api('GET', 'api/settings')->assertOk();
+        $this->api('DELETE', 'api/plan/moves')->assertOk();
+        foreach ([['PUT', 'api/settings'], ['DELETE', 'api/settings'], ['DELETE', 'api/settings/logo'], ['PUT', 'api/appearance']] as [$method, $path]) {
             $this->api($method, $path, self::validSettings())->assertForbidden()->assertExactJson(['error' => 'Doar un administrator poate face asta.']);
         }
 
-        $page = $this->get($this->url('setari'))->assertOk()->assertSee('doar un administrator');
+        $page = $this->get($this->url('settings'))->assertOk()->assertSee('doar un administrator');
         $this->assertStringContainsString('<fieldset disabled>', $page->getContent());
     }
 
@@ -53,8 +53,8 @@ final class AuthTest extends TenantFeatureTestCase
     {
         $this->loginAs('admin');
 
-        $this->assertSame('Firma Test SRL', $this->api('PUT', 'api/setari', self::validSettings())->assertOk()->json('settings.company.name'));
-        $this->assertStringNotContainsString('<fieldset disabled>', $this->get($this->url('setari'))->assertOk()->getContent());
+        $this->assertSame('Firma Test SRL', $this->api('PUT', 'api/settings', self::validSettings())->assertOk()->json('settings.company.name'));
+        $this->assertStringNotContainsString('<fieldset disabled>', $this->get($this->url('settings'))->assertOk()->getContent());
     }
 
     public function testLoginWithEmailAndPassword(): void

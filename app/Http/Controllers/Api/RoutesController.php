@@ -7,7 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Tms\Routing\RoadNetwork;
 
-/** GET /api/rute?p=lng,lat;lng,lat;...: drumul real printre puncte (serverul de rutare), pentru hartă. */
+/** GET /api/routes?p=lng,lat;lng,lat;...: drumul real printre puncte (serverul de rutare), pentru hartă. */
 class RoutesController extends Controller
 {
     private const MAX_POINTS = 100;

@@ -73,7 +73,7 @@ window.addEventListener("pageshow", (e) => {
 
 // ---------- Acțiuni ----------
 
-export const moveOrders = async (orders, target) => apply(await api("POST", "api/plan/mutari", { orders, target }));
+export const moveOrders = async (orders, target) => apply(await api("POST", "api/plan/moves", { orders, target }));
 export const moveOrder = (orderId, target) => moveOrders([orderId], target);
-export const clearMoves = async () => apply(await api("DELETE", "api/plan/mutari"));
-export const confirmPlan = async () => apply(await api("POST", "api/plan/confirmare"));
+export const clearMoves = async () => apply(await api("DELETE", "api/plan/moves"));
+export const confirmPlan = async () => apply(await api("POST", "api/plan/confirm"));

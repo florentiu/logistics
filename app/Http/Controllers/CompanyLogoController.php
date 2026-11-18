@@ -6,7 +6,7 @@ use App\Infrastructure\LogoFiles;
 use Symfony\Component\HttpFoundation\Response;
 use Tms\Settings\SettingsStore;
 
-/** GET /logo-firma: logo-ul încărcat din Setări (meniu, autentificare, dube). */
+/** GET /company-logo: logo-ul încărcat din Setări (meniu, autentificare, dube). */
 class CompanyLogoController extends Controller
 {
     private const TYPES = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'webp' => 'image/webp'];
