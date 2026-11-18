@@ -6,6 +6,7 @@
     "require": {
         "php": "^8.3",
         "chillerlan/php-qrcode": "^6.0",
+        "laravel/fortify": "^1.43",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
         "stancl/tenancy": "^3.10"

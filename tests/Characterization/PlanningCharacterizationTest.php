@@ -13,7 +13,7 @@ use Tms\Planning\Settings;
 
 /**
  * Comportamentul planificării, fotografiat înainte de refactorizare
- * (fișierele din tests/_support/golden/). Datele și ora sunt fixe.
+ * (fișierele din tests/Support/golden/). Datele și ora sunt fixe.
  *
  * @internal
  */

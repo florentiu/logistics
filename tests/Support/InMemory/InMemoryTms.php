@@ -12,7 +12,7 @@ use Tms\Shared\UrlGenerator;
 
 /**
  * Nucleul construit doar cu implementări în memorie (fără bază de date și fără
- * CodeIgniter), pe aceleași date fixe ca TmsFixture: comenzile demo până la
+ * framework), pe aceleași date fixe ca TmsFixture: comenzile demo până la
  * 18.11.2026, 17:00.
  */
 trait InMemoryTms

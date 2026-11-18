@@ -1,13 +1,13 @@
 // Test în browser pentru navigarea fără reîncărcare (src/navigator.js).
 //
-//   TMS_URL=http://localhost:8080 TMS_EMAIL=admin@firma.ro TMS_PASSWORD=… npm run test:e2e
+//   TMS_URL=http://demo.localhost:8000 TMS_EMAIL=admin@firma.ro TMS_PASSWORD=… npm run test:e2e
 //
 // Rulează pe o aplicație pornită, cu un administrator. Nu salvează nimic.
 // Folosește Chrome-ul instalat (CHROME_PATH, implicit cel de pe macOS).
 
 import { chromium } from "playwright-core";
 
-const base = (process.env.TMS_URL ?? "http://localhost:8080").replace(/\/$/, "");
+const base = (process.env.TMS_URL ?? "http://demo.localhost:8000").replace(/\/$/, "");
 const email = process.env.TMS_EMAIL;
 const password = process.env.TMS_PASSWORD;
 const chrome = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -52,6 +52,15 @@ try {
   await Promise.all([page.waitForNavigation(), page.click('button[type="submit"]')]);
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => (window.__faraReincarcare = true));
+
+  // CSRF: o cerere care modifică, venită de pe alt site (sau fără antetele browserului),
+  // e respinsă fără token; cu tokenul paginii trece. (Pe același site, Laravel o recunoaște
+  // după antetul Sec-Fetch-Site, pe care o pagină străină nu-l poate falsifica.)
+  const token = await page.evaluate(() => document.querySelector('meta[name="csrf-token"]').content);
+  const send = (headers) =>
+    context.request.fetch(`${base}/api/plan/mutari`, { method: "DELETE", headers: { Accept: "application/json", "Sec-Fetch-Site": "cross-site", ...headers } }).then((r) => r.status());
+  const csrf = [await send({}), await send({ "X-CSRF-TOKEN": token })];
+  check("CSRF: de pe alt site fără token 419, cu token 200", csrf[0] === 419 && csrf[1] === 200, csrf.join(" / "));
 
   // ---------- meniul, pagină cu pagină ----------
   const pages = [

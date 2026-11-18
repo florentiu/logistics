@@ -1,48 +1,66 @@
 # TMS
 
-Sistem de management al transportului: comenzile zilei, planificarea pe trasee
-(flota proprie, platformă de curierat, curier), cursele pe hartă, încărcarea dubelor
-în 3D, foile pentru colete și declarațiile RO e-Transport.
+Platformă cloud pentru depozitul și transportul unei firme: comenzile zilei,
+planificarea pe trasee (flota proprie, platformă de curierat, curier), cursele pe
+hartă, încărcarea dubelor în 3D, foile pentru colete și declarațiile RO e-Transport.
 
-- Logica e în [`core/`](core/README.md) (namespace `Tms\`), fără framework.
-- Stratul web e CodeIgniter 4 (`app/`), cu autentificarea prin CodeIgniter Shield.
-- Interfața e în `src/` (Vite, Bootstrap, Leaflet, three.js).
+- **Nucleul** e în [`core/`](core/README.md) (namespace `Tms\`), fără framework.
+- **Aplicația** e Laravel 13 (`app/`, `routes/`, `resources/views/`). Autentificarea
+  e prin Fortify.
+- **Fiecare firmă are baza ei de date** (stancl/tenancy, PostgreSQL) și adresa ei:
+  `<firma>.<domeniu>`.
+- **Interfața** e în `src/` (Vite, Bootstrap, Leaflet, three.js).
 
 ## Pornire locală
 
 ```
-composer install
-npm install && npm run build
-php spark migrate --all
-php spark shield:user create -n nume -e email@firma.ro -g admin   # cere parola
-php spark serve                                                   # http://localhost:8080
+docker compose up -d postgres            # PostgreSQL 17 pe 127.0.0.1:5434
+composer install && npm install && npm run build
+cp .env.example .env && php artisan key:generate
+php artisan migrate                       # baza centrală (firmele și domeniile)
+php artisan tms:firma demo "Firma Demo SRL" --demo
+php artisan tms:utilizator demo email@firma.ro --nume="Nume Prenume" --rol=admin   # cere parola
+php artisan serve                         # http://demo.localhost:8000
 ```
 
-- La prima cerere, dacă baza e goală, se pun datele demo.
+- `*.localhost` merge în browser fără configurare.
 - Distanțele reale vin de la serverul de rutare: `npm run routing:setup`, apoi
   `docker compose up -d osrm`. Fără el, distanțele sunt estimate.
-- Numele firmei se completează în Setări (e nevoie de el pentru e-Transport).
+- Numele firmei se completează în Setări. E nevoie de el pentru e-Transport.
+- `npm run dev` pornește Vite cu reîncărcare la schimbarea view-urilor.
+
+## Firme
+
+- `php artisan tms:firma <id> "<nume>" [--domain=…] [--demo]` creează baza
+  `tms_firma_<id>`, o migrează și adaugă domeniul (implicit `<id>.localhost`).
+  Cu `--demo`, pune și flota, comenzile și planurile demo.
+- Totul despre firmă stă în baza ei: utilizatorii, comenzile, flota, setările,
+  aspectul, cache-ul de rute. Baza centrală știe doar ce firme există și ce domenii au.
+- Migrările unei firme sunt în `database/migrations/tenant/`. Pentru toate firmele:
+  `php artisan tenants:migrate`.
+- Un domeniu fără firmă răspunde cu 404.
 
 ## Utilizatori
 
-- Conturile le face un administrator, cu
-  `php spark shield:user create -n nume -e email -g admin|dispecer`.
+- Conturile le face un administrator:
+  `php artisan tms:utilizator <firma> <email> --nume="…" --rol=admin|dispecer`.
   Nu există înregistrare publică.
-- **dispecer** (grupul implicit): planificare, curse, vehicule, foi pentru colete,
-  e-Transport. Setările le vede, dar nu le poate schimba.
-- **admin**: tot ce face dispecerul, plus Setările (firma, logo, regulile
-  planificării) și regenerarea datelor demo.
-- Alte comenzi utile: `shield:user list`, `password -e email`, `addgroup -e email -g admin`,
-  `deactivate -e email`.
-
-Paginile cer autentificare. API-ul (`/api/*`) răspunde cu 401/403 în JSON, iar
-paginile duc singure la login când sesiunea expiră. Cererile care modifică date au
-nevoie de tokenul CSRF: formularele folosesc `csrf_field()`, iar `fetch` folosește
-`X-CSRF-TOKEN` din `<meta name="csrf-token">`, prin `http()` din `src/tms/format.js`.
+- **dispecer:** planificare, curse, vehicule, foi pentru colete, e-Transport. Setările
+  și Aspectul le vede, dar nu le poate schimba.
+- **admin:** tot ce face dispecerul, plus Setările, Aspectul și regenerarea datelor
+  demo (Gate-urile din `AppServiceProvider`).
+- Paginile cer autentificare. API-ul (`/api/*`) răspunde cu 401/403 în JSON, iar
+  paginile duc singure la login când sesiunea expiră.
+- La email greșit și la parolă greșită apare același mesaj. Încercările sunt
+  limitate pe firmă, email și IP.
+- Protecția CSRF e cea din Laravel 13. Cererile de pe același site sunt recunoscute
+  după antetul `Sec-Fetch-Site`, pe care browserul îl pune singur. Celelalte au
+  nevoie de token: `@csrf` în formulare, `X-CSRF-TOKEN` în `fetch`, prin `http()`
+  din `src/tms/format.js`.
 
 ## Aspect (design personalizabil)
 
-Designul se schimbă din aplicație, fără build: **Administrare → Aspect** (doar
+Designul se schimbă din aplicație, fără build, din **Administrare → Aspect** (doar
 administratorul). Acolo alegi:
 
 - **Tema:** Grafit (implicită), Oxid, Pădure sau Cărbune (închisă).
@@ -51,61 +69,68 @@ administratorul). Acolo alegi:
 - **Fontul:** IBM Plex Sans sau fontul sistemului.
 - **Bara laterală:** deschisă sau închisă.
 
-Schimbările se văd pe loc și se păstrează după „Salvează aspectul”. Sigla firmei
-din Setări apare în meniu și la autentificare.
+Schimbările se văd pe loc și se păstrează după „Salvează aspectul”, separat pentru
+fiecare firmă. Sigla firmei din Setări apare în meniu și la autentificare.
 
 Cum funcționează:
 
 - Toate culorile, colțurile și fonturile sunt variabile CSS (`--tms-*`). Valorile
   implicite sunt în `src/styles/_tokens.scss`, iar Bootstrap și harta sunt legate
   de ele în `src/styles/_skin.scss`.
-- Serverul pune tema aleasă în fiecare pagină (`app/Appearance/`). JS-ul și scena
+- Serverul pune tema firmei în fiecare pagină (`app/Appearance/`). JS-ul și scena
   3D citesc aceleași variabile (`token()` din `src/tms/format.js`).
 - O temă nouă înseamnă o intrare în `app/Appearance/Themes.php`, cu toate tokenurile.
-  Apare singură în pagina Aspect.
 - Regulile: fără umbre, colțuri drepte implicit, accentul se folosește cu măsură.
   Culoarea vine din date (metode de transport, curse).
-- Testul `tests/unit/AppearanceTest.php` verifică că valorile din CSS și tema
-  implicită de pe server sunt aceleași.
+
+## Navigare fără reîncărcare
+
+Linkurile interne și formularele GET se deschid fără reîncărcarea paginii
+(`src/navigator.js`). Se înlocuiesc doar conținutul, titlul, meniul și tema, iar
+planul rămâne încărcat între pagini.
+
+- O pagină nouă are nevoie de un modul în `src/pages/` și de o intrare în `MODULES`
+  din navigator.
+- `mount(el, page)` primește `page`. Prin el trec timerele (`page.every`),
+  ascultătorii de pe `window`/`document` (`page.on`), abonările și tot ce trebuie
+  oprit (`page.cleanup`). `page.guard(() => mesaj | null)` cere confirmare la
+  modificări nesalvate.
+- Se deschid normal: API, foi de print, descărcări, login/logout, formulare POST,
+  linkurile cu `data-reload` sau `target`.
 
 ## Deploy (după o actualizare)
 
 ```
-composer install --no-dev
+composer install --no-dev --optimize-autoloader
 npm ci && npm run build
-php spark migrate --all
+php artisan migrate --force            # baza centrală
+php artisan tenants:migrate --force    # bazele firmelor
+php artisan config:cache && php artisan route:cache && php artisan view:cache
 ```
 
-- Prima dată pe server: creezi un administrator cu `php spark shield:user create … -g admin`.
-- În spatele HTTPS (Traefik), pune în `.env`: `cookie.secure = true`.
-
-## Navigare fără reîncărcare
-
-Linkurile interne și formularele GET (filtrele din Comenzi) se deschid fără
-reîncărcarea paginii (`src/navigator.js`). Se înlocuiesc doar conținutul, titlul,
-meniul și tema, iar planul rămâne încărcat între pagini. Înapoi/Înainte merg normal.
-
-- O pagină nouă are nevoie de un modul în `src/pages/` și de o intrare în `MODULES`
-  din navigator. `mount(el, page)` primește `page`: timerele (`page.every`),
-  ascultătorii de pe `window`/`document` (`page.on`), abonările și tot ce trebuie
-  oprit (`page.cleanup`) trec prin el. Navigatorul le oprește la plecare.
-- Modificările nesalvate: `page.guard(() => mesaj | null)` cere confirmare înainte
-  de plecare.
-- Se deschid normal, cu reîncărcare: API, foi de print, descărcări, login/logout,
-  formularele POST și linkurile cu `data-reload` sau `target`.
+- **Domenii:** `TENANCY_CENTRAL_DOMAINS` conține domeniul platformei. Firmele au
+  nevoie de DNS și de un certificat wildcard (`*.domeniu`), de exemplu în Traefik.
+- **Baza de date:** utilizatorul PostgreSQL trebuie să poată crea baze (`CREATEDB`),
+  ca înrolarea unei firme să-i creeze baza.
+- **Cozi:** cât timp `QUEUE_CONNECTION=database`, rulează un worker
+  (`php artisan queue:work`).
 
 ## Teste
 
 ```
-vendor/bin/phpunit --no-coverage
+php artisan test
 ```
+
+- `tests/Unit` testează nucleul în memorie, plus testul de arhitectură.
+- `tests/Characterization` compară comportamentul pe date și oră fixe cu
+  `tests/Support/golden/`. Rulează pe PostgreSQL (`tms_testing_core`).
+- `tests/Feature` face cereri HTTP pe o firmă de test (`test.localhost`, baza
+  `tms_firma_test`, cu baza centrală `tms_testing`): pagini, API, acces, aspect,
+  izolarea firmelor.
 
 Testul în browser al navigării are nevoie de aplicația pornită, de un administrator
 și de Chrome:
 
 ```
-TMS_URL=http://localhost:8080 TMS_EMAIL=… TMS_PASSWORD=… npm run test:e2e
+TMS_URL=http://demo.localhost:8000 TMS_EMAIL=… TMS_PASSWORD=… npm run test:e2e
 ```
-
-Detalii despre testele de caracterizare și despre referințele din
-`tests/_support/golden/` sunt în [`core/README.md`](core/README.md#testele).

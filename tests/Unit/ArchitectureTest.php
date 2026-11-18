@@ -13,9 +13,9 @@ use Tests\TestCase;
 final class ArchitectureTest extends TestCase
 {
     private const FORBIDDEN = [
-        '/(?:\buse\s+|\\\\)(?:Illuminate|Laravel|Stancl|Symfony\\\\Component\\\\HttpFoundation|CodeIgniter|Config|App)\\\\/' => 'clasă din framework sau din app/',
-        '/(?<![\w>$:])(?<!function )(?:app|config|env|url|route|view|request|response|session|auth|cache|logger|storage_path|base_path|database_path|public_path|resource_path|asset|collect|now|today|trans|__|dd|dump|site_url|db_connect|service|esc)\s*\(/' => 'funcție a framework-ului',
-        '/\b(?:WRITEPATH|APPPATH|ROOTPATH|FCPATH|SYSTEMPATH|LARAVEL_START)\b/' => 'constantă a framework-ului',
+        '/(?:\buse\s+|\\\\)(?:Illuminate|Laravel|Stancl|Symfony\\\\Component\\\\HttpFoundation|App)\\\\/' => 'clasă din framework sau din app/',
+        '/(?<![\w>$:])(?<!function )(?:app|config|env|url|route|view|request|response|session|auth|cache|logger|storage_path|base_path|database_path|public_path|resource_path|asset|collect|now|today|trans|__|dd|dump)\s*\(/' => 'funcție a framework-ului',
+        '/\bLARAVEL_START\b/' => 'constantă a framework-ului',
     ];
 
     public function testCoreDoesNotDependOnAnyFramework(): void

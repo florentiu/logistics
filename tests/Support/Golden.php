@@ -3,11 +3,11 @@
 namespace Tests\Support;
 
 /**
- * Compară un rezultat cu fișierul de referință din tests/_support/golden/.
+ * Compară un rezultat cu fișierul de referință din tests/Support/golden/.
  *
  * Fișierele s-au generat înainte de refactorizare și fotografiază comportamentul
  * de atunci. Dacă o schimbare de comportament e intenționată, se regenerează cu:
- *   UPDATE_GOLDEN=1 vendor/bin/phpunit
+ *   UPDATE_GOLDEN=1 php artisan test
  */
 trait Golden
 {

@@ -19,7 +19,6 @@ npm-debug.log
 yarn-error.log
 
 # Date locale
-/writable/
 /database/*.sqlite
 /docker/osrm/data/
 /docker/postgres/data/

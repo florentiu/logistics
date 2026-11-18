@@ -2,6 +2,5 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Domeniile platformei (nu ale unei firme). Firmele: <firma>.<domeniu> (routes/tenant.php).
+Route::view('/', 'central', ['title' => 'Platforma TMS']);

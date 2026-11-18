@@ -99,6 +99,9 @@ class TenancyServiceProvider extends ServiceProvider
 
     public function boot()
     {
+        // Domeniu fără firmă: 404, nu eroare de server
+        Middleware\InitializeTenancyByDomain::$onFail = static fn () => abort(404, 'Nu există nicio firmă la adresa asta.');
+
         $this->bootEvents();
         $this->mapRoutes();
 

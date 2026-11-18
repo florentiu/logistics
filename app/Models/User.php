@@ -10,8 +10,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+/**
+ * Un utilizator al unei firme (în baza firmei). Rolul: admin (inclusiv Setări și
+ * Aspect) sau dispecer.
+ */
+#[Fillable(['name', 'email', 'password', 'role'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -28,5 +32,17 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public const ROLES = ['admin' => 'Administrator', 'dispecer' => 'Dispecer'];
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function roleTitle(): string
+    {
+        return self::ROLES[$this->role] ?? $this->role;
     }
 }

@@ -12,7 +12,10 @@ use App\Infrastructure\DbSettingsRepository;
 use App\Infrastructure\LaravelHttpClient;
 use App\Infrastructure\LaravelUrlGenerator;
 use App\Infrastructure\LogoFiles;
+use App\Models\User;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use Tms\Fleet\FleetRepository;
@@ -66,6 +69,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        //
+        // Ce poate doar administratorul firmei
+        Gate::define('setari.schimba', static fn (User $user) => $user->isAdmin()); // Setări, Aspect, logo
+        Gate::define('demo.reset', static fn (User $user) => $user->isAdmin());
+
+        Paginator::defaultView('pagination.tms');
     }
 }

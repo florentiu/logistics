@@ -1,0 +1,48 @@
+@php $appearance = app(\App\Appearance\Appearance::class); @endphp
+<!doctype html>
+<html lang="ro" data-scheme="{{ $appearance->scheme() }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="base-url" content="{{ url('/') }}">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{{ $title ?? 'Admin' }} · TMS</title>
+  @vite('src/main.js')
+  {!! $appearance->style() !!}
+</head>
+<body>
+  <div class="layout">
+    @include('partials.sidebar')
+
+    <div class="backdrop" id="backdrop"></div>
+
+    <div class="main">
+      <header class="header">
+        <button type="button" class="btn menu-btn" id="menuBtn" aria-label="Deschide meniul">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <h1 class="header-title">{{ $title ?? '' }}</h1>
+        @php
+          $user  = auth()->user();
+          $name  = $user ? ($user->name ?: $user->email) : '';
+          $role  = $user?->roleTitle() ?? '';
+          $parts = preg_split('/[\s._@-]+/u', (string) $name, -1, PREG_SPLIT_NO_EMPTY);
+          $initials = mb_strtoupper(mb_substr($parts[0] ?? '?', 0, 1) . mb_substr($parts[1] ?? '', 0, 1));
+        @endphp
+        <div class="header-right">
+          <span class="header-user"><strong>{{ $name }}</strong><span class="caps">{{ $role }}</span></span>
+          <span class="avatar" title="{{ "{$name} · {$role}" }}">{{ $initials }}</span>
+          <form method="post" action="{{ route('logout') }}" class="m-0">
+            @csrf
+            <button type="submit" class="btn btn-sm btn-outline-secondary header-logout">Ieșire</button>
+          </form>
+        </div>
+      </header>
+
+      <main class="content" id="content" tabindex="-1">
+        @yield('content')
+      </main>
+    </div>
+  </div>
+</body>
+</html>
