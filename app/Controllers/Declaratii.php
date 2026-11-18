@@ -3,9 +3,9 @@
 namespace App\Controllers;
 
 use CodeIgniter\HTTP\ResponseInterface;
-use DateTimeImmutable;
-use Tms\ETransport\ETransport;
-use Tms\Planning\Depot;
+use Tms\ETransport\DeclarationException;
+use Tms\ETransport\InvalidDeclaration;
+use Tms\ETransport\TripNotFound;
 use ZipArchive;
 
 /**
@@ -21,127 +21,53 @@ class Declaratii extends BaseController
 {
     public function summary(string $vehicleId): ResponseInterface
     {
-        [$trip, $error] = $this->trip($vehicleId);
-        if ($error) {
-            return $error;
+        try {
+            return $this->response->setJSON(service('tripDeclarations')->summary($vehicleId, $this->dayParam()));
+        } catch (DeclarationException $e) {
+            return $this->failure($e);
         }
-        [$vehicle, $plan, $eTransport, $date] = $trip;
-
-        $consignments = array_map(function (array $order) use ($eTransport, $vehicle, $date) {
-            $errors = ETransport::validate($eTransport->xml($order, $vehicle, $date));
-
-            return $eTransport->summary($order) + [
-                'valid'  => ! $errors,
-                'errors' => array_slice($errors, 0, 3),
-                'file'   => ETransport::fileName($order, $vehicle, $date),
-            ];
-        }, $vehicle['orders']);
-
-        return $this->response->setJSON([
-            'vehicle'        => ['id' => $vehicle['id'], 'plate' => $vehicle['plate'], 'plateCode' => ETransport::plate($vehicle['plate']), 'destination' => $vehicle['destination']],
-            'date'           => $date,
-            'planConfirmed'  => $plan['confirmedAt'] !== null,
-            'missingCompany' => $eTransport->missingCompanyData(),
-            'limits'         => ['kg' => ETransport::LIMIT_KG, 'lei' => ETransport::LIMIT_LEI],
-            'consignments'   => $consignments,
-        ]);
     }
 
     public function xml(string $vehicleId, string $orderNumber): ResponseInterface
     {
-        [$trip, $error] = $this->trip($vehicleId);
-        if ($error) {
-            return $error;
-        }
-        [$vehicle, , $eTransport, $date] = $trip;
-
-        $order = current(array_filter($vehicle['orders'], static fn ($o) => $o['id'] === $orderNumber));
-        if (! $order) {
-            return $this->response->setStatusCode(404)->setBody("Comanda {$orderNumber} nu e pe cursa {$vehicle['plate']}.");
+        try {
+            $file = service('tripDeclarations')->declaration($vehicleId, $orderNumber, $this->dayParam());
+        } catch (DeclarationException $e) {
+            return $this->failure($e);
         }
 
-        $xml    = $eTransport->xml($order, $vehicle, $date);
-        $errors = ETransport::validate($xml);
-        if ($errors) {
-            return $this->invalid($eTransport, $errors);
-        }
-
-        return $this->response->download(ETransport::fileName($order, $vehicle, $date), $xml)->setContentType('application/xml');
+        return $this->response->download($file['name'], $file['xml'])->setContentType('application/xml');
     }
 
     public function zip(string $vehicleId): ResponseInterface
     {
-        [$trip, $error] = $this->trip($vehicleId);
-        if ($error) {
-            return $error;
-        }
-        [$vehicle, , $eTransport, $date] = $trip;
-
-        $onlyRequired = $this->request->getGet('doar') === 'obligatorii';
-        $orders       = array_values(array_filter(
-            $vehicle['orders'],
-            static fn ($o) => ! $onlyRequired || $eTransport->summary($o)['required'],
-        ));
-        if (! $orders) {
-            return $this->response->setStatusCode(404)->setBody('Nicio declarație de generat pentru cursa asta.');
-        }
-
-        // Întâi generăm și verificăm toate declarațiile, apoi facem arhiva
-        $files = [];
-        foreach ($orders as $order) {
-            $xml    = $eTransport->xml($order, $vehicle, $date);
-            $errors = ETransport::validate($xml);
-            if ($errors) {
-                return $this->invalid($eTransport, ["{$order['id']}: " . $errors[0]]);
-            }
-            $files[ETransport::fileName($order, $vehicle, $date)] = $xml;
+        try {
+            $archive = service('tripDeclarations')->archive($vehicleId, $this->dayParam(), $this->request->getGet('doar') === 'obligatorii');
+        } catch (DeclarationException $e) {
+            return $this->failure($e);
         }
 
         $path = tempnam(WRITEPATH . 'cache', 'etr');
         $zip  = new ZipArchive();
         $zip->open($path, ZipArchive::OVERWRITE);
-        foreach ($files as $name => $xml) {
+        foreach ($archive['files'] as $name => $xml) {
             $zip->addFromString($name, $xml);
         }
         $zip->close();
 
         $content = file_get_contents($path);
         unlink($path);
-        $name = "eTransport_{$date}_" . ETransport::plate($vehicle['plate']) . ($onlyRequired ? '_obligatorii' : '') . '.zip';
 
-        return $this->response->download($name, $content)->setContentType('application/zip');
+        return $this->response->download($archive['name'], $content)->setContentType('application/zip');
     }
 
-    /**
-     * Cursa dubei din planul de azi + generatorul + data transportului.
-     *
-     * @return array{0: array|null, 1: ResponseInterface|null}
-     */
-    private function trip(string $vehicleId): array
+    /** Duba fără cursă: 404 JSON; declarație care nu trece de schemă: 422 text; restul: 404 text. */
+    private function failure(DeclarationException $e): ResponseInterface
     {
-        $date = (string) $this->request->getGet('data');
-        $day  = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
-        $date = $day ? $day->format('Y-m-d') : (new DateTimeImmutable('tomorrow'))->format('Y-m-d');
-
-        $plan    = service('planService')->plan();
-        $vehicle = current(array_filter($plan['vehicles'], static fn ($v) => $v['id'] === $vehicleId));
-        if (! $vehicle || ! $vehicle['orders']) {
-            return [null, $this->response->setStatusCode(404)->setJSON(['error' => 'Duba nu are cursă în planul de azi.'])];
-        }
-
-        $depot      = Depot::locate($plan['settings']['depot']);
-        $eTransport = new ETransport($plan['settings']['company'], $depot);
-
-        return [[$vehicle, $plan, $eTransport, $date], null];
-    }
-
-    private function invalid(ETransport $eTransport, array $errors): ResponseInterface
-    {
-        $missing = $eTransport->missingCompanyData();
-        $message = $missing
-            ? 'Completează în Setări: ' . implode(', ', $missing) . '.'
-            : "Declarația nu respectă schema ANAF:\n- " . implode("\n- ", $errors);
-
-        return $this->response->setStatusCode(422)->setContentType('text/plain')->setBody($message);
+        return match (true) {
+            $e instanceof TripNotFound       => $this->response->setStatusCode(404)->setJSON(['error' => $e->getMessage()]),
+            $e instanceof InvalidDeclaration => $this->response->setStatusCode(422)->setContentType('text/plain')->setBody($e->getMessage()),
+            default                          => $this->response->setStatusCode(404)->setBody($e->getMessage()),
+        };
     }
 }

@@ -5,7 +5,6 @@ namespace App\Controllers;
 use App\Models\OrderModel;
 use CodeIgniter\HTTP\RedirectResponse;
 use DateTimeImmutable;
-use Tms\Demo\DemoData;
 use Tms\Geo\Locations;
 use Tms\Planning\Planner;
 
@@ -19,7 +18,7 @@ class Comenzi extends BaseController
 
         $methods = Planner::METHODS + ['maine' => 'Pentru mâine'];
 
-        $date    = $this->validDate($this->request->getGet('data')) ?? date('Y-m-d');
+        $date    = $this->validDate($this->request->getGet('data')) ?? service('clock')->now()->format('Y-m-d');
         $search  = trim((string) $this->request->getGet('q'));
         $zone    = array_key_exists((string) $this->request->getGet('zona'), Locations::ZONES) ? (string) $this->request->getGet('zona') : '';
         $method  = array_key_exists((string) $this->request->getGet('metoda'), $methods) ? (string) $this->request->getGet('metoda') : '';
@@ -64,14 +63,9 @@ class Comenzi extends BaseController
     /** Simulează o comandă primită acum (doar pentru demo). */
     public function simulate(): RedirectResponse
     {
-        $model = new OrderModel();
-        mt_srand();
-        $order           = DemoData::order(new DateTimeImmutable());
-        $order['number'] = $model->nextNumber();
-        $model->insert($order);
+        ['order' => $order, 'transport' => $transport] = service('orderSimulator')->simulate();
 
-        $transport = service('planService')->transportFor([$order['number']])[$order['number']];
-        $where     = $transport['method'] === 'maine'
+        $where = $transport['method'] === 'maine'
             ? 'a intrat după ora limită, merge în planul de mâine'
             : '→ ' . Planner::METHOD_ONE[$transport['method']];
 

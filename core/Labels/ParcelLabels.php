@@ -87,6 +87,106 @@ final class ParcelLabels
         return $edited ? $this->withOverrides($labels) : $labels;
     }
 
+    /**
+     * Coletele din planul de azi, grupate pe transport: întâi cursele dubelor,
+     * apoi platforma, curierul și ce e neplanificat.
+     */
+    public function groups(): array
+    {
+        $plan   = $this->plan();
+        $edited = array_flip($this->editedKeys());
+        $list   = fn (array $orders): array => array_map(static fn ($o) => self::parcelsOf($o, $edited), $orders);
+        $groups = [];
+
+        foreach ($plan['vehicles'] as $v) {
+            if ($v['orders']) {
+                $groups[] = [
+                    'id'     => "vehicle:{$v['id']}",
+                    'method' => 'flota',
+                    'title'  => "{$v['plate']} → {$v['destination']}",
+                    'orders' => $list($v['orders']),
+                ];
+            }
+        }
+
+        foreach (['platforma', 'curier', 'neplanificat'] as $method) {
+            $orders = array_values(array_filter($plan['orders'], static fn ($o) => $o['method'] === $method));
+            if ($orders) {
+                $groups[] = [
+                    'id'     => $method,
+                    'method' => $method,
+                    'title'  => Planner::METHODS[$method],
+                    'orders' => $list($orders),
+                ];
+            }
+        }
+
+        return $groups;
+    }
+
+    /** O comandă din listă: coletele ei, cu produsul și dacă au corecturi. */
+    private static function parcelsOf(array $o, array $edited): array
+    {
+        $parcels = [];
+        foreach ($o['packages'] as $i => $package) {
+            $product   = DemoData::productFor($package);
+            $parcels[] = [
+                'n'       => $i + 1,
+                'code'    => sprintf('%s-%02d', $o['id'], $i + 1),
+                'product' => $product['name'],
+                'qty'     => $product['perBox'],
+                'unit'    => $product['unit'] === 'PR' ? 'perechi' : 'buc.',
+                'dims'    => "{$package['l']}×{$package['w']}×{$package['h']} cm",
+                'kg'      => $package['kg'],
+                'edited'  => isset($edited[$o['id']]) || isset($edited[sprintf('%s-%02d', $o['id'], $i + 1)]),
+            ];
+        }
+
+        return [
+            'id'      => $o['id'],
+            'client'  => $o['client'],
+            'city'    => $o['city'],
+            'county'  => $o['county'],
+            'stop'    => $o['stop'],
+            'parcels' => $parcels,
+        ];
+    }
+
+    /** Câmpurile foii unui colet: valoarea de acum și cea automată (null dacă nu există). */
+    public function fields(string $order, int $n, string $date): ?array
+    {
+        $auto = $this->forOrder($order, $date, false)[$n - 1] ?? null;
+        $now  = $this->forOrder($order, $date)[$n - 1] ?? null;
+        if (! $auto || ! $now) {
+            return null;
+        }
+
+        $fields = [];
+        foreach (self::FIELDS as $key => [$level, $label]) {
+            $fields[] = [
+                'key'    => $key,
+                'level'  => $level,
+                'label'  => $label,
+                'value'  => (string) self::get($now, $key),
+                'auto'   => (string) self::get($auto, $key),
+            ];
+        }
+
+        return ['code' => $now['code'], 'n' => $n, 'total' => $now['total'], 'fields' => $fields];
+    }
+
+    /** Foaia unui colet cu valorile din formular, fără să le salveze (null dacă nu există). */
+    public function preview(string $order, int $n, string $date, array $input): ?array
+    {
+        $auto = $this->forOrder($order, $date, false)[$n - 1] ?? null;
+        if (! $auto) {
+            return null;
+        }
+        [$values] = self::clean($input);
+
+        return self::apply($auto, $values);
+    }
+
     /** Foile pentru toate coletele unei curse, în ordinea opririlor. */
     public function forTrip(string $vehicleId, string $date): ?array
     {

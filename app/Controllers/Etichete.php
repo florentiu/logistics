@@ -3,8 +3,6 @@
 namespace App\Controllers;
 
 use CodeIgniter\Exceptions\PageNotFoundException;
-use DateTimeImmutable;
-use Tms\Labels\ParcelLabels;
 
 /**
  * Foile din tiplă (câte una pe colet), gata de printat.
@@ -20,7 +18,7 @@ class Etichete extends BaseController
 {
     public function order(string $number): string
     {
-        $labels = service('parcelLabels')->forOrder($number, $this->date());
+        $labels = service('parcelLabels')->forOrder($number, $this->dayParam());
         if (! $labels) {
             throw PageNotFoundException::forPageNotFound("Comanda {$number} nu există.");
         }
@@ -30,7 +28,7 @@ class Etichete extends BaseController
 
     public function trip(string $vehicleId): string
     {
-        $trip = service('parcelLabels')->forTrip($vehicleId, $this->date());
+        $trip = service('parcelLabels')->forTrip($vehicleId, $this->dayParam());
         if (! $trip) {
             throw PageNotFoundException::forPageNotFound('Duba nu are cursă în planul de azi.');
         }
@@ -42,7 +40,7 @@ class Etichete extends BaseController
 
     public function parcel(string $number, int $n): string
     {
-        $labels = service('parcelLabels')->forOrder($number, $this->date());
+        $labels = service('parcelLabels')->forOrder($number, $this->dayParam());
         $label  = $labels[$n - 1] ?? null;
         if (! $label) {
             throw PageNotFoundException::forPageNotFound("Coletul {$n} al comenzii {$number} nu există.");
@@ -57,20 +55,19 @@ class Etichete extends BaseController
      */
     public function preview(string $number, int $n): string
     {
-        $auto = service('parcelLabels')->forOrder($number, $this->date(), false)[$n - 1] ?? null;
-        if (! $auto) {
+        $label = service('parcelLabels')->preview($number, $n, $this->dayParam(), $this->request->getJSON(true)['fields'] ?? []);
+        if (! $label) {
             throw PageNotFoundException::forPageNotFound("Coletul {$n} al comenzii {$number} nu există.");
         }
-        [$values] = ParcelLabels::clean($this->request->getJSON(true)['fields'] ?? []);
 
         return view('etichete/print', [
             'embed'   => true,
-            'title'   => "Colet {$auto['code']}",
-            'heading' => "Colet {$auto['code']}",
-            'labels'  => [ParcelLabels::apply($auto, $values)],
+            'title'   => "Colet {$label['code']}",
+            'heading' => "Colet {$label['code']}",
+            'labels'  => [$label],
             'format'  => 'a6',
             'allLink' => null,
-            'query'   => ['data' => $this->date()],
+            'query'   => ['data' => $this->dayParam()],
         ]);
     }
 
@@ -85,14 +82,7 @@ class Etichete extends BaseController
             'labels'  => $labels,
             'format'  => $format,
             'allLink' => $allLink,
-            'query'   => ['data' => $this->date()],
+            'query'   => ['data' => $this->dayParam()],
         ]);
-    }
-
-    private function date(): string
-    {
-        $day = DateTimeImmutable::createFromFormat('!Y-m-d', (string) $this->request->getGet('data'));
-
-        return ($day ?: new DateTimeImmutable('tomorrow'))->format('Y-m-d');
     }
 }

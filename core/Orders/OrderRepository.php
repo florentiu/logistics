@@ -20,4 +20,10 @@ interface OrderRepository
 
     /** Comanda cu numărul dat, sau null. */
     public function find(string $number): ?array;
+
+    /** Numărul pentru următoarea comandă (vezi OrderNumber). */
+    public function nextNumber(): string;
+
+    /** Salvează o comandă nouă (cu număr). */
+    public function add(array $row): void;
 }

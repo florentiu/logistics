@@ -2,6 +2,7 @@
 
 namespace Tests\Support\InMemory;
 
+use Tms\Orders\OrderNumber;
 use Tms\Orders\OrderRepository;
 
 final class InMemoryOrders implements OrderRepository
@@ -15,6 +16,16 @@ final class InMemoryOrders implements OrderRepository
     public function find(string $number): ?array
     {
         return current(array_filter($this->rows, static fn ($r) => $r['number'] === $number)) ?: null;
+    }
+
+    public function nextNumber(): string
+    {
+        return OrderNumber::next(count($this->rows));
+    }
+
+    public function add(array $row): void
+    {
+        $this->rows[] = $row;
     }
 
     public function between(string $from, ?string $to): array

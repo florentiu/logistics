@@ -67,12 +67,7 @@ class Setari extends BaseController
             return $this->fail('Imaginea e prea mare (cel mult 4000 × 4000 px).');
         }
 
-        $name = 'logo-firma.' . $types[$mime];
-        foreach (glob(WRITEPATH . 'uploads/logo-firma.*') ?: [] as $old) {
-            unlink($old);
-        }
-        $file->move(WRITEPATH . 'uploads', $name, true);
-        service('planService')->setLogo($name);
+        service('planService')->setLogo(service('logoFiles')->store($file, $types[$mime]));
 
         return $this->show();
     }
@@ -80,9 +75,7 @@ class Setari extends BaseController
     /** DELETE /api/setari/logo */
     public function deleteLogo(): ResponseInterface
     {
-        foreach (glob(WRITEPATH . 'uploads/logo-firma.*') ?: [] as $old) {
-            unlink($old);
-        }
+        service('logoFiles')->delete();
         service('planService')->setLogo('');
 
         return $this->show();

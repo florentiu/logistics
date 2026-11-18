@@ -3,6 +3,7 @@
 namespace App\Infrastructure;
 
 use CodeIgniter\Database\BaseConnection;
+use Tms\Orders\OrderNumber;
 use Tms\Orders\OrderRepository;
 
 /** Comenzile din tabela orders. */
@@ -25,5 +26,17 @@ final class DbOrderRepository implements OrderRepository
     public function find(string $number): ?array
     {
         return $this->db->table('orders')->where('number', $number)->orderBy('id')->limit(1)->get()->getRowArray();
+    }
+
+    public function nextNumber(): string
+    {
+        $last = $this->db->table('orders')->selectMax('id')->get()->getRowArray()['id'] ?? 0;
+
+        return OrderNumber::next((int) $last);
+    }
+
+    public function add(array $row): void
+    {
+        $this->db->table('orders')->insert($row);
     }
 }

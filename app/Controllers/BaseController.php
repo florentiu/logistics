@@ -7,6 +7,7 @@ use CodeIgniter\HTTP\CLIRequest;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
+use DateTimeImmutable;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -45,5 +46,13 @@ abstract class BaseController extends Controller
 
         // Preload any models, libraries, etc, here.
         // $this->session = service('session');
+    }
+
+    /** Ziua din ?data=Y-m-d (livrarea / transportul); implicit mâine. */
+    protected function dayParam(): string
+    {
+        $day = DateTimeImmutable::createFromFormat('!Y-m-d', (string) $this->request->getGet('data'));
+
+        return ($day ?: service('clock')->now()->modify('tomorrow'))->format('Y-m-d');
     }
 }

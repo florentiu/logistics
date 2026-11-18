@@ -15,10 +15,10 @@ class Firma extends BaseController
     public function logo(): ResponseInterface
     {
         $file = service('planService')->settings()['company']['logoFile'] ?? '';
-        $path = WRITEPATH . 'uploads/' . basename($file);
+        $path = service('logoFiles')->path($file);
         $type = self::TYPES[pathinfo($file, PATHINFO_EXTENSION)] ?? null;
 
-        if ($file === '' || ! $type || ! is_file($path)) {
+        if (! $type || $path === null) {
             throw PageNotFoundException::forPageNotFound('Nu e încărcat niciun logo.');
         }
 

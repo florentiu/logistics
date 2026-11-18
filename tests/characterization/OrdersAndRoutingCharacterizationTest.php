@@ -1,5 +1,6 @@
 <?php
 
+use App\Infrastructure\DbOrderRepository;
 use App\Models\OrderModel;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
@@ -36,7 +37,7 @@ final class OrdersAndRoutingCharacterizationTest extends CIUnitTestCase
             'search'     => $numbers((new OrderModel())->filter(null, 'Bra', null)),
             'zone'       => $numbers((new OrderModel())->filter('2026-11-17', null, 'banat')),
             'all'        => $numbers((new OrderModel())->filter('2026-11-16', 'SRL', 'muntenia')),
-            'nextNumber' => (new OrderModel())->nextNumber(),
+            'nextNumber' => (new DbOrderRepository($this->db))->nextNumber(),
             'present'    => OrderModel::present($first),
         ]);
     }

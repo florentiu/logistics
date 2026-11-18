@@ -41,6 +41,20 @@ final class AppSmokeTest extends CIUnitTestCase
         }
     }
 
+    public function testSimulatedOrder(): void
+    {
+        $before = $this->db->table('orders')->countAllResults();
+        $last   = $this->db->table('orders')->selectMax('id')->get()->getRowArray()['id'];
+
+        $response = $this->post('comenzi/simuleaza');
+
+        $this->assertTrue($response->isRedirect());
+        $this->assertSame($before + 1, $this->db->table('orders')->countAllResults());
+        $added = $this->db->table('orders')->orderBy('id', 'DESC')->get(1)->getRowArray();
+        $this->assertSame('CMD-' . (30001 + $last), $added['number']);
+        $this->assertStringStartsWith("Comandă nouă {$added['number']} · {$added['client']}", session()->getFlashdata('message'));
+    }
+
     public function testPlanApi(): void
     {
         [$status, $plan] = $this->json('GET', 'api/plan');

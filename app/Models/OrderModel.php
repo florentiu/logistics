@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use CodeIgniter\Model;
-use Tms\Orders\OrderNumber;
 
 class OrderModel extends Model
 {
@@ -57,12 +56,5 @@ class OrderModel extends Model
             'volume_m3'   => (float) $row['volume_m3'],
             'packages'    => json_decode($row['packages'], true),
         ];
-    }
-
-    public function nextNumber(): string
-    {
-        $last = $this->selectMax('id')->first()['id'] ?? 0;
-
-        return OrderNumber::next((int) $last);
     }
 }
