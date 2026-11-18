@@ -104,7 +104,7 @@ function wheel(x, z, side, half) {
  * @param {{ L: number, W: number, H: number, plate: string, brand?: string, logoUrl?: string|null }} options
  *        dimensiunile spațiului de încărcare (m), numărul, numele firmei și logo-ul (din Setări)
  */
-export function createVan({ L, W, H, plate, brand = "RENANIA", logoUrl = null }) {
+export function createVan({ L, W, H, plate, brand = "", logoUrl = null }) {
   const group = new THREE.Group();
 
   const Wb = W + 0.14 - 2 * BEVEL; // lățimea caroseriei (fără rotunjire)

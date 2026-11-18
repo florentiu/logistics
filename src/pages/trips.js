@@ -4,7 +4,7 @@ import { assignPopup, createRoutesMap } from "../tms/routes-map.js";
 import { toast } from "../tms/toast.js";
 import { METHODS, count, esc, km, lei, m3, methodBadge, methodDot, num, phasePill, progress, url } from "../tms/format.js";
 
-// Curse: harta cu drumul fiecărei mașini Renania și unde trebuie să ajungă toate coletele.
+// Curse: harta cu drumul fiecărei mașini din flotă și unde trebuie să ajungă toate coletele.
 
 const hours = (minutes) => {
   const h = Math.floor(minutes / 60);
@@ -17,7 +17,7 @@ export async function mount(root) {
   const els = { summary: ref("summary"), trips: ref("trips") };
   let selected = null;
 
-  // Click pe un colet de pe hartă: alegi cu ce pleacă (dubă, Innoship, Curier, Neplanificat)
+  // Click pe un colet de pe hartă: alegi cu ce pleacă (dubă, Platformă, Curier, Neplanificat)
   const map = createRoutesMap(ref("map"), {
     popup: (o) => assignPopup(o, getPlan(), map.colorOf),
     onPopupClick(ev) {
@@ -90,7 +90,7 @@ export async function mount(root) {
 
     const active = plan.vehicles.filter((v) => v.orders.length);
     const totalKm = active.reduce((t, v) => t + v.km, 0);
-    const couriers = ["innoship", "curier", "neplanificat"]
+    const couriers = ["platforma", "curier", "neplanificat"]
       .map((m) => `<span class="d-inline-flex align-items-center gap-1">${methodDot(m)} ${METHODS[m].label}: <strong>${plan.totals[m].count}</strong></span>`)
       .join("");
 
@@ -98,7 +98,7 @@ export async function mount(root) {
       <div class="d-flex align-items-center gap-2 flex-wrap">${phasePill(plan.settings)}</div>
       ${plan.distances === "estimate" ? '<div class="alert alert-warning small py-2 mb-0">Serverul de rutare nu răspunde, așa că distanțele sunt estimate. Pornește-l cu <code>docker compose up -d osrm</code>.</div>' : ""}
       <div class="trips-kpi">
-        <div><strong>${num(active.length)}</strong> ${active.length === 1 ? "cursă" : "curse"} Renania · ${km(totalKm)} pe drum</div>
+        <div><strong>${num(active.length)}</strong> ${active.length === 1 ? "cursă" : "curse"} cu flota proprie · ${km(totalKm)} pe drum</div>
         <div><strong>${num(plan.onTheWay.count)}</strong> colete mici luate pe drum · ~${lei(plan.onTheWay.saved)} economisiți la curier</div>
       </div>
       <div class="trips-couriers">${couriers}</div>

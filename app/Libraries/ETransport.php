@@ -6,7 +6,7 @@ use DOMDocument;
 use LibXMLError;
 
 /**
- * Declarațiile RO e-Transport (ANAF) pentru cursele dubelor Renania.
+ * Declarațiile RO e-Transport (ANAF) pentru cursele flotei proprii.
  *
  * O declarație = o partidă = livrarea la un client, deci o cursă cu N opriri
  * are N declarații (N coduri UIT). Format: schema oficială v2
@@ -50,6 +50,9 @@ class ETransport
     public function missingCompanyData(): array
     {
         $missing = [];
+        if (trim($this->company['name'] ?? '') === '') {
+            $missing[] = 'denumirea firmei';
+        }
         if (! preg_match('/^(\d{2,10}|\d{13})$/', $this->company['cui'] ?? '')) {
             $missing[] = 'CUI-ul firmei';
         }

@@ -2,9 +2,9 @@
 
 <?= $this->section('content') ?>
 <div class="planner" data-module="vehicles">
-  <!-- Stânga: mașinile Renania -->
+  <!-- Stânga: mașinile flotei proprii -->
   <section class="planner-col">
-    <div class="planner-heading">Mașini Renania</div>
+    <div class="planner-heading">Flota proprie</div>
     <div class="vehicle-list" data-ref="vehicles"></div>
   </section>
 

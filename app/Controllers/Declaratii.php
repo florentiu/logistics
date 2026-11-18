@@ -130,7 +130,7 @@ class Declaratii extends BaseController
             return [null, $this->response->setStatusCode(404)->setJSON(['error' => 'Duba nu are cursă în planul de azi.'])];
         }
 
-        $depot      = DemoData::city($plan['settings']['depot']) ?? DemoData::city('Vidrasău');
+        $depot      = DemoData::depot($plan['settings']['depot']);
         $eTransport = new ETransport($plan['settings']['company'], $depot);
 
         return [[$vehicle, $plan, $eTransport, $date], null];

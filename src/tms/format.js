@@ -3,8 +3,8 @@
 // Aceleași culori ca $method-colors din src/styles/_config.scss
 export const METHODS = {
   neplanificat: { label: "Neplanificate", one: "Neplanificat", color: "#e03131" },
-  renania: { label: "Mașina Renania", one: "Mașina Renania", color: "#3b6cf6" },
-  innoship: { label: "Innoship", one: "Innoship", color: "#7048e8" },
+  flota: { label: "Flota proprie", one: "Mașina proprie", color: "#3b6cf6" },
+  platforma: { label: "Platformă curierat", one: "Platformă curierat", color: "#7048e8" },
   curier: { label: "Curier", one: "Curier", color: "#f08c00" },
 };
 

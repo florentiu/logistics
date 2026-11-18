@@ -11,7 +11,7 @@ class CreatePlanning extends Migration
 {
     public function up(): void
     {
-        // Mașinile Renania
+        // Mașinile flotei proprii
         $this->forge->addField([
             'id'      => ['type' => 'VARCHAR', 'constraint' => 10],
             'plate'   => ['type' => 'VARCHAR', 'constraint' => 20],
@@ -37,7 +37,7 @@ class CreatePlanning extends Migration
         // Mutările făcute de dispecer (peste propunerea automată)
         $this->forge->addField([
             'order_number' => ['type' => 'VARCHAR', 'constraint' => 20],
-            'target'       => ['type' => 'VARCHAR', 'constraint' => 20], // renania | vehicle:v1 | innoship | curier | neplanificat
+            'target'       => ['type' => 'VARCHAR', 'constraint' => 20], // flota | vehicle:v1 | platforma | curier | neplanificat
             'moved_at'     => ['type' => 'DATETIME'],
         ]);
         $this->forge->addPrimaryKey('order_number');

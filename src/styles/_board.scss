@@ -146,7 +146,7 @@
   color: $body-secondary-color;
 }
 
-// ---------- Mașinile Renania în coloană ----------
+// ---------- Mașinile flotei în coloană ----------
 
 .board-vehicle {
   display: flex;
@@ -378,7 +378,7 @@
   color: $body-secondary-color;
 }
 
-// dubele pe toată lățimea (cu destinația), apoi Innoship / Curier / Neplanificat pe un rând
+// dubele pe toată lățimea (cu destinația), apoi Platformă / Curier / Neplanificat pe un rând
 .map-assign {
   display: flex;
   flex-wrap: wrap;

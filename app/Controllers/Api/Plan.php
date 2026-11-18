@@ -9,7 +9,7 @@ use DomainException;
 
 /**
  * GET    /api/plan               planul de azi (propunere + mutări)
- * POST   /api/plan/mutari        {orders: ["R-30001"], target: "innoship" | "vehicle:v1" | null}
+ * POST   /api/plan/mutari        {orders: ["CMD-30001"], target: "platforma" | "vehicle:v1" | null}
  * DELETE /api/plan/mutari        anulează toate mutările
  * POST   /api/plan/confirmare    confirmă planul de azi
  */

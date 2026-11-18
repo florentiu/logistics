@@ -68,11 +68,11 @@ export async function mount(root) {
       <div class="table-scroll">
         <table class="table tms-table">
           <thead><tr><th>Metodă</th><th class="num">Comenzi</th><th class="num">Colete</th><th class="num">Volum</th><th class="num">Cost estimat</th></tr></thead>
-          <tbody>${["renania", "innoship", "curier", "neplanificat"].map(methodRow).join("")}</tbody>
+          <tbody>${["flota", "platforma", "curier", "neplanificat"].map(methodRow).join("")}</tbody>
         </table>
       </div>
       <div class="tms-card-body border-top">
-        <div class="planner-heading mb-2">Mașini Renania</div>
+        <div class="planner-heading mb-2">Flota proprie</div>
         ${plan.vehicles
           .map(
             (v) => `
@@ -85,8 +85,8 @@ export async function mount(root) {
           .join("")}
       </div>`;
 
-    const short = { renania: "Renania", innoship: "Innoship", curier: "Curier", neplanificat: "Nepl." };
-    const cols = ["renania", "innoship", "curier", "neplanificat"];
+    const short = { flota: "Flotă", platforma: "Platformă", curier: "Curier", neplanificat: "Nepl." };
+    const cols = ["flota", "platforma", "curier", "neplanificat"];
     els.zones.innerHTML = `
       <header class="tms-card-head"><h2>Pe zone</h2></header>
       <div class="table-scroll">

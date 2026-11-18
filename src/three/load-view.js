@@ -49,7 +49,7 @@ export function createLoadView(container) {
     const H = vehicle.cargo.h * CM;
     size = { L, W, H };
 
-    const van = createVan({ L, W, H, plate: vehicle.plate, brand: branding.name || "RENANIA", logoUrl: branding.logoUrl ?? null });
+    const van = createVan({ L, W, H, plate: vehicle.plate, brand: branding.name ?? "", logoUrl: branding.logoUrl ?? null });
     hold.add(van.group);
     cargo.position.y = FLOOR; // coletele stau pe podeaua dubei
 

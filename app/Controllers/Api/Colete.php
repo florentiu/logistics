@@ -30,14 +30,14 @@ class Colete extends BaseController
             if ($v['orders']) {
                 $groups[] = [
                     'id'     => "vehicle:{$v['id']}",
-                    'method' => 'renania',
+                    'method' => 'flota',
                     'title'  => "{$v['plate']} → {$v['destination']}",
                     'orders' => array_map($this->order(...), $v['orders']),
                 ];
             }
         }
 
-        foreach (['innoship', 'curier', 'neplanificat'] as $method) {
+        foreach (['platforma', 'curier', 'neplanificat'] as $method) {
             $orders = array_values(array_filter($plan['orders'], static fn ($o) => $o['method'] === $method));
             if ($orders) {
                 $groups[] = [

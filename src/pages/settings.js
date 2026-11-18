@@ -52,7 +52,7 @@ export async function mount(form) {
       </section>
 
       <section class="tms-card">
-        <header class="tms-card-head"><h2>Mașina Renania: comenzi mari + ce e pe drum</h2></header>
+        <header class="tms-card-head"><h2>Flota proprie: comenzi mari + ce e pe drum</h2></header>
         <div class="tms-card-body settings-fields">
           ${field("bigParcels", "Comandă mare de la (cutii)", number("bigParcels", s.bigParcels), "Comenzile cu palet sunt mereu mari.")}
           ${field("bigM3", "… sau de la (m³)", number("bigM3", s.bigM3, "0.1"))}
@@ -76,7 +76,7 @@ export async function mount(form) {
       </section>
 
       <section class="tms-card">
-        <header class="tms-card-head"><h2>Comenzi mici: Innoship sau curier, pe zone</h2></header>
+        <header class="tms-card-head"><h2>Comenzi mici: platformă de curierat sau curier, pe zone</h2></header>
         <table class="table tms-table align-middle">
           <tbody>
             ${Object.entries(zones)
@@ -86,7 +86,7 @@ export async function mount(form) {
                     <td>${esc(name)}</td>
                     <td style="width: 55%">
                       <select class="form-select form-select-sm" name="small:${id}" aria-label="Metodă pentru ${esc(name)}">
-                        <option value="innoship"${s.smallByZone[id] === "innoship" ? " selected" : ""}>Innoship</option>
+                        <option value="platforma"${s.smallByZone[id] === "platforma" ? " selected" : ""}>Platformă curierat</option>
                         <option value="curier"${s.smallByZone[id] === "curier" ? " selected" : ""}>Curier</option>
                       </select>
                     </td>
@@ -100,10 +100,10 @@ export async function mount(form) {
       <section class="tms-card">
         <header class="tms-card-head"><h2>Tarife estimate</h2></header>
         <div class="tms-card-body settings-fields">
-          ${field("innoship.perParcel", "Innoship: lei / colet", number("innoship.perParcel", s.rates.innoship.perParcel, "0.1"))}
+          ${field("platforma.perParcel", "Platformă curierat: lei / colet", number("platforma.perParcel", s.rates.platforma.perParcel, "0.1"))}
           ${field("curier.perParcel", "Curier: lei / colet", number("curier.perParcel", s.rates.curier.perParcel, "0.1"))}
         </div>
-        <header class="tms-card-head border-top"><h2>Flota Renania</h2></header>
+        <header class="tms-card-head border-top"><h2>Vehiculele flotei</h2></header>
         <table class="table tms-table">
           <thead><tr><th>Mașină</th><th>Tip</th><th class="num">Volum</th><th class="num">Spațiu (L × l × h)</th></tr></thead>
           <tbody>
@@ -158,7 +158,7 @@ export async function mount(form) {
       maxDetourBigKm: values.get("maxDetourBigKm"),
       costPerKm: values.get("costPerKm"),
       rates: {
-        innoship: { perParcel: values.get("innoship.perParcel") },
+        platforma: { perParcel: values.get("platforma.perParcel") },
         curier: { perParcel: values.get("curier.perParcel") },
       },
       company: {

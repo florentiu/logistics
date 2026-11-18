@@ -8,15 +8,15 @@ use DateTimeImmutable;
  * Regulile de planificare (doar calcul, fără bază de date).
  *
  * Planificarea se face pe trasee, nu pe regiuni:
- * Renania vinde echipamente de protecție: coletele sunt ușoare, dar ocupă loc,
+ * Coletele sunt de obicei ușoare, dar ocupă loc,
  * așa că se calculează după volum și număr de cutii, nu după greutate.
  *
- *  1. Comenzile mari formează cursele mașinilor Renania. Cea mai îndepărtată deschide
+ *  1. Comenzile mari formează cursele flotei proprii. Cea mai îndepărtată deschide
  *     o cursă (ex. spre București); celelalte comenzi mari intră pe o cursă dacă sunt
  *     pe drum (ocol de cel mult maxDetourBigKm), altfel pornesc altă mașină.
  *  2. Comenzile mici aflate pe drum (ocol de cel mult maxDetourKm) merg cu mașina,
  *     nu prin curier.
- *  3. Restul comenzilor mici merg prin Innoship sau curier, după zonă.
+ *  3. Restul comenzilor mici merg prin platforma de curierat sau prin curier, după zonă.
  *  4. Ordinea opririlor se optimizează (2-opt), ca drumul să fie cât mai scurt.
  *
  * Distanțele sunt reale (serverul de rutare, prin $matrix). Dacă lipsesc,
@@ -26,15 +26,15 @@ class Planner
 {
     public const METHODS = [
         'neplanificat' => 'Neplanificate',
-        'renania'      => 'Mașina Renania',
-        'innoship'     => 'Innoship',
+        'flota'        => 'Flota proprie',
+        'platforma'    => 'Platformă curierat',
         'curier'       => 'Curier',
     ];
 
     public const METHOD_ONE = [
         'neplanificat' => 'Neplanificat',
-        'renania'      => 'Mașina Renania',
-        'innoship'     => 'Innoship',
+        'flota'        => 'Mașina proprie',
+        'platforma'    => 'Platformă curierat',
         'curier'       => 'Curier',
     ];
 
@@ -59,7 +59,7 @@ class Planner
         private readonly array $fleet,
         private readonly ?array $matrix = null,
     ) {
-        $city        = DemoData::city($settings['depot']) ?? DemoData::city('Vidrasău');
+        $city        = DemoData::depot($settings['depot']);
         $this->depot = ['name' => $city['name'], 'lat' => $city['lat'], 'lng' => $city['lng']];
     }
 
@@ -135,7 +135,7 @@ class Planner
     /** Cât ar costa comanda prin curierul zonei (curierii taxează pe colet). */
     private function courierCost(array $o): float
     {
-        $rate = $this->settings['rates'][$this->settings['smallByZone'][$o['zone']] ?? 'innoship'];
+        $rate = $this->settings['rates'][$this->settings['smallByZone'][$o['zone']] ?? 'platforma'];
 
         return $rate['perParcel'] * $o['parcels'];
     }
@@ -149,7 +149,7 @@ class Planner
         $s            = $this->settings;
         $this->orders = [];
 
-        // 1. Propunerea de pornire: mari → Renania, mici → curierul zonei
+        // 1. Propunerea de pornire: mari → flota proprie, mici → curierul zonei
         foreach ($rows as $row) {
             $o    = self::base($row, $now);
             $move = $moves[$o['id']] ?? null;
@@ -168,14 +168,14 @@ class Planner
 
             if ($move !== null) {
                 $pinned             = str_starts_with($move, 'vehicle:') ? substr($move, 8) : null;
-                $o['method']        = $pinned !== null ? 'renania' : $move;
+                $o['method']        = $pinned !== null ? 'flota' : $move;
                 $o['pinnedVehicle'] = $pinned !== null && $this->hasVehicle($pinned) ? $pinned : null;
                 $o['reason']        = 'Mutată manual';
             } elseif ($o['big']) {
-                $o['method'] = 'renania';
+                $o['method'] = 'flota';
                 $o['reason'] = 'Comandă mare';
             } else {
-                $o['method'] = $s['smallByZone'][$o['zone']] ?? 'innoship';
+                $o['method'] = $s['smallByZone'][$o['zone']] ?? 'platforma';
                 $o['reason'] = 'Comandă mică, nu e pe drumul mașinii · ' . (DemoData::ZONES[$o['zone']] ?? $o['zone']) . ' → ' . self::METHOD_ONE[$o['method']];
             }
 
@@ -207,7 +207,7 @@ class Planner
                 'kg'      => array_sum(array_column($list, 'kg')),
                 'm3'      => array_sum(array_column($list, 'm3')),
                 'parcels' => array_sum(array_column($list, 'parcels')),
-                'cost'    => $method === 'renania'
+                'cost'    => $method === 'flota'
                     ? array_sum(array_column($vehicles, 'cost'))
                     : array_sum(array_column($list, 'cost')),
             ];
@@ -333,7 +333,7 @@ class Planner
             $routes[$v['id']] = ['seq' => [], 'm3' => 0.0, 'km' => 0.0, 'capacityM3' => $capacity, 'usableM3' => $capacity * self::USABLE_VOLUME];
         }
 
-        // încape după volum (coletele cu echipamente sunt ușoare; greutatea nu contează)
+        // încape după volum (coletele sunt ușoare; greutatea nu contează)
         $fits   = static fn (array $r, array $o): bool => $r['m3'] + $o['m3'] <= $r['usableM3'];
         $insert = function (string $vid, string $n, int $pos) use (&$routes): void {
             array_splice($routes[$vid]['seq'], $pos, 0, [$n]);
@@ -342,9 +342,9 @@ class Planner
             $this->orders[$n]['vehicleId'] = $vid;
         };
 
-        // a) Mutate manual pe Renania: intră oricum (pe mașina aleasă sau unde e ocolul cel mai mic)
+        // a) Mutate manual pe flota proprie: intră oricum (pe mașina aleasă sau unde e ocolul cel mai mic)
         foreach ($this->orders as $n => $o) {
-            if ($o['method'] !== 'renania' || ! $o['manual']) {
+            if ($o['method'] !== 'flota' || ! $o['manual']) {
                 continue;
             }
             $vid = $o['pinnedVehicle'];
@@ -360,7 +360,7 @@ class Planner
 
         // b) Comenzile mari, de la cea mai îndepărtată: intră pe drumul unei curse pornite
         //    (fără ocol mare) sau pornesc o mașină liberă
-        $big = array_keys(array_filter($this->orders, static fn ($o) => $o['method'] === 'renania' && ! $o['manual']));
+        $big = array_keys(array_filter($this->orders, static fn ($o) => $o['method'] === 'flota' && ! $o['manual']));
         usort($big, fn ($a, $b) => $this->orders[$b]['km'] <=> $this->orders[$a]['km']);
 
         foreach ($big as $n) {
@@ -399,7 +399,7 @@ class Planner
                     2 * $o['km'] > $maxRoute => "Comandă mare la {$o['km']} km: dus-întors trece de {$s['maxRouteKm']} km pe zi",
                     $why === 'route'         => "Comandă mare: ar lungi cursele peste {$s['maxRouteKm']} km pe zi",
                     $why === 'detour'        => 'Comandă mare: nu e pe drumul niciunei curse (ocol de ' . round($minDetour) . ' km) și nu mai e mașină liberă',
-                    default                  => 'Comandă mare: nu mai e loc în mașinile Renania',
+                    default                  => 'Comandă mare: nu mai e loc în mașinile flotei',
                 };
 
                 continue;
@@ -430,7 +430,7 @@ class Planner
             $n = $small[$i];
             unset($small[$i]);
             $insert($vid, $n, $pos);
-            $this->orders[$n]['method']   = 'renania';
+            $this->orders[$n]['method']   = 'flota';
             $this->orders[$n]['onTheWay'] = true;
             $this->orders[$n]['detour']   = (int) round($delta);
         }

@@ -332,7 +332,7 @@ export async function mount(root) {
   renderList();
   fit();
 
-  // ce colet arătăm întâi: ?colet=R-30337-03, ?cursa=v1 sau primul din listă
+  // ce colet arătăm întâi: ?colet=CMD-30337-03, ?cursa=v1 sau primul din listă
   const wanted = params.get("colet")?.match(/^(.+)-(\d+)$/);
   const trip = params.get("cursa");
   if (wanted) {

@@ -86,7 +86,7 @@ class ParcelLabels
 
         $labels = [];
         foreach ($vehicle['orders'] as $order) {
-            array_push($labels, ...$this->withOverrides($this->labels($order, 'renania', $vehicle, $date)));
+            array_push($labels, ...$this->withOverrides($this->labels($order, 'flota', $vehicle, $date)));
         }
 
         return ['vehicle' => $vehicle, 'labels' => $labels];
@@ -95,15 +95,15 @@ class ParcelLabels
     private function labels(array $order, ?string $method, ?array $vehicle, string $date): array
     {
         $settings   = $this->plan()['settings'];
-        $depot      = DemoData::city($settings['depot']) ?? DemoData::city('Vidrasău');
+        $depot      = DemoData::depot($settings['depot']);
         $eTransport = new ETransport($settings['company'], $depot);
         $summary    = $eTransport->summary($order + ['stop' => $order['stop'] ?? null]);
         $packages   = $order['packages'];
         $total      = count($packages);
 
         $transport = match ($method) {
-            'renania'      => 'Mașina Renania',
-            'innoship'     => 'Innoship',
+            'flota'        => 'Mașina proprie',
+            'platforma'    => 'Platformă curierat',
             'curier'       => 'Curier',
             'maine'        => 'Planul de mâine',
             'neplanificat' => 'De planificat',
@@ -135,7 +135,7 @@ class ParcelLabels
                     'postal'  => $order['postalCode'] ?? null,
                 ],
                 'sender' => [
-                    'name'   => $settings['company']['name'] ?: 'Renania',
+                    'name'   => $settings['company']['name'],
                     'cui'    => $settings['company']['cui'] ?: null,
                     'street' => trim($settings['company']['street'] . ' ' . $settings['company']['number']),
                     'city'   => $depot['name'],
@@ -148,7 +148,7 @@ class ParcelLabels
                     'destination' => $vehicle['destination'] ?? null,
                     'stop'        => $order['stop'] ?? null,
                     'stops'       => $vehicle ? count($vehicle['orders']) : null,
-                    'uitRequired' => $method === 'renania' && $summary['required'],
+                    'uitRequired' => $method === 'flota' && $summary['required'],
                     'uit'         => '',
                     'awb'         => '',
                 ],

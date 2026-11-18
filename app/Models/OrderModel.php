@@ -7,6 +7,9 @@ use Config\Database;
 
 class OrderModel extends Model
 {
+    /** Prefixul numerelor de comandă (CMD-30001). */
+    public const NUMBER_PREFIX = 'CMD-';
+
     protected $table         = 'orders';
     protected $returnType    = 'array';
     protected $allowedFields = [
@@ -71,6 +74,6 @@ class OrderModel extends Model
     {
         $last = $this->selectMax('id')->first()['id'] ?? 0;
 
-        return 'R-' . (30001 + (int) $last);
+        return self::NUMBER_PREFIX . (30001 + (int) $last);
     }
 }

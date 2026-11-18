@@ -6,7 +6,7 @@ use CodeIgniter\Database\Migration;
 
 /**
  * Corecturile făcute de mână pe foile din tiplă.
- * Cheia e comanda ("R-30337": se aplică tuturor coletelor) sau coletul ("R-30337-03").
+ * Cheia e comanda ("CMD-30337": se aplică tuturor coletelor) sau coletul ("CMD-30337-03").
  */
 class CreateLabelOverrides extends Migration
 {

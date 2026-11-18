@@ -2,16 +2,20 @@
 
 namespace App\Libraries;
 
+use App\Models\OrderModel;
 use DateTimeImmutable;
 
 /**
  * Date demo pentru TMS: comenzi generate pentru ultimele zile.
- * Mai târziu comenzile vin de pe renania.ro; clasa asta dispare atunci.
+ * Mai târziu comenzile vin din magazinul online (prin integrare); clasa asta dispare atunci.
  *
  * Localitățile sunt aceleași ca în src/tms/demo-data.js.
  */
 class DemoData
 {
+    /** Depozitul implicit (până îl alegi în Setări). */
+    public const DEFAULT_DEPOT = 'București';
+
     public const ZONES = [
         'bucuresti-ilfov'   => 'București-Ilfov',
         'muntenia'          => 'Muntenia',
@@ -46,7 +50,6 @@ class DemoData
         ['Suceava', 'SV', 'moldova', 47.6514, 26.2556],
         ['Galați', 'GL', 'moldova', 45.4353, 28.008],
         ['Focșani', 'VN', 'moldova', 45.6967, 27.1844],
-        ['Vidrasău', 'MS', 'transilvania', 46.47, 24.405], // depozitul Renania
         ['Târgu Mureș', 'MS', 'transilvania', 46.5425, 24.5575],
         ['Reghin', 'MS', 'transilvania', 46.7756, 24.7083],
         ['Sighișoara', 'MS', 'transilvania', 46.2197, 24.7964],
@@ -74,11 +77,11 @@ class DemoData
      * Datele reale vin din comandă / ERP.
      */
     private const PRODUCTS = [
-        '60x40x35'  => ['cn' => '64034000', 'name' => 'Încălțăminte de protecție cu bombeu metalic', 'unit' => 'PR', 'perBox' => 6, 'price' => 160],
-        '60x40x40'  => ['cn' => '62113310', 'name' => 'Îmbrăcăminte de lucru și protecție', 'unit' => 'H87', 'perBox' => 10, 'price' => 95],
-        '40x30x30'  => ['cn' => '61161020', 'name' => 'Mănuși de protecție', 'unit' => 'PR', 'perBox' => 120, 'price' => 7],
-        '50x40x30'  => ['cn' => '65061010', 'name' => 'Căști de protecție', 'unit' => 'H87', 'perBox' => 20, 'price' => 38],
-        'palet'     => ['cn' => '64034000', 'name' => 'Încălțăminte de protecție cu bombeu metalic', 'unit' => 'PR', 'perBox' => 60, 'price' => 160],
+        '60x40x35'  => ['cn' => '64041100', 'name' => 'Încălțăminte sport', 'unit' => 'PR', 'perBox' => 8, 'price' => 120],
+        '60x40x40'  => ['cn' => '61091000', 'name' => 'Tricouri din bumbac', 'unit' => 'H87', 'perBox' => 30, 'price' => 32],
+        '40x30x30'  => ['cn' => '48201030', 'name' => 'Caiete', 'unit' => 'H87', 'perBox' => 40, 'price' => 20],
+        '50x40x30'  => ['cn' => '63026000', 'name' => 'Prosoape din bumbac', 'unit' => 'H87', 'perBox' => 10, 'price' => 75],
+        'palet'     => ['cn' => '64041100', 'name' => 'Încălțăminte sport', 'unit' => 'PR', 'perBox' => 80, 'price' => 120],
     ];
 
     private const STREETS = ['Str. Industriei', 'Bd. Republicii', 'Str. Gării', 'Calea Victoriei', 'Str. Fabricii', 'Bd. Independenței', 'Str. Depozitelor', 'Șos. Națională', 'Str. Libertății', 'Str. Morii'];
@@ -87,14 +90,14 @@ class DemoData
     private const CLIENT_B = ['Distribuție', 'Market', 'Trading', 'Construct', 'Horeca', 'Logistic', 'Comerț', 'Grup'];
 
     /**
-     * Cutiile cu echipamente de protecție: [lungime, lățime, înălțime (cm), kg minim, kg maxim].
+     * Cutiile demo: [lungime, lățime, înălțime (cm), kg minim, kg maxim].
      * Ușoare, dar ocupă loc.
      */
     private const BOXES = [
-        [60, 40, 35, 8, 12], // încălțăminte de protecție (bax 6 perechi)
-        [60, 40, 40, 5, 9],  // îmbrăcăminte de lucru
-        [40, 30, 30, 2, 5],  // mănuși
-        [50, 40, 30, 2, 4],  // căști, ochelari, antifoane
+        [60, 40, 35, 8, 12], // încălțăminte (8 perechi)
+        [60, 40, 40, 5, 9],  // tricouri
+        [40, 30, 30, 2, 5],  // caiete
+        [50, 40, 30, 2, 4],  // prosoape
     ];
 
     /**
@@ -128,17 +131,17 @@ class DemoData
         }
 
         foreach ($rows as $i => &$row) {
-            $row['number'] = 'R-' . (30001 + $i);
+            $row['number'] = OrderModel::NUMBER_PREFIX . (30001 + $i);
         }
 
         return $rows;
     }
 
-    /** Dubele Renania (demo). Spațiul de încărcare în cm. */
+    /** Dubele flotei proprii (demo). Spațiul de încărcare în cm. */
     public const FLEET = [
-        ['id' => 'v1', 'plate' => 'MS 01 RNN', 'type' => 'Dubă', 'cargo_l' => 430, 'cargo_w' => 175, 'cargo_h' => 190, 'payload' => 1200, 'driver' => 'Andrei Popa', 'sort' => 1],
-        ['id' => 'v2', 'plate' => 'MS 02 RNN', 'type' => 'Dubă', 'cargo_l' => 430, 'cargo_w' => 175, 'cargo_h' => 190, 'payload' => 1200, 'driver' => 'Mihai Ionescu', 'sort' => 2],
-        ['id' => 'v3', 'plate' => 'MS 03 RNN', 'type' => 'Dubă', 'cargo_l' => 430, 'cargo_w' => 175, 'cargo_h' => 190, 'payload' => 1200, 'driver' => 'Vasile Stan', 'sort' => 3],
+        ['id' => 'v1', 'plate' => 'B 01 TMS', 'type' => 'Dubă', 'cargo_l' => 430, 'cargo_w' => 175, 'cargo_h' => 190, 'payload' => 1200, 'driver' => 'Andrei Popa', 'sort' => 1],
+        ['id' => 'v2', 'plate' => 'B 02 TMS', 'type' => 'Dubă', 'cargo_l' => 430, 'cargo_w' => 175, 'cargo_h' => 190, 'payload' => 1200, 'driver' => 'Mihai Ionescu', 'sort' => 2],
+        ['id' => 'v3', 'plate' => 'B 03 TMS', 'type' => 'Dubă', 'cargo_l' => 430, 'cargo_w' => 175, 'cargo_h' => 190, 'payload' => 1200, 'driver' => 'Vasile Stan', 'sort' => 3],
     ];
 
     /** @return array{name: string, county: string, zone: string, lat: float, lng: float}|null */
@@ -151,6 +154,12 @@ class DemoData
         }
 
         return null;
+    }
+
+    /** Depozitul: localitatea din Setări sau, dacă nu o găsim, cea implicită. */
+    public static function depot(?string $name): array
+    {
+        return self::city((string) $name) ?? self::city(self::DEFAULT_DEPOT);
     }
 
     /** @return list<string> */
@@ -220,9 +229,11 @@ class DemoData
         $rand = static fn (): float => mt_rand() / mt_getrandmax();
         $pick = static fn (array $list) => $list[mt_rand(0, count($list) - 1)];
 
-        // 40% din Transilvania (aproape de depozit), restul din toată țara
+        // 40% aproape de depozit (cel mult ~180 km pe drum), restul din toată țara
+        $depot  = self::city(self::DEFAULT_DEPOT);
         $near   = $rand() < 0.4;
-        $cities = array_values(array_filter(self::CITIES, static fn ($c) => $c[0] !== 'Vidrasău' && ($c[2] === 'transilvania') === $near));
+        $cities = array_values(array_filter(self::CITIES, static fn ($c) => $c[0] !== $depot['name']
+            && (Planner::estimateKm($depot, ['lat' => $c[3], 'lng' => $c[4]]) <= 180) === $near));
         [$city, $county, $zone, $lat, $lng] = $pick($cities);
 
         $box = static function () use ($pick): array {

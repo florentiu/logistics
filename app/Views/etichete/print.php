@@ -64,7 +64,6 @@ $switch = static fn (string $f) => current_url() . '?' . http_build_query($query
 
     .head { display: flex; align-items: center; justify-content: space-between; gap: 3mm; }
     .brand strong { display: block; font-size: 13pt; letter-spacing: .04em; }
-    .brand span { color: var(--muted); font-size: 7pt; }
     .count-box { text-align: center; border: 0.5mm solid var(--ink); border-radius: 1.5mm; padding: 1mm 3mm; }
     .count-box strong { display: block; font-size: 15pt; line-height: 1.1; }
 
@@ -113,7 +112,7 @@ $switch = static fn (string $f) => current_url() . '?' . http_build_query($query
           <?php $t = $l['transport'] ?>
           <article class="label">
             <div class="head">
-              <div class="brand"><strong><?= esc(mb_strtoupper($l['sender']['name'])) ?></strong><span>Echipamente de protecție</span></div>
+              <div class="brand"><strong><?= esc(mb_strtoupper($l['sender']['name'])) ?></strong></div>
               <div class="count-box"><div class="caption">Colet</div><strong><?= $l['n'] ?> / <?= $l['total'] ?></strong></div>
             </div>
 
@@ -142,7 +141,7 @@ $switch = static fn (string $f) => current_url() . '?' . http_build_query($query
                 <div class="caption">Transport · livrare <?= date('d.m.Y', strtotime($l['date'])) ?></div>
                 <div class="what"><?= esc($t['label']) ?><?= $t['plate'] ? ' · ' . esc($t['plate']) : '' ?></div>
               </div>
-              <?php if ($t['method'] === 'renania' && $t['stop']) : ?>
+              <?php if ($t['method'] === 'flota' && $t['stop']) : ?>
                 <div class="stop"><div><span>Oprirea</span><br><strong><?= esc((string) $t['stop']) ?></strong></div></div>
                 <div class="muted">Cursa → <?= esc($t['destination']) ?> · oprirea <?= esc((string) $t['stop']) ?> din <?= esc((string) $t['stops']) ?></div>
                 <?php if ($t['uitRequired'] || $t['uit'] !== '') : ?>
@@ -150,7 +149,7 @@ $switch = static fn (string $f) => current_url() . '?' . http_build_query($query
                 <?php else : ?>
                   <div class="muted">UIT e-Transport: nu e necesar (sub prag)</div>
                 <?php endif ?>
-              <?php elseif (in_array($t['method'], ['innoship', 'curier'], true)) : ?>
+              <?php elseif (in_array($t['method'], ['platforma', 'curier'], true)) : ?>
                 <div class="write"><span class="caption">AWB</span><span class="field"><?= esc($t['awb']) ?></span></div>
               <?php endif ?>
             </div>

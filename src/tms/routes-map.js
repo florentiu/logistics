@@ -2,7 +2,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { METHODS, count, esc, km, m3, methodBadge, methodDot, url } from "./format.js";
 
-// Harta cu cursele Renania (pe drumurile reale) și toate destinațiile coletelor.
+// Harta cu cursele flotei proprii (pe drumurile reale) și toate destinațiile coletelor.
 //
 // Drumurile vin de la serverul nostru (GET /api/rute), care întreabă serverul de
 // rutare OSRM local — adresele clienților nu pleacă la servicii externe.
@@ -29,10 +29,10 @@ export function roadRoute(points) {
 
 /**
  * Fereastra unui colet pe hartă: datele lui și unde îl trimiți
- * (o dubă anume, Innoship, Curier, Neplanificat). Butoanele au data-move / data-order.
+ * (o dubă anume, Platformă, Curier, Neplanificat). Butoanele au data-move / data-order.
  */
 export function assignPopup(o, plan, colorOf) {
-  const where = o.method === "renania" ? `vehicle:${o.vehicleId}` : o.method;
+  const where = o.method === "flota" ? `vehicle:${o.vehicleId}` : o.method;
   const button = (value, dot, label, note = "") =>
     `<button type="button" class="map-assign-btn${value.startsWith("vehicle:") ? " is-van" : ""}${where === value ? " is-active" : ""}" data-move="${value}" data-order="${o.id}">
        ${dot}<span>${label}</span>${note ? `<small>${note}</small>` : ""}
@@ -58,7 +58,7 @@ export function assignPopup(o, plan, colorOf) {
       <div class="map-assign-title">Trimite cu</div>
       <div class="map-assign">
         ${vans}
-        ${button("innoship", methodDot("innoship"), "Innoship")}
+        ${button("platforma", methodDot("platforma"), "Platformă")}
         ${button("curier", methodDot("curier"), "Curier")}
         ${button("neplanificat", methodDot("neplanificat"), "Neplanificat")}
       </div>
@@ -94,8 +94,8 @@ export function createRoutesMap(el, options = {}) {
   legend.onAdd = () => {
     const div = L.DomUtil.create("div", "map-legend");
     div.innerHTML = `
-      <div><span class="map-stop is-legend" style="--stop-color:${ROUTE_COLORS[0]}">1</span> Oprire mașină Renania</div>
-      ${["innoship", "curier", "neplanificat"].map((m) => `<div><span class="method-dot method-dot-${m}" style="border-radius:50%"></span> ${METHODS[m].label}</div>`).join("")}
+      <div><span class="map-stop is-legend" style="--stop-color:${ROUTE_COLORS[0]}">1</span> Oprire mașină proprie</div>
+      ${["platforma", "curier", "neplanificat"].map((m) => `<div><span class="method-dot method-dot-${m}" style="border-radius:50%"></span> ${METHODS[m].label}</div>`).join("")}
       <div><span class="map-depot is-legend">D</span> Depozit</div>`;
     return div;
   };
@@ -148,7 +148,7 @@ export function createRoutesMap(el, options = {}) {
     for (const o of plan.orders) {
       const popup = options.popup ? options.popup(o) : null;
       let marker;
-      if (o.method === "renania" && o.vehicleId) {
+      if (o.method === "flota" && o.vehicleId) {
         marker = L.marker([o.lat, o.lng], {
           icon: stopIcon(o.stop, colorOf(plan, o.vehicleId), highlight && highlight !== o.vehicleId),
           zIndexOffset: 500,

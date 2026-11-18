@@ -20,7 +20,7 @@ import {
 // Aplicația propune singură; dispecerul mută ce trebuie (drag & drop sau meniul ⋯)
 // și confirmă planul până la ora de sfârșit a planificării.
 
-const COLUMNS = ["neplanificat", "renania", "innoship", "curier"];
+const COLUMNS = ["neplanificat", "flota", "platforma", "curier"];
 const ICON_BACK =
   '<svg class="icon" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
 const ICON_MORE =
@@ -80,7 +80,7 @@ export async function mount(root) {
     else if (list.length) meta = `${count(t.parcels, "colet", "colete")} · ${m3(t.m3)} · ~${lei(t.cost)}`;
 
     let body;
-    if (method === "renania") {
+    if (method === "flota") {
       body = plan.vehicles.map((v) => vehicleBlock(v, state)).join("");
     } else if (!list.length) {
       body = `<div class="board-empty">${method === "neplanificat" ? "Nicio excepție. Toate comenzile au transport." : "Nicio comandă."}</div>`;
@@ -99,7 +99,7 @@ export async function mount(root) {
     let actions = "";
     if (method === "neplanificat" && list.length) {
       actions = `<div class="board-col-actions">
-             <button type="button" class="btn btn-outline-secondary" data-move-all="innoship">Toate → Innoship</button>
+             <button type="button" class="btn btn-outline-secondary" data-move-all="platforma">Toate → Platformă</button>
              <button type="button" class="btn btn-outline-secondary" data-move-all="curier">Toate → Curier</button>
            </div>`;
     } else if (list.length) {
@@ -155,7 +155,7 @@ export async function mount(root) {
   }
 
   // Unde stă acum comanda (aceeași formă ca valorile de mutare)
-  const placeOf = (o) => (o.method === "renania" ? `vehicle:${o.vehicleId}` : o.method);
+  const placeOf = (o) => (o.method === "flota" ? `vehicle:${o.vehicleId}` : o.method);
 
   function moveMenu(o, state) {
     const where = placeOf(o);
@@ -167,8 +167,8 @@ export async function mount(root) {
         <button type="button" class="btn btn-sm order-menu" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Mută comanda ${o.id}">${ICON_MORE}</button>
         <ul class="dropdown-menu dropdown-menu-end">
           <li><h6 class="dropdown-header">Mută la</h6></li>
-          ${state.fleet.map((v) => item(`vehicle:${v.id}`, `Renania · ${esc(v.plate)}`)).join("")}
-          ${item("innoship", "Innoship")}
+          ${state.fleet.map((v) => item(`vehicle:${v.id}`, `Flotă · ${esc(v.plate)}`)).join("")}
+          ${item("platforma", "Platformă curierat")}
           ${item("curier", "Curier")}
           ${item("neplanificat", "Neplanificate")}
           ${o.manual ? `<li><hr class="dropdown-divider"></li>${item("", "Revino la propunerea automată")}` : ""}
@@ -242,7 +242,7 @@ export async function mount(root) {
     if (plan.confirmedAt) return;
     try {
       await confirmPlan();
-      toast("Planul e confirmat. AWB-urile se vor genera după ce legăm Innoship și curierul.", "success");
+      toast("Planul e confirmat. AWB-urile se vor genera după ce legăm platforma de curierat și curierul.", "success");
     } catch (error) {
       toast(error.message, "warning");
     }

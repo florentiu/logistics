@@ -3,7 +3,7 @@ import { packAll } from "../tms/packing.js";
 import { createLoadView } from "../three/load-view.js";
 import { STOP_COLORS, count, esc, km, m3, num, progress, url } from "../tms/format.js";
 
-// Vehicule: fiecare mașină Renania cu comenzile ei, încărcate în 3D.
+// Vehicule: fiecare mașină a flotei, cu comenzile ei, încărcate în 3D.
 // Coletele se încarcă invers ordinii de livrare: ultima oprire lângă cabină.
 
 const stopColor = (stop) => STOP_COLORS[(stop - 1) % STOP_COLORS.length];

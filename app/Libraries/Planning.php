@@ -18,7 +18,7 @@ class Planning
     public const DEFAULTS = [
         'cutoff'       => '16:00', // până la ora asta se primesc comenzile pentru planul zilei
         'planningEnd'  => '19:00', // până la ora asta trebuie confirmat planul
-        'depot'        => 'Vidrasău',
+        'depot'        => DemoData::DEFAULT_DEPOT,
         'bigParcels'   => 8,       // comandă mare de la ... cutii
         'bigM3'        => 0.6,     // ... sau de la ... m³ (sau dacă are palet)
         'maxRouteKm'   => 800,     // cursa unei mașini pe zi (dus-întors) nu trece automat de atât
@@ -26,12 +26,12 @@ class Planning
         'maxDetourBigKm' => 60,    // comenzile mari intră pe o cursă pornită doar cu ocol de cel mult atât
         'costPerKm'    => 2.5,
         'rates'        => [
-            'innoship' => ['perParcel' => 18], // lei pe colet
-            'curier'   => ['perParcel' => 16],
+            'platforma' => ['perParcel' => 18], // lei pe colet
+            'curier'    => ['perParcel' => 16],
         ],
         // Firma care declară în RO e-Transport și adresa depozitului (locul de plecare)
         'company' => [
-            'name'       => 'Renania',
+            'name'       => '', // se completează în Setări
             'cui'        => '',
             'street'     => '',
             'number'     => '',
@@ -41,11 +41,11 @@ class Planning
         ],
         'smallByZone' => [
             'bucuresti-ilfov'   => 'curier',
-            'muntenia'          => 'innoship',
-            'oltenia'           => 'innoship',
+            'muntenia'          => 'platforma',
+            'oltenia'           => 'platforma',
             'dobrogea'          => 'curier',
-            'moldova'           => 'innoship',
-            'transilvania'      => 'innoship',
+            'moldova'           => 'platforma',
+            'transilvania'      => 'platforma',
             'banat'             => 'curier',
             'crisana-maramures' => 'curier',
         ],
@@ -78,7 +78,7 @@ class Planning
 
         $settings = array_replace_recursive(self::DEFAULTS, $saved);
         // setări vechi: planificarea nu mai e pe rază și nu mai ține cont de greutate
-        unset($settings['renaniaMaxKm'], $settings['bigKg'], $settings['rates']['innoship']['perKg'], $settings['rates']['curier']['perKg']);
+        unset($settings['bigKg'], $settings['rates']['platforma']['perKg'], $settings['rates']['curier']['perKg']);
 
         return $settings;
     }
@@ -144,7 +144,7 @@ class Planning
                 $out[$key] = $value;
             }
         }
-        foreach (['innoship', 'curier'] as $method) {
+        foreach (['platforma', 'curier'] as $method) {
             foreach (['perParcel'] as $key) {
                 $value = $number($in['rates'][$method][$key] ?? null);
                 if ($value === null) {
@@ -177,10 +177,10 @@ class Planning
 
         foreach (array_keys(DemoData::ZONES) as $zone) {
             $value = $in['smallByZone'][$zone] ?? null;
-            if (in_array($value, ['innoship', 'curier'], true)) {
+            if (in_array($value, ['platforma', 'curier'], true)) {
                 $out['smallByZone'][$zone] = $value;
             } else {
-                $errors["small:{$zone}"] = 'Alege Innoship sau Curier.';
+                $errors["small:{$zone}"] = 'Alege platforma sau curierul.';
             }
         }
 
@@ -269,7 +269,7 @@ class Planning
     /** Distanțele reale între depozit și comenzi (null dacă serverul de rutare nu răspunde). */
     private function roadMatrix(array $settings, array $rows): ?array
     {
-        $depot  = DemoData::city($settings['depot']) ?? DemoData::city('Vidrasău');
+        $depot  = DemoData::depot($settings['depot']);
         $points = [$depot, ...array_map(static fn ($r) => ['lat' => (float) $r['lat'], 'lng' => (float) $r['lng']], $rows)];
 
         return (new Routing(null, $this->db))->matrix($points);
@@ -430,9 +430,9 @@ class Planning
         $rows         = $this->ordersBetween($from, $to);
         $plan         = (new Planner($settings, $this->fleet(), $this->roadMatrix($settings, $rows)))->compute($rows, [], $day);
 
-        // ce a rămas neplanificat, dispecerul a trimis prin Innoship
+        // ce a rămas neplanificat, dispecerul a trimis prin platforma de curierat
         $orders = array_map(static fn ($o) => $o['method'] === 'neplanificat'
-            ? ['method' => 'innoship', 'reason' => 'Mutată manual'] + $o
+            ? ['method' => 'platforma', 'reason' => 'Mutată manual'] + $o
             : $o, $plan['orders']);
 
         [$h, $m] = array_map('intval', explode(':', $settings['planningEnd']));
