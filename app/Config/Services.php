@@ -2,14 +2,16 @@
 
 namespace Config;
 
+use App\Infrastructure\CiHttpClient;
 use App\Infrastructure\DbFleetRepository;
 use App\Infrastructure\DbOrderRepository;
 use App\Infrastructure\DbPlanRepository;
+use App\Infrastructure\DbRoadCache;
 use App\Infrastructure\DbSettingsRepository;
-use App\Libraries\Routing;
 use CodeIgniter\Config\BaseService;
 use CodeIgniter\Database\BaseConnection;
 use Tms\Planning\PlanService;
+use Tms\Routing\OsrmRoads;
 use Tms\Routing\RoadNetwork;
 use Tms\Shared\Clock;
 use Tms\Shared\SystemClock;
@@ -38,7 +40,12 @@ class Services extends BaseService
             return static::getSharedInstance('roads', $db);
         }
 
-        return new Routing(null, $db ?? Database::connect());
+        return new OsrmRoads(
+            (string) env('routing.osrmUrl', 'http://localhost:5050'),
+            new CiHttpClient(),
+            new DbRoadCache($db ?? Database::connect()),
+            static::clock(),
+        );
     }
 
     /**

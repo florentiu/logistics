@@ -3,7 +3,6 @@
 namespace App\Controllers\Api;
 
 use App\Controllers\BaseController;
-use App\Libraries\Routing;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
@@ -29,7 +28,7 @@ class Rute extends BaseController
             return ['lat' => $lat, 'lng' => $lng];
         }, explode(';', $raw));
 
-        $route = (new Routing())->route($points);
+        $route = service('roads')->route($points);
 
         return $route
             ? $this->response->setJSON($route)

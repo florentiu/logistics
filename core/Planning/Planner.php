@@ -54,7 +54,7 @@ final class Planner
     /**
      * @param array<string, mixed>       $settings
      * @param list<array<string, mixed>> $fleet    mașini: id, plate, type, cargo{l,w,h}, driver
-     * @param array|null                 $matrix   distanțe reale (Routing::matrix) sau null = estimări
+     * @param array|null                 $matrix   distanțe reale (RoadNetwork::matrix) sau null = estimări
      */
     public function __construct(
         private readonly array $settings,
