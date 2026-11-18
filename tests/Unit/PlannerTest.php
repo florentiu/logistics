@@ -3,6 +3,7 @@
 use PHPUnit\Framework\TestCase;
 use Tests\Support\BuildsOrders;
 use Tms\Fleet\Vehicle;
+use Tms\Planning\MoveTarget;
 use Tms\Planning\Plan;
 use Tms\Planning\Planner;
 use Tms\Routing\DistanceMatrix;
@@ -111,11 +112,12 @@ final class PlannerTest extends TestCase
         $this->assertSame([], $plan->ordersWith(Method::Neplanificat));
     }
 
+    /** @param array<string, string> $moves nr. comandă → destinație, ca în API („vehicle:v2”, „curier”) */
     private function plan(array $orders, array $moves = [], array $settings = [], int $vans = 2): Plan
     {
         $fleet   = array_map(static fn (int $i) => new Vehicle("v{$i}", "B 0{$i} TST", 'Dubă', 430, 175, 190), range(1, $vans));
         $planner = new Planner(Settings::fromArray($settings)->rules, $fleet, Depot::locate('București'), new DistanceMatrix());
 
-        return $planner->compute($orders, $moves, new DateTimeImmutable('2026-11-18 17:00:00'));
+        return $planner->compute($orders, array_map(MoveTarget::parse(...), $moves), new DateTimeImmutable('2026-11-18 17:00:00'));
     }
 }

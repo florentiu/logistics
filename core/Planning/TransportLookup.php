@@ -28,14 +28,10 @@ final readonly class TransportLookup
         if (! $numbers) {
             return [];
         }
-        $known = $this->today($day);
-
+        $known   = $this->today($day);
         $missing = array_values(array_diff($numbers, array_keys($known)));
-        foreach ($missing ? $this->plans->confirmedTransport($missing) : [] as $number => $confirmed) {
-            $method = Method::tryFrom($confirmed['method']);
-            if ($method !== null) {
-                $known[$number] = OrderTransport::by($method, $confirmed['reason']);
-            }
+        if ($missing) {
+            $known += $this->plans->confirmedTransport($missing);
         }
 
         $found = [];
@@ -64,7 +60,7 @@ final readonly class TransportLookup
 
         $live      = $day->plan->numbers($method);
         $liveIds   = array_map(static fn (PlannedOrder $o) => $o->order->number, $day->plan->orders);
-        $confirmed = $this->plans->confirmedNumbersWithMethod($method->value);
+        $confirmed = $this->plans->confirmedNumbersWithMethod($method);
 
         // pentru comenzile din planul de azi contează calculul de acum, nu confirmarea veche
         return array_values(array_unique([...$live, ...array_diff($confirmed, $liveIds)]));

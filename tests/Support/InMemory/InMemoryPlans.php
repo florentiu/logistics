@@ -2,16 +2,22 @@
 
 namespace Tests\Support\InMemory;
 
+use DateTimeImmutable;
+use Tms\Planning\MoveTarget;
+use Tms\Planning\PlannedOrder;
 use Tms\Planning\PlanRepository;
+use Tms\Transport\Method;
+use Tms\Transport\OrderTransport;
 
 final class InMemoryPlans implements PlanRepository
 {
+    /** @var array<string, MoveTarget> */
     private array $moves = [];
 
-    /** @var array<string, string> zi → confirmat la */
+    /** @var array<string, DateTimeImmutable> zi → confirmat la */
     private array $plans = [];
 
-    /** @var array<string, list<array>> zi → ce s-a confirmat */
+    /** @var array<string, list<PlannedOrder>> zi → ce s-a confirmat */
     private array $items = [];
 
     public function moves(): array
@@ -19,7 +25,7 @@ final class InMemoryPlans implements PlanRepository
         return $this->moves;
     }
 
-    public function saveMove(string $orderNumber, string $target, string $movedAt): void
+    public function saveMove(string $orderNumber, MoveTarget $target, DateTimeImmutable $at): void
     {
         $this->moves[$orderNumber] = $target;
     }
@@ -34,15 +40,15 @@ final class InMemoryPlans implements PlanRepository
         $this->moves = [];
     }
 
-    public function confirmedAt(string $planDate): ?string
+    public function confirmedAt(string $planDate): ?DateTimeImmutable
     {
         return $this->plans[$planDate] ?? null;
     }
 
-    public function saveSnapshot(string $planDate, string $confirmedAt, array $items): void
+    public function saveSnapshot(string $planDate, DateTimeImmutable $at, array $orders): void
     {
-        $this->plans[$planDate] = $confirmedAt;
-        $this->items[$planDate] = $items;
+        $this->plans[$planDate] = $at;
+        $this->items[$planDate] = $orders;
     }
 
     public function deleteSnapshot(string $planDate): void
@@ -52,20 +58,27 @@ final class InMemoryPlans implements PlanRepository
 
     public function confirmedTransport(array $orderNumbers): array
     {
-        $result = [];
-        foreach (array_merge(...array_values($this->items) ?: [[]]) as $item) {
-            if (in_array($item['order_number'], $orderNumbers, true)) {
-                $result[$item['order_number']] = ['method' => $item['method'], 'reason' => $item['reason']];
+        $found = [];
+        foreach ($this->confirmed() as $item) {
+            if (in_array($item->order->number, $orderNumbers, true)) {
+                $found[$item->order->number] = OrderTransport::by($item->method, $item->reason);
             }
         }
 
-        return $result;
+        return $found;
     }
 
-    public function confirmedNumbersWithMethod(string $method): array
+    public function confirmedNumbersWithMethod(Method $method): array
     {
-        $items = array_merge(...array_values($this->items) ?: [[]]);
+        return array_values(array_map(
+            static fn (PlannedOrder $item) => $item->order->number,
+            array_filter($this->confirmed(), static fn (PlannedOrder $item) => $item->method === $method),
+        ));
+    }
 
-        return array_column(array_filter($items, static fn ($i) => $i['method'] === $method), 'order_number');
+    /** @return list<PlannedOrder> tot ce s-a confirmat, zi după zi */
+    private function confirmed(): array
+    {
+        return array_merge(...array_values($this->items) ?: [[]]);
     }
 }

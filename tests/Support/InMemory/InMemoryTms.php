@@ -8,6 +8,7 @@ use Tms\Labels\LabelCorrections;
 use Tms\Labels\LabelFactory;
 use Tms\Labels\ParcelLabels;
 use Tms\Labels\QrSvg;
+use Tms\Planning\MoveTarget;
 use Tms\Planning\PlanService;
 use Tms\Planning\TransportLookup;
 use Tms\Routing\EstimatedRoads;
@@ -73,7 +74,7 @@ trait InMemoryTms
         $numbers = array_column($window, 'number');
 
         foreach ([0 => 'platforma', 5 => 'vehicle:v2', 10 => 'neplanificat', 15 => 'flota'] as $i => $target) {
-            $service->move([$numbers[$i]], $target);
+            $service->move([$numbers[$i]], MoveTarget::parse($target));
         }
     }
 }

@@ -26,10 +26,15 @@ final readonly class LabelCorrections
         if (! $labels) {
             return [];
         }
-        $order = $labels[0]->order;
-        $saved = $this->overrides->find([$order, ...array_map(static fn (ParcelLabel $l) => $l->code, $labels)]);
+        $order    = $labels[0]->order;
+        $saved    = $this->overrides->find([$order, ...array_map(static fn (ParcelLabel $l) => $l->code, $labels)]);
+        $forOrder = $saved[$order] ?? CorrectedFields::none();
 
-        return array_map(static fn (ParcelLabel $l) => $l->with(($saved[$order] ?? []) + ($saved[$l->code] ?? [])), $labels);
+        // întâi ce s-a corectat pe toată comanda, apoi ce s-a corectat doar pe colet
+        return array_map(
+            static fn (ParcelLabel $l) => $l->with($forOrder->plus($saved[$l->code] ?? CorrectedFields::none())->values),
+            $labels,
+        );
     }
 
     /**
@@ -48,10 +53,11 @@ final readonly class LabelCorrections
         }
 
         foreach (LabelLevel::cases() as $level) {
-            $key = $level->keyFor($auto);
+            $key    = $level->keyFor($auto);
+            $fields = CorrectedFields::of($byLevel[$level->value] ?? []);
             $this->overrides->delete([$key]);
-            if (! empty($byLevel[$level->value])) {
-                $this->overrides->insert($key, $byLevel[$level->value], $this->clock->now()->format('Y-m-d H:i:s'));
+            if (! $fields->isEmpty()) {
+                $this->overrides->insert($key, $fields, $this->clock->now());
             }
         }
     }

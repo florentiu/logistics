@@ -129,6 +129,7 @@ php artisan test
 - `tests/Unit` testează nucleul în memorie, plus testul de arhitectură.
 - `tests/Characterization` compară comportamentul cu `tests/Support/golden/`.
   Rulează pe PostgreSQL (`tms_testing_core`).
+- `tests/Integration` verifică repository-urile pe PostgreSQL (aceeași bază).
 - `tests/Feature` face cereri HTTP pe o firmă de test (`test.localhost`, baza
   `tms_firma_test`, cu baza centrală `tms_testing`): pagini, API, acces, aspect,
   izolarea firmelor.

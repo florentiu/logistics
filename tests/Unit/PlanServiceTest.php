@@ -4,6 +4,7 @@ use Tests\Support\Golden;
 use Tests\Support\InMemory\InMemoryTms;
 use Tests\Support\MovableClock;
 use Tests\TestCase;
+use Tms\Planning\MoveTarget;
 use Tms\Transport\Method;
 
 /**
@@ -38,7 +39,7 @@ final class PlanServiceTest extends TestCase
             $this->assertStringStartsWith('Mai ai ' . count($open), $e->getMessage());
         }
 
-        $service->move($open, 'curier');
+        $service->move($open, MoveTarget::method(Method::Curier));
         $confirmed = $service->confirm();
 
         $this->assertSame(self::NOW, $confirmed->confirmedAt->format('Y-m-d H:i:s'));

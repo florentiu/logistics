@@ -2,6 +2,7 @@
 
 use Tests\Support\InMemory\InMemoryTms;
 use Tests\TestCase;
+use Tms\Planning\PlannedOrder;
 use Tms\Planning\TransportLookup;
 use Tms\Transport\Method;
 use Tms\Transport\OrderTransport;
@@ -65,8 +66,20 @@ final class TransportLookupTest extends TestCase
     /** O zi trecută, confirmată, cu o singură comandă. */
     private function confirm(string $number, Method $method, string $reason): void
     {
-        $this->memPlans->saveSnapshot('2026-11-12', '2026-11-12 18:40:00', [
-            ['order_number' => $number, 'method' => $method->value, 'vehicle_id' => null, 'stop' => null, 'reason' => $reason],
-        ]);
+        $confirmed = new PlannedOrder(
+            order: $this->memOrders->find($number),
+            method: $method,
+            reason: $reason,
+            km: 0,
+            big: false,
+            manual: true,
+            pinnedVehicle: null,
+            vehicleId: null,
+            stop: null,
+            onTheWay: false,
+            detour: null,
+            cost: 0,
+        );
+        $this->memPlans->saveSnapshot('2026-11-12', new DateTimeImmutable('2026-11-12 18:40:00'), [$confirmed]);
     }
 }

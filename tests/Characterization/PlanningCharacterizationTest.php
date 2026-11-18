@@ -6,6 +6,7 @@ use Tests\Support\Golden;
 use Tests\Support\TmsFixture;
 use Tests\TenantTestCase;
 use Tms\Geo\Locations;
+use Tms\Planning\MoveTarget;
 use Tms\Planning\PlanService;
 use Tms\Planning\TransportLookup;
 use Tms\Settings\Depot;
@@ -67,9 +68,9 @@ final class PlanningCharacterizationTest extends TenantTestCase
         $this->assertGolden('tinte-mutari', array_map(static fn ($t) => [$t, $planning->isTarget($t)], $targets));
 
         $numbers = $this->windowNumbers();
-        $planning->move([$numbers[1], $numbers[2]], 'curier');
+        $planning->move([$numbers[1], $numbers[2]], MoveTarget::method(Method::Curier));
         $planning->move([$numbers[2]], null);
-        $this->assertSame([$numbers[1] => 'curier'], $planning->moves());
+        $this->assertSame([$numbers[1] => 'curier'], array_map('strval', $planning->moves()));
     }
 
     public function testConfirmedPastDayAndLookups(): void
@@ -77,7 +78,7 @@ final class PlanningCharacterizationTest extends TenantTestCase
         // ieri la 18:40 dispecerul a trimis prin platformă ce nu a încăput și a confirmat
         $yesterday = app()->make(PlanService::class, ['clock' => new FixedClock(new DateTimeImmutable('2026-11-17 18:40:00'))]);
         $open      = $yesterday->plan()->plan->numbers(Method::Neplanificat);
-        $yesterday->move($open, 'platforma');
+        $yesterday->move($open, MoveTarget::method(Method::Platforma));
         $yesterday->confirm();
 
         $planning = app(PlanService::class);

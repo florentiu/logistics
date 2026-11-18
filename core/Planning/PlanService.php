@@ -65,7 +65,7 @@ final class PlanService
         return $this->fleet->all();
     }
 
-    /** @return array<string, string> nr. comandă → destinație */
+    /** @return array<string, MoveTarget> nr. comandă → unde a mutat-o dispecerul */
     public function moves(): array
     {
         return $this->plans->moves();
@@ -86,14 +86,17 @@ final class PlanService
         return $move->vehicleId === null || in_array($move->vehicleId, $ids, true);
     }
 
-    /** @param list<string> $orders null/"" = revine la propunerea automată */
-    public function move(array $orders, ?string $target): void
+    /**
+     * @param list<string> $orders
+     * @param ?MoveTarget  $target null = înapoi la propunerea automată
+     */
+    public function move(array $orders, ?MoveTarget $target): void
     {
         foreach ($orders as $number) {
-            if ($target === null || $target === '') {
+            if ($target === null) {
                 $this->plans->deleteMove($number);
             } else {
-                $this->plans->saveMove($number, $target, $this->clock->now()->format('Y-m-d H:i:s'));
+                $this->plans->saveMove($number, $target, $this->clock->now());
             }
         }
         $this->unconfirm();
@@ -142,9 +145,8 @@ final class PlanService
 
         $orders    = $this->orders->between($from, $to);
         $planner   = new Planner($settings->rules, $fleet, $settings->depot, $this->distances($settings->depot, $orders));
-        $date      = $now->format('Y-m-d');
-        $confirmed = $this->plans->confirmedAt($date);
-        $numbers   = array_map(static fn (Order $o) => $o->number, $orders);
+        $date    = $now->format('Y-m-d');
+        $numbers = array_map(static fn (Order $o) => $o->number, $orders);
 
         return new DayPlan(
             date: $date,
@@ -154,7 +156,7 @@ final class PlanService
             fleet: $fleet,
             plan: $planner->compute($orders, $moves, $now),
             tomorrow: $this->orders->between($to, null),
-            confirmedAt: $confirmed !== null ? new DateTimeImmutable($confirmed) : null,
+            confirmedAt: $this->plans->confirmedAt($date),
             movesCount: count(array_intersect(array_keys($moves), $numbers)),
             now: $now,
         );
@@ -175,26 +177,10 @@ final class PlanService
             throw new DomainException(implode(', ', $overloaded) . ' e supraîncărcată. Mută câteva comenzi.');
         }
 
-        $this->snapshot($day->date, $day->plan->orders, $this->clock->now()->format('Y-m-d H:i:s'));
+        $this->plans->saveSnapshot($day->date, $this->clock->now(), $day->plan->orders);
         $this->cache = null;
 
         return $this->plan();
-    }
-
-    /**
-     * Salvează ce s-a confirmat pentru fiecare comandă.
-     *
-     * @param list<PlannedOrder> $orders
-     */
-    private function snapshot(string $planDate, array $orders, string $confirmedAt): void
-    {
-        $this->plans->saveSnapshot($planDate, $confirmedAt, array_map(static fn (PlannedOrder $o) => [
-            'order_number' => $o->order->number,
-            'method'       => $o->method->value,
-            'vehicle_id'   => $o->vehicleId,
-            'stop'         => $o->stop,
-            'reason'       => $o->reason,
-        ], $orders));
     }
 
     /** Orice schimbare face planul de azi din nou neconfirmat. */

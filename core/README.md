@@ -84,7 +84,11 @@ Legăturile sunt în
 
 ## Convenții
 
-- **În nucleu se lucrează cu obiecte.** Repository-urile dau `Order` și `Vehicle`.
+- **În nucleu se lucrează cu obiecte.** Repository-urile primesc și dau obiecte:
+  `Order`, `Vehicle`, `MoveTarget`, `PlannedOrder` (ziua confirmată),
+  `OrderTransport`, `CorrectedFields`, iar momentele ca `DateTimeImmutable`.
+  Transformarea în rânduri și înapoi o fac implementările. Ce nu se mai poate
+  citi (o destinație sau un câmp care nu mai există) se lasă deoparte.
   `PlanService::plan()` dă un `DayPlan`. Foile de colet și e-Transport îl citesc
   prin metode (`$day->plan->trip('v1')`, `->order('CMD-30001')`,
   `->ordersWith(Method::Curier)`), nu prin chei de array.
@@ -134,6 +138,8 @@ php artisan test
   câte un test pe fiecare regulă a planificării (`PlannerTest`, `RouteTest`,
   `PlanningRulesTest`, `OrderTest`), aceleași referințe ca prin bază și testul de
   arhitectură. Când schimbi o regulă, testul ei spune pe nume ce s-a stricat.
+- `tests/Integration/` verifică repository-urile pe PostgreSQL: ce scriu în
+  tabele, ce citesc înapoi și ce lasă deoparte.
 - `tests/Feature/` face cereri HTTP pe o firmă de test: pagini, API, acces, aspect,
   izolarea firmelor.
 

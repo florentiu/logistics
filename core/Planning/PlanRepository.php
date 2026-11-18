@@ -2,27 +2,35 @@
 
 namespace Tms\Planning;
 
-/** Mutările dispecerului și planurile confirmate. */
+use DateTimeImmutable;
+use Tms\Transport\Method;
+use Tms\Transport\OrderTransport;
+
+/**
+ * Mutările dispecerului și planurile confirmate. Implementările transformă
+ * rândurile în obiecte; ce nu se mai poate citi (de exemplu o destinație veche)
+ * se lasă deoparte.
+ */
 interface PlanRepository
 {
-    /** @return array<string, string> nr. comandă → destinație ("flota", "vehicle:v1", ...) */
+    /** @return array<string, MoveTarget> nr. comandă → unde a mutat-o dispecerul */
     public function moves(): array;
 
-    public function saveMove(string $orderNumber, string $target, string $movedAt): void;
+    public function saveMove(string $orderNumber, MoveTarget $target, DateTimeImmutable $at): void;
 
     public function deleteMove(string $orderNumber): void;
 
     public function clearMoves(): void;
 
-    /** Când s-a confirmat planul zilei (Y-m-d H:i:s) sau null. */
-    public function confirmedAt(string $planDate): ?string;
+    /** Când s-a confirmat planul zilei date (Y-m-d), sau null. */
+    public function confirmedAt(string $planDate): ?DateTimeImmutable;
 
     /**
      * Înlocuiește ce s-a confirmat pentru ziua dată, într-o singură tranzacție.
      *
-     * @param list<array{order_number: string, method: string, vehicle_id: ?string, stop: ?int, reason: string}> $items
+     * @param list<PlannedOrder> $orders
      */
-    public function saveSnapshot(string $planDate, string $confirmedAt, array $items): void;
+    public function saveSnapshot(string $planDate, DateTimeImmutable $at, array $orders): void;
 
     /** Ziua dată nu mai e confirmată. */
     public function deleteSnapshot(string $planDate): void;
@@ -32,10 +40,10 @@ interface PlanRepository
      *
      * @param list<string> $orderNumbers
      *
-     * @return array<string, array{method: string, reason: string}>
+     * @return array<string, OrderTransport>
      */
     public function confirmedTransport(array $orderNumbers): array;
 
     /** @return list<string> numerele comenzilor confirmate cu metoda dată */
-    public function confirmedNumbersWithMethod(string $method): array;
+    public function confirmedNumbersWithMethod(Method $method): array;
 }

@@ -38,13 +38,13 @@ final readonly class Planner
     }
 
     /**
-     * @param list<Order>           $orders comenzile planului, în ordinea primirii
-     * @param array<string, string> $moves  nr. comandă → destinația aleasă de dispecer
+     * @param list<Order>               $orders comenzile planului, în ordinea primirii
+     * @param array<string, MoveTarget> $moves  nr. comandă → unde a mutat-o dispecerul
      */
     public function compute(array $orders, array $moves, DateTimeImmutable $now): Plan
     {
         $assignments = array_map(
-            fn (Order $order) => $this->propose($order, MoveTarget::parse($moves[$order->number] ?? '')),
+            fn (Order $order) => $this->propose($order, $moves[$order->number] ?? null),
             $orders,
         );
         $routes = (new FleetRoutes($this->emptyRoutes(), $this->rules))->build($assignments);

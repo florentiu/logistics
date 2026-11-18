@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Tms\Planning\MoveTarget;
 use Tms\Planning\PlanService;
 
 /**
@@ -29,7 +30,8 @@ class PlanController extends Controller
         if (! $orders || ! $planning->isTarget($target)) {
             return $this->json(['error' => 'Comandă sau destinație necunoscută.'], 422);
         }
-        $planning->move($orders, $target ?: null);
+        // isTarget a verificat deja: un text gol înseamnă „înapoi la propunerea automată”
+        $planning->move($orders, is_string($target) && $target !== '' ? MoveTarget::parse($target) : null);
 
         return $this->json($planning->plan());
     }
