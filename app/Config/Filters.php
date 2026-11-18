@@ -2,6 +2,7 @@
 
 namespace Config;
 
+use App\Filters\DemoData;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
 use CodeIgniter\Filters\CSRF;
@@ -34,6 +35,7 @@ class Filters extends BaseFilters
         'forcehttps'    => ForceHTTPS::class,
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
+        'demodata'      => DemoData::class,
     ];
 
     /**
@@ -72,6 +74,7 @@ class Filters extends BaseFilters
      */
     public array $globals = [
         'before' => [
+            'demodata', // datele demo la prima pornire
             // 'honeypot',
             // 'csrf',
             // 'invalidchars',

@@ -23,10 +23,7 @@ class Comenzi extends BaseController
                 ->setJSON(['error' => 'Parametrii de_la și pana_la trebuie să fie de forma YYYY-MM-DD HH:MM:SS.']);
         }
 
-        $model = new OrderModel();
-        $model->ensureDemoData();
-
-        $rows = $model->where('received_at >=', $from)
+        $rows = (new OrderModel())->where('received_at >=', $from)
             ->where('received_at <=', $to)
             ->orderBy('received_at')
             ->findAll();

@@ -2,8 +2,8 @@
 
 namespace App\Database\Seeds;
 
-use App\Libraries\Planning;
 use CodeIgniter\Database\Seeder;
+use Config\Services;
 use DateTimeImmutable;
 use Tms\Demo\DemoData;
 
@@ -27,7 +27,7 @@ class DemoSeeder extends Seeder
             $this->db->table($table)->truncate();
         }
 
-        $planning = new Planning($this->db);
+        $planning = Services::planService($this->db);
         $today    = new DateTimeImmutable('today');
         for ($d = 6; $d >= 1; $d--) {
             $planning->confirmPastDay($today->modify("-{$d} days"));

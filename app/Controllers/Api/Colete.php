@@ -4,7 +4,6 @@ namespace App\Controllers\Api;
 
 use App\Controllers\BaseController;
 use App\Libraries\ParcelLabels;
-use App\Libraries\Planning;
 use CodeIgniter\HTTP\ResponseInterface;
 use DateTimeImmutable;
 use Tms\Demo\DemoData;
@@ -22,7 +21,7 @@ class Colete extends BaseController
 
     public function index(): ResponseInterface
     {
-        $plan         = (new Planning())->plan();
+        $plan         = service('planService')->plan();
         $this->edited = array_flip(ParcelLabels::editedKeys());
         $groups       = [];
 

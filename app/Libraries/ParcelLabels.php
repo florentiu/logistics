@@ -12,6 +12,7 @@ use Tms\ETransport\ETransport;
 use Tms\Geo\Locations;
 use Tms\Planning\Depot;
 use Tms\Planning\Planner;
+use Tms\Planning\PlanService;
 
 /**
  * Foaia din tiplă: câte una pe colet, completată automat din comandă
@@ -46,13 +47,13 @@ class ParcelLabels
         'notes'                 => ['colet', 'Observații'],
     ];
 
-    private Planning $planning;
+    private PlanService $planning;
     private ?array $plan = null;
     private ?QROptions $qrOptions = null;
 
-    public function __construct(?Planning $planning = null)
+    public function __construct(?PlanService $planning = null)
     {
-        $this->planning = $planning ?? new Planning();
+        $this->planning = $planning ?? service('planService');
     }
 
     private function plan(): array

@@ -3,7 +3,6 @@
 namespace App\Controllers\Api;
 
 use App\Controllers\BaseController;
-use App\Libraries\Planning;
 use CodeIgniter\HTTP\ResponseInterface;
 use DomainException;
 
@@ -17,7 +16,7 @@ class Plan extends BaseController
 {
     public function index(): ResponseInterface
     {
-        return $this->response->setJSON((new Planning())->plan());
+        return $this->response->setJSON(service('planService')->plan());
     }
 
     public function move(): ResponseInterface
@@ -25,7 +24,7 @@ class Plan extends BaseController
         $body     = $this->request->getJSON(true) ?? [];
         $orders   = array_values(array_filter((array) ($body['orders'] ?? []), 'is_string'));
         $target   = $body['target'] ?? null;
-        $planning = new Planning();
+        $planning = service('planService');
 
         if (! $orders || ! $planning->isTarget($target)) {
             return $this->response->setStatusCode(422)->setJSON(['error' => 'Comandă sau destinație necunoscută.']);
@@ -38,7 +37,7 @@ class Plan extends BaseController
 
     public function clearMoves(): ResponseInterface
     {
-        $planning = new Planning();
+        $planning = service('planService');
         $planning->clearMoves();
 
         return $this->response->setJSON($planning->plan());
@@ -47,7 +46,7 @@ class Plan extends BaseController
     public function confirm(): ResponseInterface
     {
         try {
-            return $this->response->setJSON((new Planning())->confirm());
+            return $this->response->setJSON(service('planService')->confirm());
         } catch (DomainException $e) {
             return $this->response->setStatusCode(422)->setJSON(['error' => $e->getMessage()]);
         }

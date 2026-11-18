@@ -2,7 +2,6 @@
 
 namespace App\Controllers;
 
-use App\Libraries\Planning;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
 
@@ -15,7 +14,7 @@ class Firma extends BaseController
 
     public function logo(): ResponseInterface
     {
-        $file = (new Planning())->settings()['company']['logoFile'] ?? '';
+        $file = service('planService')->settings()['company']['logoFile'] ?? '';
         $path = WRITEPATH . 'uploads/' . basename($file);
         $type = self::TYPES[pathinfo($file, PATHINFO_EXTENSION)] ?? null;
 

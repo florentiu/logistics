@@ -2,7 +2,6 @@
 
 namespace App\Controllers;
 
-use App\Libraries\Planning;
 use CodeIgniter\HTTP\ResponseInterface;
 use DateTimeImmutable;
 use Tms\ETransport\ETransport;
@@ -124,7 +123,7 @@ class Declaratii extends BaseController
         $day  = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
         $date = $day ? $day->format('Y-m-d') : (new DateTimeImmutable('tomorrow'))->format('Y-m-d');
 
-        $plan    = (new Planning())->plan();
+        $plan    = service('planService')->plan();
         $vehicle = current(array_filter($plan['vehicles'], static fn ($v) => $v['id'] === $vehicleId));
         if (! $vehicle || ! $vehicle['orders']) {
             return [null, $this->response->setStatusCode(404)->setJSON(['error' => 'Duba nu are cursă în planul de azi.'])];

@@ -2,31 +2,63 @@
 
 namespace Config;
 
+use App\Infrastructure\DbFleetRepository;
+use App\Infrastructure\DbOrderRepository;
+use App\Infrastructure\DbPlanRepository;
+use App\Infrastructure\DbSettingsRepository;
+use App\Libraries\Routing;
 use CodeIgniter\Config\BaseService;
+use CodeIgniter\Database\BaseConnection;
+use Tms\Planning\PlanService;
+use Tms\Routing\RoadNetwork;
+use Tms\Shared\Clock;
+use Tms\Shared\SystemClock;
 
 /**
- * Services Configuration file.
+ * Singurul loc unde nucleul (Tms\) se leagă de CodeIgniter: aici alegem
+ * implementările interfețelor (baza de date, serverul de rutare, ceasul).
  *
- * Services are simply other classes/libraries that the system uses
- * to do its job. This is used by CodeIgniter to allow the core of the
- * framework to be swapped out easily without affecting the usage within
- * the rest of your application.
- *
- * This file holds any application-specific services, or service overrides
- * that you might need. An example has been included with the general
- * method format you should use for your service methods. For more examples,
- * see the core Services file at system/Config/Services.php.
+ * În teste se pot înlocui cu Services::injectMock('clock', new FixedClock(...)).
  */
 class Services extends BaseService
 {
-    /*
-     * public static function example($getShared = true)
-     * {
-     *     if ($getShared) {
-     *         return static::getSharedInstance('example');
-     *     }
-     *
-     *     return new \CodeIgniter\Example();
-     * }
+    public static function clock(bool $getShared = true): Clock
+    {
+        if ($getShared) {
+            return static::getSharedInstance('clock');
+        }
+
+        return new SystemClock();
+    }
+
+    /** Distanțele și drumurile reale (serverul OSRM, cu cache în baza de date). */
+    public static function roads(?BaseConnection $db = null, bool $getShared = false): RoadNetwork
+    {
+        if ($getShared) {
+            return static::getSharedInstance('roads', $db);
+        }
+
+        return new Routing(null, $db ?? Database::connect());
+    }
+
+    /**
+     * Planificarea zilei. Câte un obiect nou la fiecare apel: planul se
+     * calculează din nou, la fel ca până acum.
      */
+    public static function planService(?BaseConnection $db = null, bool $getShared = false): PlanService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('planService', $db);
+        }
+        $db ??= Database::connect();
+
+        return new PlanService(
+            new DbOrderRepository($db),
+            new DbFleetRepository($db),
+            new DbSettingsRepository($db),
+            new DbPlanRepository($db),
+            static::roads($db),
+            static::clock(),
+        );
+    }
 }

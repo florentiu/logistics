@@ -1,13 +1,14 @@
 <?php
 
-use App\Libraries\Planning;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
+use Config\Services;
 use Tests\Support\Golden;
 use Tests\Support\TmsFixture;
 use Tms\Demo\DemoData;
 use Tms\Geo\Locations;
 use Tms\Planning\Depot;
+use Tms\Planning\Settings;
 
 /**
  * Comportamentul planificării, fotografiat înainte de refactorizare
@@ -44,7 +45,7 @@ final class PlanningCharacterizationTest extends CIUnitTestCase
     public function testPlanWithMoves(): void
     {
         $moves = $this->loadMoves();
-        $plan  = (new Planning($this->db))->plan(self::now());
+        $plan  = (Services::planService($this->db))->plan(self::now());
 
         $this->assertSame(count($moves), $plan['movesCount']);
         $this->assertGolden('plan-cu-mutari', $plan);
@@ -53,7 +54,7 @@ final class PlanningCharacterizationTest extends CIUnitTestCase
     public function testPlanWithoutMoves(): void
     {
         $this->loadMoves();
-        $planning = new Planning($this->db);
+        $planning = Services::planService($this->db);
         $planning->clearMoves();
 
         $this->assertGolden('plan-fara-mutari', $planning->plan(self::now()));
@@ -61,7 +62,7 @@ final class PlanningCharacterizationTest extends CIUnitTestCase
 
     public function testMoveTargets(): void
     {
-        $planning = new Planning($this->db);
+        $planning = Services::planService($this->db);
         $targets  = [null, '', 'flota', 'platforma', 'curier', 'neplanificat', 'maine', 'vehicle:v1', 'vehicle:v9', 'xyz', 123];
 
         $this->assertGolden('tinte-mutari', array_map(static fn ($t) => [$t, $planning->isTarget($t)], $targets));
@@ -74,7 +75,7 @@ final class PlanningCharacterizationTest extends CIUnitTestCase
 
     public function testConfirmedPastDayAndLookups(): void
     {
-        $planning = new Planning($this->db);
+        $planning = Services::planService($this->db);
         $planning->confirmPastDay(new DateTimeImmutable('2026-11-17'));
 
         $items = $this->db->table('plan_items')->orderBy('order_number')->get()->getResultArray();
@@ -97,10 +98,10 @@ final class PlanningCharacterizationTest extends CIUnitTestCase
 
     public function testSettings(): void
     {
-        $planning = new Planning($this->db);
-        $this->assertSame(Planning::DEFAULTS, $planning->settings());
+        $planning = Services::planService($this->db);
+        $this->assertSame(Settings::DEFAULTS, $planning->settings());
 
-        $valid                    = Planning::DEFAULTS;
+        $valid                    = Settings::DEFAULTS;
         $valid['company']['name'] = 'Firma Test SRL';
         $valid['company']['cui']  = 'RO12345678';
         $valid['depot']           = 'Brașov';

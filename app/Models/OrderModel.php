@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use CodeIgniter\Model;
-use Config\Database;
 use Tms\Orders\OrderNumber;
 
 class OrderModel extends Model
@@ -58,14 +57,6 @@ class OrderModel extends Model
             'volume_m3'   => (float) $row['volume_m3'],
             'packages'    => json_decode($row['packages'], true),
         ];
-    }
-
-    /** La prima pornire (tabela goală) punem datele demo. */
-    public function ensureDemoData(): void
-    {
-        if ($this->countAllResults() === 0) {
-            Database::seeder()->call('DemoOrdersSeeder');
-        }
     }
 
     public function nextNumber(): string

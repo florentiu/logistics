@@ -1,13 +1,15 @@
 <?php
 
 use App\Libraries\ParcelLabels;
-use App\Libraries\Planning;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
+use Config\Services;
 use Tests\Support\Golden;
 use Tests\Support\TmsFixture;
 use Tms\ETransport\ETransport;
 use Tms\Planning\Depot;
+use Tms\Planning\PlanService;
+use Tms\Planning\Settings;
 
 /**
  * Foile pentru colete și declarațiile e-Transport, fotografiate înainte de refactorizare.
@@ -22,7 +24,7 @@ final class LabelsAndETransportCharacterizationTest extends CIUnitTestCase
 
     private const DATE = '2026-11-19';
 
-    private Planning $planning;
+    private PlanService $planning;
     private array $plan;
 
     protected function setUp(): void
@@ -31,8 +33,8 @@ final class LabelsAndETransportCharacterizationTest extends CIUnitTestCase
         $this->loadFixture();
         $this->loadMoves();
 
-        $this->planning = new Planning($this->db);
-        $settings       = Planning::DEFAULTS;
+        $this->planning = Services::planService($this->db);
+        $settings       = Settings::DEFAULTS;
         $settings['company'] = ['name' => 'Firma Test SRL', 'cui' => '12345678', 'street' => 'Str. Depozitului', 'number' => '7', 'postalCode' => '010101', 'logoFile' => '', 'logoVersion' => 0];
         $this->planning->saveSettings($settings);
         $this->plan = $this->planning->plan(self::now()); // planul zilei fixe rămâne în cache

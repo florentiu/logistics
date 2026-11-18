@@ -3,7 +3,6 @@
 namespace App\Controllers\Api;
 
 use App\Controllers\BaseController;
-use App\Libraries\Planning;
 use CodeIgniter\HTTP\ResponseInterface;
 use Tms\Geo\Locations;
 
@@ -16,8 +15,7 @@ class Setari extends BaseController
 {
     public function show(): ResponseInterface
     {
-        $planning = new Planning();
-        $planning->ensureDemoData();
+        $planning = service('planService');
 
         return $this->response->setJSON([
             'settings' => $planning->settings(),
@@ -29,7 +27,7 @@ class Setari extends BaseController
 
     public function update(): ResponseInterface
     {
-        $planning           = new Planning();
+        $planning           = service('planService');
         [$settings, $errors] = $planning->validateSettings($this->request->getJSON(true) ?? []);
 
         if ($errors) {
@@ -43,7 +41,7 @@ class Setari extends BaseController
 
     public function reset(): ResponseInterface
     {
-        (new Planning())->resetSettings();
+        service('planService')->resetSettings();
 
         return $this->show();
     }
@@ -74,7 +72,7 @@ class Setari extends BaseController
             unlink($old);
         }
         $file->move(WRITEPATH . 'uploads', $name, true);
-        (new Planning())->setLogo($name);
+        service('planService')->setLogo($name);
 
         return $this->show();
     }
@@ -85,7 +83,7 @@ class Setari extends BaseController
         foreach (glob(WRITEPATH . 'uploads/logo-firma.*') ?: [] as $old) {
             unlink($old);
         }
-        (new Planning())->setLogo('');
+        service('planService')->setLogo('');
 
         return $this->show();
     }

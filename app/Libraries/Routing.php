@@ -7,6 +7,7 @@ use Config\Database;
 use Config\Services;
 use Throwable;
 use Tms\Routing\Geometry;
+use Tms\Routing\RoadNetwork;
 
 /**
  * Distanțe și drumuri reale, de la serverul nostru de rutare (OSRM local:
@@ -16,7 +17,7 @@ use Tms\Routing\Geometry;
  * Rezultatele se păstrează în baza de date. Dacă serverul nu răspunde,
  * metodele întorc null, iar planificarea folosește estimări.
  */
-class Routing
+class Routing implements RoadNetwork
 {
     private string $baseUrl;
     private BaseConnection $db;

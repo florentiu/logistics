@@ -2,7 +2,6 @@
 
 namespace App\Controllers;
 
-use App\Libraries\Planning;
 use App\Models\OrderModel;
 use CodeIgniter\HTTP\RedirectResponse;
 use DateTimeImmutable;
@@ -16,8 +15,7 @@ class Comenzi extends BaseController
 
     public function index(): string
     {
-        $planning = new Planning();
-        $planning->ensureDemoData();
+        $planning = service('planService');
 
         $methods = Planner::METHODS + ['maine' => 'Pentru mâine'];
 
@@ -72,7 +70,7 @@ class Comenzi extends BaseController
         $order['number'] = $model->nextNumber();
         $model->insert($order);
 
-        $transport = (new Planning())->transportFor([$order['number']])[$order['number']];
+        $transport = service('planService')->transportFor([$order['number']])[$order['number']];
         $where     = $transport['method'] === 'maine'
             ? 'a intrat după ora limită, merge în planul de mâine'
             : '→ ' . Planner::METHOD_ONE[$transport['method']];
