@@ -1,6 +1,6 @@
 import { api, refresh } from "../tms/store.js";
 import { toast } from "../tms/toast.js";
-import { esc, m3, num, url } from "../tms/format.js";
+import { esc, http, m3, num, url } from "../tms/format.js";
 
 // Setări: regulile după care serverul propune transportul (GET/PUT /api/setari).
 
@@ -198,7 +198,7 @@ export async function mount(form) {
     const body = new FormData();
     body.append("logo", e.target.files[0]);
     try {
-      const response = await fetch(url("api/setari/logo"), { method: "POST", body, headers: { Accept: "application/json" } });
+      const response = await http("api/setari/logo", { method: "POST", body, headers: { Accept: "application/json" } });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Nu am putut încărca logo-ul.");
       showLogo(result.settings);

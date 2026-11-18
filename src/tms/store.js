@@ -1,7 +1,7 @@
 // Planul vine de pe server (GET /api/plan): comenzile, propunerea, mutările,
 // mașinile, traseele și confirmarea. Acțiunile trimit modificarea la server și
 // primesc înapoi planul recalculat.
-import { url } from "./format.js";
+import { http, url } from "./format.js";
 import { toast } from "./toast.js";
 
 const REFRESH_MS = 30_000; // comenzi noi / mutări din alt tab apar singure
@@ -29,14 +29,17 @@ function apply(data) {
 
 /** Cerere JSON către API. La eroare aruncă Error cu mesajul de la server. */
 export async function api(method, path, body) {
-  const response = await fetch(url(path), {
+  const response = await http(path, {
     method,
     headers: { Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(data.error ?? `Eroare de la server (${response.status}).`);
+    const message = typeof data.error === "string" ? data.error
+      : response.status === 403 ? "Pagina a expirat sau nu ai drepturi pentru asta. Reîncarcă pagina."
+      : `Eroare de la server (${response.status}).`;
+    const error = new Error(message);
     error.fields = data.errors ?? {};
     throw error;
   }

@@ -3,11 +3,13 @@
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
+use Tests\Support\TmsUsers;
 use Tms\Demo\DemoData;
 
 /**
- * Paginile și API-ul răspund (prin HTTP, cu routerul și controllerele reale).
- * Datele demo sunt generate până acum, deci verificăm forma, nu valorile.
+ * Paginile și API-ul răspund (prin HTTP, cu routerul și controllerele reale),
+ * pentru un administrator autentificat. Datele demo sunt generate până acum,
+ * deci verificăm forma, nu valorile.
  *
  * @internal
  */
@@ -15,16 +17,17 @@ final class AppSmokeTest extends CIUnitTestCase
 {
     use DatabaseTestTrait;
     use FeatureTestTrait;
-
-    protected $namespace = 'App';
+    use TmsUsers;
 
     protected function setUp(): void
     {
+        $this->freshAuth();
         parent::setUp();
         $this->db->table('vehicles')->insertBatch(DemoData::FLEET);
         foreach (array_chunk(DemoData::orders(7), 100) as $chunk) {
             $this->db->table('orders')->insertBatch($chunk);
         }
+        $this->loginAs('admin');
     }
 
     private function json(string $method, string $path, array $body = []): array

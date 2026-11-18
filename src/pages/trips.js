@@ -2,7 +2,7 @@ import { Modal } from "bootstrap";
 import { getPlan, moveOrder, ready, subscribe } from "../tms/store.js";
 import { assignPopup, createRoutesMap } from "../tms/routes-map.js";
 import { toast } from "../tms/toast.js";
-import { METHODS, count, esc, km, lei, m3, methodBadge, methodDot, num, phasePill, progress, url } from "../tms/format.js";
+import { count, esc, http, km, lei, m3, methodBadge, methodDot, METHODS, num, phasePill, progress, url } from "../tms/format.js";
 
 // Curse: harta cu drumul fiecărei mașini din flotă și unde trebuie să ajungă toate coletele.
 
@@ -138,7 +138,7 @@ export async function mount(root) {
 
     let data;
     try {
-      const response = await fetch(url(`etransport/${etr.vehicle}/rezumat?data=${etr.date}`), { headers: { Accept: "application/json" } });
+      const response = await http(`etransport/${etr.vehicle}/rezumat?data=${etr.date}`, { headers: { Accept: "application/json" } });
       data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Eroare de la server.");
     } catch (error) {

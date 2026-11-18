@@ -5,6 +5,9 @@ use CodeIgniter\Router\RouteCollection;
 /** @var RouteCollection $routes */
 $routes->get('/', 'Home::index');
 
+// Autentificare (CodeIgniter Shield): doar login și logout; conturile le face un administrator
+service('auth')->routes($routes, ['except' => ['register', 'magic-link', 'auth-actions']]);
+
 // Operațiuni
 $routes->get('comenzi', 'Comenzi::index');
 $routes->post('comenzi/simuleaza', 'Comenzi::simulate');
@@ -27,10 +30,10 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
     $routes->post('plan/confirmare', 'Plan::confirm');
 
     $routes->get('setari', 'Setari::show');
-    $routes->put('setari', 'Setari::update');
-    $routes->delete('setari', 'Setari::reset');
-    $routes->post('setari/logo', 'Setari::uploadLogo');
-    $routes->delete('setari/logo', 'Setari::deleteLogo');
+    $routes->put('setari', 'Setari::update', ['filter' => 'apiauth:setari.schimba']);
+    $routes->delete('setari', 'Setari::reset', ['filter' => 'apiauth:setari.schimba']);
+    $routes->post('setari/logo', 'Setari::uploadLogo', ['filter' => 'apiauth:setari.schimba']);
+    $routes->delete('setari/logo', 'Setari::deleteLogo', ['filter' => 'apiauth:setari.schimba']);
 
     $routes->get('rute', 'Rute::index');
     $routes->get('colete', 'Colete::index');
@@ -38,7 +41,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
     $routes->put('colete/(:segment)/(:num)', 'Colete::update/$1/$2');
     $routes->delete('colete/(:segment)/(:num)', 'Colete::reset/$1/$2');
 
-    $routes->post('demo/reset', 'Demo::reset');
+    $routes->post('demo/reset', 'Demo::reset', ['filter' => 'apiauth:demo.reset']);
 });
 
 // RO e-Transport: declarațiile pentru cursa unei dube

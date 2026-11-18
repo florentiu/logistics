@@ -1,6 +1,6 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { METHODS, count, esc, km, m3, methodBadge, methodDot, url } from "./format.js";
+import { count, esc, http, km, m3, methodBadge, methodDot, METHODS, url } from "./format.js";
 
 // Harta cu cursele flotei proprii (pe drumurile reale) și toate destinațiile coletelor.
 //
@@ -19,7 +19,7 @@ export function roadRoute(points) {
     memory.set(
       key,
       // ";" codat: unele proxy-uri (Traefik) transformă ";" din query în "&"
-      fetch(url(`api/rute?p=${encodeURIComponent(key)}`), { headers: { Accept: "application/json" } })
+      http(`api/rute?p=${encodeURIComponent(key)}`, { headers: { Accept: "application/json" } })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null),
     );

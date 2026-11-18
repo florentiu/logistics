@@ -1,4 +1,4 @@
-import { count, esc, methodDot, url } from "../tms/format.js";
+import { count, esc, http, methodDot, url } from "../tms/format.js";
 import { toast } from "../tms/toast.js";
 import { api } from "../tms/store.js";
 
@@ -204,7 +204,7 @@ export async function mount(root) {
     clearTimeout(previewTimer);
     previewTimer = setTimeout(async () => {
       try {
-        const response = await fetch(url(`colet/${selected.order}/${selected.n}/previzualizare?data=${date}`), {
+        const response = await http(`colet/${selected.order}/${selected.n}/previzualizare?data=${date}`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "text/html" },
           body: JSON.stringify({ fields: collect() }),
@@ -315,7 +315,7 @@ export async function mount(root) {
   // ---------- Pornire ----------
 
   try {
-    const response = await fetch(url("api/colete"), { headers: { Accept: "application/json" } });
+    const response = await http("api/colete", { headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error();
     groups = (await response.json()).groups;
   } catch {

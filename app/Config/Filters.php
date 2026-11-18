@@ -2,6 +2,7 @@
 
 namespace Config;
 
+use App\Filters\ApiAuth;
 use App\Filters\DemoData;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
@@ -36,6 +37,7 @@ class Filters extends BaseFilters
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
         'demodata'      => DemoData::class,
+        'apiauth'       => ApiAuth::class,
     ];
 
     /**
@@ -75,8 +77,10 @@ class Filters extends BaseFilters
     public array $globals = [
         'before' => [
             'demodata', // datele demo la prima pornire
+            'csrf',     // POST/PUT/DELETE au nevoie de token (formulare: csrf_field(), fetch: X-CSRF-TOKEN)
+            // Paginile cer autentificare (Shield); API-ul are filtrul lui (apiauth, mai jos)
+            'session' => ['except' => ['login*', 'api/*']],
             // 'honeypot',
-            // 'csrf',
             // 'invalidchars',
         ],
         'after' => [
@@ -109,5 +113,7 @@ class Filters extends BaseFilters
      *
      * @var array<string, array<string, list<string>>>
      */
-    public array $filters = [];
+    public array $filters = [
+        'apiauth' => ['before' => ['api/*']],
+    ];
 }

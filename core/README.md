@@ -16,7 +16,8 @@ dacă regula e încălcată. Bibliotecile independente de framework sunt în reg
  browser (src/, JS)
         │  JSON / HTML, aceleași rute
  app/   CodeIgniter ── Controllers: citesc cererea → apelează nucleul → răspuns HTTP
-        │              Views, migrări, seeder-e, filtrul DemoData, LogoFiles
+        │              Autentificare (Shield) și CSRF, filtrele DemoData și ApiAuth
+        │              Views, migrări, seeder-e, LogoFiles
         │              Infrastructure/: implementările interfețelor (baza de date, HTTP, URL)
         │              Config/Services.php: singurul loc unde se leagă totul
         ▼

@@ -95,3 +95,21 @@ export function url(path = "") {
   const base = document.querySelector('meta[name="base-url"]')?.content ?? "/";
   return base.replace(/\/$/, "") + "/" + path.replace(/^\//, "");
 }
+
+/**
+ * fetch către aplicație: trimite tokenul CSRF (<meta name="csrf-token">) și,
+ * dacă sesiunea a expirat (401 sau redirecționare spre login), duce la autentificare.
+ */
+export async function http(path, options = {}) {
+  const token = document.querySelector('meta[name="csrf-token"]')?.content;
+  const response = await fetch(url(path), {
+    ...options,
+    headers: { "X-Requested-With": "XMLHttpRequest", ...(token ? { "X-CSRF-TOKEN": token } : {}), ...options.headers },
+  });
+  const toLogin = response.status === 401 || (response.redirected && new URL(response.url).pathname.replace(/\/$/, "").endsWith("/login"));
+  if (toLogin) {
+    window.location.href = url("login");
+    throw new Error("Sesiunea a expirat. Autentifică-te din nou.");
+  }
+  return response;
+}
