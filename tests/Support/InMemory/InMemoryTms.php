@@ -7,6 +7,7 @@ use Tests\Support\TestData;
 use Tms\Labels\LabelCorrections;
 use Tms\Labels\LabelFactory;
 use Tms\Labels\ParcelLabels;
+use Tms\Labels\ParcelList;
 use Tms\Labels\QrSvg;
 use Tms\Planning\MoveTarget;
 use Tms\Planning\PlanService;
@@ -27,6 +28,7 @@ trait InMemoryTms
 
     private ?InMemoryOrders $memOrders = null;
     private ?InMemoryPlans $memPlans   = null;
+    private ?InMemoryLabelOverrides $memOverrides = null;
 
     /** @param ?Clock $clock implicit oprit la 18.11.2026, 17:00 */
     private function memService(?Clock $clock = null): PlanService
@@ -47,20 +49,36 @@ trait InMemoryTms
 
     private function memLabels(PlanService $planning): ParcelLabels
     {
-        $urls = new class () implements UrlGenerator {
+        return new ParcelLabels(
+            $planning,
+            $this->memOrders,
+            new LabelFactory(self::urls(), new QrSvg()),
+            $this->memCorrections(),
+            new TransportLookup($this->memPlans),
+        );
+    }
+
+    /** Lista coletelor, cu aceleași corecturi ca foile din memLabels(). */
+    private function memParcelList(PlanService $planning): ParcelList
+    {
+        return new ParcelList($planning, $this->memCorrections());
+    }
+
+    private function memCorrections(): LabelCorrections
+    {
+        $this->memOverrides ??= new InMemoryLabelOverrides();
+
+        return new LabelCorrections($this->memOverrides, new FixedClock(new DateTimeImmutable(self::NOW)));
+    }
+
+    private static function urls(): UrlGenerator
+    {
+        return new class () implements UrlGenerator {
             public function to(string $path): string
             {
                 return 'http://example.com/' . $path;
             }
         };
-
-        return new ParcelLabels(
-            $planning,
-            $this->memOrders,
-            new LabelFactory($urls, new QrSvg()),
-            new LabelCorrections(new InMemoryLabelOverrides(), new FixedClock(new DateTimeImmutable(self::NOW))),
-            new TransportLookup($this->memPlans),
-        );
     }
 
     /** Aceleași mutări ca TmsFixture::loadMoves. */

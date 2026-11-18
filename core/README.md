@@ -134,10 +134,22 @@ php artisan test
   `tests/Support/golden/`, prin implementările Laravel, pe PostgreSQL.
 - Dacă schimbi **intenționat** comportamentul, regenerezi referințele cu
   `UPDATE_GOLDEN=1 php artisan test` și verifici diferența în git înainte de commit.
-- `tests/Unit/` testează nucleul în memorie, fără bază de date și fără framework:
-  câte un test pe fiecare regulă a planificării (`PlannerTest`, `RouteTest`,
-  `PlanningRulesTest`, `OrderTest`), aceleași referințe ca prin bază și testul de
-  arhitectură. Când schimbi o regulă, testul ei spune pe nume ce s-a stricat.
+- `tests/Unit/` testează nucleul în memorie, fără bază de date și fără framework,
+  câte un test pe regulă. Când schimbi o regulă, testul ei spune pe nume ce s-a
+  stricat:
+  - planificarea: `PlannerTest`, `RouteTest`, `PlanningRulesTest`, `OrderTest`,
+    `TransportLookupTest`, `PlanServiceTest`;
+  - setările: `SettingsTest`;
+  - e-Transport: `ETransportTest` (pragul, ce lipsește, XML-ul pe schema ANAF),
+    `TripDeclarationsTest` (cursa, arhiva, mesajele de eroare);
+  - foile: `LabelBlocksTest` (blocurile foii), `ParcelLabelTest` (corecturile),
+    `ParcelLabelsTest` (foile din planul zilei, lista de colete);
+  - plus aceleași referințe ca prin bază și testele de arhitectură
+    (`ArchitectureTest`, `PlanIsReadOnlyTest`).
+- Testele de caracterizare (golden master) spun *că* s-a schimbat ceva, testele pe
+  reguli spun *ce*. Exemplu: un prag pus greșit (`>=` în loc de `>`) nu schimbă
+  nicio referință, pentru că în datele de test nu există o partidă de exact 500 kg,
+  dar pică `testDeclarationIsRequiredOnlyAboveTheLimits`.
 - `tests/Integration/` verifică repository-urile pe PostgreSQL: ce scriu în
   tabele, ce citesc înapoi și ce lasă deoparte.
 - `tests/Feature/` face cereri HTTP pe o firmă de test: pagini, API, acces, aspect,
