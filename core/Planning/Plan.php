@@ -74,7 +74,11 @@ final readonly class Plan
         return array_map(static fn (PlannedOrder $o) => $o->order->number, $this->ordersWith($method));
     }
 
-    /** Forma din JSON-ul planului. */
+    /**
+     * Forma din JSON-ul planului.
+     *
+     * @return array<string, mixed>
+     */
     public function toArray(): array
     {
         return [
@@ -88,7 +92,11 @@ final readonly class Plan
         ];
     }
 
-    /** Pe fiecare metodă: câte comenzi, kg, m³, colete și cât costă. */
+    /**
+     * Pe fiecare metodă: câte comenzi, kg, m³, colete și cât costă.
+     *
+     * @return array<string, array{count: int, kg: int|float, m3: int|float, parcels: int, cost: int|float}>
+     */
     private function totals(): array
     {
         $totals = [];
@@ -109,7 +117,11 @@ final readonly class Plan
         return $totals;
     }
 
-    /** Pe fiecare zonă: câte comenzi are și pe unde pleacă. */
+    /**
+     * Pe fiecare zonă: câte comenzi are și pe unde pleacă.
+     *
+     * @return list<array<string, int|string>>
+     */
     private function byZone(): array
     {
         $rows = [];

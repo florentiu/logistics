@@ -9,6 +9,7 @@ use Tms\Routing\HttpClient;
 /** Cereri HTTP prin clientul Laravel. */
 final class LaravelHttpClient implements HttpClient
 {
+    /** @return array<string, mixed>|null */
     public function getJson(string $url): ?array
     {
         try {

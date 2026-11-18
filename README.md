@@ -121,7 +121,16 @@ php artisan config:cache && php artisan route:cache && php artisan view:cache
 
 ```
 php artisan test
+composer analyse        # PHPStan (Larastan), nivelul din phpstan.neon
 ```
+
+- **CI** (`.github/workflows/ci.yml`) rulează la fiecare push și pull request:
+  PHPStan, apoi toate testele pe PostgreSQL 17, pe PHP 8.4 (minimul din
+  `composer.json`) și 8.5. Construiește și interfața, pentru că paginile cer
+  fișierele Vite.
+- PHPStan e la nivelul 6, cu 0 erori, fără baseline. Nivelul crește doar când
+  codul trece de nivelul nou fără erori ignorate.
+- PHP: cel puțin 8.4.1 (dependențele Symfony 8 din `composer.lock`).
 
 - Toate testele folosesc aceleași date fixe: 3 dube și comenzile din 12–18.11.2026,
   în `tests/Support/fixtures/`, cu ceasul oprit la 18.11.2026, 17:00. Sunt doar

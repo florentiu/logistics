@@ -49,6 +49,7 @@ final readonly class Company
         return new self($this->name, $this->cui, $this->street, $this->number, $this->postalCode, $file, $version);
     }
 
+    /** @return array{name: string, cui: string, street: string, number: string, postalCode: string, logoFile: string, logoVersion: int} */
     public function toArray(): array
     {
         return [

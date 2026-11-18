@@ -42,7 +42,11 @@ final readonly class Order
         $this->hasPallet = (bool) array_filter($packages, static fn (Package $p) => $p->isPallet());
     }
 
-    /** Din rândul tabelei de comenzi (vezi OrderRepository); packages și lines pot fi JSON. */
+    /**
+     * Din rândul tabelei de comenzi (vezi OrderRepository); packages și lines pot fi JSON.
+     *
+     * @param array<string, mixed> $row
+     */
     public static function fromRow(array $row): self
     {
         return new self(
@@ -75,7 +79,11 @@ final readonly class Order
         return $prefix . substr($this->receivedAt, 11, 5);
     }
 
-    /** Forma din JSON-ul planului. */
+    /**
+     * Forma din JSON-ul planului.
+     *
+     * @return array<string, mixed>
+     */
     public function toArray(DateTimeImmutable $now): array
     {
         return [
@@ -101,6 +109,10 @@ final readonly class Order
         ];
     }
 
+    /**
+     * @param array<mixed>|string $value
+     * @return array<mixed>
+     */
     private static function decode(array|string $value): array
     {
         return is_array($value) ? $value : (json_decode($value, true) ?? []);

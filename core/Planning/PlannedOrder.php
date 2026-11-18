@@ -41,7 +41,11 @@ final readonly class PlannedOrder
         return $this->method === $method;
     }
 
-    /** Forma din JSON-ul planului. */
+    /**
+     * Forma din JSON-ul planului.
+     *
+     * @return array<string, mixed>
+     */
     public function toArray(DateTimeImmutable $now): array
     {
         return $this->order->toArray($now) + [

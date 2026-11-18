@@ -26,7 +26,10 @@ final class SettingsForm
     {
     }
 
-    /** @param Settings $current setările de acum (logo-ul nu vine din formular, se păstrează) */
+    /**
+     * @param Settings $current setările de acum (logo-ul nu vine din formular, se păstrează)
+     * @param array<string, mixed> $input câmp → valoare, cum vin din pagina Setări
+     */
     public static function submit(array $input, Settings $current): self
     {
         $form = new self($input);

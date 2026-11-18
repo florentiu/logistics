@@ -8,6 +8,8 @@ use Tms\Settings\SettingsRepository;
  * Aspectul aplicației, ales în pagina Aspect: tema, culoarea de accent,
  * colțurile, fontul și bara laterală. Devine variabile CSS (--tms-*) puse
  * de server în fiecare pagină, deci se schimbă fără build.
+ *
+ * @phpstan-type AppearanceChoice array{theme: string, accent: ?string, radius: string, font: string, sidebar: string}
  */
 final class Appearance
 {
@@ -25,17 +27,20 @@ final class Appearance
         'side-line' => '#33322e', 'side-hover' => '#292926', 'side-accent' => '#f1f0ec',
     ];
 
+    /** @var AppearanceChoice|null */
     private ?array $current = null;
 
     public function __construct(private readonly SettingsRepository $store)
     {
     }
 
+    /** @return AppearanceChoice */
     public function settings(): array
     {
         return $this->current ??= self::clean($this->store->load() + self::DEFAULTS)[0];
     }
 
+    /** @param AppearanceChoice $settings */
     public function save(array $settings): void
     {
         $this->store->save($settings);
@@ -51,7 +56,8 @@ final class Appearance
     /**
      * Verifică alegerile din pagina Aspect.
      *
-     * @return array{0: array, 1: array<string, string>} [aspect curat, erori pe câmp]
+     * @return array{0: AppearanceChoice, 1: array<string, string>} [aspect curat, erori pe câmp]
+     * @param array<string, mixed> $in
      */
     public static function clean(array $in): array
     {
@@ -83,6 +89,7 @@ final class Appearance
      * Valorile tokenurilor pentru aspectul dat (fără prefixul --tms-).
      *
      * @return array<string, string>
+     * @param array<string, mixed> $settings
      */
     public static function tokens(array $settings): array
     {

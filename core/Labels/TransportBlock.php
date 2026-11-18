@@ -43,6 +43,7 @@ final readonly class TransportBlock
         return in_array($this->transport->method, [Method::Platforma, Method::Curier], true);
     }
 
+    /** @return array<string, mixed> */
     public function toArray(): array
     {
         return [

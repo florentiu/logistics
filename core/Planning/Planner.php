@@ -10,7 +10,6 @@ use Tms\Routing\DistanceMatrix;
 use Tms\Settings\Depot;
 use Tms\Settings\PlanningRules;
 use Tms\Transport\Method;
-use WeakMap;
 
 /**
  * Planul unei zile (doar calcul, fără bază de date).
@@ -51,14 +50,14 @@ final readonly class Planner
         $saved  = $this->charge($assignments);
 
         // de aici planul e gata: fiecare comandă devine un rezultat care nu se mai schimbă
-        $results = new WeakMap();
+        $results = [];
         foreach ($assignments as $assignment) {
-            $results[$assignment] = $assignment->result();
+            $results[spl_object_id($assignment)] = $assignment->result();
         }
 
         return new Plan(
             depot: ['name' => $this->depot->name, 'lat' => $this->depot->point->lat, 'lng' => $this->depot->point->lng],
-            orders: array_map(static fn (Assignment $a) => $results[$a], $assignments),
+            orders: array_map(static fn (Assignment $a) => $results[spl_object_id($a)], $assignments),
             trips: array_map(fn (Route $route) => Trip::of($route, $this->rules, $results), $routes),
             realDistances: $this->distances->isReal(),
             savedOnTheWay: $saved,

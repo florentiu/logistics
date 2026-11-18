@@ -17,7 +17,11 @@ final class TripDeclarations
     {
     }
 
-    /** Ce trebuie declarat pe cursă: totaluri, obligativitate, erori de schemă. */
+    /**
+     * Ce trebuie declarat pe cursă: totaluri, obligativitate, erori de schemă.
+     *
+     * @return array<string, mixed>
+     */
     public function summary(string $vehicleId, string $date): array
     {
         [$day, $trip, $eTransport] = $this->trip($vehicleId);

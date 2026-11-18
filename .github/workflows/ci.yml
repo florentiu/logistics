@@ -1,0 +1,101 @@
+# La fiecare push (pe orice branch) și la fiecare pull request:
+#  - PHPStan (analiza statică, nivelul din phpstan.neon)
+#  - toate testele (Unit, Characterization, Integration, Feature) pe PostgreSQL 17,
+#    pe PHP 8.4 (minimul din composer.json) și 8.5
+# Testul în browser (tests/e2e) nu rulează aici: are nevoie de aplicația pornită și de date.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# un push nou pe același branch oprește verificarea veche
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  phpstan:
+    name: PHPStan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, intl, zip, dom, mbstring
+          coverage: none
+
+      - uses: ramsey/composer-install@v3
+
+      - name: PHPStan
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+  tests:
+    name: Teste (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.4', '8.5']
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: tms
+          POSTGRES_PASSWORD: tms-local
+          POSTGRES_DB: tms_testing
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tms"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_USERNAME: tms
+      DB_PASSWORD: tms-local
+      PGPASSWORD: tms-local
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_pgsql, intl, zip, dom, mbstring
+          coverage: none
+
+      - uses: ramsey/composer-install@v3
+
+      # paginile cer fișierele construite de Vite (@vite), deci construim și interfața
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Interfața (npm ci + build)
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+
+      - name: Aplicația (.env și cheia)
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      # tms_testing (baza centrală) o creează serviciul; tms_testing_core e pentru testele pe tabelele firmei,
+      # iar baza firmei de test (tms_firma_test) o creează testele
+      - name: Bazele de test
+        run: psql -h 127.0.0.1 -U tms -d tms_testing -c 'CREATE DATABASE tms_testing_core'
+
+      - name: Teste
+        run: php artisan test

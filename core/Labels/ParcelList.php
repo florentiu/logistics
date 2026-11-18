@@ -17,6 +17,7 @@ final readonly class ParcelList
     {
     }
 
+    /** @return list<array{id: string, method: string, title: string, orders: list<array<string, mixed>>}> */
     public function groups(): array
     {
         $plan   = $this->planning->plan()->plan;
@@ -54,6 +55,7 @@ final readonly class ParcelList
      * O comandă din listă: coletele ei și dacă au corecturi.
      *
      * @param array<string, int> $edited cheile cu corecturi (comenzi și colete)
+     * @return array<string, mixed>
      */
     private static function parcelsOf(PlannedOrder $planned, array $edited): array
     {

@@ -48,7 +48,11 @@ final class FleetRoutes
         return array_values($this->routes);
     }
 
-    /** a) */
+    /**
+     * a)
+     *
+     * @param list<Assignment> $orders
+     */
     private function placeManual(array $orders): void
     {
         foreach ($orders as $order) {
@@ -71,7 +75,11 @@ final class FleetRoutes
         return $roomy[0] ?? null;
     }
 
-    /** b) */
+    /**
+     * b)
+     *
+     * @param list<Assignment> $orders
+     */
     private function placeBig(array $orders): void
     {
         $big = array_filter($orders, static fn (Assignment $o) => $o->is(Method::Flota) && ! $o->manual);
@@ -132,7 +140,11 @@ final class FleetRoutes
         };
     }
 
-    /** c) */
+    /**
+     * c)
+     *
+     * @param list<Assignment> $orders
+     */
     private function pickUpOnTheWay(array $orders): void
     {
         $small = array_values(array_filter($orders, static fn (Assignment $o) => ! $o->big && ! $o->manual));

@@ -13,7 +13,11 @@ final readonly class CorrectedFields
     {
     }
 
-    /** Doar câmpurile cunoscute, în ordinea în care vin. */
+    /**
+     * Doar câmpurile cunoscute, în ordinea în care vin.
+     *
+     * @param array<string, mixed> $values
+     */
     public static function of(array $values): self
     {
         return new self(array_filter($values, static fn ($key) => LabelField::tryFrom((string) $key) !== null, ARRAY_FILTER_USE_KEY));

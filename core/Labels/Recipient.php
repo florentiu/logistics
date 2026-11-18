@@ -32,6 +32,7 @@ final readonly class Recipient
         );
     }
 
+    /** @return array{name: string, cui: ?string, street: string, city: string, county: string, postal: ?string} */
     public function toArray(): array
     {
         return ['name' => $this->name, 'cui' => $this->cui, 'street' => $this->street, 'city' => $this->city, 'county' => $this->county, 'postal' => $this->postal];

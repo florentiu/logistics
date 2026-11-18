@@ -61,7 +61,7 @@ class SettingsController extends Controller
         }
         $mime = $file->getMimeType();
         $info = @getimagesize($file->getRealPath());
-        if (! isset($types[$mime]) || ! $info || ($info['mime'] ?? '') !== $mime) {
+        if (! isset($types[$mime]) || $info === false || $info['mime'] !== $mime) {
             return $this->json(['error' => 'Logo-ul trebuie să fie PNG, JPG sau WebP.'], 422);
         }
         if ($info[0] > 4000 || $info[1] > 4000) {

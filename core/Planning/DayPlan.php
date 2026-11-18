@@ -42,7 +42,11 @@ final readonly class DayPlan implements JsonSerializable
         return $this->confirmedAt !== null;
     }
 
-    /** Forma din API (GET /api/plan). */
+    /**
+     * Forma din API (GET /api/plan).
+     *
+     * @return array<string, mixed>
+     */
     public function toArray(): array
     {
         return [
@@ -58,6 +62,7 @@ final readonly class DayPlan implements JsonSerializable
         ];
     }
 
+    /** @return array<string, mixed> */
     public function jsonSerialize(): array
     {
         return $this->toArray();

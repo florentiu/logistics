@@ -27,6 +27,7 @@ final readonly class Content
         return new self('', '', '', "{$package->l} × {$package->w} × {$package->h} cm", $package->kg);
     }
 
+    /** @return array{name: string, qty: string, unit: string, dims: string, kg: int|float|string} */
     public function toArray(): array
     {
         return ['name' => $this->name, 'qty' => $this->qty, 'unit' => $this->unit, 'dims' => $this->dims, 'kg' => $this->kg];

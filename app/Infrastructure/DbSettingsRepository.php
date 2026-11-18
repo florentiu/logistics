@@ -12,6 +12,7 @@ final class DbSettingsRepository implements SettingsRepository
     {
     }
 
+    /** @return array<string, mixed> */
     public function load(): array
     {
         $value = $this->db->table('settings')->where('name', $this->name)->value('value');
@@ -19,6 +20,7 @@ final class DbSettingsRepository implements SettingsRepository
         return $value !== null ? (json_decode($value, true) ?: []) : [];
     }
 
+    /** @param array<string, mixed> $settings */
     public function save(array $settings): void
     {
         $this->db->table('settings')->updateOrInsert(['name' => $this->name], ['value' => json_encode($settings)]);

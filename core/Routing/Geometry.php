@@ -7,7 +7,11 @@ use Tms\Geo\Point;
 /** Calcule pe puncte și drumuri, fără server de rutare. */
 final class Geometry
 {
-    /** Cheia unui punct dat ca array (vezi Point::key). */
+    /**
+     * Cheia unui punct dat ca array (vezi Point::key).
+     *
+     * @param array{lat: float|string, lng: float|string} $point
+     */
     public static function key(array $point): string
     {
         return Point::of($point)->key();
@@ -17,6 +21,7 @@ final class Geometry
      * Mai puține puncte pe drum, aceeași formă (Douglas-Peucker, toleranță ~10 m).
      *
      * @param list<array{0: float, 1: float}> $points [lat, lng]
+     * @return list<array{0: float, 1: float}>
      */
     public static function simplify(array $points, float $tolerance = 0.0001): array
     {

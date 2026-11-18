@@ -38,7 +38,12 @@ final class OrderSearch
         return $query;
     }
 
-    /** Pentru API: pachetele decodate și numerele ca numere. */
+    /**
+     * Pentru API: pachetele decodate și numerele ca numere.
+     *
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
     public static function present(array $row): array
     {
         return [

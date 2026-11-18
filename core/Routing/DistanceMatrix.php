@@ -71,7 +71,10 @@ final readonly class DistanceMatrix
         return 2 * 6371 * asin(sqrt($h)) * self::ROAD_FACTOR;
     }
 
-    /** @param callable(Point, Point): float $leg */
+    /**
+     * @param callable(Point, Point): float $leg
+     * @param list<Point> $stops
+     */
     private function roundTrip(Point $depot, array $stops, callable $leg): float
     {
         if (! $stops) {

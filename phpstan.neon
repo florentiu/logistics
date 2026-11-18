@@ -1,0 +1,11 @@
+# Analiza statică (PHPStan + Larastan): composer analyse
+# Rulează în CI la fiecare push. Nivelul crește doar când codul trece de nivelul nou
+# fără baseline și fără erori ignorate.
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 6
+    paths:
+        - app
+        - core

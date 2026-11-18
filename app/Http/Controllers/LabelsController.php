@@ -22,7 +22,7 @@ class LabelsController extends Controller
     public function order(Request $request, ParcelLabels $labels, string $number): View
     {
         $sheets = $labels->forOrder($number, $this->dayParam($request));
-        abort_unless($sheets, 404, "Comanda {$number} nu există.");
+        abort_if($sheets === null || $sheets === [], 404, "Comanda {$number} nu există.");
 
         return $this->render($request, "Etichete {$number}", "Comanda {$number}", $sheets);
     }
@@ -30,7 +30,7 @@ class LabelsController extends Controller
     public function trip(Request $request, ParcelLabels $labels, string $vehicleId): View
     {
         $sheets = $labels->forTrip($vehicleId, $this->dayParam($request));
-        abort_unless($sheets, 404, 'Duba nu are cursă în planul de azi.');
+        abort_if($sheets === null, 404, 'Duba nu are cursă în planul de azi.');
         $trip = $sheets['trip'];
 
         return $this->render($request, "Etichete {$trip->vehicle->plate}", "Cursa {$trip->vehicle->plate} → {$trip->destination}", $sheets['labels']);
@@ -39,7 +39,7 @@ class LabelsController extends Controller
     public function parcel(Request $request, ParcelLabels $labels, string $number, int $n): View
     {
         $label = $labels->forOrder($number, $this->dayParam($request))[$n - 1] ?? null;
-        abort_unless($label, 404, "Coletul {$n} al comenzii {$number} nu există.");
+        abort_if($label === null, 404, "Coletul {$n} al comenzii {$number} nu există.");
 
         return $this->render($request, "Colet {$label->code}", "Colet {$label->code}", [$label], url("labels/order/{$number}"));
     }
@@ -48,7 +48,7 @@ class LabelsController extends Controller
     public function preview(Request $request, ParcelLabels $labels, string $number, int $n): View
     {
         $label = $labels->preview($number, $n, $this->dayParam($request), $request->json('fields') ?? []);
-        abort_unless($label, 404, "Coletul {$n} al comenzii {$number} nu există.");
+        abort_if($label === null, 404, "Coletul {$n} al comenzii {$number} nu există.");
 
         return view('etichete.print', [
             'embed'   => true,

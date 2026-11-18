@@ -47,7 +47,11 @@ final class ETransport
     {
     }
 
-    /** Ce lipsește din datele firmei ca să putem declara. */
+    /**
+     * Ce lipsește din datele firmei ca să putem declara.
+     *
+     * @return list<string>
+     */
     public function missingCompanyData(): array
     {
         $missing = [];
@@ -73,6 +77,7 @@ final class ETransport
      * Rezumatul unei partide: totaluri, dacă e obligatorie, ce lipsește.
      *
      * @param ?int $stop oprirea pe cursă
+     * @return array{id: string, stop: ?int, client: string, clientCui: ?string, address: string, lines: int, grossKg: float, valueLei: float, required: bool, missing: list<string>}
      */
     public function summary(Order $order, ?int $stop = null): array
     {

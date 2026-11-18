@@ -103,7 +103,11 @@ final readonly class Settings
         return new self($this->cutoff, $this->planningEnd, $this->depot, $this->rules, $company);
     }
 
-    /** Forma din API și din baza de date: cheile din DEFAULTS, în aceeași ordine. */
+    /**
+     * Forma din API și din baza de date: cheile din DEFAULTS, în aceeași ordine.
+     *
+     * @return array<string, mixed>
+     */
     public function toArray(): array
     {
         $rules = $this->rules;

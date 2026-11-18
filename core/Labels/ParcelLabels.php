@@ -60,7 +60,11 @@ final class ParcelLabels
         return ['trip' => $trip, 'labels' => $labels];
     }
 
-    /** Câmpurile foii unui colet: valoarea de acum și cea automată (null dacă nu există). */
+    /**
+     * Câmpurile foii unui colet: valoarea de acum și cea automată (null dacă nu există).
+     *
+     * @return array{code: string, n: int, total: int, fields: list<array{key: string, level: string, label: string, value: string, auto: string}>}|null
+     */
     public function fields(string $order, int $n, string $date): ?array
     {
         $sheets = $this->automatic($order, $date) ?? [];
@@ -81,13 +85,21 @@ final class ParcelLabels
         return ['code' => $now->code, 'n' => $n, 'total' => $now->total, 'fields' => $fields];
     }
 
-    /** Foaia unui colet cu valorile din formular, fără să le salveze (null dacă nu există). */
+    /**
+     * Foaia unui colet cu valorile din formular, fără să le salveze (null dacă nu există).
+     *
+     * @param array<string, mixed> $input câmp → valoare, cum vine din formular
+     */
     public function preview(string $order, int $n, string $date, array $input): ?ParcelLabel
     {
         return ($this->automatic($order, $date)[$n - 1] ?? null)?->with(CorrectionForm::submit($input)->values);
     }
 
-    /** Salvează corecturile unui colet (ce e la fel ca datele automate nu se salvează). */
+    /**
+     * Salvează corecturile unui colet (ce e la fel ca datele automate nu se salvează).
+     *
+     * @param array<string, mixed> $values câmp → valoare (vezi CorrectionForm)
+     */
     public function save(string $order, int $n, string $date, array $values): void
     {
         $auto = $this->automatic($order, $date)[$n - 1] ?? null;

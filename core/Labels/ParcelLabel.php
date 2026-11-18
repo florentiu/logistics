@@ -95,7 +95,11 @@ final readonly class ParcelLabel
         return $label->withValue('edited', array_values(array_unique($edited)));
     }
 
-    /** Forma de date a foii (pentru referințele din teste). */
+    /**
+     * Forma de date a foii (pentru referințele din teste).
+     *
+     * @return array<string, mixed>
+     */
     public function toArray(): array
     {
         return [

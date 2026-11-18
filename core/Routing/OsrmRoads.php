@@ -112,6 +112,7 @@ final class OsrmRoads implements RoadNetwork
         return $value;
     }
 
+    /** @return array<string, mixed>|null */
     private function get(string $path): ?array
     {
         return $this->http->getJson($this->baseUrl . $path);

@@ -18,7 +18,11 @@ final readonly class Vehicle implements JsonSerializable
     ) {
     }
 
-    /** Din rândul tabelei de mașini (cargo_l, cargo_w, cargo_h în cm). */
+    /**
+     * Din rândul tabelei de mașini (cargo_l, cargo_w, cargo_h în cm).
+     *
+     * @param array<string, mixed> $row
+     */
     public static function fromRow(array $row): self
     {
         return new self(
@@ -49,6 +53,7 @@ final readonly class Vehicle implements JsonSerializable
         ];
     }
 
+    /** @return array<string, mixed> */
     public function jsonSerialize(): array
     {
         return $this->toArray();
