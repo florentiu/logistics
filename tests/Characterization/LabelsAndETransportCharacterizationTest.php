@@ -9,11 +9,11 @@ use Tms\Labels\CorrectionForm;
 use Tms\Labels\LabelField;
 use Tms\Labels\ParcelLabels;
 use Tms\Planning\DayPlan;
-use Tms\Planning\Depot;
-use Tms\Planning\Method;
 use Tms\Planning\PlanService;
 use Tms\Settings\Company;
+use Tms\Settings\Depot;
 use Tms\Settings\Settings;
+use Tms\Transport\Method;
 
 /**
  * Foile pentru colete și declarațiile e-Transport, fotografiate înainte de refactorizare.

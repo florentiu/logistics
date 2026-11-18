@@ -4,6 +4,7 @@ namespace Tms\Planning;
 
 use DateTimeImmutable;
 use Tms\Fleet\Vehicle;
+use Tms\Settings\PlanningRules;
 use WeakMap;
 
 /** Cursa unei mașini în planul zilei, gata făcută: opririle în ordine, km, timp și cost. */

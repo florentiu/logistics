@@ -7,10 +7,10 @@ use DateTimeImmutable;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Tms\Geo\Locations;
-use Tms\Planning\OrderTransport;
 use Tms\Planning\PlanService;
 use Tms\Planning\TransportLookup;
 use Tms\Shared\Clock;
+use Tms\Transport\OrderTransport;
 
 /** Comenzi: tabelul cu filtre și paginare, randat pe server. */
 class OrdersController extends Controller

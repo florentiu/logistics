@@ -3,6 +3,8 @@
 namespace Tms\Planning;
 
 use Tms\Orders\Order;
+use Tms\Settings\PlanningRules;
+use Tms\Transport\Method;
 
 /**
  * Cursele flotei proprii, construite pe rând, după reguli:

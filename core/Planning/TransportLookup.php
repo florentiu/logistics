@@ -3,6 +3,8 @@
 namespace Tms\Planning;
 
 use Tms\Orders\Order;
+use Tms\Transport\Method;
+use Tms\Transport\OrderTransport;
 
 /**
  * Unde pleacă o comandă oarecare (pagina Comenzi, foile comenzilor care nu sunt

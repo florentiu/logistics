@@ -6,15 +6,15 @@ use Tests\Support\Golden;
 use Tests\Support\TmsFixture;
 use Tests\TenantTestCase;
 use Tms\Geo\Locations;
-use Tms\Planning\Depot;
-use Tms\Planning\Method;
-use Tms\Planning\OrderTransport;
 use Tms\Planning\PlanService;
 use Tms\Planning\TransportLookup;
+use Tms\Settings\Depot;
 use Tms\Settings\Settings;
 use Tms\Settings\SettingsForm;
 use Tms\Settings\SettingsStore;
 use Tms\Shared\FixedClock;
+use Tms\Transport\Method;
+use Tms\Transport\OrderTransport;
 
 /**
  * Comportamentul planificării, fotografiat înainte de refactorizare

@@ -1,6 +1,6 @@
 <?php
 
-namespace Tms\Planning;
+namespace Tms\Settings;
 
 use Tms\Geo\Locations;
 use Tms\Geo\Point;

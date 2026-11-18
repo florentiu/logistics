@@ -2,8 +2,8 @@
 
 use PHPUnit\Framework\TestCase;
 use Tms\Orders\Order;
-use Tms\Planning\Method;
 use Tms\Planning\MoveTarget;
+use Tms\Transport\Method;
 
 /**
  * Comanda, coletele ei și destinațiile unei mutări.

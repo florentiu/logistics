@@ -3,9 +3,7 @@
 namespace Tms\Settings;
 
 use DateTimeImmutable;
-use Tms\Planning\Depot;
-use Tms\Planning\Method;
-use Tms\Planning\PlanningRules;
+use Tms\Transport\Method;
 
 /**
  * Setările firmei: programul zilei, depozitul, regulile planificării și firma.

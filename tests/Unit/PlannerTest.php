@@ -3,12 +3,12 @@
 use PHPUnit\Framework\TestCase;
 use Tests\Support\BuildsOrders;
 use Tms\Fleet\Vehicle;
-use Tms\Planning\Depot;
-use Tms\Planning\Method;
 use Tms\Planning\Plan;
 use Tms\Planning\Planner;
-use Tms\Settings\Settings;
 use Tms\Routing\DistanceMatrix;
+use Tms\Settings\Depot;
+use Tms\Settings\Settings;
+use Tms\Transport\Method;
 
 /**
  * Regulile planificării, câte una pe test: depozitul în București, dube de

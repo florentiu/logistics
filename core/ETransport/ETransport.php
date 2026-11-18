@@ -6,8 +6,8 @@ use DOMDocument;
 use LibXMLError;
 use Tms\Fleet\Vehicle;
 use Tms\Orders\Order;
-use Tms\Planning\Depot;
 use Tms\Settings\Company;
+use Tms\Settings\Depot;
 
 /**
  * Declarațiile RO e-Transport (ANAF) pentru cursele flotei proprii.

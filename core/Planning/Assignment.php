@@ -3,6 +3,7 @@
 namespace Tms\Planning;
 
 use Tms\Orders\Order;
+use Tms\Transport\Method;
 
 /**
  * O comandă cât timp se face planul: regulile o mută dintr-un loc în altul

@@ -4,10 +4,10 @@ namespace Tms\Labels;
 
 use Tms\Orders\OrderRepository;
 use Tms\Planning\DayPlan;
-use Tms\Planning\OrderTransport;
 use Tms\Planning\PlanService;
 use Tms\Planning\TransportLookup;
 use Tms\Planning\Trip;
+use Tms\Transport\OrderTransport;
 
 /**
  * Foile din tiplă ale unei comenzi sau ale unei curse, cu transportul din planul

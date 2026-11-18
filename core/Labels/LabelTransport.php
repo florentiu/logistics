@@ -4,10 +4,10 @@ namespace Tms\Labels;
 
 use Tms\ETransport\ETransport;
 use Tms\Orders\Order;
-use Tms\Planning\Method;
-use Tms\Planning\OrderTransport;
 use Tms\Planning\PlannedOrder;
 use Tms\Planning\Trip;
+use Tms\Transport\Method;
+use Tms\Transport\OrderTransport;
 
 /** Cu ce pleacă coletele unei comenzi, cum scrie pe foaie. */
 final readonly class LabelTransport

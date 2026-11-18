@@ -3,7 +3,7 @@
 namespace Tms\Settings;
 
 use Tms\Geo\Locations;
-use Tms\Planning\Method;
+use Tms\Transport\Method;
 
 /**
  * Setările trimise din pagina Setări, verificate câmp cu câmp. Un câmp greșit

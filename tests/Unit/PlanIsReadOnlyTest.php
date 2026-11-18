@@ -7,14 +7,14 @@ use Tms\Geo\Point;
 use Tms\Orders\Order;
 use Tms\Orders\Package;
 use Tms\Planning\DayPlan;
-use Tms\Planning\Depot;
-use Tms\Planning\Method;
 use Tms\Planning\Plan;
 use Tms\Planning\PlannedOrder;
-use Tms\Planning\PlanningRules;
 use Tms\Planning\Trip;
 use Tms\Settings\Company;
+use Tms\Settings\Depot;
+use Tms\Settings\PlanningRules;
 use Tms\Settings\Settings;
+use Tms\Transport\Method;
 
 /**
  * Planul, odată făcut, doar se citește: cine îl primește (foile, e-Transport,

@@ -3,8 +3,8 @@
 use PHPUnit\Framework\TestCase;
 use Tests\Support\BuildsOrders;
 use Tms\Orders\Package;
-use Tms\Planning\Method;
 use Tms\Settings\Settings;
+use Tms\Transport\Method;
 
 /**
  * Pragurile din Setări (cu valorile implicite).

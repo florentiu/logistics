@@ -4,6 +4,7 @@ namespace Tms\Planning;
 
 use DateTimeImmutable;
 use Tms\Geo\Locations;
+use Tms\Transport\Method;
 
 /**
  * Ce a hotărât planificarea pentru comenzile unei zile: pe unde pleacă fiecare

@@ -2,10 +2,10 @@
 
 namespace Tms\Labels;
 
-use Tms\Planning\Method;
 use Tms\Planning\MoveTarget;
 use Tms\Planning\PlannedOrder;
 use Tms\Planning\PlanService;
+use Tms\Transport\Method;
 
 /**
  * Coletele din planul de azi, grupate pe transport (pagina Foi colete): întâi

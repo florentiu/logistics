@@ -1,6 +1,6 @@
 <?php
 
-namespace Tms\Planning;
+namespace Tms\Transport;
 
 /**
  * Ce știm despre transportul unei comenzi:

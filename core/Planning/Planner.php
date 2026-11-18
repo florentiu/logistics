@@ -4,10 +4,13 @@ namespace Tms\Planning;
 
 use DateTimeImmutable;
 use Tms\Fleet\Vehicle;
-use WeakMap;
 use Tms\Geo\Locations;
 use Tms\Orders\Order;
 use Tms\Routing\DistanceMatrix;
+use Tms\Settings\Depot;
+use Tms\Settings\PlanningRules;
+use Tms\Transport\Method;
+use WeakMap;
 
 /**
  * Planul unei zile (doar calcul, fără bază de date).

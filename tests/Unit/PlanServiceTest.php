@@ -1,10 +1,10 @@
 <?php
 
-use Tests\TestCase;
 use Tests\Support\Golden;
 use Tests\Support\InMemory\InMemoryTms;
 use Tests\Support\MovableClock;
-use Tms\Planning\Method;
+use Tests\TestCase;
+use Tms\Transport\Method;
 
 /**
  * Nucleul fără bază de date și fără framework: aceleași rezultate ca prin

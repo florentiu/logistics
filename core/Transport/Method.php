@@ -1,6 +1,6 @@
 <?php
 
-namespace Tms\Planning;
+namespace Tms\Transport;
 
 /** Cum pleacă o comandă: cu flota proprie, prin platformă, prin curier sau încă nu știm. */
 enum Method: string

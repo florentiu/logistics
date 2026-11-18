@@ -29,12 +29,28 @@ Nucleul nu știe de firme. Laravel alege baza firmei după domeniu și o face
 conexiunea implicită, iar implementările din `app/Infrastructure` lucrează pe
 conexiunea curentă.
 
+În nucleu, namespace-urile stau și ele pe straturi. Fiecare folosește doar ce e
+sub el, deci nu există dependențe circulare:
+
+```
+ 5  Labels       foile pentru colete
+ 4  ETransport   declarațiile pentru cursele din plan
+ 3  Planning     planul zilei
+ 2  Settings     ce a ales firma: program, depozit, praguri, firma
+ 1  Orders  Routing
+ 0  Shared  Geo  Transport  Fleet
+```
+
+`ArchitectureTest::testCoreLayersOnlyLookDown` pică dacă un namespace folosește
+ceva de pe stratul lui sau de mai sus, sau dacă apare un namespace nou fără strat.
+
 ## Ce e în nucleu
 
 | Namespace | Ce face |
 |---|---|
-| `Tms\Planning` | `PlanService` (planul de azi: calcul, mutări, confirmare) → `DayPlan` (ziua: fereastra, setările, confirmarea, mâine) → `Plan` (ce a hotărât planificarea) → `PlannedOrder` (comanda gata hotărâtă) și `Trip` (cursa gata făcută). `Planner` (propunerea și costurile), `FleetRoutes` (cursele flotei, regulă cu regulă), `Assignment` (comanda în lucru), `Route` (cursa în lucru, 2-opt), `PlanningRules` (pragurile din Setări), `Method` (enum: flota, platforma, curier, neplanificat), `OrderTransport` (ce știm despre transportul unei comenzi: o metodă, „mâine” sau necunoscut), `TransportLookup` (transportul oricărei comenzi și filtrul din pagina Comenzi; primește planul zilei, nu îl calculează), `MoveTarget` (mutarea dispecerului), `Insertion`, `Depot` |
-| `Tms\Settings` | `Settings` (programul zilei, depozitul, regulile, firma; `windowFor($zi)`), `Company` (datele firmei, logo-ul, regula CUI-ului), `SettingsForm` (validarea din pagina Setări, câmp cu câmp), `SettingsStore` (citește, salvează, resetează, pune logo-ul), interfața `SettingsRepository` |
+| `Tms\Planning` | `PlanService` (planul de azi: calcul, mutări, confirmare) → `DayPlan` (ziua: fereastra, setările, confirmarea, mâine) → `Plan` (ce a hotărât planificarea) → `PlannedOrder` (comanda gata hotărâtă) și `Trip` (cursa gata făcută). `Planner` (propunerea și costurile), `FleetRoutes` (cursele flotei, regulă cu regulă), `Assignment` (comanda în lucru), `Route` (cursa în lucru, 2-opt), `TransportLookup` (transportul oricărei comenzi și filtrul din pagina Comenzi; primește planul zilei, nu îl calculează), `MoveTarget` (mutarea dispecerului), `Insertion` |
+| `Tms\Settings` | `Settings` (programul zilei, depozitul, regulile, firma; `windowFor($zi)`), `PlanningRules` (pragurile din Setări: ce e o comandă mare, pe unde pleacă cele mici, cât costă), `Depot` (depozitul ales), `Company` (datele firmei, logo-ul, regula CUI-ului), `SettingsForm` (validarea din pagina Setări, câmp cu câmp), `SettingsStore` (citește, salvează, resetează, pune logo-ul), interfața `SettingsRepository` |
+| `Tms\Transport` | `Method` (enum: flota, platforma, curier, neplanificat), `OrderTransport` (ce știm despre transportul unei comenzi: o metodă, „mâine” sau necunoscut) |
 | `Tms\Labels` | `ParcelLabels` (foile unei comenzi sau curse: alege contextul), `ParcelLabel` (foaia unui colet), `LabelFactory` (o completează), `LabelTransport` și `Sender` (blocurile transport și expeditor), `QrSvg`, `LabelCorrections` (corecturile de mână), `LabelField` și `LabelLevel` (enum: ce se corectează și unde), `CorrectionForm` (validarea formularului), `ParcelList` (coletele zilei pe transport), `ParcelCode` (CMD-30337-03) |
 | `Tms\ETransport` | `ETransport` (XML-ul ANAF + validarea pe schemă, în `schema/`), `TripDeclarations` (declarațiile unei curse), excepțiile pentru erori |
 | `Tms\Routing` | `DistanceMatrix` (distanțe reale sau estimate), `OsrmRoads` (serverul de rutare, cu cache), `EstimatedRoads` (fără server), `Geometry` |

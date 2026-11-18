@@ -8,8 +8,8 @@ use Tms\Labels\LabelLevel;
 use Tms\Labels\LabelTransport;
 use Tms\Labels\ParcelLabel;
 use Tms\Labels\Sender;
-use Tms\Planning\Method;
-use Tms\Planning\OrderTransport;
+use Tms\Transport\Method;
+use Tms\Transport\OrderTransport;
 
 /**
  * Foaia unui colet: corecturile, nivelurile lor și ce scrie la transport.

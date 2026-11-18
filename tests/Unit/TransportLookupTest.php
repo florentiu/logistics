@@ -2,9 +2,9 @@
 
 use Tests\Support\InMemory\InMemoryTms;
 use Tests\TestCase;
-use Tms\Planning\Method;
-use Tms\Planning\OrderTransport;
 use Tms\Planning\TransportLookup;
+use Tms\Transport\Method;
+use Tms\Transport\OrderTransport;
 
 /**
  * Unde pleacă o comandă oarecare: din planul de azi, mâine, dintr-un plan

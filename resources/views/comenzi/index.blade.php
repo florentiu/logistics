@@ -4,7 +4,7 @@
    * @var array<string, mixed>   $totals
    * @var array<string, string>  $zones
    * @var array<string, string>  $methods
-   * @var array<string, \Tms\Planning\OrderTransport> $transport
+   * @var array<string, \Tms\Transport\OrderTransport> $transport
    * @var array<string, string>  $schedule
    * @var list<int>              $perPages
    * @var array<string, mixed>   $filters

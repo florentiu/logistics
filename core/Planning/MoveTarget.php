@@ -3,6 +3,7 @@
 namespace Tms\Planning;
 
 use Stringable;
+use Tms\Transport\Method;
 
 /**
  * Unde a mutat dispecerul o comandă: o metodă („curier”) sau o anumită mașină

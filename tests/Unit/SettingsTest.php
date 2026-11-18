@@ -2,13 +2,13 @@
 
 use PHPUnit\Framework\TestCase;
 use Tests\Support\InMemory\InMemorySettings;
-use Tms\Planning\Depot;
-use Tms\Planning\Method;
 use Tms\Settings\Company;
+use Tms\Settings\Depot;
 use Tms\Settings\Settings;
 use Tms\Settings\SettingsForm;
 use Tms\Settings\SettingsStore;
 use Tms\Shared\FixedClock;
+use Tms\Transport\Method;
 
 /**
  * Setările firmei: valorile implicite, fereastra zilei, formularul și logo-ul.

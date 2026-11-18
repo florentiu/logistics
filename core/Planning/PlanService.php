@@ -10,9 +10,11 @@ use Tms\Orders\Order;
 use Tms\Orders\OrderRepository;
 use Tms\Routing\DistanceMatrix;
 use Tms\Routing\RoadNetwork;
+use Tms\Settings\Depot;
 use Tms\Settings\Settings;
 use Tms\Settings\SettingsStore;
 use Tms\Shared\Clock;
+use Tms\Transport\Method;
 
 /**
  * Planul de azi și ce face dispecerul cu el: îl calculează, mută comenzi, îl

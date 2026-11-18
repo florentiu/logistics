@@ -3,8 +3,8 @@
 namespace Tms\Labels;
 
 use Tms\Geo\Locations;
-use Tms\Planning\Depot;
 use Tms\Settings\Company;
+use Tms\Settings\Depot;
 
 /** Expeditorul de pe foaie: firma (din Setări) și localitatea depozitului. */
 final readonly class Sender

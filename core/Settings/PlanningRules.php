@@ -1,8 +1,9 @@
 <?php
 
-namespace Tms\Planning;
+namespace Tms\Settings;
 
 use Tms\Orders\Order;
+use Tms\Transport\Method;
 
 /**
  * Pragurile din Setări după care se planifică (vezi Settings::DEFAULTS).

@@ -6,8 +6,8 @@ use Tms\Geo\Locations;
 use Tms\Geo\Point;
 use Tms\Orders\Order;
 use Tms\Orders\Package;
-use Tms\Planning\Method;
 use Tms\Planning\Assignment;
+use Tms\Transport\Method;
 
 /** Comenzi mici, scrise de mână, pentru testele regulilor (depozitul e în București). */
 trait BuildsOrders

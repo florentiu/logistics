@@ -4,6 +4,7 @@ namespace Tms\Planning;
 
 use DateTimeImmutable;
 use Tms\Orders\Order;
+use Tms\Transport\Method;
 
 /**
  * O comandă în planul zilei, gata hotărâtă: pe unde pleacă și de ce, iar pentru
