@@ -125,9 +125,9 @@ final class ParcelLabels
         if ($planned === null) {
             return new LabelTransport($this->planning->transportFor([$number])[$number]['method'] ?? null);
         }
-        $trip = $planned->vehicleId() !== null ? $plan->trip($planned->vehicleId()) : null;
+        $trip = $planned->vehicleId !== null ? $plan->trip($planned->vehicleId) : null;
 
-        return new LabelTransport($planned->method()->value, $planned->stop(), $trip);
+        return new LabelTransport($planned->method->value, $planned->stop, $trip);
     }
 
     private function sender(): Sender

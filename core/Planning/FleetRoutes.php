@@ -32,7 +32,7 @@ final class FleetRoutes
     }
 
     /**
-     * @param list<PlannedOrder> $orders
+     * @param list<Assignment> $orders
      *
      * @return list<Route>
      */
@@ -72,15 +72,15 @@ final class FleetRoutes
     /** b) */
     private function placeBig(array $orders): void
     {
-        $big = array_filter($orders, static fn (PlannedOrder $o) => $o->is(Method::Flota) && ! $o->manual);
-        usort($big, static fn (PlannedOrder $a, PlannedOrder $b) => $b->km <=> $a->km);
+        $big = array_filter($orders, static fn (Assignment $o) => $o->is(Method::Flota) && ! $o->manual);
+        usort($big, static fn (Assignment $a, Assignment $b) => $b->km <=> $a->km);
 
         foreach ($big as $order) {
             $this->placeOneBig($order);
         }
     }
 
-    private function placeOneBig(PlannedOrder $order): void
+    private function placeOneBig(Assignment $order): void
     {
         $best      = null; // [cursa, locul, costul]
         $blocked   = 'space';
@@ -118,7 +118,7 @@ final class FleetRoutes
         $best[0]->insert($order, $best[1]);
     }
 
-    private function whyNotPlaced(PlannedOrder $order, string $blocked, float $minDetour): string
+    private function whyNotPlaced(Assignment $order, string $blocked, float $minDetour): string
     {
         $max = $this->rules->maxRouteKm;
 
@@ -133,7 +133,7 @@ final class FleetRoutes
     /** c) */
     private function pickUpOnTheWay(array $orders): void
     {
-        $small = array_values(array_filter($orders, static fn (PlannedOrder $o) => ! $o->big && ! $o->manual));
+        $small = array_values(array_filter($orders, static fn (Assignment $o) => ! $o->big && ! $o->manual));
 
         while (($best = $this->closestOnTheWay($small)) !== null) {
             [$i, $route, $at] = $best;
@@ -146,7 +146,7 @@ final class FleetRoutes
     /**
      * Comanda mică cu cel mai mic ocol față de o cursă pornită, în limitele din Setări.
      *
-     * @param array<int, PlannedOrder> $small
+     * @param array<int, Assignment> $small
      *
      * @return array{0: int, 1: Route, 2: Insertion}|null
      */

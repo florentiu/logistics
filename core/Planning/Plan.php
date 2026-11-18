@@ -58,7 +58,7 @@ final readonly class Plan
     /** @return list<PlannedOrder> comenzile mici luate de mașini pentru că sunt pe drum */
     public function onTheWay(): array
     {
-        return array_values(array_filter($this->orders, static fn (PlannedOrder $o) => $o->isOnTheWay()));
+        return array_values(array_filter($this->orders, static fn (PlannedOrder $o) => $o->onTheWay));
     }
 
     /** @return list<Trip> cursele încărcate peste volumul util */
@@ -101,7 +101,7 @@ final readonly class Plan
                 'parcels' => array_sum(array_map(static fn (PlannedOrder $o) => $o->order->parcels, $list)),
                 'cost'    => $method === Method::Flota
                     ? array_sum(array_map(static fn (Trip $t) => $t->cost, $this->trips))
-                    : array_sum(array_map(static fn (PlannedOrder $o) => $o->cost(), $list)),
+                    : array_sum(array_map(static fn (PlannedOrder $o) => $o->cost, $list)),
             ];
         }
 

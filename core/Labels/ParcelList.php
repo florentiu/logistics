@@ -75,7 +75,7 @@ final readonly class ParcelList
             'client'  => $order->client,
             'city'    => $order->city,
             'county'  => $order->county,
-            'stop'    => $planned->stop(),
+            'stop'    => $planned->stop,
             'parcels' => $parcels,
         ];
     }

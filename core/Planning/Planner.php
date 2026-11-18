@@ -4,6 +4,7 @@ namespace Tms\Planning;
 
 use DateTimeImmutable;
 use Tms\Fleet\Vehicle;
+use WeakMap;
 use Tms\Geo\Locations;
 use Tms\Orders\Order;
 use Tms\Routing\DistanceMatrix;
@@ -39,17 +40,23 @@ final readonly class Planner
      */
     public function compute(array $orders, array $moves, DateTimeImmutable $now): Plan
     {
-        $planned = array_map(
+        $assignments = array_map(
             fn (Order $order) => $this->propose($order, MoveTarget::parse($moves[$order->number] ?? '')),
             $orders,
         );
-        $routes = (new FleetRoutes($this->emptyRoutes(), $this->rules))->build($planned);
-        $saved  = $this->charge($planned);
+        $routes = (new FleetRoutes($this->emptyRoutes(), $this->rules))->build($assignments);
+        $saved  = $this->charge($assignments);
+
+        // de aici planul e gata: fiecare comandă devine un rezultat care nu se mai schimbă
+        $results = new WeakMap();
+        foreach ($assignments as $assignment) {
+            $results[$assignment] = $assignment->result();
+        }
 
         return new Plan(
             depot: ['name' => $this->depot->name, 'lat' => $this->depot->point->lat, 'lng' => $this->depot->point->lng],
-            orders: $planned,
-            trips: array_map(fn (Route $route) => Trip::of($route, $this->rules), $routes),
+            orders: array_map(static fn (Assignment $a) => $results[$a], $assignments),
+            trips: array_map(fn (Route $route) => Trip::of($route, $this->rules, $results), $routes),
             realDistances: $this->distances->isReal(),
             savedOnTheWay: $saved,
             now: $now,
@@ -57,7 +64,7 @@ final readonly class Planner
     }
 
     /** 1. Propunerea de pornire pentru o comandă. */
-    private function propose(Order $order, ?MoveTarget $move): PlannedOrder
+    private function propose(Order $order, ?MoveTarget $move): Assignment
     {
         $km  = (int) round($this->distances->km($this->depot->point, $order->point));
         $big = $this->rules->isBig($order);
@@ -65,16 +72,16 @@ final readonly class Planner
         if ($move !== null) {
             $pinned = $move->vehicleId !== null && $this->hasVehicle($move->vehicleId) ? $move->vehicleId : null;
 
-            return new PlannedOrder($order, $km, $big, true, $pinned, $move->method, 'Mutată manual');
+            return new Assignment($order, $km, $big, true, $pinned, $move->method, 'Mutată manual');
         }
         if ($big) {
-            return new PlannedOrder($order, $km, true, false, null, Method::Flota, 'Comandă mare');
+            return new Assignment($order, $km, true, false, null, Method::Flota, 'Comandă mare');
         }
 
         $method = $this->rules->smallMethodFor($order->zone);
         $zone   = Locations::ZONES[$order->zone] ?? $order->zone;
 
-        return new PlannedOrder($order, $km, false, false, null, $method, "Comandă mică, nu e pe drumul mașinii · {$zone} → {$method->label()}");
+        return new Assignment($order, $km, false, false, null, $method, "Comandă mică, nu e pe drumul mașinii · {$zone} → {$method->label()}");
     }
 
     /** @return list<Route> */
@@ -86,14 +93,14 @@ final readonly class Planner
     /**
      * 3. Costul pe colet pentru curieri.
      *
-     * @param list<PlannedOrder> $planned
+     * @param list<Assignment> $assignments
      *
      * @return float cât economisim cu comenzile mici luate pe drum
      */
-    private function charge(array $planned): float
+    private function charge(array $assignments): float
     {
         $saved = 0.0;
-        foreach ($planned as $order) {
+        foreach ($assignments as $order) {
             $cost = $this->rules->parcelCost($order->method(), $order->order);
             if ($cost !== null) {
                 $order->charge($cost);

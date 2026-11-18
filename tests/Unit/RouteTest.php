@@ -30,18 +30,18 @@ final class RouteTest extends TestCase
     {
         $route = $this->route();
         foreach (['Brașov', 'Constanța'] as $city) {
-            $stop = self::planned(self::order($city, $city));
+            $stop = self::assignment(self::order($city, $city));
             $route->insert($stop, $route->insertion($stop->order));
         }
 
-        $ploiesti = self::planned(self::order('C', 'Ploiești')); // pe drumul spre Brașov
+        $ploiesti = self::assignment(self::order('C', 'Ploiești')); // pe drumul spre Brașov
         $before   = $route->km();
         $at       = $route->insertion($ploiesti->order);
         $route->insert($ploiesti, $at);
 
         $this->assertLessThan(5, $at->extraKm);
         $this->assertEqualsWithDelta($before + $at->extraKm, $route->km(), 1e-6);
-        $this->assertSame('v1', $ploiesti->vehicleId());
+        $this->assertSame('v1', $ploiesti->result()->vehicleId);
     }
 
     public function testOnlyEightyFivePercentOfTheVolumeIsUsable(): void
@@ -57,7 +57,7 @@ final class RouteTest extends TestCase
         $route = $this->route();
         // nord, sud, vest, est, în ordinea asta: drumul se încrucișează
         foreach (['Ploiești', 'Giurgiu', 'Pitești', 'Constanța'] as $i => $city) {
-            $route->insert(self::planned(self::order($city, $city)), new Insertion(0.0, $i));
+            $route->insert(self::assignment(self::order($city, $city)), new Insertion(0.0, $i));
         }
         $before = $route->km();
 

@@ -25,10 +25,10 @@ final class TripDeclarations
         $consignments = array_map(static function (PlannedOrder $stop) use ($eTransport, $trip, $date) {
             $errors = ETransport::validate($eTransport->xml($stop->order, $trip->vehicle, $date));
 
-            return $eTransport->summary($stop->order, $stop->stop()) + [
+            return $eTransport->summary($stop->order, $stop->stop) + [
                 'valid'  => ! $errors,
                 'errors' => array_slice($errors, 0, 3),
-                'file'   => ETransport::fileName($stop->order, $stop->stop(), $trip->vehicle, $date),
+                'file'   => ETransport::fileName($stop->order, $stop->stop, $trip->vehicle, $date),
             ];
         }, $trip->stops);
 
@@ -63,7 +63,7 @@ final class TripDeclarations
             throw InvalidDeclaration::for($eTransport, $errors);
         }
 
-        return ['name' => ETransport::fileName($stop->order, $stop->stop(), $trip->vehicle, $date), 'xml' => $xml];
+        return ['name' => ETransport::fileName($stop->order, $stop->stop, $trip->vehicle, $date), 'xml' => $xml];
     }
 
     /**
@@ -90,7 +90,7 @@ final class TripDeclarations
             if ($errors) {
                 throw InvalidDeclaration::for($eTransport, ["{$stop->order->number}: " . $errors[0]]);
             }
-            $files[ETransport::fileName($stop->order, $stop->stop(), $trip->vehicle, $date)] = $xml;
+            $files[ETransport::fileName($stop->order, $stop->stop, $trip->vehicle, $date)] = $xml;
         }
 
         return [

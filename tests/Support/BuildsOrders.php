@@ -7,7 +7,7 @@ use Tms\Geo\Point;
 use Tms\Orders\Order;
 use Tms\Orders\Package;
 use Tms\Planning\Method;
-use Tms\Planning\PlannedOrder;
+use Tms\Planning\Assignment;
 
 /** Comenzi mici, scrise de mână, pentru testele regulilor (depozitul e în București). */
 trait BuildsOrders
@@ -33,9 +33,9 @@ trait BuildsOrders
         );
     }
 
-    private static function planned(Order $order): PlannedOrder
+    private static function assignment(Order $order): Assignment
     {
-        return new PlannedOrder($order, 0, false, false, null, Method::Flota, '');
+        return new Assignment($order, 0, false, false, null, Method::Flota, '');
     }
 
     private static function depot(): Point

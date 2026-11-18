@@ -16,7 +16,7 @@ final class Route
     /** O mașină nu se umple niciodată 100% din volum. */
     private const USABLE_VOLUME = 0.85;
 
-    /** @var list<PlannedOrder> */
+    /** @var list<Assignment> */
     private array $stops = [];
     private float $m3    = 0.0;
     private float $km    = 0.0;
@@ -33,7 +33,7 @@ final class Route
         return ! $this->stops;
     }
 
-    /** @return list<PlannedOrder> */
+    /** @return list<Assignment> */
     public function stops(): array
     {
         return $this->stops;
@@ -91,7 +91,7 @@ final class Route
         return $best;
     }
 
-    public function insert(PlannedOrder $order, Insertion $at): void
+    public function insert(Assignment $order, Insertion $at): void
     {
         array_splice($this->stops, $at->position, 0, [$order]);
         $this->m3 += $order->order->m3;
@@ -127,7 +127,7 @@ final class Route
     }
 
     /** Oprirea cea mai îndepărtată de depozit: capătul cursei. */
-    public function destination(): ?PlannedOrder
+    public function destination(): ?Assignment
     {
         $end = null;
         foreach ($this->stops as $stop) {
@@ -144,19 +144,19 @@ final class Route
         return $this->capacityM3() * self::USABLE_VOLUME;
     }
 
-    /** @param list<PlannedOrder> $stops */
+    /** @param list<Assignment> $stops */
     private function lengthOf(array $stops): float
     {
         return $this->distances->roundTripKm($this->depot, $this->points($stops));
     }
 
     /**
-     * @param list<PlannedOrder> $stops
+     * @param list<Assignment> $stops
      *
      * @return list<Point>
      */
     private function points(array $stops): array
     {
-        return array_map(static fn (PlannedOrder $stop) => $stop->order->point, $stops);
+        return array_map(static fn (Assignment $stop) => $stop->order->point, $stops);
     }
 }

@@ -33,7 +33,7 @@ conexiunea curentă.
 
 | Namespace | Ce face |
 |---|---|
-| `Tms\Planning` | `PlanService` (planul zilei, mutări, confirmare, setări) → `DayPlan` (ziua: fereastra, setările, confirmarea, mâine) → `Plan` (ce a hotărât planificarea) → `PlannedOrder` și `Trip` (cursa gata făcută). `Planner` (propunerea și costurile), `FleetRoutes` (cursele flotei, regulă cu regulă), `Route` (cursa în lucru, 2-opt), `PlanningRules` (pragurile din Setări), `Method` (enum: flota, platforma, curier, neplanificat), `MoveTarget` (mutarea dispecerului), `Insertion`, `Depot` |
+| `Tms\Planning` | `PlanService` (planul zilei, mutări, confirmare, setări) → `DayPlan` (ziua: fereastra, setările, confirmarea, mâine) → `Plan` (ce a hotărât planificarea) → `PlannedOrder` (comanda gata hotărâtă) și `Trip` (cursa gata făcută). `Planner` (propunerea și costurile), `FleetRoutes` (cursele flotei, regulă cu regulă), `Assignment` (comanda în lucru), `Route` (cursa în lucru, 2-opt), `PlanningRules` (pragurile din Setări), `Method` (enum: flota, platforma, curier, neplanificat), `MoveTarget` (mutarea dispecerului), `Insertion`, `Depot` |
 | `Tms\Settings` | `Settings` (programul zilei, depozitul, regulile, firma; `windowFor($zi)`), `Company` (datele firmei, logo-ul, regula CUI-ului), `SettingsForm` (validarea din pagina Setări, câmp cu câmp), `SettingsStore` (citește, salvează, resetează, pune logo-ul), interfața `SettingsRepository` |
 | `Tms\Labels` | `ParcelLabels` (foile unei comenzi sau curse: alege contextul), `ParcelLabel` (foaia unui colet), `LabelFactory` (o completează), `LabelTransport` și `Sender` (blocurile transport și expeditor), `QrSvg`, `LabelCorrections` (corecturile de mână), `LabelField` și `LabelLevel` (enum: ce se corectează și unde), `CorrectionForm` (validarea formularului), `ParcelList` (coletele zilei pe transport), `ParcelCode` (CMD-30337-03) |
 | `Tms\ETransport` | `ETransport` (XML-ul ANAF + validarea pe schemă, în `schema/`), `TripDeclarations` (declarațiile unei curse), excepțiile pentru erori |
@@ -75,11 +75,15 @@ Legăturile sunt în
 - **Array-uri există doar la margini:** în `fromRow()` (rândul din bază) și în
   `toArray()` (JSON-ul din API; `DayPlan` e `JsonSerializable`, deci controllerul îl
   dă direct). Forma JSON-ului nu s-a schimbat.
-- Obiectele de valoare (`Order`, `Package`, `Vehicle`, `Point`, `MoveTarget`,
-  `Trip`, `Plan`, `DayPlan`, `ParcelLabel`, `CorrectionForm`) sunt `readonly`. Se
-  schimbă doar `PlannedOrder` și `Route`, cât timp se face planul, prin metode cu
-  nume (`pickUpOnTheWay`, `leaveUnplanned`, `insert`). O foaie corectată e o foaie
-  nouă: `$label->with([...])`.
+- **Planul, odată făcut, doar se citește.** Tot ce ajunge din `DayPlan` la cine
+  îl primește e `readonly` (`Plan`, `Trip`, `PlannedOrder`, `Order`, `Settings`…),
+  iar `PlanIsReadOnlyTest` verifică asta.
+- **Două obiecte se schimbă, și doar în `Planner`, cât se face planul:**
+  `Assignment` (comanda în lucru) și `Route` (cursa în lucru). Se schimbă prin
+  metode cu nume (`pickUpOnTheWay`, `leaveUnplanned`, `insert`), iar la sfârșit
+  devin `PlannedOrder` și `Trip`. Ca în contabilitate: ciorna, apoi documentul
+  semnat.
+- O foaie corectată e o foaie nouă: `$label->with([...])`.
 - Setările sunt un obiect (`$settings->cutoff`, `$settings->company->name`,
   `$settings->depot->point`). `Settings::DEFAULTS` rămâne singura sursă a
   valorilor implicite și a formei din API; cheile vechi din baza de date se ignoră

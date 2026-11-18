@@ -95,9 +95,9 @@ final class LabelsAndETransportCharacterizationTest extends TenantTestCase
         $declarations = [];
         foreach ($trip->stops as $stop) {
             $xml            = $eTransport->xml($stop->order, $trip->vehicle, self::DATE);
-            $declarations[] = $eTransport->summary($stop->order, $stop->stop()) + [
+            $declarations[] = $eTransport->summary($stop->order, $stop->stop) + [
                 'errors' => ETransport::validate($xml),
-                'file'   => ETransport::fileName($stop->order, $stop->stop(), $trip->vehicle, self::DATE),
+                'file'   => ETransport::fileName($stop->order, $stop->stop, $trip->vehicle, self::DATE),
                 'xml'    => $xml,
             ];
         }

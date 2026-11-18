@@ -21,7 +21,7 @@ final readonly class LabelTransport
 
     public static function onTrip(Trip $trip, PlannedOrder $stop): self
     {
-        return new self(Method::Flota->value, $stop->stop(), $trip);
+        return new self(Method::Flota->value, $stop->stop, $trip);
     }
 
     public function label(): string

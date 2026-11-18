@@ -4,6 +4,7 @@ namespace Tms\Planning;
 
 use DateTimeImmutable;
 use Tms\Fleet\Vehicle;
+use WeakMap;
 
 /** Cursa unei mașini în planul zilei, gata făcută: opririle în ordine, km, timp și cost. */
 final readonly class Trip
@@ -23,14 +24,18 @@ final readonly class Trip
     ) {
     }
 
-    /** Din cursa construită de FleetRoutes. */
-    public static function of(Route $route, PlanningRules $rules): self
+    /**
+     * Din cursa construită de FleetRoutes.
+     *
+     * @param WeakMap<Assignment, PlannedOrder> $results rezultatul fiecărei comenzi (aceleași obiecte ca în Plan)
+     */
+    public static function of(Route $route, PlanningRules $rules, WeakMap $results): self
     {
         $km = (int) round($route->km());
 
         return new self(
             vehicle: $route->vehicle,
-            stops: $route->stops(),
+            stops: array_map(static fn (Assignment $stop) => $results[$stop], $route->stops()),
             destination: $route->destination()?->order->city,
             m3: $route->m3(),
             capacityM3: $route->capacityM3(),

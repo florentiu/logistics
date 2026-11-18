@@ -186,10 +186,10 @@ final class PlanService
     {
         $this->plans->saveSnapshot($planDate, $confirmedAt, array_map(static fn (PlannedOrder $o) => [
             'order_number' => $o->order->number,
-            'method'       => $o->method()->value,
-            'vehicle_id'   => $o->vehicleId(),
-            'stop'         => $o->stop(),
-            'reason'       => $o->reason(),
+            'method'       => $o->method->value,
+            'vehicle_id'   => $o->vehicleId,
+            'stop'         => $o->stop,
+            'reason'       => $o->reason,
         ], $orders));
     }
 
@@ -219,7 +219,7 @@ final class PlanService
         $result = [];
 
         foreach ($day->plan->orders as $o) {
-            $result[$o->order->number] = ['method' => $o->method()->value, 'reason' => $o->reason()];
+            $result[$o->order->number] = ['method' => $o->method->value, 'reason' => $o->reason];
         }
         foreach ($day->tomorrow as $o) {
             $result[$o->number] = ['method' => 'maine', 'reason' => "Intrată după {$day->settings->cutoff} → planul de mâine"];

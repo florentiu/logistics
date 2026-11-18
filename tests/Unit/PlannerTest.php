@@ -25,8 +25,8 @@ final class PlannerTest extends TestCase
         $plan  = $this->plan([self::order('MARE', 'Brașov', boxes: 8)]);
         $order = $plan->order('MARE');
 
-        $this->assertSame([Method::Flota, 'v1', 1], [$order->method(), $order->vehicleId(), $order->stop()]);
-        $this->assertStringStartsWith('Comandă mare · capătul cursei', $order->reason());
+        $this->assertSame([Method::Flota, 'v1', 1], [$order->method, $order->vehicleId, $order->stop]);
+        $this->assertStringStartsWith('Comandă mare · capătul cursei', $order->reason);
         $this->assertSame('Brașov', $plan->trip('v1')->destination);
         $this->assertTrue($plan->trip('v2')->isEmpty());
     }
@@ -36,8 +36,8 @@ final class PlannerTest extends TestCase
         $plan  = $this->plan([self::order('MARE', 'Brașov', boxes: 8), self::order('MICA', 'Ploiești')]);
         $small = $plan->order('MICA');
 
-        $this->assertSame([Method::Flota, 'v1', true], [$small->method(), $small->vehicleId(), $small->isOnTheWay()]);
-        $this->assertStringStartsWith('Pe drumul spre Brașov · ocol', $small->reason());
+        $this->assertSame([Method::Flota, 'v1', true], [$small->method, $small->vehicleId, $small->onTheWay]);
+        $this->assertStringStartsWith('Pe drumul spre Brașov · ocol', $small->reason);
         $this->assertSame([$small], $plan->onTheWay());
         $this->assertSame(18.0, $plan->savedOnTheWay); // Muntenia → platforma, 18 lei pe colet
     }
@@ -46,26 +46,26 @@ final class PlannerTest extends TestCase
     {
         $small = $this->plan([self::order('MARE', 'Brașov', boxes: 8), self::order('MICA', 'Constanța', boxes: 2)])->order('MICA');
 
-        $this->assertSame([Method::Curier, false, 32], [$small->method(), $small->isOnTheWay(), $small->cost()]); // 16 lei × 2 colete
-        $this->assertSame('Comandă mică, nu e pe drumul mașinii · Dobrogea → Curier', $small->reason());
+        $this->assertSame([Method::Curier, false, 32], [$small->method, $small->onTheWay, $small->cost]); // 16 lei × 2 colete
+        $this->assertSame('Comandă mică, nu e pe drumul mașinii · Dobrogea → Curier', $small->reason);
     }
 
     public function testDetourLimitDecidesWhoTakesASmallOrder(): void
     {
         $orders = [self::order('MARE', 'Brașov', boxes: 8), self::order('MICA', 'Pitești')];
-        $detour = $this->plan($orders, settings: ['maxDetourKm' => 1000])->order('MICA')->detour();
+        $detour = $this->plan($orders, settings: ['maxDetourKm' => 1000])->order('MICA')->detour;
         $this->assertGreaterThan(15, $detour); // cu limita implicită (15 km) Piteștiul nu e pe drum
 
-        $this->assertSame(Method::Flota, $this->plan($orders, settings: ['maxDetourKm' => $detour + 1])->order('MICA')->method());
-        $this->assertSame(Method::Platforma, $this->plan($orders, settings: ['maxDetourKm' => $detour - 1])->order('MICA')->method());
+        $this->assertSame(Method::Flota, $this->plan($orders, settings: ['maxDetourKm' => $detour + 1])->order('MICA')->method);
+        $this->assertSame(Method::Platforma, $this->plan($orders, settings: ['maxDetourKm' => $detour - 1])->order('MICA')->method);
     }
 
     public function testBigOrderTooFarForOneDayStaysUnplanned(): void
     {
         $order = $this->plan([self::order('MARE', 'Timișoara', boxes: 8)])->order('MARE');
 
-        $this->assertSame([Method::Neplanificat, null], [$order->method(), $order->vehicleId()]);
-        $this->assertMatchesRegularExpression('/^Comandă mare la \d+ km: dus-întors trece de 800 km pe zi$/', $order->reason());
+        $this->assertSame([Method::Neplanificat, null], [$order->method, $order->vehicleId]);
+        $this->assertMatchesRegularExpression('/^Comandă mare la \d+ km: dus-întors trece de 800 km pe zi$/', $order->reason);
     }
 
     public function testBigOrdersThatNoLongerFitStayUnplanned(): void
@@ -76,7 +76,7 @@ final class PlannerTest extends TestCase
 
         $this->assertCount(6, $plan->trip('v1')->stops);
         $this->assertSame(['MARE7'], $plan->numbers(Method::Neplanificat));
-        $this->assertSame('Comandă mare: nu mai e loc în mașinile flotei', $plan->order('MARE7')->reason());
+        $this->assertSame('Comandă mare: nu mai e loc în mașinile flotei', $plan->order('MARE7')->reason);
     }
 
     public function testDispatcherCanPutAnOrderOnAChosenVan(): void
@@ -84,21 +84,21 @@ final class PlannerTest extends TestCase
         $plan  = $this->plan([self::order('MARE', 'Brașov', boxes: 8), self::order('MICA', 'Constanța')], moves: ['MICA' => 'vehicle:v2']);
         $small = $plan->order('MICA');
 
-        $this->assertSame([Method::Flota, 'v2', true, 'Mutată manual'], [$small->method(), $small->vehicleId(), $small->manual, $small->reason()]);
+        $this->assertSame([Method::Flota, 'v2', true, 'Mutată manual'], [$small->method, $small->vehicleId, $small->manual, $small->reason]);
     }
 
     public function testDispatcherMoveWinsOverTheRules(): void
     {
         $big = $this->plan([self::order('MARE', 'Brașov', boxes: 8)], moves: ['MARE' => 'curier'])->order('MARE');
 
-        $this->assertSame([Method::Curier, null, 128], [$big->method(), $big->vehicleId(), $big->cost()]); // 16 lei × 8 colete
+        $this->assertSame([Method::Curier, null, 128], [$big->method, $big->vehicleId, $big->cost]); // 16 lei × 8 colete
     }
 
     public function testMoveToAVanThatNoLongerExistsStillGoesWithTheFleet(): void
     {
         $small = $this->plan([self::order('MARE', 'Brașov', boxes: 8), self::order('MICA', 'Ploiești')], moves: ['MICA' => 'vehicle:v9'])->order('MICA');
 
-        $this->assertSame([Method::Flota, null, 'v1'], [$small->method(), $small->pinnedVehicle, $small->vehicleId()]);
+        $this->assertSame([Method::Flota, null, 'v1'], [$small->method, $small->pinnedVehicle, $small->vehicleId]);
     }
 
     public function testOverloadedVanIsReported(): void
