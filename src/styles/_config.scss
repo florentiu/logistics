@@ -1,31 +1,62 @@
 // =============================================================
-//  Configurare Bootstrap — aici modificăm tema.
+//  Configurare Bootstrap (la compilare) + numele tokenurilor TMS.
 //  Fișierul nu generează CSS, doar variabile, funcții și mixin-uri.
-//  Orice partial îl poate folosi cu:  @use "config" as *;
+//  Orice partial îl folosește cu:  @use "config" as *;
+//
+//  Aspectul se schimbă la rulare, fără build: toate culorile, colțurile și
+//  fonturile vin din variabile CSS (--tms-*). Valorile implicite sunt în
+//  _tokens.scss; tema aleasă în pagina Aspect le înlocuiește
+//  (app/Appearance/Themes.php). Bootstrap e legat de ele în _skin.scss.
 //
 //  Bootstrap 5.3 încă folosește @import, de aceea și aici e @import.
-//  Lista completă de variabile: node_modules/bootstrap/scss/_variables.scss
 // =============================================================
 
 @import "bootstrap/scss/functions";
 
-// ---------- Override-uri Bootstrap ----------
+// ---------- Bootstrap: valori neutre la compilare ----------
+// (aceleași ca tema implicită; la rulare le înlocuiesc tokenurile)
 
-// Strict light: fără tema dark a Bootstrap
 $enable-dark-mode: false;
+$enable-shadows: false;
+$enable-gradients: false;
 
-// Culori
-$primary: #3b6cf6;
-$body-bg: #f4f5f8;
-$body-color: #1c2230;
-$body-secondary-color: #6a7284;
-$border-color: #e4e7ee;
+$primary: #1d1d1b;
+$body-bg: #f1f0ec;
+$body-color: #1d1d1b;
+$body-secondary-color: #5a5952;
+$border-color: #dcdad3;
 
-// Tipografie
-$font-family-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+$font-family-sans-serif: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+$font-family-monospace: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+$headings-font-weight: 600;
 
-// Colțuri
-$border-radius: 0.5rem;
+// Colțuri drepte; la rulare: var(--tms-radius)
+$border-radius: 0;
+$border-radius-sm: 0;
+$border-radius-lg: 0;
+$border-radius-xl: 0;
+$border-radius-xxl: 0;
+$border-radius-pill: 0;
+
+// Fără umbre (nici la focus: focusul e un contur, vezi _skin.scss)
+$box-shadow: none;
+$box-shadow-sm: none;
+$box-shadow-lg: none;
+$box-shadow-inset: none;
+$input-btn-focus-box-shadow: none;
+$input-focus-box-shadow: none;
+$btn-focus-box-shadow: none;
+$form-select-focus-box-shadow: none;
+$form-check-input-focus-box-shadow: none;
+$form-range-thumb-focus-box-shadow: none;
+$toast-box-shadow: none;
+$dropdown-box-shadow: none;
+$popover-box-shadow: none;
+$modal-content-box-shadow-xs: none;
+$modal-content-box-shadow-sm-up: none;
+
+$link-decoration: none;
+$link-hover-decoration: underline;
 
 // ---------- Restul configurației Bootstrap ----------
 
@@ -35,20 +66,36 @@ $border-radius: 0.5rem;
 @import "bootstrap/scss/mixins";
 @import "bootstrap/scss/utilities";
 
-// ---------- Variabile proprii TMS ----------
+// ---------- Tokenuri TMS (variabile CSS, schimbate la rulare) ----------
+
+$bg: var(--tms-bg);               // fundalul paginii
+$surface: var(--tms-surface);     // panouri, carduri, câmpuri
+$surface-2: var(--tms-surface-2); // fundal discret: hover, capete de tabel
+$line: var(--tms-line);           // linii subțiri
+$line-strong: var(--tms-line-strong); // linia de accent (sub titluri, capete de tabel)
+$ink: var(--tms-ink);             // textul
+$ink-2: var(--tms-ink-2);         // text secundar
+$ink-3: var(--tms-ink-3);         // etichete, note
+$accent: var(--tms-accent);
+$accent-ink: var(--tms-accent-ink); // textul pe accent
+$accent-soft: var(--tms-accent-soft);
+$danger: var(--tms-danger);
+$warning: var(--tms-warning);
+$success: var(--tms-success);
+$radius: var(--tms-radius);
+$font-mono: var(--tms-font-mono);
 
 $header-height: 56px;
-$sidebar-width: 240px;
+$sidebar-width: 236px;
 
-$sidebar-color: #4a5163;
-$sidebar-hover-bg: #f1f3f7;
-$sidebar-active-bg: tint-color($primary, 88%);
-$sidebar-group-color: #8a91a2;
+// Metodele de transport: culorile vin din --tms-flota, --tms-platforma, ...
+$methods: neplanificat, flota, platforma, curier;
 
-// Metodele de transport (aceleași culori ca METHODS din src/tms/format.js)
-$method-colors: (
-  neplanificat: #e03131,
-  flota: $primary,
-  platforma: #7048e8,
-  curier: #f08c00,
-);
+@function method($name) {
+  @return var(--tms-#{$name});
+}
+
+// O nuanță deschisă a unei culori (peste suprafața temei)
+@function soft($color, $amount: 12%) {
+  @return color-mix(in srgb, #{$color} #{$amount}, var(--tms-surface));
+}

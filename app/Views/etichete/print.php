@@ -24,22 +24,23 @@ $switch = static fn (string $f) => current_url() . '?' . http_build_query($query
     /* A6 se dă în milimetri: cuvântul „A6” nu e recunoscut de toate browserele */
     @page { size: <?= $format === 'a4' ? '210mm 297mm' : '105mm 148mm' ?>; margin: 0; }
 
-    :root { color-scheme: light; --ink: #1c2230; --muted: #5d6578; --line: #c9ced8; --accent: #3b6cf6; }
+    :root { color-scheme: light; --ink: #111; --muted: #555; --line: #c9c9c9; }
+    /* Bara de pe ecran ia culorile temei (Aspect); foile rămân alb-negru, pentru imprimantă */
     * { box-sizing: border-box; }
-    body { margin: 0; background: #e9ecf1; color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--tms-bg, #f1f0ec); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 
     /* ---------- bara de sus (doar pe ecran) ---------- */
-    .toolbar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 20px; background: #fff; border-bottom: 1px solid #dde1e8; }
+    .toolbar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 20px; background: var(--tms-surface, #fff); color: var(--tms-ink, #1d1d1b); border-bottom: 1px solid var(--tms-line, #dcdad3); font-family: var(--tms-font, system-ui, sans-serif); }
     .toolbar h1 { margin: 0; font-size: 16px; }
-    .toolbar .count { color: var(--muted); font-size: 14px; }
+    .toolbar .count { color: var(--tms-ink-2, #5a5952); font-size: 14px; }
     .toolbar .spacer { flex: 1; }
-    .toolbar a, .toolbar button { font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 8px; border: 1px solid #c9ced8; background: #fff; color: var(--ink); text-decoration: none; cursor: pointer; }
-    .toolbar .active { background: #eaf0ff; border-color: var(--accent); color: var(--accent); font-weight: 600; }
-    .toolbar .print { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    .toolbar a, .toolbar button { font: inherit; font-size: 14px; padding: 6px 12px; border-radius: var(--tms-radius, 0); border: 1px solid var(--tms-line, #dcdad3); background: var(--tms-surface, #fff); color: var(--tms-ink, #1d1d1b); text-decoration: none; cursor: pointer; }
+    .toolbar .active { border-color: var(--tms-ink, #1d1d1b); outline: 1px solid var(--tms-ink, #1d1d1b); outline-offset: -2px; font-weight: 600; }
+    .toolbar .print { background: var(--tms-accent, #1d1d1b); border-color: var(--tms-accent, #1d1d1b); color: var(--tms-accent-ink, #fff); font-weight: 600; }
 
     /* ---------- foile ---------- */
     .sheets { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; padding: 24px; }
-    .sheet { background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .12); }
+    .sheet { background: #fff; outline: 1px solid var(--tms-ink-3, #8c8a82); }
     .sheet.a6 { width: 105mm; height: 148mm; }
     .sheet.a4 { width: 210mm; height: 297mm; display: grid; grid-template-columns: 105mm 105mm; grid-template-rows: 148.5mm 148.5mm; }
     .sheet.a4 .label { border-right: 1px dashed var(--line); border-bottom: 1px dashed var(--line); }
@@ -47,24 +48,24 @@ $switch = static fn (string $f) => current_url() . '?' . http_build_query($query
     /* previzualizare în aplicație: doar foaia */
     body.embed { background: #fff; }
     body.embed .sheets { display: block; padding: 0; }
-    body.embed .sheet { box-shadow: none; }
+    body.embed .sheet { outline: 0; }
 
     @media print {
       body { background: #fff; }
       .toolbar { display: none; }
       .sheets { display: block; padding: 0; }
-      .sheet { box-shadow: none; break-after: page; }
+      .sheet { outline: 0; break-after: page; }
       .sheet:last-child { break-after: auto; }
     }
 
     /* ---------- o foaie (A6) ---------- */
     .label { width: 105mm; height: 148mm; padding: 5mm; display: flex; flex-direction: column; gap: 2.4mm; font-size: 8.5pt; line-height: 1.25; overflow: hidden; }
     .caption { font-size: 6.5pt; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-    .box { border: 0.3mm solid var(--ink); border-radius: 1.5mm; padding: 2mm 2.5mm; }
+    .box { border: 0.3mm solid var(--ink); border-radius: 0; padding: 2mm 2.5mm; }
 
     .head { display: flex; align-items: center; justify-content: space-between; gap: 3mm; }
     .brand strong { display: block; font-size: 13pt; letter-spacing: .04em; }
-    .count-box { text-align: center; border: 0.5mm solid var(--ink); border-radius: 1.5mm; padding: 1mm 3mm; }
+    .count-box { text-align: center; border: 0.5mm solid var(--ink); border-radius: 0; padding: 1mm 3mm; }
     .count-box strong { display: block; font-size: 15pt; line-height: 1.1; }
 
     .recipient .name { font-size: 13pt; font-weight: 700; line-height: 1.15; margin: .6mm 0 .8mm; }
@@ -78,7 +79,7 @@ $switch = static fn (string $f) => current_url() . '?' . http_build_query($query
 
     .transport { display: grid; grid-template-columns: 1fr auto; gap: 1mm 3mm; align-items: start; }
     .transport .what { font-size: 10pt; font-weight: 700; }
-    .stop { grid-row: span 3; display: grid; place-items: center; width: 14mm; height: 14mm; border-radius: 50%; background: var(--ink); color: #fff; text-align: center; }
+    .stop { grid-row: span 3; display: grid; place-items: center; width: 14mm; height: 14mm; border-radius: 0; background: var(--ink); color: #fff; text-align: center; }
     .stop strong { font-size: 15pt; line-height: 1; }
     .stop span { font-size: 5.5pt; letter-spacing: .05em; text-transform: uppercase; }
     .write { display: flex; align-items: flex-end; gap: 2mm; margin-top: 1mm; }
@@ -91,6 +92,7 @@ $switch = static fn (string $f) => current_url() . '?' . http_build_query($query
     .sign { display: grid; grid-template-columns: 1.3fr 1fr .8fr; gap: 2mm; }
     .sign div { border-bottom: 0.3mm solid var(--ink); height: 7mm; padding-top: .3mm; font-size: 6pt; color: var(--muted); }
   </style>
+  <?= service('appearance')->style() ?>
 </head>
 <body class="<?= $embed ? 'embed' : '' ?>">
   <?php if (! $embed) : ?>

@@ -1,0 +1,58 @@
+// Tokenurile de design: valorile implicite (tema „Grafit”).
+// Tema aleasă în pagina Aspect le înlocuiește printr-un <style> pus de server
+// (app/Appearance/Themes.php are aceleași nume și aceleași valori implicite).
+
+:root {
+  --tms-scheme: light;
+
+  --tms-bg: #f1f0ec;
+  --tms-surface: #ffffff;
+  --tms-surface-2: #f6f5f1;
+  --tms-line: #dcdad3;
+  --tms-line-strong: #1d1d1b;
+  --tms-ink: #1d1d1b;
+  --tms-ink-2: #5a5952;
+  --tms-ink-3: #8c8a82;
+
+  --tms-accent: #1d1d1b;
+  --tms-accent-ink: #ffffff;
+
+  --tms-danger: #b42318;
+  --tms-warning: #a16207;
+  --tms-success: #2d6a4f;
+
+  // metodele de transport
+  --tms-flota: #2d6a4f;
+  --tms-platforma: #4f5d75;
+  --tms-curier: #b7791f;
+  --tms-neplanificat: #b42318;
+
+  // cursele și opririle (hartă, 3D, liste)
+  --tms-stop-1: #2d6a4f;
+  --tms-stop-2: #b7791f;
+  --tms-stop-3: #4f5d75;
+  --tms-stop-4: #9c2f5a;
+  --tms-stop-5: #6b5b95;
+  --tms-stop-6: #1f7a8c;
+  --tms-stop-7: #a0522d;
+  --tms-stop-8: #5a7d2a;
+  --tms-stop-9: #8c3b1f;
+  --tms-stop-10: #3d5a80;
+  --tms-on-stop: #ffffff; // textul pe culorile curselor
+
+  // bara laterală (deschisă: aceleași ca pagina)
+  --tms-side-bg: #ffffff;
+  --tms-side-ink: #1d1d1b;
+  --tms-side-ink-2: #5a5952;
+  --tms-side-line: #dcdad3;
+  --tms-side-hover: #f6f5f1;
+  --tms-side-accent: #1d1d1b;
+
+  --tms-radius: 0px;
+  --tms-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --tms-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  // derivate (nu se aleg separat)
+  --tms-accent-soft: color-mix(in srgb, var(--tms-accent) 9%, var(--tms-surface));
+  --tms-focus: color-mix(in srgb, var(--tms-accent) 55%, transparent);
+}

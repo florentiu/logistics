@@ -79,7 +79,7 @@ $to   = min($page * $per, (int) $totals['orders']);
       <tbody>
         <?php foreach ($orders as $o) : ?>
           <tr data-order="<?= esc($o['number'], 'attr') ?>">
-            <td class="fw-semibold"><?= esc($o['number']) ?></td>
+            <td class="mono fw-medium"><?= esc($o['number']) ?></td>
             <td><?= substr($o['received_at'], 11, 5) ?></td>
             <td><?= esc($o['client']) ?></td>
             <td><?= esc($o['city']) ?>, <?= esc($o['county']) ?></td>

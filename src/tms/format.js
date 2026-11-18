@@ -1,15 +1,29 @@
 // Formatare, etichete și mici bucăți de HTML folosite pe toate paginile.
 
-// Aceleași culori ca $method-colors din src/styles/_config.scss
+// Un token de design al temei (--tms-*), citit din CSS: culorile urmează tema aleasă în Aspect
+export function token(name, fallback = "") {
+  return getComputedStyle(document.documentElement).getPropertyValue(`--tms-${name}`).trim() || fallback;
+}
+
+// Metodele de transport; culoarea vine din --tms-neplanificat, --tms-flota, ...
+const method = (id, label, one) => ({
+  label,
+  one,
+  get color() {
+    return token(id, "#5a5952");
+  },
+});
+
 export const METHODS = {
-  neplanificat: { label: "Neplanificate", one: "Neplanificat", color: "#e03131" },
-  flota: { label: "Flota proprie", one: "Mașina proprie", color: "#3b6cf6" },
-  platforma: { label: "Platformă curierat", one: "Platformă curierat", color: "#7048e8" },
-  curier: { label: "Curier", one: "Curier", color: "#f08c00" },
+  neplanificat: method("neplanificat", "Neplanificate", "Neplanificat"),
+  flota: method("flota", "Flota proprie", "Mașina proprie"),
+  platforma: method("platforma", "Platformă curierat", "Platformă curierat"),
+  curier: method("curier", "Curier", "Curier"),
 };
 
-// Culori pentru opririle unei mașini (3D și listă)
-export const STOP_COLORS = ["#3b6cf6", "#f08c00", "#0ca678", "#d6336c", "#7048e8", "#1098ad", "#e8590c", "#5c940d", "#c2255c", "#364fc7"];
+// Culoarea unei opriri / curse (1, 2, 3 ...): --tms-stop-1 … --tms-stop-10, apoi se reiau
+export const STOP_COUNT = 10;
+export const stopColor = (n) => token(`stop-${((Math.max(1, n) - 1) % STOP_COUNT) + 1}`, "#5a5952");
 
 export const num = (n, digits = 0) =>
   new Intl.NumberFormat("ro-RO", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);

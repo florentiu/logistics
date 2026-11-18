@@ -1,6 +1,6 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { count, esc, http, km, m3, methodBadge, methodDot, METHODS, url } from "./format.js";
+import { count, esc, http, km, m3, methodBadge, methodDot, METHODS, stopColor, url } from "./format.js";
 
 // Harta cu cursele flotei proprii (pe drumurile reale) și toate destinațiile coletelor.
 //
@@ -8,7 +8,8 @@ import { count, esc, http, km, m3, methodBadge, methodDot, METHODS, url } from "
 // rutare OSRM local — adresele clienților nu pleacă la servicii externe.
 // Dacă rutarea nu răspunde, cursa se desenează drept.
 
-export const ROUTE_COLORS = ["#3b6cf6", "#0ca678", "#d6336c", "#f59f00", "#7048e8", "#1098ad"];
+// Culoarea cursei a i-a (0, 1, 2 ...): aceleași culori ca opririle, din temă
+const routeColor = (i) => stopColor(i + 1);
 
 const memory = new Map();
 
@@ -42,7 +43,7 @@ export function assignPopup(o, plan, colorOf) {
     .map((v) =>
       button(
         `vehicle:${v.id}`,
-        `<span class="method-dot" style="background:${colorOf(v.id)};border-radius:50%"></span>`,
+        `<span class="method-dot" style="background:${colorOf(v.id)}"></span>`,
         esc(v.plate),
         v.destination ? `→ ${esc(v.destination)}` : "fără cursă",
       ),
@@ -94,7 +95,7 @@ export function createRoutesMap(el, options = {}) {
   legend.onAdd = () => {
     const div = L.DomUtil.create("div", "map-legend");
     div.innerHTML = `
-      <div><span class="map-stop is-legend" style="--stop-color:${ROUTE_COLORS[0]}">1</span> Oprire mașină proprie</div>
+      <div><span class="map-stop is-legend" style="--stop-color:${routeColor(0)}">1</span> Oprire mașină proprie</div>
       ${["platforma", "curier", "neplanificat"].map((m) => `<div><span class="method-dot method-dot-${m}" style="border-radius:50%"></span> ${METHODS[m].label}</div>`).join("")}
       <div><span class="map-depot is-legend">D</span> Depozit</div>`;
     return div;
@@ -114,7 +115,7 @@ export function createRoutesMap(el, options = {}) {
   let highlight = null;
 
   const colorOf = (plan, vehicleId) =>
-    ROUTE_COLORS[Math.max(0, plan.vehicles.findIndex((v) => v.id === vehicleId)) % ROUTE_COLORS.length];
+    routeColor(Math.max(0, plan.vehicles.findIndex((v) => v.id === vehicleId)));
 
   function draw(plan) {
     const current = ++version;
@@ -126,7 +127,7 @@ export function createRoutesMap(el, options = {}) {
     // Cursele: întâi drept, apoi pe drumul real când răspunde OSRM
     plan.vehicles.forEach((v, i) => {
       if (!v.orders.length) return;
-      const color = ROUTE_COLORS[i % ROUTE_COLORS.length];
+      const color = routeColor(i);
       const dim = highlight && highlight !== v.id;
       const points = [depot, ...v.orders, depot];
       const line = L.polyline(
@@ -191,6 +192,6 @@ export function createRoutesMap(el, options = {}) {
       const points = v ? [lastPlan.depot, ...v.orders] : [lastPlan.depot, ...lastPlan.orders];
       if (points.length > 1) map.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng])), { padding: [40, 40] });
     },
-    colorOf: (vehicleId) => (lastPlan ? colorOf(lastPlan, vehicleId) : ROUTE_COLORS[0]),
+    colorOf: (vehicleId) => (lastPlan ? colorOf(lastPlan, vehicleId) : routeColor(0)),
   };
 }

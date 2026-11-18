@@ -40,6 +40,34 @@ paginile duc singure la login când sesiunea expiră. Cererile care modifică da
 nevoie de tokenul CSRF: formularele folosesc `csrf_field()`, iar `fetch` folosește
 `X-CSRF-TOKEN` din `<meta name="csrf-token">`, prin `http()` din `src/tms/format.js`.
 
+## Aspect (design personalizabil)
+
+Designul se schimbă din aplicație, fără build: **Administrare → Aspect** (doar
+administratorul). Acolo alegi:
+
+- **Tema:** Grafit (implicită), Oxid, Pădure sau Cărbune (închisă).
+- **Culoarea de accent.**
+- **Colțurile:** drepte, discrete sau ușor rotunjite.
+- **Fontul:** IBM Plex Sans sau fontul sistemului.
+- **Bara laterală:** deschisă sau închisă.
+
+Schimbările se văd pe loc și se păstrează după „Salvează aspectul”. Sigla firmei
+din Setări apare în meniu și la autentificare.
+
+Cum funcționează:
+
+- Toate culorile, colțurile și fonturile sunt variabile CSS (`--tms-*`). Valorile
+  implicite sunt în `src/styles/_tokens.scss`, iar Bootstrap și harta sunt legate
+  de ele în `src/styles/_skin.scss`.
+- Serverul pune tema aleasă în fiecare pagină (`app/Appearance/`). JS-ul și scena
+  3D citesc aceleași variabile (`token()` din `src/tms/format.js`).
+- O temă nouă înseamnă o intrare în `app/Appearance/Themes.php`, cu toate tokenurile.
+  Apare singură în pagina Aspect.
+- Regulile: fără umbre, colțuri drepte implicit, accentul se folosește cu măsură.
+  Culoarea vine din date (metode de transport, curse).
+- Testul `tests/unit/AppearanceTest.php` verifică că valorile din CSS și tema
+  implicită de pe server sunt aceleași.
+
 ## Deploy (după o actualizare)
 
 ```

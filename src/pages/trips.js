@@ -69,7 +69,7 @@ export async function mount(root) {
                 <li>
                   <span class="trip-stop-num">${o.stop}</span>
                   <div class="trip-stop-info">
-                    <div><strong>${esc(o.city)}</strong> <span class="text-body-secondary">· ${o.id}</span>${o.onTheWay ? ` <span class="order-tag is-way">pe drum +${o.detour} km</span>` : ""}${o.big ? ' <span class="order-tag is-big">mare</span>' : ""}</div>
+                    <div><strong>${esc(o.city)}</strong> <span class="text-body-secondary">· ${o.id}</span>${o.onTheWay ? ` <span class="order-tag is-way">pe drum${o.detour > 0 ? ` +${o.detour} km` : ""}</span>` : ""}${o.big ? ' <span class="order-tag is-big">mare</span>' : ""}</div>
                     <div class="trip-stop-meta">${esc(o.client)} · ${count(o.parcels, "colet", "colete")} · ${m3(o.m3)}</div>
                   </div>
                 </li>`,

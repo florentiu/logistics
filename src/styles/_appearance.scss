@@ -1,0 +1,157 @@
+@use "config" as *;
+
+// Aspect: teme, detalii și exemplu
+
+.appearance-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+
+  @include media-breakpoint-down(xl) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.appearance-sample {
+  grid-column: 1 / -1;
+}
+
+.theme-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+
+  @include media-breakpoint-down(sm) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.theme-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem;
+  border: $border-width solid $line;
+  border-radius: $radius;
+  cursor: pointer;
+
+  &:hover {
+    border-color: $ink-3;
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &:has(input:checked) {
+    border-color: $ink;
+    outline: 1px solid $ink;
+    outline-offset: -2px;
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--tms-focus);
+  }
+}
+
+.theme-swatch {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  height: 22px;
+  border: $border-width solid $line;
+
+  i {
+    display: block;
+  }
+}
+
+.theme-title {
+  font-weight: 600;
+}
+
+.theme-note {
+  font-size: 12px;
+  color: $ink-2;
+}
+
+.appearance-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+
+  .form-label {
+    margin-bottom: 0.4rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  .form-text {
+    margin-top: 0.3rem;
+    font-size: 12px;
+  }
+}
+
+.accent-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-size: 0.875rem;
+
+  .form-control-color {
+    width: 56px;
+    height: 34px;
+    padding: 3px;
+  }
+}
+
+.sample-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+
+.sample-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: 1rem;
+
+  @include media-breakpoint-down(md) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .order-card {
+    cursor: default;
+  }
+}
+
+.sample-side {
+  max-width: 420px;
+}
+
+.sample-stops {
+  display: flex;
+  gap: 4px;
+  margin-top: 1rem;
+
+  span {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: $radius;
+    font-family: $font-mono;
+    font-size: 11px;
+    color: var(--tms-on-stop);
+  }
+}
+
+.appearance-status {
+  align-self: center;
+  margin-left: 0.5rem;
+}

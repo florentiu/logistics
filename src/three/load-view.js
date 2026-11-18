@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { createViewport } from "./viewport.js";
 import { FLOOR, createVan } from "./van.js";
+import { token } from "../tms/format.js";
 
 const CM = 0.01; // dimensiunile vin în cm, scena e în metri
 
@@ -19,7 +20,7 @@ export function createLoadView(container) {
 
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(200, 200),
-    new THREE.MeshStandardMaterial({ color: 0xeceef3, roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color(token("surface-2", "#f6f5f1")), roughness: 1 }),
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = 0;

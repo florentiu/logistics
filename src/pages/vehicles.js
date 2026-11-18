@@ -1,12 +1,11 @@
 import { getPlan, ready, subscribe } from "../tms/store.js";
 import { packAll } from "../tms/packing.js";
 import { createLoadView } from "../three/load-view.js";
-import { STOP_COLORS, count, esc, km, m3, num, progress, url } from "../tms/format.js";
+import { count, esc, km, m3, num, progress, stopColor, url } from "../tms/format.js";
 
 // Vehicule: fiecare mașină a flotei, cu comenzile ei, încărcate în 3D.
 // Coletele se încarcă invers ordinii de livrare: ultima oprire lângă cabină.
 
-const stopColor = (stop) => STOP_COLORS[(stop - 1) % STOP_COLORS.length];
 
 export async function mount(root) {
   const ref = (name) => root.querySelector(`[data-ref="${name}"]`);

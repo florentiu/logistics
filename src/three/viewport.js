@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { token } from "../tms/format.js";
 
 // Baza pentru orice scenă 3D: renderer, cameră, controale cu mouse-ul,
 // redimensionare după container și bucla de randare.
-export function createViewport(container, { background = 0xf7f8fa } = {}) {
+export function createViewport(container, { background = token("surface", "#ffffff") } = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(background);
 

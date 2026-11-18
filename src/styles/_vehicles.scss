@@ -24,10 +24,12 @@
 }
 
 .planner-heading {
-  font-size: 11px;
+  font-family: $font-mono;
+  font-size: 10.5px;
+  font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: $sidebar-group-color;
+  letter-spacing: 0.06em;
+  color: $ink-3;
 }
 
 // ---------- Lista de mașini ----------
@@ -54,20 +56,21 @@
   padding: 0.75rem;
   text-align: left;
   text-decoration: none;
-  color: $body-color;
-  background: $white;
-  border: $border-width solid $border-color;
-  border-radius: $border-radius-lg;
+  color: $ink;
+  background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
   cursor: pointer;
-  @include transition(border-color 0.15s, box-shadow 0.15s);
+  @include transition(border-color 0.15s);
 
   &:hover {
-    border-color: tint-color($primary, 55%);
+    border-color: $ink-3;
   }
 
   &.active {
-    border-color: $primary;
-    box-shadow: 0 0 0 1px $primary;
+    border-color: $ink;
+    outline: 1px solid $ink;
+    outline-offset: -2px;
   }
 
   @include media-breakpoint-down(xl) {
@@ -84,20 +87,20 @@
 
 .vehicle-plate {
   display: block;
-  font-weight: $font-weight-semibold;
-  letter-spacing: 0.02em;
+  font-family: $font-mono;
+  font-weight: 500;
 }
 
 .vehicle-type {
   display: block;
   font-size: 12px;
-  color: $body-secondary-color;
+  color: $ink-2;
 }
 
 .mini-meter {
   display: block;
   font-size: 12px;
-  color: $body-secondary-color;
+  color: $ink-2;
 
   &-label {
     display: flex;
@@ -129,18 +132,19 @@
 
 .summary-plate {
   font-size: 1.125rem;
-  font-weight: $font-weight-semibold;
+  font-family: $font-mono;
+  font-weight: 500;
 }
 
 .summary-meta,
 .summary-count {
-  font-size: $font-size-sm;
-  color: $body-secondary-color;
+  font-size: 0.875rem;
+  color: $ink-2;
 }
 
 .summary-count strong {
   font-size: 1.25rem;
-  color: $body-color;
+  color: $ink;
 }
 
 .summary-meters {
@@ -158,21 +162,21 @@
 
   &-label {
     font-size: 12px;
-    color: $body-secondary-color;
+    color: $ink-2;
   }
 
   &-value {
     margin-bottom: 6px;
-    font-size: $font-size-sm;
-    color: $body-secondary-color;
+    font-size: 0.875rem;
+    color: $ink-2;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 
     strong {
       font-size: 1rem;
-      font-weight: $font-weight-semibold;
-      color: $body-color;
+      font-weight: 600;
+      color: $ink;
     }
   }
 
@@ -215,8 +219,8 @@
 .stops-foot {
   padding: 0.65rem 1rem;
   font-size: 12px;
-  color: $body-secondary-color;
-  border-top: $border-width solid $border-color;
+  color: $ink-2;
+  border-top: $border-width solid $line;
 }
 
 .stop-item {
@@ -227,11 +231,11 @@
   cursor: pointer;
 
   &:hover {
-    background: $sidebar-hover-bg;
+    background: $surface-2;
   }
 
   &.is-highlighted {
-    background: $sidebar-active-bg;
+    background: $accent-soft;
   }
 }
 
@@ -241,10 +245,10 @@
   width: 22px;
   height: 22px;
   flex-shrink: 0;
-  border-radius: 50%;
+  border-radius: $radius;
   font-size: 12px;
-  font-weight: $font-weight-semibold;
-  color: $white;
+  font-weight: 600;
+  color: var(--tms-on-stop);
 }
 
 .stop-info {
@@ -253,19 +257,19 @@
 }
 
 .stop-city {
-  font-size: $font-size-sm;
-  font-weight: $font-weight-medium;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 .stop-meta {
   font-size: 12px;
-  color: $body-secondary-color;
+  color: $ink-2;
   @include text-truncate();
 }
 
 .stops-empty {
   padding: 2rem 1rem;
   text-align: center;
-  font-size: $font-size-sm;
-  color: $body-secondary-color;
+  font-size: 0.875rem;
+  color: $ink-2;
 }

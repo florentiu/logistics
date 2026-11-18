@@ -31,7 +31,7 @@
   gap: 0.6rem;
   align-items: flex-end;
   padding: 0.75rem;
-  border-bottom: $border-width solid $border-color;
+  border-bottom: $border-width solid $line;
 
   input[type="search"] {
     flex: 1;
@@ -43,7 +43,7 @@
   flex-direction: column;
   gap: 2px;
   font-size: 12px;
-  color: $body-secondary-color;
+  color: $ink-2;
 }
 
 .labels-list {
@@ -53,7 +53,7 @@
 }
 
 .labels-group + .labels-group {
-  border-top: $border-width solid $border-color;
+  border-top: $border-width solid $line;
 }
 
 .labels-group-head {
@@ -64,14 +64,14 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.6rem 0.9rem;
-  font-size: $font-size-sm;
-  background: #f8f9fb;
-  border-bottom: $border-width solid $border-color;
+  font-size: 0.875rem;
+  background: $surface-2;
+  border-bottom: $border-width solid $line;
 
   span:last-child {
     margin-left: auto;
     font-size: 12px;
-    color: $body-secondary-color;
+    color: $ink-2;
   }
 }
 
@@ -79,14 +79,14 @@
   padding: 0.55rem 0.9rem;
 
   & + & {
-    border-top: 1px dashed $border-color;
+    border-top: 1px dashed $line;
   }
 
   &-head {
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    font-size: $font-size-sm;
+    font-size: 0.875rem;
   }
 
   .order-id {
@@ -96,7 +96,7 @@
 
   &-client {
     min-width: 0;
-    color: $body-secondary-color;
+    color: $ink-2;
     @include text-truncate();
   }
 }
@@ -113,21 +113,21 @@
   height: 28px;
   padding: 0 0.4rem;
   font-size: 12px;
-  font-weight: $font-weight-semibold;
-  color: $body-color;
-  background: $white;
-  border: $border-width solid $border-color;
-  border-radius: 6px;
+  font-weight: 600;
+  color: $ink;
+  background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
   cursor: pointer;
 
   &:hover {
-    border-color: tint-color($primary, 40%);
+    border-color: $ink-3;
   }
 
   &.is-active {
-    color: $white;
-    background: $primary;
-    border-color: $primary;
+    color: $accent-ink;
+    background: $accent;
+    border-color: $accent;
   }
 
   // colet cu corecturi de mână
@@ -141,8 +141,8 @@
       right: -3px;
       width: 8px;
       height: 8px;
-      border: 1.5px solid $white;
-      border-radius: 50%;
+      border: 1.5px solid var(--tms-surface);
+      border-radius: $radius;
       background: $warning;
     }
   }
@@ -159,22 +159,23 @@
 
 .labels-preview-head {
   padding: 0.8rem 1.1rem;
-  border-bottom: $border-width solid $border-color;
+  border-bottom: $border-width solid $line;
 }
 
 .labels-code {
+  font-family: $font-mono;
   font-size: 1.05rem;
-  font-weight: $font-weight-semibold;
+  font-weight: 500;
 
   span {
-    font-weight: $font-weight-normal;
-    color: $body-secondary-color;
+    font-weight: 400;
+    color: $ink-2;
   }
 }
 
 .labels-meta {
-  font-size: $font-size-sm;
-  color: $body-secondary-color;
+  font-size: 0.875rem;
+  color: $ink-2;
 }
 
 // formularul (mereu deschis) lângă previzualizare
@@ -195,7 +196,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-right: $border-width solid $border-color;
+  border-right: $border-width solid $line;
 }
 
 .labels-form-scroll {
@@ -210,13 +211,13 @@
 
   legend {
     margin-bottom: 0.4rem;
-    font-size: $font-size-sm;
-    font-weight: $font-weight-semibold;
+    font-size: 0.875rem;
+    font-weight: 600;
 
     span {
       font-size: 12px;
-      font-weight: $font-weight-normal;
-      color: $body-secondary-color;
+      font-weight: 400;
+      color: $ink-2;
     }
   }
 }
@@ -227,12 +228,12 @@
   label {
     margin-bottom: 2px;
     font-size: 12px;
-    color: $body-secondary-color;
+    color: $ink-2;
   }
 
   .form-control.is-edited {
     border-color: $warning;
-    background-color: tint-color($warning, 88%);
+    background-color: soft($warning, 10%);
   }
 }
 
@@ -250,14 +251,14 @@
   flex-shrink: 0;
   width: 30px;
   font-size: 14px;
-  color: $body-secondary-color;
-  background: $white;
-  border: $border-width solid $border-color;
-  border-radius: $border-radius-sm;
+  color: $ink-2;
+  background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
 
   &:hover {
-    color: $primary;
-    border-color: $primary;
+    color: $accent;
+    border-color: $accent;
   }
 }
 
@@ -266,7 +267,7 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
-  border-top: $border-width solid $border-color;
+  border-top: $border-width solid $line;
 }
 
 .labels-stage {
@@ -274,13 +275,13 @@
   min-height: 420px;
   display: grid;
   place-items: center;
-  background: #e9ecf1;
+  background: $surface-2;
 }
 
 .labels-frame-wrap {
   overflow: hidden;
-  background: $white;
-  box-shadow: 0 4px 18px rgba($black, 0.15);
+  background: $surface;
+  border: $border-width solid $ink-3;
 
   iframe {
     display: block;
@@ -296,5 +297,5 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   padding: 0.75rem 1.1rem;
-  border-top: $border-width solid $border-color;
+  border-top: $border-width solid $line;
 }

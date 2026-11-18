@@ -1,8 +1,6 @@
-// Stiluri globale peste Bootstrap (body, reset etc. vin din Reboot).
+@use "config" as *;
 
-:root {
-  color-scheme: light;
-}
+// Stiluri globale peste Bootstrap (body, reset etc. vin din Reboot + _skin.scss).
 
 svg.icon {
   width: 18px;
@@ -10,7 +8,24 @@ svg.icon {
   flex-shrink: 0;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke-width: 1.6;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+// Coduri: numere de comandă, numere de înmatriculare, coduri de colet
+.mono {
+  font-family: $font-mono;
+  font-feature-settings: "zero" 0;
+  letter-spacing: -0.01em;
+}
+
+// Etichete mici, majuscule (titluri de grup, capete de tabel)
+.caps {
+  font-family: $font-mono;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: $ink-3;
 }

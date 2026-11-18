@@ -6,26 +6,27 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 $spacer * 1.5;
-  background: $white;
-  border-bottom: $border-width solid $border-color;
+  padding: 0 1.5rem;
+  background: $surface;
+  border-bottom: $border-width solid $line;
 
   @include media-breakpoint-down(md) {
-    padding: 0 $spacer;
+    padding: 0 1rem;
   }
 
   &-title {
     flex: 1;
     margin: 0;
     font-size: 1.0625rem;
-    font-weight: $font-weight-semibold;
+    font-weight: 600;
+    letter-spacing: -0.005em;
     @include text-truncate();
   }
 
   &-right {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
   }
 }
 
@@ -33,12 +34,12 @@
 .menu-btn {
   --#{$prefix}btn-padding-x: 0;
   --#{$prefix}btn-padding-y: 0;
-  --#{$prefix}btn-color: #{$body-color};
-  --#{$prefix}btn-border-color: #{$border-color};
-  --#{$prefix}btn-hover-bg: #{$sidebar-hover-bg};
-  --#{$prefix}btn-hover-border-color: #{$border-color};
-  --#{$prefix}btn-active-bg: #{$sidebar-hover-bg};
-  --#{$prefix}btn-active-border-color: #{$border-color};
+  --#{$prefix}btn-color: #{$ink};
+  --#{$prefix}btn-border-color: #{$line};
+  --#{$prefix}btn-hover-bg: #{$surface-2};
+  --#{$prefix}btn-hover-border-color: #{$ink-3};
+  --#{$prefix}btn-active-bg: #{$surface-2};
+  --#{$prefix}btn-active-border-color: #{$ink-3};
 
   display: none;
   width: 36px;
@@ -50,12 +51,19 @@
   }
 }
 
-.header-context {
-  font-size: 0.8125rem;
-  color: $body-secondary-color;
+.header-user {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.15;
 
   @include media-breakpoint-down(md) {
     display: none;
+  }
+
+  strong {
+    font-size: 0.8125rem;
+    font-weight: 500;
   }
 }
 
@@ -64,9 +72,15 @@
   height: 32px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  background: $primary;
-  color: $white;
+  border-radius: $radius;
+  background: $accent;
+  color: $accent-ink;
+  font-family: $font-mono;
   font-size: 12px;
-  font-weight: $font-weight-semibold;
+  font-weight: 500;
+}
+
+.header-logout {
+  --#{$prefix}btn-padding-y: 0.3rem;
+  font-size: 0.8125rem;
 }

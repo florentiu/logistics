@@ -39,7 +39,7 @@ final class AppSmokeTest extends CIUnitTestCase
 
     public function testPagesRender(): void
     {
-        foreach (['/', 'comenzi', 'comenzi?metoda=flota&q=SRL', 'planificare', 'curse', 'vehicule', 'setari', 'foi-colete'] as $page) {
+        foreach (['/', 'comenzi', 'comenzi?metoda=flota&q=SRL', 'planificare', 'curse', 'vehicule', 'setari', 'aspect', 'foi-colete'] as $page) {
             $this->get($page)->assertStatus(200);
         }
     }

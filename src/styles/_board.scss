@@ -18,11 +18,12 @@
 }
 
 .board-stats {
-  font-size: $font-size-sm;
-  color: $body-secondary-color;
+  font-size: 0.875rem;
+  color: $ink-2;
 
   strong {
-    color: $body-color;
+    color: $ink;
+    font-weight: 600;
   }
 }
 
@@ -49,16 +50,24 @@
 }
 
 .board-col {
+  --col-color: #{$ink};
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: $white;
-  border: $border-width solid $border-color;
-  border-radius: $border-radius-lg;
+  background: $surface;
+  border: $border-width solid $line;
+  border-top: 3px solid var(--col-color);
+  border-radius: $radius;
+
+  @each $name in $methods {
+    &[data-drop="#{$name}"] {
+      --col-color: #{method($name)};
+    }
+  }
 
   &-head {
-    padding: 0.75rem 0.9rem;
-    border-bottom: $border-width solid $border-color;
+    padding: 0.7rem 0.9rem 0.75rem;
+    border-bottom: $border-width solid $line;
   }
 
   &-title {
@@ -66,26 +75,29 @@
     align-items: center;
     gap: 0.5rem;
 
+    .method-dot {
+      display: none; // culoarea e pe linia de sus a coloanei
+    }
+
     h2 {
       margin: 0;
-      font-size: 0.95rem;
-      font-weight: $font-weight-semibold;
+      font-size: 0.9375rem;
+      font-weight: 600;
     }
   }
 
   &-count {
     margin-left: auto;
-    padding: 0.05rem 0.5rem;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: $font-weight-semibold;
-    background: $sidebar-hover-bg;
+    font-family: $font-mono;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--col-color);
   }
 
   &-meta {
-    margin-top: 0.25rem;
+    margin-top: 0.2rem;
     font-size: 12px;
-    color: $body-secondary-color;
+    color: $ink-2;
   }
 
   &-actions {
@@ -107,16 +119,15 @@
     flex-direction: column;
     gap: 0.5rem;
     padding: 0.6rem;
-    background: #f8f9fb;
-    border-radius: 0 0 $border-radius-lg $border-radius-lg;
+    background: $surface-2;
   }
 }
 
 // Zonă în care se poate lăsa o comandă (drag & drop)
 .is-drop-target {
-  outline: 2px dashed $primary;
+  outline: 2px dashed $ink;
   outline-offset: -2px;
-  background-color: $sidebar-active-bg !important;
+  background-color: $accent-soft !important;
 }
 
 .board-group-head {
@@ -125,25 +136,24 @@
   gap: 0.4rem;
   margin-top: 0.25rem;
   padding: 0 0.15rem;
-  font-size: 12px;
-  font-weight: $font-weight-semibold;
-  color: $body-secondary-color;
+  font-family: $font-mono;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: $ink-3;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
 
   span:last-child {
     margin-left: auto;
-    text-transform: none;
-    letter-spacing: 0;
-    font-weight: $font-weight-normal;
+    text-transform: none; // unitățile (m³) rămân cum sunt
   }
 }
 
 .board-empty {
   padding: 1.5rem 0.5rem;
   text-align: center;
-  font-size: $font-size-sm;
-  color: $body-secondary-color;
+  font-size: 0.875rem;
+  color: $ink-3;
 }
 
 // ---------- Mașinile flotei în coloană ----------
@@ -153,26 +163,32 @@
   flex-direction: column;
   gap: 0.45rem;
   padding: 0.6rem;
-  background: $white;
-  border: $border-width solid $border-color;
-  border-radius: $border-radius;
+  background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
 
   &-head {
     display: flex;
     align-items: baseline;
     gap: 0.4rem;
-    font-size: $font-size-sm;
+    font-size: 0.875rem;
+
+    strong {
+      font-family: $font-mono;
+      font-weight: 600;
+    }
 
     a {
       margin-left: auto;
       font-size: 12px;
-      text-decoration: none;
+      text-decoration: underline;
+      text-underline-offset: 2px;
     }
   }
 
   &-type {
     font-size: 12px;
-    color: $body-secondary-color;
+    color: $ink-2;
   }
 
   &-meters {
@@ -183,24 +199,23 @@
 
   &-route {
     font-size: 12px;
-    color: $body-secondary-color;
+    color: $ink-2;
 
     &.is-warning {
-      color: shade-color($warning, 40%);
-      font-weight: $font-weight-semibold;
+      color: $warning;
+      font-weight: 600;
     }
   }
 
   .board-empty {
     padding: 0.6rem;
-    border: 1px dashed $border-color;
-    border-radius: $border-radius;
+    border: 1px dashed $line;
   }
 }
 
 .bar {
   font-size: 11px;
-  color: $body-secondary-color;
+  color: $ink-2;
 
   &-label {
     display: flex;
@@ -217,12 +232,15 @@
 
 .order-card {
   padding: 0.5rem 0.6rem;
-  font-size: $font-size-sm;
-  background: $white;
-  border: $border-width solid $border-color;
-  border-radius: $border-radius;
-  box-shadow: 0 1px 1px rgba($black, 0.03);
+  font-size: 0.875rem;
+  background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
   cursor: grab;
+
+  &:hover {
+    border-color: $ink-3;
+  }
 
   &.is-dragging {
     opacity: 0.45;
@@ -237,7 +255,9 @@
 
 .order-id {
   flex-shrink: 0;
-  font-weight: $font-weight-semibold;
+  font-family: $font-mono;
+  font-size: 0.8125rem;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -246,7 +266,7 @@
   min-width: 0;
   overflow: hidden;
   font-size: 12px;
-  color: $body-secondary-color;
+  color: $ink-3;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -258,30 +278,35 @@
   flex-shrink: 0;
 }
 
+// etichete mici, conturate: „mare”, „pe drum”
 .order-tag {
-  padding: 0 0.35rem;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: $font-weight-semibold;
-  background: $sidebar-hover-bg;
-  color: $body-secondary-color;
+  padding: 0 0.3rem;
+  border: $border-width solid $line;
+  border-radius: $radius;
+  font-family: $font-mono;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: $ink-2;
 
   &.is-big {
-    background: #fff1d6;
-    color: #8a5300;
+    border-color: color-mix(in srgb, var(--tms-curier) 55%, var(--tms-surface));
+    color: $warning;
   }
 }
 
 .order-stop {
   display: grid;
   place-items: center;
-  width: 18px;
+  min-width: 18px;
   height: 18px;
-  border-radius: 50%;
+  padding: 0 3px;
+  border-radius: $radius;
+  font-family: $font-mono;
   font-size: 11px;
-  font-weight: $font-weight-semibold;
-  color: $white;
-  background: $primary;
+  font-weight: 500;
+  color: $surface;
+  background: $ink;
 }
 
 // ↩ trimite comanda înapoi în Neplanificate
@@ -289,8 +314,8 @@
   --#{$prefix}btn-padding-x: 0.2rem;
   --#{$prefix}btn-padding-y: 0;
   --#{$prefix}btn-border-width: 0;
-  --#{$prefix}btn-hover-color: #{map-get($method-colors, neplanificat)};
-  color: $body-secondary-color;
+  --#{$prefix}btn-hover-color: #{method(neplanificat)};
+  color: $ink-3;
 
   .icon {
     width: 16px;
@@ -308,7 +333,7 @@
   --#{$prefix}btn-padding-x: 0.2rem;
   --#{$prefix}btn-padding-y: 0;
   --#{$prefix}btn-border-width: 0;
-  color: $body-secondary-color;
+  color: $ink-3;
 
   .icon {
     width: 16px;
@@ -317,24 +342,26 @@
 }
 
 .order-client {
-  margin-top: 1px;
-  font-weight: $font-weight-medium;
+  margin-top: 2px;
+  font-weight: 500;
   @include text-truncate();
 }
 
 .order-meta {
   font-size: 12px;
-  color: $body-secondary-color;
+  color: $ink-2;
 }
 
 .order-reason {
-  margin-top: 0.3rem;
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+  border-top: 1px dashed $line;
   font-size: 12px;
-  color: shade-color(map-get($method-colors, neplanificat), 20%);
+  color: $danger;
 
   &.is-manual {
-    color: $body-secondary-color;
-    font-style: italic;
+    color: $ink-2;
+    font-style: normal;
   }
 }
 
@@ -345,8 +372,8 @@
   min-height: 420px;
   isolation: isolate;
   overflow: hidden;
-  border: $border-width solid $border-color;
-  border-radius: $border-radius-lg;
+  border: $border-width solid $line;
+  border-radius: $radius;
 
   @include media-breakpoint-down(xl) {
     flex: none;
@@ -356,8 +383,8 @@
 
 .map-popup {
   min-width: 210px;
-  font-family: $font-family-sans-serif;
-  font-size: $font-size-sm;
+  font-family: var(--tms-font);
+  font-size: 0.875rem;
 
   .order-meta {
     margin-bottom: 0.4rem;
@@ -370,12 +397,13 @@
 }
 
 .map-assign-title {
-  margin: 0.5rem 0 0.25rem;
-  font-size: 11px;
-  font-weight: $font-weight-semibold;
+  margin: 0.55rem 0 0.3rem;
+  font-family: $font-mono;
+  font-size: 10.5px;
+  font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: $body-secondary-color;
+  color: $ink-3;
 }
 
 // dubele pe toată lățimea (cu destinația), apoi Platformă / Curier / Neplanificat pe un rând
@@ -401,32 +429,32 @@
   padding: 0.3rem 0.45rem;
   font-size: 12px;
   text-align: left;
-  color: $body-color;
-  background: $white;
-  border: $border-width solid $border-color;
-  border-radius: 6px;
+  color: $ink;
+  background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
   cursor: pointer;
 
   span:not(.method-dot) {
-    font-weight: $font-weight-semibold;
+    font-weight: 500;
     white-space: nowrap;
   }
 
   small {
     min-width: 0;
     overflow: hidden;
-    color: $body-secondary-color;
+    color: $ink-3;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
 
   &:hover {
-    border-color: tint-color($primary, 40%);
+    border-color: $ink-3;
   }
 
   &.is-active {
-    border-color: $primary;
-    background: $sidebar-active-bg;
+    border-color: $ink;
+    background: $accent-soft;
   }
 }
 
@@ -434,9 +462,10 @@
   padding: 0.5rem 0.65rem;
   font-size: 12px;
   line-height: 1.7;
-  background: $white;
-  border-radius: $border-radius;
-  box-shadow: 0 1px 4px rgba($black, 0.15);
+  color: $ink;
+  background: $surface;
+  border: $border-width solid $ink-3;
+  border-radius: $radius;
 
   div {
     display: flex;

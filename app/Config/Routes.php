@@ -19,6 +19,7 @@ $routes->get('vehicule', 'Vehicule::index');
 
 // Administrare
 $routes->get('setari', 'Setari::index');
+$routes->get('aspect', 'Aspect::index');
 
 // API (JSON) — folosit de paginile cu planificare
 $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($routes) {
@@ -34,6 +35,11 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($
     $routes->delete('setari', 'Setari::reset', ['filter' => 'apiauth:setari.schimba']);
     $routes->post('setari/logo', 'Setari::uploadLogo', ['filter' => 'apiauth:setari.schimba']);
     $routes->delete('setari/logo', 'Setari::deleteLogo', ['filter' => 'apiauth:setari.schimba']);
+
+    $routes->get('aspect', 'Aspect::show');
+    $routes->post('aspect/previzualizare', 'Aspect::preview');
+    $routes->put('aspect', 'Aspect::update', ['filter' => 'apiauth:setari.schimba']);
+    $routes->delete('aspect', 'Aspect::reset', ['filter' => 'apiauth:setari.schimba']);
 
     $routes->get('rute', 'Rute::index');
     $routes->get('colete', 'Colete::index');

@@ -19,13 +19,21 @@ $menu = [
     ],
     'Administrare' => [
         ['url' => 'setari', 'label' => 'Setări', 'icon' => '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>'],
+        ['url' => 'aspect', 'label' => 'Aspect', 'icon' => '<path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3z"/><path d="M13 17h8M17 13v8"/>'],
     ],
 ];
+
+// Firma (din Setări): logo-ul, dacă e încărcat, altfel numele
+$company = service('planService')->settings()['company'];
 ?>
 <aside class="sidebar" id="sidebar">
-  <a href="<?= site_url('/') ?>" class="sidebar-brand">
-    <span class="sidebar-logo">T</span>
-    TMS
+  <a href="<?= site_url('/') ?>" class="sidebar-brand" title="Panou principal">
+    <?php if (($company['logoFile'] ?? '') !== '') : ?>
+      <span class="sidebar-logo"><img src="<?= esc(site_url('logo-firma?v=' . $company['logoVersion']), 'attr') ?>" alt="<?= esc($company['name'] ?: 'Logo', 'attr') ?>"></span>
+    <?php else : ?>
+      <span class="sidebar-mark">TMS</span>
+      <?php if (($company['name'] ?? '') !== '') : ?><span class="sidebar-name"><?= esc($company['name']) ?></span><?php endif ?>
+    <?php endif ?>
   </a>
 
   <nav class="sidebar-nav" aria-label="Meniu principal">

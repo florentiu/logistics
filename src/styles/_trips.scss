@@ -33,10 +33,10 @@
   flex-direction: column;
   gap: 0.5rem;
   padding: 0.9rem 1rem;
-  font-size: $font-size-sm;
-  background: $white;
-  border: $border-width solid $border-color;
-  border-radius: $border-radius-lg;
+  font-size: 0.875rem;
+  background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
 }
 
 .trips-kpi {
@@ -49,7 +49,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.9rem;
-  color: $body-secondary-color;
+  color: $ink-2;
 }
 
 .trips-list {
@@ -60,25 +60,26 @@
 
 .trip-card {
   padding: 0.8rem 0.9rem;
-  font-size: $font-size-sm;
-  background: $white;
-  border: $border-width solid $border-color;
+  font-size: 0.875rem;
+  background: $surface;
+  border: $border-width solid $line;
   border-left: 4px solid var(--trip-color);
-  border-radius: $border-radius-lg;
+  border-radius: $radius;
   cursor: pointer;
 
   &:hover {
-    border-color: tint-color($primary, 60%);
+    border-color: $ink-3;
     border-left-color: var(--trip-color);
   }
 
   &.is-active {
-    box-shadow: 0 0 0 2px var(--trip-color);
+    outline: 2px solid var(--trip-color);
+    outline-offset: -1px;
   }
 
   &.is-empty {
     cursor: default;
-    color: $body-secondary-color;
+    color: $ink-2;
   }
 }
 
@@ -92,23 +93,23 @@
   width: 10px;
   height: 10px;
   flex-shrink: 0;
-  border-radius: 50%;
+  border-radius: $radius;
   background: var(--trip-color);
 }
 
 .trip-dest {
-  color: $body-secondary-color;
+  color: $ink-2;
 }
 
 .trip-km {
   margin-left: auto;
-  font-weight: $font-weight-semibold;
+  font-weight: 600;
 }
 
 .trip-meta {
   margin-top: 0.2rem;
   font-size: 12px;
-  color: $body-secondary-color;
+  color: $ink-2;
 }
 
 .trip-load {
@@ -118,7 +119,7 @@
   gap: 0.6rem;
   margin-top: 0.5rem;
   font-size: 12px;
-  color: $body-secondary-color;
+  color: $ink-2;
 
   .progress {
     --#{$prefix}progress-height: 5px;
@@ -134,7 +135,7 @@
     display: flex;
     gap: 0.55rem;
     padding: 0.35rem 0;
-    border-top: 1px dashed $border-color;
+    border-top: 1px dashed $line;
   }
 }
 
@@ -145,10 +146,10 @@
   height: 20px;
   flex-shrink: 0;
   margin-top: 1px;
-  border-radius: 50%;
+  border-radius: $radius;
   font-size: 11px;
-  font-weight: $font-weight-semibold;
-  color: $white;
+  font-weight: 600;
+  color: var(--tms-on-stop);
   background: var(--trip-color);
 }
 
@@ -158,7 +159,7 @@
 
 .trip-stop-meta {
   font-size: 12px;
-  color: $body-secondary-color;
+  color: $ink-2;
   @include text-truncate();
 }
 
@@ -193,8 +194,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  font-size: $font-size-sm;
-  font-weight: $font-weight-medium;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 .etr-table td {
@@ -205,8 +206,8 @@
   min-height: 0;
   isolation: isolate;
   overflow: hidden;
-  border: $border-width solid $border-color;
-  border-radius: $border-radius-lg;
+  border: $border-width solid $line;
+  border-radius: $radius;
 
   @include media-breakpoint-down(xl) {
     order: 1;
@@ -221,14 +222,13 @@
   place-items: center;
   width: 22px;
   height: 22px;
-  border: 2px solid $white;
-  border-radius: 50%;
-  font-family: $font-family-sans-serif;
+  border: 2px solid var(--tms-surface);
+  border-radius: $radius;
+  font-family: var(--tms-font);
   font-size: 11px;
-  font-weight: $font-weight-bold;
-  color: $white;
+  font-weight: 700;
+  color: var(--tms-on-stop);
   background: var(--stop-color);
-  box-shadow: 0 1px 3px rgba($black, 0.35);
 
   &.is-dim {
     opacity: 0.3;
@@ -247,14 +247,13 @@
   place-items: center;
   width: 24px;
   height: 24px;
-  border: 2px solid $white;
-  border-radius: 6px;
-  font-family: $font-family-sans-serif;
+  border: 2px solid var(--tms-surface);
+  border-radius: $radius;
+  font-family: var(--tms-font);
   font-size: 12px;
-  font-weight: $font-weight-bold;
-  color: $white;
-  background: $body-color;
-  box-shadow: 0 1px 3px rgba($black, 0.4);
+  font-weight: 700;
+  color: var(--tms-surface);
+  background: var(--tms-ink);
 
   &.is-legend {
     display: inline-grid;
@@ -265,6 +264,6 @@
 }
 
 .order-tag.is-way {
-  background: #e6f7ef;
-  color: #0b7a4b;
+  border-color: color-mix(in srgb, var(--tms-success) 50%, var(--tms-surface));
+  color: $success;
 }

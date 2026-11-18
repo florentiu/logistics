@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { token } from "../tms/format.js";
 
 // O dubă de livrare (generică, fără marcă), construită din forme simple.
 // Proporții de dubă lungă de 3,5 t: ~7 m lungime, ~4,3 m între axe, ~2 m lățime, ~2,7 m înălțime.
@@ -62,11 +63,24 @@ function plateMesh(text) {
   return new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.112), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.6 }));
 }
 
+// Numele firmei pe dubă: în culoarea de accent, dacă se vede pe caroseria albă
+function brandColor() {
+  const color = new THREE.Color(token("accent", "#1d1d1b"));
+  const luminance = 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
+  return luminance > 0.6 ? "#1d1d1b" : `#${color.getHexString()}`;
+}
+
 function brandMesh(text, width) {
   const texture = canvasTexture(1024, 200, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = "#2448c9";
-    ctx.font = "800 150px system-ui, sans-serif";
+    ctx.fillStyle = brandColor();
+    let size = 150;
+    ctx.font = `700 ${size}px system-ui, sans-serif`;
+    const fit = (w - 40) / ctx.measureText(text).width;
+    if (fit < 1) {
+      size = Math.floor(size * fit);
+      ctx.font = `700 ${size}px system-ui, sans-serif`;
+    }
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(text, w / 2, h / 2 + 6);

@@ -1,0 +1,423 @@
+@use "config" as *;
+
+// Bootstrap și Leaflet legate de tokenurile TMS la rulare: culori, colțuri,
+// fonturi din tema aleasă în Aspect. Fără umbre; focusul e un contur.
+
+:root {
+  color-scheme: var(--tms-scheme);
+
+  --#{$prefix}body-bg: #{$bg};
+  --#{$prefix}body-color: #{$ink};
+  --#{$prefix}body-font-family: var(--tms-font);
+  --#{$prefix}font-sans-serif: var(--tms-font);
+  --#{$prefix}font-monospace: var(--tms-font-mono);
+  --#{$prefix}emphasis-color: #{$ink};
+  --#{$prefix}heading-color: #{$ink};
+  --#{$prefix}secondary-color: #{$ink-2};
+  --#{$prefix}tertiary-color: #{$ink-3};
+  --#{$prefix}secondary-bg: #{$surface-2};
+  --#{$prefix}tertiary-bg: #{$surface-2};
+  --#{$prefix}border-color: #{$line};
+  --#{$prefix}border-color-translucent: #{$line};
+  --#{$prefix}border-radius: #{$radius};
+  --#{$prefix}border-radius-sm: #{$radius};
+  --#{$prefix}border-radius-lg: #{$radius};
+  --#{$prefix}border-radius-xl: #{$radius};
+  --#{$prefix}border-radius-xxl: #{$radius};
+  --#{$prefix}border-radius-pill: #{$radius};
+  --#{$prefix}box-shadow: none;
+  --#{$prefix}box-shadow-sm: none;
+  --#{$prefix}box-shadow-lg: none;
+  --#{$prefix}box-shadow-inset: none;
+  --#{$prefix}danger-bg-subtle: #{soft($danger)};
+  --#{$prefix}danger-border-subtle: #{soft($danger, 40%)};
+  --#{$prefix}warning-bg-subtle: #{soft($warning)};
+  --#{$prefix}secondary-bg-subtle: #{$surface-2};
+}
+
+body {
+  background: $bg;
+  color: $ink;
+  font-family: var(--tms-font);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--tms-accent) 22%, transparent);
+}
+
+a {
+  color: $ink;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+
+  &:hover {
+    color: $ink;
+    text-decoration: underline;
+  }
+}
+
+code,
+kbd,
+.font-monospace {
+  font-family: $font-mono;
+}
+
+:focus-visible {
+  outline: 2px solid var(--tms-focus);
+  outline-offset: 1px;
+}
+
+.shadow,
+.shadow-sm,
+.shadow-lg {
+  box-shadow: none !important;
+}
+
+// ---------- Culori de text și fundal ----------
+
+.text-body-secondary,
+.text-secondary,
+.text-muted {
+  color: $ink-2 !important;
+}
+
+.text-danger {
+  color: $danger !important;
+}
+
+.text-primary {
+  color: $accent !important;
+}
+
+.text-bg-light {
+  color: $ink !important;
+  background-color: $surface-2 !important;
+}
+
+.bg-danger {
+  background-color: $danger !important;
+}
+
+.bg-warning {
+  background-color: $warning !important;
+}
+
+.bg-success {
+  background-color: $success !important;
+}
+
+// ---------- Butoane ----------
+
+.btn {
+  --#{$prefix}btn-font-weight: 500;
+  --#{$prefix}btn-border-radius: #{$radius};
+  --#{$prefix}btn-box-shadow: none;
+  --#{$prefix}btn-focus-box-shadow: none;
+}
+
+.btn-primary {
+  --#{$prefix}btn-color: #{$accent-ink};
+  --#{$prefix}btn-bg: #{$accent};
+  --#{$prefix}btn-border-color: #{$accent};
+  --#{$prefix}btn-hover-color: #{$accent-ink};
+  --#{$prefix}btn-hover-bg: color-mix(in srgb, var(--tms-accent) 86%, var(--tms-ink-3));
+  --#{$prefix}btn-hover-border-color: color-mix(in srgb, var(--tms-accent) 86%, var(--tms-ink-3));
+  --#{$prefix}btn-active-color: #{$accent-ink};
+  --#{$prefix}btn-active-bg: color-mix(in srgb, var(--tms-accent) 76%, var(--tms-ink-3));
+  --#{$prefix}btn-active-border-color: color-mix(in srgb, var(--tms-accent) 76%, var(--tms-ink-3));
+  --#{$prefix}btn-disabled-color: #{$accent-ink};
+  --#{$prefix}btn-disabled-bg: #{$accent};
+  --#{$prefix}btn-disabled-border-color: #{$accent};
+}
+
+.btn-success {
+  --#{$prefix}btn-color: #fff;
+  --#{$prefix}btn-bg: #{$success};
+  --#{$prefix}btn-border-color: #{$success};
+  --#{$prefix}btn-hover-color: #fff;
+  --#{$prefix}btn-hover-bg: color-mix(in srgb, var(--tms-success) 85%, black);
+  --#{$prefix}btn-hover-border-color: color-mix(in srgb, var(--tms-success) 85%, black);
+  --#{$prefix}btn-active-bg: color-mix(in srgb, var(--tms-success) 75%, black);
+  --#{$prefix}btn-active-border-color: color-mix(in srgb, var(--tms-success) 75%, black);
+}
+
+.btn-outline-secondary,
+.btn-outline-primary {
+  --#{$prefix}btn-color: #{$ink};
+  --#{$prefix}btn-bg: #{$surface};
+  --#{$prefix}btn-border-color: #{$line};
+  --#{$prefix}btn-hover-color: #{$ink};
+  --#{$prefix}btn-hover-bg: #{$surface-2};
+  --#{$prefix}btn-hover-border-color: #{$ink-3};
+  --#{$prefix}btn-active-color: #{$accent-ink};
+  --#{$prefix}btn-active-bg: #{$accent};
+  --#{$prefix}btn-active-border-color: #{$accent};
+  --#{$prefix}btn-disabled-color: #{$ink-3};
+  --#{$prefix}btn-disabled-bg: #{$surface};
+  --#{$prefix}btn-disabled-border-color: #{$line};
+}
+
+.btn-outline-danger {
+  --#{$prefix}btn-color: #{$danger};
+  --#{$prefix}btn-bg: #{$surface};
+  --#{$prefix}btn-border-color: #{soft($danger, 45%)};
+  --#{$prefix}btn-hover-color: #fff;
+  --#{$prefix}btn-hover-bg: #{$danger};
+  --#{$prefix}btn-hover-border-color: #{$danger};
+  --#{$prefix}btn-active-color: #fff;
+  --#{$prefix}btn-active-bg: #{$danger};
+  --#{$prefix}btn-active-border-color: #{$danger};
+  --#{$prefix}btn-disabled-color: #{$danger};
+  --#{$prefix}btn-disabled-bg: #{$surface};
+  --#{$prefix}btn-disabled-border-color: #{soft($danger, 45%)};
+}
+
+.btn-link {
+  --#{$prefix}btn-color: #{$ink};
+  --#{$prefix}btn-hover-color: #{$ink};
+  --#{$prefix}btn-active-color: #{$ink};
+  --#{$prefix}btn-font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+// ---------- Formulare ----------
+
+.form-control,
+.form-select {
+  color: $ink;
+  background-color: $surface;
+  border-color: $line;
+  border-radius: $radius;
+
+  &:hover {
+    border-color: $ink-3;
+  }
+
+  &:focus {
+    color: $ink;
+    background-color: $surface;
+    border-color: $ink;
+    box-shadow: none;
+    outline: 2px solid var(--tms-focus);
+    outline-offset: 0;
+  }
+
+  &:disabled {
+    color: $ink-2;
+    background-color: $surface-2;
+  }
+
+  &::placeholder {
+    color: $ink-3;
+  }
+}
+
+.form-label {
+  color: $ink;
+}
+
+.form-text {
+  color: $ink-3;
+}
+
+.form-check-input {
+  background-color: $surface;
+  border-color: $ink-3;
+  border-radius: $radius;
+
+  &[type="radio"] {
+    border-radius: 50%;
+  }
+
+  &:checked {
+    background-color: $accent;
+    border-color: $accent;
+  }
+
+  &:focus {
+    border-color: $ink;
+    box-shadow: none;
+  }
+}
+
+.form-control.is-invalid,
+.form-select.is-invalid {
+  border-color: $danger;
+}
+
+.invalid-feedback {
+  color: $danger;
+}
+
+// săgeata din <select> pe tema închisă
+:root[data-scheme="dark"] .form-select {
+  --#{$prefix}form-select-bg-img: #{escape-svg(url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='#b4b2a9' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/></svg>"))};
+}
+
+// ---------- Tabele ----------
+
+.table {
+  --#{$prefix}table-color: #{$ink};
+  --#{$prefix}table-bg: transparent;
+  --#{$prefix}table-border-color: #{$line};
+  --#{$prefix}table-striped-color: #{$ink};
+  --#{$prefix}table-striped-bg: #{$surface-2};
+  --#{$prefix}table-hover-color: #{$ink};
+  --#{$prefix}table-hover-bg: #{$surface-2};
+  --#{$prefix}table-active-bg: #{$accent-soft};
+}
+
+// ---------- Componente ----------
+
+.card {
+  --#{$prefix}card-bg: #{$surface};
+  --#{$prefix}card-border-color: #{$line};
+  --#{$prefix}card-border-radius: #{$radius};
+  --#{$prefix}card-inner-border-radius: #{$radius};
+  --#{$prefix}card-cap-bg: #{$surface-2};
+}
+
+.badge {
+  --#{$prefix}badge-font-weight: 500;
+  --#{$prefix}badge-border-radius: #{$radius};
+}
+
+.progress {
+  --#{$prefix}progress-bg: #{$line};
+  --#{$prefix}progress-bar-bg: #{$accent};
+  --#{$prefix}progress-border-radius: #{$radius};
+}
+
+.alert {
+  --#{$prefix}alert-border-radius: #{$radius};
+  --#{$prefix}alert-color: #{$ink};
+  border-left-width: 3px;
+}
+
+@each $name, $color in (info: $ink-2, warning: $warning, danger: $danger, success: $success, primary: $accent, secondary: $ink-3) {
+  .alert-#{$name} {
+    --#{$prefix}alert-bg: #{soft($color, 8%)};
+    --#{$prefix}alert-border-color: #{soft($color, 40%)};
+    --#{$prefix}alert-link-color: #{$ink};
+    border-left-color: $color;
+  }
+}
+
+.dropdown-menu {
+  --#{$prefix}dropdown-bg: #{$surface};
+  --#{$prefix}dropdown-color: #{$ink};
+  --#{$prefix}dropdown-border-color: #{$ink-3};
+  --#{$prefix}dropdown-border-radius: #{$radius};
+  --#{$prefix}dropdown-link-color: #{$ink};
+  --#{$prefix}dropdown-link-hover-color: #{$ink};
+  --#{$prefix}dropdown-link-hover-bg: #{$surface-2};
+  --#{$prefix}dropdown-link-active-color: #{$accent-ink};
+  --#{$prefix}dropdown-link-active-bg: #{$accent};
+  --#{$prefix}dropdown-header-color: #{$ink-3};
+  --#{$prefix}dropdown-divider-bg: #{$line};
+  --#{$prefix}dropdown-box-shadow: none;
+}
+
+.toast {
+  --#{$prefix}toast-bg: #{$surface};
+  --#{$prefix}toast-color: #{$ink};
+  --#{$prefix}toast-border-color: #{$ink};
+  --#{$prefix}toast-border-radius: #{$radius};
+  --#{$prefix}toast-box-shadow: none;
+  --#{$prefix}toast-header-bg: #{$surface-2};
+}
+
+.modal {
+  --#{$prefix}modal-bg: #{$surface};
+  --#{$prefix}modal-color: #{$ink};
+  --#{$prefix}modal-border-color: #{$ink};
+  --#{$prefix}modal-border-radius: #{$radius};
+  --#{$prefix}modal-inner-border-radius: #{$radius};
+  --#{$prefix}modal-box-shadow: none;
+  --#{$prefix}modal-header-border-color: #{$line};
+  --#{$prefix}modal-footer-border-color: #{$line};
+}
+
+.pagination {
+  --#{$prefix}pagination-color: #{$ink};
+  --#{$prefix}pagination-bg: #{$surface};
+  --#{$prefix}pagination-border-color: #{$line};
+  --#{$prefix}pagination-border-radius: #{$radius};
+  --#{$prefix}pagination-hover-color: #{$ink};
+  --#{$prefix}pagination-hover-bg: #{$surface-2};
+  --#{$prefix}pagination-hover-border-color: #{$line};
+  --#{$prefix}pagination-focus-color: #{$ink};
+  --#{$prefix}pagination-focus-bg: #{$surface-2};
+  --#{$prefix}pagination-focus-box-shadow: none;
+  --#{$prefix}pagination-active-color: #{$accent-ink};
+  --#{$prefix}pagination-active-bg: #{$accent};
+  --#{$prefix}pagination-active-border-color: #{$accent};
+  --#{$prefix}pagination-disabled-color: #{$ink-3};
+  --#{$prefix}pagination-disabled-bg: #{$surface};
+  --#{$prefix}pagination-disabled-border-color: #{$line};
+}
+
+.btn-close {
+  border-radius: $radius;
+}
+
+:root[data-scheme="dark"] .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+// ---------- Harta (Leaflet) ----------
+
+.leaflet-container {
+  font-family: var(--tms-font);
+  background: $surface-2;
+}
+
+.leaflet-bar,
+.leaflet-touch .leaflet-bar {
+  border: $border-width solid $ink-3;
+  border-radius: $radius;
+  box-shadow: none;
+
+  a {
+    color: $ink;
+    background: $surface;
+    border-bottom-color: $line;
+
+    &:first-child,
+    &:last-child {
+      border-radius: 0;
+    }
+
+    &:hover {
+      background: $surface-2;
+    }
+  }
+}
+
+.leaflet-popup-content-wrapper {
+  color: $ink;
+  background: $surface;
+  border: $border-width solid $ink;
+  border-radius: $radius;
+  box-shadow: none;
+}
+
+.leaflet-popup-tip {
+  background: $surface;
+  border: $border-width solid $ink;
+  box-shadow: none;
+}
+
+.leaflet-control-attribution {
+  font-size: 10px;
+  color: $ink-3;
+  background: color-mix(in srgb, var(--tms-surface) 85%, transparent) !important;
+
+  a {
+    color: $ink-2;
+  }
+}

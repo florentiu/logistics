@@ -1,17 +1,26 @@
 <!doctype html>
-<html lang="ro">
+<?php $appearance = service('appearance') ?>
+<html lang="ro" data-scheme="<?= esc($appearance->scheme(), 'attr') ?>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="base-url" content="<?= esc(site_url('/'), 'attr') ?>">
   <title>Autentificare · TMS</title>
   <?= vite('src/main.js') ?>
+  <?= $appearance->style() ?>
 </head>
 <body>
   <main class="auth-page">
-    <div class="card auth-card shadow-sm">
+    <div class="auth-card">
       <div class="card-body p-4">
-        <div class="auth-brand">TMS</div>
+        <?php $company = service('planService')->settings()['company'] ?>
+        <div class="auth-brand">
+          <?php if (($company['logoFile'] ?? '') !== '') : ?>
+            <img src="<?= esc(site_url('logo-firma?v=' . $company['logoVersion']), 'attr') ?>" alt="<?= esc($company['name'] ?: 'Logo', 'attr') ?>">
+          <?php else : ?>
+            <span class="sidebar-mark">TMS</span><?= esc($company['name'] ?? '') ?>
+          <?php endif ?>
+        </div>
         <h1 class="h5 mb-1">Autentificare</h1>
         <p class="text-body-secondary small mb-4">Intră cu emailul și parola contului tău.</p>
 

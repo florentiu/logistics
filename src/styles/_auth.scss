@@ -12,23 +12,27 @@
 .auth-card {
   width: 100%;
   max-width: 380px;
-  border: 1px solid $border-color;
+  background: $surface;
+  border: $border-width solid $line;
+  border-top: 3px solid $accent;
+  border-radius: $radius;
 }
 
 .auth-brand {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-bottom: 1rem;
-  border-radius: $border-radius;
-  background: $primary;
-  color: #fff;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 1.5rem;
+  font-weight: 600;
 
-// Antetul: utilizatorul conectat și ieșirea
-.header-logout {
-  font-size: 0.8125rem;
+  .sidebar-mark {
+    background: $accent;
+    color: $accent-ink;
+  }
+
+  img {
+    max-height: 32px;
+    max-width: 180px;
+    object-fit: contain;
+  }
 }

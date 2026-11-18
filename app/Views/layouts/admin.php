@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="ro">
+<?php $appearance = service('appearance') ?>
+<html lang="ro" data-scheme="<?= esc($appearance->scheme(), 'attr') ?>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,6 +8,7 @@
   <meta name="csrf-token" content="<?= esc(csrf_hash(), 'attr') ?>">
   <title><?= esc($title ?? 'Admin') ?> · TMS</title>
   <?= vite('src/main.js') ?>
+  <?= $appearance->style() ?>
 </head>
 <body>
   <div class="layout">
@@ -28,7 +30,7 @@
         $initials = mb_strtoupper(mb_substr($parts[0] ?? '?', 0, 1) . mb_substr($parts[1] ?? '', 0, 1));
         ?>
         <div class="header-right">
-          <span class="header-context"><?= esc($name) ?> · <?= esc($role) ?></span>
+          <span class="header-user"><strong><?= esc($name) ?></strong><span class="caps"><?= esc($role) ?></span></span>
           <span class="avatar" title="<?= esc("{$name} · {$role}", 'attr') ?>"><?= esc($initials) ?></span>
           <a class="btn btn-sm btn-outline-secondary header-logout" href="<?= esc(url_to('logout'), 'attr') ?>">Ieșire</a>
         </div>

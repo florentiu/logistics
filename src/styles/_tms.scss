@@ -3,22 +3,27 @@
 // Componente comune paginilor TMS
 
 .tms-card {
-  background: $white;
-  border: $border-width solid $border-color;
-  border-radius: $border-radius-lg;
+  background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
 }
 
 .tms-card-head {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.85rem 1.1rem;
-  border-bottom: $border-width solid $border-color;
+  padding: 0.75rem 1.1rem;
+  border-bottom: $border-width solid $line;
+
+  &.border-top {
+    border-top: $border-width solid $line !important;
+  }
 
   h2 {
     margin: 0;
-    font-size: 0.95rem;
-    font-weight: $font-weight-semibold;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: -0.005em;
   }
 }
 
@@ -30,25 +35,29 @@
 
 .method-dot {
   display: inline-block;
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   flex-shrink: 0;
-  border-radius: 3px;
+  border-radius: calc(var(--tms-radius) / 2);
 }
 
-@each $name, $color in $method-colors {
+@each $name in $methods {
   .method-dot-#{$name} {
-    background: $color;
+    background: method($name);
   }
 
   .method-badge-#{$name} {
-    background: tint-color($color, 86%);
-    color: shade-color($color, 35%);
+    --method-color: #{method($name)};
   }
 }
 
+// eticheta unei metode: bara de culoare la stânga, textul în culoarea textului
 .method-badge {
-  font-weight: $font-weight-semibold;
+  padding: 0.2em 0.5em 0.2em 0.45em;
+  font-weight: 500;
+  color: $ink;
+  background: color-mix(in srgb, var(--method-color) 10%, var(--tms-surface));
+  border-left: 3px solid var(--method-color);
 }
 
 // ---------- Etapa zilei (comenzi / planificare / încheiat) ----------
@@ -57,34 +66,38 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.35rem 0.75rem;
-  border-radius: 999px;
-  font-size: $font-size-sm;
+  padding: 0.3rem 0.65rem;
+  border: $border-width solid $line;
+  border-radius: $radius;
+  font-size: 0.8125rem;
   white-space: nowrap;
+  color: $ink-2;
+  background: $surface;
 
   .icon {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
   }
 
-  &.is-orders {
-    background: $sidebar-hover-bg;
-    color: $body-color;
+  strong {
+    color: $ink;
+    font-weight: 600;
   }
 
+  &.is-orders,
   &.is-planning {
-    background: $sidebar-active-bg;
-    color: shade-color($primary, 30%);
+    border-color: $ink;
+    color: $ink;
   }
 
   &.is-urgent {
-    background: tint-color($danger, 85%);
-    color: shade-color($danger, 30%);
-  }
+    border-color: $danger;
+    color: $danger;
+    background: soft($danger, 8%);
 
-  &.is-done {
-    background: $sidebar-hover-bg;
-    color: $body-secondary-color;
+    strong {
+      color: $danger;
+    }
   }
 }
 
@@ -99,7 +112,9 @@
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: $spacer;
+  gap: 1px;
+  background: $line;
+  border: $border-width solid $line;
 
   @include media-breakpoint-down(xl) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -112,36 +127,41 @@
 
 .kpi {
   display: block;
-  padding: 1rem 1.1rem;
-  color: $body-color;
+  padding: 1rem 1.15rem 1.1rem;
+  color: $ink;
   text-decoration: none;
-  background: $white;
-  border: $border-width solid $border-color;
-  border-radius: $border-radius-lg;
+  background: $surface;
 
   &-label {
-    font-size: 12px;
-    color: $body-secondary-color;
+    font-family: $font-mono;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: $ink-3;
   }
 
   &-value {
-    margin: 0.15rem 0;
-    font-size: 1.6rem;
-    font-weight: $font-weight-semibold;
-    line-height: 1.2;
+    margin: 0.35rem 0 0.2rem;
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
   }
 
   &-note {
-    font-size: $font-size-sm;
-    color: $body-secondary-color;
+    font-size: 0.8125rem;
+    color: $ink-2;
   }
 
   &.is-link:hover {
-    border-color: tint-color($primary, 55%);
+    color: $ink;
+    text-decoration: none;
+    background: $surface-2;
   }
 
   &.is-danger .kpi-value {
-    color: map-get($method-colors, neplanificat);
+    color: $danger;
   }
 
   &.is-success .kpi-value {
@@ -166,7 +186,12 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.4rem 0;
-  font-size: $font-size-sm;
+  font-size: 0.8125rem;
+
+  a {
+    font-family: $font-mono;
+    font-weight: 500;
+  }
 
   .progress {
     --#{$prefix}progress-height: 6px;
@@ -174,18 +199,22 @@
 }
 
 .tms-table {
-  // rânduri albe, dungi gri deschis (table-striped), albastru deschis la hover
-  --#{$prefix}table-bg: #{$white};
-  --#{$prefix}table-striped-bg: #{$sidebar-hover-bg};
-  --#{$prefix}table-hover-bg: #{$sidebar-active-bg};
+  --#{$prefix}table-bg: #{$surface};
   margin: 0;
-  font-size: $font-size-sm;
+  font-size: 0.875rem;
 
   th {
-    font-size: 12px;
-    font-weight: $font-weight-semibold;
-    color: $body-secondary-color;
+    font-family: $font-mono;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: $ink-3;
     white-space: nowrap;
+  }
+
+  thead th {
+    border-bottom: $border-width solid $line-strong;
   }
 
   td,
@@ -237,7 +266,7 @@
 }
 
 .cell-muted {
-  color: $body-secondary-color;
+  color: $ink-2;
 }
 
 .icon-btn {
@@ -276,8 +305,8 @@
 
   .form-label {
     margin-bottom: 0.25rem;
-    font-size: $font-size-sm;
-    font-weight: $font-weight-medium;
+    font-size: 0.8125rem;
+    font-weight: 500;
   }
 
   .form-text {
@@ -301,9 +330,9 @@
   flex-shrink: 0;
   padding: 0.5rem;
   // tablă de șah: se vede dacă logo-ul are fundal transparent
-  background: repeating-conic-gradient(#eef0f4 0% 25%, #ffffff 0% 50%) 50% / 16px 16px;
-  border: $border-width solid $border-color;
-  border-radius: $border-radius;
+  background: repeating-conic-gradient(var(--tms-surface-2) 0% 25%, var(--tms-surface) 0% 50%) 50% / 16px 16px;
+  border: $border-width solid $line;
+  border-radius: $radius;
 
   img {
     max-width: 100%;

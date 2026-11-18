@@ -2,6 +2,7 @@
 
 namespace Config;
 
+use App\Appearance\Appearance;
 use App\Infrastructure\CiHttpClient;
 use App\Infrastructure\CiUrlGenerator;
 use App\Infrastructure\DbFleetRepository;
@@ -123,5 +124,15 @@ class Services extends BaseService
         }
 
         return new LogoFiles();
+    }
+
+    /** Aspectul aplicației (tema din pagina Aspect). Comun pe cerere: îl citesc layout-ul și meniul. */
+    public static function appearance(bool $getShared = true): Appearance
+    {
+        if ($getShared) {
+            return static::getSharedInstance('appearance');
+        }
+
+        return new Appearance(new DbSettingsRepository(Database::connect(), 'appearance'));
     }
 }

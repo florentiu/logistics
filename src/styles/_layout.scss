@@ -23,11 +23,11 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: $spacer * 1.5;
+  padding: 1.25rem 1.5rem 1.5rem;
   overflow: auto;
 
   @include media-breakpoint-down(md) {
-    padding: $spacer;
+    padding: 1rem;
   }
 }
 
@@ -37,9 +37,9 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background: $white;
-  border: $border-width solid $border-color;
-  border-radius: $border-radius-lg;
+  background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
 
   canvas {
     position: absolute;
@@ -54,7 +54,7 @@
   position: fixed;
   inset: 0;
   z-index: $zindex-offcanvas-backdrop;
-  background: rgba($black, 0.45);
+  background: color-mix(in srgb, var(--tms-ink) 45%, transparent);
 
   @include media-breakpoint-down(md) {
     &.show {
