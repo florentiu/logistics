@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Libraries;
+namespace Tms\ETransport;
 
 use DOMDocument;
 use LibXMLError;
@@ -10,7 +10,7 @@ use LibXMLError;
  *
  * O declarație = o partidă = livrarea la un client, deci o cursă cu N opriri
  * are N declarații (N coduri UIT). Format: schema oficială v2
- * (app/ThirdParty/anaf/schema_ETR_v2_20230126.xsd), operațiunea 30 —
+ * (schema/schema_ETR_v2_20230126.xsd), operațiunea 30 —
  * transport pe teritoriul național, scop 101 — comercializare.
  *
  * Obligatoriu (OUG 41/2022, Ordinul ANAF/AVR 1337/1268/2024): bunuri cu risc fiscal
@@ -18,12 +18,12 @@ use LibXMLError;
  * partida peste 500 kg brut sau peste 10.000 lei fără TVA. UIT-ul se cere cu cel mult
  * 3 zile înainte de plecare și e valabil 5 zile.
  */
-class ETransport
+final class ETransport
 {
     public const NS           = 'mfp:anaf:dgti:eTransport:declaratie:v2';
     public const LIMIT_KG     = 500;
     public const LIMIT_LEI    = 10000;
-    private const SCHEMA      = APPPATH . 'ThirdParty/anaf/schema_ETR_v2_20230126.xsd';
+    private const SCHEMA      = __DIR__ . '/schema/schema_ETR_v2_20230126.xsd';
     private const OPERATION   = '30';  // TTN — transport pe teritoriul național
     private const PURPOSE     = '101'; // comercializare
     private const DOC_AVIZ    = '30';  // aviz de însoțire a mărfii

@@ -1,9 +1,9 @@
 <?php
 
-use App\Libraries\DemoData;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
+use Tms\Demo\DemoData;
 
 /**
  * Paginile și API-ul răspund (prin HTTP, cu routerul și controllerele reale).

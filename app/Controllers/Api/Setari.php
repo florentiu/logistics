@@ -3,9 +3,9 @@
 namespace App\Controllers\Api;
 
 use App\Controllers\BaseController;
-use App\Libraries\DemoData;
 use App\Libraries\Planning;
 use CodeIgniter\HTTP\ResponseInterface;
+use Tms\Geo\Locations;
 
 /**
  * GET    /api/setari   setările planificării + opțiunile pentru formular
@@ -21,8 +21,8 @@ class Setari extends BaseController
 
         return $this->response->setJSON([
             'settings' => $planning->settings(),
-            'cities'   => DemoData::cityNames(),
-            'zones'    => DemoData::ZONES,
+            'cities'   => Locations::cityNames(),
+            'zones'    => Locations::ZONES,
             'fleet'    => $planning->fleet(),
         ]);
     }

@@ -2,12 +2,13 @@
 
 namespace App\Controllers;
 
-use App\Libraries\DemoData;
-use App\Libraries\Planner;
 use App\Libraries\Planning;
 use App\Models\OrderModel;
 use CodeIgniter\HTTP\RedirectResponse;
 use DateTimeImmutable;
+use Tms\Demo\DemoData;
+use Tms\Geo\Locations;
+use Tms\Planning\Planner;
 
 class Comenzi extends BaseController
 {
@@ -22,7 +23,7 @@ class Comenzi extends BaseController
 
         $date    = $this->validDate($this->request->getGet('data')) ?? date('Y-m-d');
         $search  = trim((string) $this->request->getGet('q'));
-        $zone    = array_key_exists((string) $this->request->getGet('zona'), DemoData::ZONES) ? (string) $this->request->getGet('zona') : '';
+        $zone    = array_key_exists((string) $this->request->getGet('zona'), Locations::ZONES) ? (string) $this->request->getGet('zona') : '';
         $method  = array_key_exists((string) $this->request->getGet('metoda'), $methods) ? (string) $this->request->getGet('metoda') : '';
         $perPage = (int) $this->request->getGet('pe_pagina');
         $perPage = in_array($perPage, self::PER_PAGE, true) ? $perPage : self::PER_PAGE[0];
@@ -53,7 +54,7 @@ class Comenzi extends BaseController
             'transport' => $planning->transportFor(array_column($orders, 'number')),
             'pager'     => $model->pager,
             'totals'    => $totals,
-            'zones'     => DemoData::ZONES,
+            'zones'     => Locations::ZONES,
             'methods'   => $methods,
             'perPages'  => self::PER_PAGE,
             'filters'   => ['data' => $date, 'q' => $search, 'zona' => $zone, 'metoda' => $method, 'pe_pagina' => $perPage],

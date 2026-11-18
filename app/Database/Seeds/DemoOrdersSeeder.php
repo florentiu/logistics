@@ -2,8 +2,8 @@
 
 namespace App\Database\Seeds;
 
-use App\Libraries\DemoData;
 use CodeIgniter\Database\Seeder;
+use Tms\Demo\DemoData;
 
 /**
  * Comenzi demo pentru ultimele 7 zile, până acum.

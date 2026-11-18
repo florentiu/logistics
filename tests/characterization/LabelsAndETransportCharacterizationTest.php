@@ -1,13 +1,13 @@
 <?php
 
-use App\Libraries\DemoData;
-use App\Libraries\ETransport;
 use App\Libraries\ParcelLabels;
 use App\Libraries\Planning;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use Tests\Support\Golden;
 use Tests\Support\TmsFixture;
+use Tms\ETransport\ETransport;
+use Tms\Planning\Depot;
 
 /**
  * Foile pentru colete și declarațiile e-Transport, fotografiate înainte de refactorizare.
@@ -87,7 +87,7 @@ final class LabelsAndETransportCharacterizationTest extends CIUnitTestCase
     public function testETransportForTrip(): void
     {
         $vehicle    = current(array_filter($this->plan['vehicles'], static fn ($v) => $v['id'] === 'v1'));
-        $eTransport = new ETransport($this->plan['settings']['company'], DemoData::depot($this->plan['settings']['depot']));
+        $eTransport = new ETransport($this->plan['settings']['company'], Depot::locate($this->plan['settings']['depot']));
 
         $declarations = [];
         foreach ($vehicle['orders'] as $order) {
@@ -98,7 +98,7 @@ final class LabelsAndETransportCharacterizationTest extends CIUnitTestCase
                 'xml'    => $xml,
             ];
         }
-        $empty = new ETransport(['name' => '', 'cui' => '', 'street' => ''], DemoData::depot('București'));
+        $empty = new ETransport(['name' => '', 'cui' => '', 'street' => ''], Depot::locate('București'));
 
         $this->assertGolden('etransport-v1', [
             'missingCompany' => $eTransport->missingCompanyData(),

@@ -2,8 +2,8 @@
 
 namespace Tests\Support;
 
-use App\Libraries\DemoData;
 use DateTimeImmutable;
+use Tms\Demo\DemoData;
 
 /**
  * Date fixe pentru teste: flota demo și comenzile demo din 7 zile până la

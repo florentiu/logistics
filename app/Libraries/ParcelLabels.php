@@ -7,6 +7,11 @@ use chillerlan\QRCode\Common\EccLevel;
 use chillerlan\QRCode\Output\QRMarkupSVG;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
+use Tms\Demo\DemoData;
+use Tms\ETransport\ETransport;
+use Tms\Geo\Locations;
+use Tms\Planning\Depot;
+use Tms\Planning\Planner;
 
 /**
  * Foaia din tiplă: câte una pe colet, completată automat din comandă
@@ -95,7 +100,7 @@ class ParcelLabels
     private function labels(array $order, ?string $method, ?array $vehicle, string $date): array
     {
         $settings   = $this->plan()['settings'];
-        $depot      = DemoData::depot($settings['depot']);
+        $depot      = Depot::locate($settings['depot']);
         $eTransport = new ETransport($settings['company'], $depot);
         $summary    = $eTransport->summary($order + ['stop' => $order['stop'] ?? null]);
         $packages   = $order['packages'];
@@ -131,7 +136,7 @@ class ParcelLabels
                     'cui'     => $order['clientCui'] ?? null,
                     'street'  => trim(($order['street'] ?? '') . ' ' . ($order['streetNo'] ?? '')),
                     'city'    => $order['city'],
-                    'county'  => DemoData::COUNTY_NAMES[$order['county']] ?? $order['county'],
+                    'county'  => Locations::COUNTY_NAMES[$order['county']] ?? $order['county'],
                     'postal'  => $order['postalCode'] ?? null,
                 ],
                 'sender' => [
@@ -139,7 +144,7 @@ class ParcelLabels
                     'cui'    => $settings['company']['cui'] ?: null,
                     'street' => trim($settings['company']['street'] . ' ' . $settings['company']['number']),
                     'city'   => $depot['name'],
-                    'county' => DemoData::COUNTY_NAMES[$depot['county']] ?? $depot['county'],
+                    'county' => Locations::COUNTY_NAMES[$depot['county']] ?? $depot['county'],
                 ],
                 'transport' => [
                     'method'      => $method,

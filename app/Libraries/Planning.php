@@ -6,6 +6,9 @@ use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use DateTimeImmutable;
 use DomainException;
+use Tms\Geo\Locations;
+use Tms\Planning\Depot;
+use Tms\Planning\Planner;
 
 /**
  * Planificarea zilei, cu datele din baza de date.
@@ -18,7 +21,7 @@ class Planning
     public const DEFAULTS = [
         'cutoff'       => '16:00', // până la ora asta se primesc comenzile pentru planul zilei
         'planningEnd'  => '19:00', // până la ora asta trebuie confirmat planul
-        'depot'        => DemoData::DEFAULT_DEPOT,
+        'depot'        => Depot::DEFAULT,
         'bigParcels'   => 8,       // comandă mare de la ... cutii
         'bigM3'        => 0.6,     // ... sau de la ... m³ (sau dacă are palet)
         'maxRouteKm'   => 800,     // cursa unei mașini pe zi (dus-întors) nu trece automat de atât
@@ -129,7 +132,7 @@ class Planning
             $errors['planningEnd'] = 'Trebuie să fie după ora limită pentru comenzi.';
         }
 
-        if (in_array($in['depot'] ?? null, DemoData::cityNames(), true)) {
+        if (in_array($in['depot'] ?? null, Locations::cityNames(), true)) {
             $out['depot'] = $in['depot'];
         } else {
             $errors['depot'] = 'Alege o localitate din listă.';
@@ -175,7 +178,7 @@ class Planning
             $errors['company.cui'] = 'CUI-ul are doar cifre (fără RO).';
         }
 
-        foreach (array_keys(DemoData::ZONES) as $zone) {
+        foreach (array_keys(Locations::ZONES) as $zone) {
             $value = $in['smallByZone'][$zone] ?? null;
             if (in_array($value, ['platforma', 'curier'], true)) {
                 $out['smallByZone'][$zone] = $value;
@@ -269,7 +272,7 @@ class Planning
     /** Distanțele reale între depozit și comenzi (null dacă serverul de rutare nu răspunde). */
     private function roadMatrix(array $settings, array $rows): ?array
     {
-        $depot  = DemoData::depot($settings['depot']);
+        $depot  = Depot::locate($settings['depot']);
         $points = [$depot, ...array_map(static fn ($r) => ['lat' => (float) $r['lat'], 'lng' => (float) $r['lng']], $rows)];
 
         return (new Routing(null, $this->db))->matrix($points);
@@ -301,7 +304,7 @@ class Planning
             'window'      => ['from' => $from, 'to' => $to],
             'settings'    => $settings,
             'fleet'       => $fleet,
-            'zones'       => DemoData::ZONES,
+            'zones'       => Locations::ZONES,
             'confirmedAt' => $confirm ? date(DATE_ATOM, strtotime($confirm['confirmed_at'])) : null,
             'movesCount'  => count(array_intersect(array_keys($moves), $ids)),
             ...$plan,

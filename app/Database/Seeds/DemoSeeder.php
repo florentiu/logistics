@@ -2,10 +2,10 @@
 
 namespace App\Database\Seeds;
 
-use App\Libraries\DemoData;
 use App\Libraries\Planning;
 use CodeIgniter\Database\Seeder;
 use DateTimeImmutable;
+use Tms\Demo\DemoData;
 
 /**
  * Toate datele demo: flota, comenzile din ultimele 7 zile și planurile

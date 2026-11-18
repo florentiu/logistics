@@ -1,8 +1,10 @@
 <?php
 
-namespace App\Libraries;
+namespace Tms\Planning;
 
 use DateTimeImmutable;
+use Tms\Geo\Locations;
+use Tms\Routing\Geometry;
 
 /**
  * Regulile de planificare (doar calcul, fără bază de date).
@@ -22,7 +24,7 @@ use DateTimeImmutable;
  * Distanțele sunt reale (serverul de rutare, prin $matrix). Dacă lipsesc,
  * se estimează: linie dreaptă × 1,2, cu 65 km/h.
  */
-class Planner
+final class Planner
 {
     public const METHODS = [
         'neplanificat' => 'Neplanificate',
@@ -59,15 +61,15 @@ class Planner
         private readonly array $fleet,
         private readonly ?array $matrix = null,
     ) {
-        $city        = DemoData::depot($settings['depot']);
+        $city        = Depot::locate($settings['depot']);
         $this->depot = ['name' => $city['name'], 'lat' => $city['lat'], 'lng' => $city['lng']];
     }
 
     /** Distanța pe drum (km): reală dacă o avem, altfel estimată. */
     private function dist(array $a, array $b): float
     {
-        $from = Routing::key($a);
-        $to   = Routing::key($b);
+        $from = Geometry::key($a);
+        $to   = Geometry::key($b);
         if ($from === $to) {
             return 0.0;
         }
@@ -78,8 +80,8 @@ class Planner
     /** Timpul de condus (minute): real dacă îl avem, altfel estimat. */
     private function minutes(array $a, array $b): float
     {
-        $from = Routing::key($a);
-        $to   = Routing::key($b);
+        $from = Geometry::key($a);
+        $to   = Geometry::key($b);
         if ($from === $to) {
             return 0.0;
         }
@@ -176,7 +178,7 @@ class Planner
                 $o['reason'] = 'Comandă mare';
             } else {
                 $o['method'] = $s['smallByZone'][$o['zone']] ?? 'platforma';
-                $o['reason'] = 'Comandă mică, nu e pe drumul mașinii · ' . (DemoData::ZONES[$o['zone']] ?? $o['zone']) . ' → ' . self::METHOD_ONE[$o['method']];
+                $o['reason'] = 'Comandă mică, nu e pe drumul mașinii · ' . (Locations::ZONES[$o['zone']] ?? $o['zone']) . ' → ' . self::METHOD_ONE[$o['method']];
             }
 
             $this->orders[$o['id']] = $o;
@@ -214,7 +216,7 @@ class Planner
         }
 
         $byZone = [];
-        foreach (DemoData::ZONES as $id => $name) {
+        foreach (Locations::ZONES as $id => $name) {
             $list = array_filter($this->orders, static fn ($o) => $o['zone'] === $id);
             $row  = ['id' => $id, 'name' => $name, 'total' => count($list)];
             foreach (array_keys(self::METHODS) as $method) {

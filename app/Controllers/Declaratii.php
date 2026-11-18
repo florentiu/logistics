@@ -2,11 +2,11 @@
 
 namespace App\Controllers;
 
-use App\Libraries\DemoData;
-use App\Libraries\ETransport;
 use App\Libraries\Planning;
 use CodeIgniter\HTTP\ResponseInterface;
 use DateTimeImmutable;
+use Tms\ETransport\ETransport;
+use Tms\Planning\Depot;
 use ZipArchive;
 
 /**
@@ -130,7 +130,7 @@ class Declaratii extends BaseController
             return [null, $this->response->setStatusCode(404)->setJSON(['error' => 'Duba nu are cursă în planul de azi.'])];
         }
 
-        $depot      = DemoData::depot($plan['settings']['depot']);
+        $depot      = Depot::locate($plan['settings']['depot']);
         $eTransport = new ETransport($plan['settings']['company'], $depot);
 
         return [[$vehicle, $plan, $eTransport, $date], null];

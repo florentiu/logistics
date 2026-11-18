@@ -1,11 +1,13 @@
 <?php
 
-use App\Libraries\DemoData;
 use App\Libraries\Planning;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use Tests\Support\Golden;
 use Tests\Support\TmsFixture;
+use Tms\Demo\DemoData;
+use Tms\Geo\Locations;
+use Tms\Planning\Depot;
 
 /**
  * Comportamentul planificării, fotografiat înainte de refactorizare
@@ -34,8 +36,8 @@ final class PlanningCharacterizationTest extends CIUnitTestCase
             'sha1'   => sha1(json_encode($orders)),
             'first'  => $orders[0],
             'fleet'  => DemoData::FLEET,
-            'cities' => DemoData::cityNames(),
-            'depot'  => DemoData::depot('nu există'),
+            'cities' => Locations::cityNames(),
+            'depot'  => Depot::locate('nu există'),
         ]);
     }
 

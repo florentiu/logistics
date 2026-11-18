@@ -91,7 +91,7 @@ $to   = min($page * $per, (int) $totals['orders']);
               <?php if ($t['method'] === 'maine') : ?>
                 <span class="badge text-bg-light border">Mâine</span>
               <?php elseif ($t['method']) : ?>
-                <span class="badge method-badge method-badge-<?= esc($t['method'], 'attr') ?>"><?= esc(App\Libraries\Planner::METHOD_ONE[$t['method']]) ?></span>
+                <span class="badge method-badge method-badge-<?= esc($t['method'], 'attr') ?>"><?= esc(Tms\Planning\Planner::METHOD_ONE[$t['method']]) ?></span>
               <?php else : ?>
                 <span class="cell-muted">—</span>
               <?php endif ?>
