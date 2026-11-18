@@ -35,18 +35,16 @@ final readonly class LabelTransport
     }
 
     /** Blocul „transport” al foii; UIT-ul se cere doar pe flota proprie, peste prag. */
-    public function toArray(Order $order): array
+    public function block(Order $order): TransportBlock
     {
-        return [
-            'method'      => $this->transport->key(),
-            'label'       => $this->label(),
-            'plate'       => $this->trip?->vehicle->plate,
-            'destination' => $this->trip?->destination,
-            'stop'        => $this->stop,
-            'stops'       => $this->trip !== null ? count($this->trip->stops) : null,
-            'uitRequired' => $this->transport->method === Method::Flota && ETransport::isRequired($order),
-            'uit'         => '',
-            'awb'         => '',
-        ];
+        return new TransportBlock(
+            transport: $this->transport,
+            label: $this->label(),
+            plate: $this->trip?->vehicle->plate,
+            destination: $this->trip?->destination,
+            stop: $this->stop,
+            stops: $this->trip !== null ? count($this->trip->stops) : null,
+            uitRequired: $this->transport->method === Method::Flota && ETransport::isRequired($order),
+        );
     }
 }

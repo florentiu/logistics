@@ -41,7 +41,7 @@ class LabelsController extends Controller
         $label = $labels->forOrder($number, $this->dayParam($request))[$n - 1] ?? null;
         abort_unless($label, 404, "Coletul {$n} al comenzii {$number} nu există.");
 
-        return $this->render($request, "Colet {$label->code()}", "Colet {$label->code()}", [$label], url("etichete/comanda/{$number}"));
+        return $this->render($request, "Colet {$label->code}", "Colet {$label->code}", [$label], url("etichete/comanda/{$number}"));
     }
 
     /** POST /colet/{nr}/{n}/previzualizare {fields: {...}}: foaia cu valorile din formular, fără să le salveze. */
@@ -52,9 +52,9 @@ class LabelsController extends Controller
 
         return view('etichete.print', [
             'embed'   => true,
-            'title'   => "Colet {$label->code()}",
-            'heading' => "Colet {$label->code()}",
-            'labels'  => [$label->toArray()],
+            'title'   => "Colet {$label->code}",
+            'heading' => "Colet {$label->code}",
+            'labels'  => [$label],
             'format'  => 'a6',
             'allLink' => null,
             'query'   => ['data' => $this->dayParam($request)],
@@ -68,7 +68,7 @@ class LabelsController extends Controller
             'embed'   => $request->query('embed') === '1',
             'title'   => $title,
             'heading' => $heading,
-            'labels'  => array_map(static fn (ParcelLabel $l) => $l->toArray(), $labels),
+            'labels'  => $labels,
             'format'  => $request->query('format') === 'a4' ? 'a4' : 'a6',
             'allLink' => $allLink,
             'query'   => ['data' => $this->dayParam($request)],

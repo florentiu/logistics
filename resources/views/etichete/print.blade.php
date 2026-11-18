@@ -4,7 +4,7 @@
    *
    * @var string      $title
    * @var string      $heading
-   * @var list<array> $labels
+   * @var list<\Tms\Labels\ParcelLabel> $labels
    * @var string      $format  a6 | a4
    * @var bool        $embed   doar foaia, pentru previzualizarea din aplicație
    * @var string|null $allLink
@@ -110,66 +110,66 @@
     @foreach ($sheets as $sheet)
       <section class="sheet {!! $format !!}">
         @foreach ($sheet as $l)
-          @php $t = $l['transport']; @endphp
+          @php $t = $l->transport; @endphp
           <article class="label">
             <div class="head">
-              <div class="brand"><strong>{{ mb_strtoupper($l['sender']['name']) }}</strong></div>
-              <div class="count-box"><div class="caption">Colet</div><strong>{!! $l['n'] !!} / {!! $l['total'] !!}</strong></div>
+              <div class="brand"><strong>{{ mb_strtoupper($l->sender->name) }}</strong></div>
+              <div class="count-box"><div class="caption">Colet</div><strong>{!! $l->n !!} / {!! $l->total !!}</strong></div>
             </div>
 
             <div class="box recipient">
               <div class="caption">Destinatar</div>
-              <div class="name">{{ $l['recipient']['name'] }}</div>
-              @if ($l['recipient']['street'])<div>{{ $l['recipient']['street'] }}</div>@endif
-              <div class="city">{{ $l['recipient']['city'] }}, jud. {{ $l['recipient']['county'] }}</div>
-              @if ($l['recipient']['cui'])<div class="muted">CUI {{ $l['recipient']['cui'] }}</div>@endif
+              <div class="name">{{ $l->recipient->name }}</div>
+              @if ($l->recipient->street)<div>{{ $l->recipient->street }}</div>@endif
+              <div class="city">{{ $l->recipient->city }}, jud. {{ $l->recipient->county }}</div>
+              @if ($l->recipient->cui)<div class="muted">CUI {{ $l->recipient->cui }}</div>@endif
             </div>
 
             <div class="middle">
-              <div class="qr" title="{{ $l['link'] }}">{!! $l['qr'] !!}</div>
+              <div class="qr" title="{{ $l->link }}">{!! $l->qr !!}</div>
               <div class="ids">
                 <div class="caption">Cod colet</div>
-                <div class="code">{{ $l['code'] }}</div>
+                <div class="code">{{ $l->code }}</div>
                 <div class="caption">Comanda</div>
-                <div>{{ $l['order'] }}{!! $l['received'] ? ' din ' . date('d.m.Y', strtotime($l['received'])) : '' !!}</div>
+                <div>{{ $l->order }}{!! $l->received ? ' din ' . date('d.m.Y', strtotime($l->received)) : '' !!}</div>
                 <div class="caption">Colet</div>
-                <div>{{ $l['content']['dims'] }} · {{ str_replace('.', ',', (string) $l['content']['kg']) }} kg</div>
+                <div>{{ $l->content->dims }} · {{ str_replace('.', ',', (string) $l->content->kg) }} kg</div>
               </div>
             </div>
 
             <div class="box transport">
               <div>
-                <div class="caption">Transport · livrare {!! date('d.m.Y', strtotime($l['date'])) !!}</div>
-                <div class="what">{{ $t['label'] }}{!! $t['plate'] ? ' · ' . e($t['plate']) : '' !!}</div>
+                <div class="caption">Transport · livrare {!! date('d.m.Y', strtotime($l->date)) !!}</div>
+                <div class="what">{{ $t->label }}{!! $t->plate ? ' · ' . e($t->plate) : '' !!}</div>
               </div>
-              @if ($t['method'] === 'flota' && $t['stop'])
-                <div class="stop"><div><span>Oprirea</span><br><strong>{{ (string) $t['stop'] }}</strong></div></div>
-                <div class="muted">Cursa → {{ $t['destination'] }} · oprirea {{ (string) $t['stop'] }} din {{ (string) $t['stops'] }}</div>
-                @if ($t['uitRequired'] || $t['uit'] !== '')
-                  <div class="write"><span class="caption">UIT e-Transport</span><span class="field">{{ $t['uit'] }}</span></div>
+              @if ($t->isFleet() && $t->stop)
+                <div class="stop"><div><span>Oprirea</span><br><strong>{{ (string) $t->stop }}</strong></div></div>
+                <div class="muted">Cursa → {{ $t->destination }} · oprirea {{ (string) $t->stop }} din {{ (string) $t->stops }}</div>
+                @if ($t->uitRequired || $t->uit !== '')
+                  <div class="write"><span class="caption">UIT e-Transport</span><span class="field">{{ $t->uit }}</span></div>
                 @else
                   <div class="muted">UIT e-Transport: nu e necesar (sub prag)</div>
                 @endif
-              @elseif (in_array($t['method'], ['platforma', 'curier'], true))
-                <div class="write"><span class="caption">AWB</span><span class="field">{{ $t['awb'] }}</span></div>
+              @elseif ($t->isCourier())
+                <div class="write"><span class="caption">AWB</span><span class="field">{{ $t->awb }}</span></div>
               @endif
             </div>
 
             <div class="content">
               <div class="caption">Conținut</div>
-              @if ($l['content']['name'] !== '')
-                <div class="what">{{ $l['content']['name'] }}@if ($l['content']['qty'] !== '') — {{ $l['content']['qty'] }} {{ $l['content']['unit'] }}@endif</div>
+              @if ($l->content->name !== '')
+                <div class="what">{{ $l->content->name }}@if ($l->content->qty !== '') — {{ $l->content->qty }} {{ $l->content->unit }}@endif</div>
               @else
                 <div class="write"><span class="field"></span></div>
               @endif
-              @if ($l['notes'] !== '')<div class="notes">{{ $l['notes'] }}</div>@endif
+              @if ($l->notes !== '')<div class="notes">{{ $l->notes }}</div>@endif
             </div>
 
             <div class="foot">
               <div class="muted">
-                <strong>Expeditor:</strong> {{ $l['sender']['name'] }}
-                · {!! $l['sender']['street'] ? e($l['sender']['street']) . ', ' : '' !!}{{ $l['sender']['city'] }}, jud. {{ $l['sender']['county'] }}
-                {!! $l['sender']['cui'] ? ' · CUI ' . e($l['sender']['cui']) : '' !!}
+                <strong>Expeditor:</strong> {{ $l->sender->name }}
+                · {!! $l->sender->street ? e($l->sender->street) . ', ' : '' !!}{{ $l->sender->city }}, jud. {{ $l->sender->county }}
+                {!! $l->sender->cui ? ' · CUI ' . e($l->sender->cui) : '' !!}
               </div>
               <div class="sign"><div>Primit de (nume)</div><div>Semnătura</div><div>Data</div></div>
             </div>

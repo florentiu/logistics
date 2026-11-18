@@ -49,9 +49,23 @@ final class ParcelLabelTest extends TestCase
         $label  = $this->label();
         $edited = $label->with(['recipient.name' => 'Client A', 'notes' => 'Fragil', 'necunoscut' => 'x']);
 
-        $this->assertSame(['notes'], $edited->toArray()['edited']); // destinatarul era deja „Client A”
+        $this->assertSame(['notes'], $edited->edited); // destinatarul era deja „Client A”
         $this->assertSame('Fragil', $edited->get(LabelField::Notes));
         $this->assertSame('', $label->get(LabelField::Notes));       // foaia de la care am plecat nu se schimbă
+    }
+
+    public function testEveryCorrectableFieldIsOnTheSheet(): void
+    {
+        $label = $this->label();
+
+        foreach (LabelField::cases() as $field) {
+            $corrected = $label->with([$field->value => 'scris de mână']);
+
+            $this->assertSame('scris de mână', $corrected->get($field), $field->value);
+            $this->assertSame([$field->value], $corrected->edited, $field->value);
+        }
+        // foaia de la care am plecat a rămas cum era
+        $this->assertSame(['', null, []], [$label->notes, $label->transport->stop, $label->edited]);
     }
 
     public function testOrderFieldsApplyToTheWholeOrderParcelFieldsToOneParcel(): void

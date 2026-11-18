@@ -51,7 +51,7 @@ ceva de pe stratul lui sau de mai sus, sau dacă apare un namespace nou fără s
 | `Tms\Planning` | `PlanService` (planul de azi: calcul, mutări, confirmare) → `DayPlan` (ziua: fereastra, setările, confirmarea, mâine) → `Plan` (ce a hotărât planificarea) → `PlannedOrder` (comanda gata hotărâtă) și `Trip` (cursa gata făcută). `Planner` (propunerea și costurile), `FleetRoutes` (cursele flotei, regulă cu regulă), `Assignment` (comanda în lucru), `Route` (cursa în lucru, 2-opt), `TransportLookup` (transportul oricărei comenzi și filtrul din pagina Comenzi; primește planul zilei, nu îl calculează), `MoveTarget` (mutarea dispecerului), `Insertion` |
 | `Tms\Settings` | `Settings` (programul zilei, depozitul, regulile, firma; `windowFor($zi)`), `PlanningRules` (pragurile din Setări: ce e o comandă mare, pe unde pleacă cele mici, cât costă), `Depot` (depozitul ales), `Company` (datele firmei, logo-ul, regula CUI-ului), `SettingsForm` (validarea din pagina Setări, câmp cu câmp), `SettingsStore` (citește, salvează, resetează, pune logo-ul), interfața `SettingsRepository` |
 | `Tms\Transport` | `Method` (enum: flota, platforma, curier, neplanificat), `OrderTransport` (ce știm despre transportul unei comenzi: o metodă, „mâine” sau necunoscut) |
-| `Tms\Labels` | `ParcelLabels` (foile unei comenzi sau curse: alege contextul), `ParcelLabel` (foaia unui colet), `LabelFactory` (o completează), `LabelTransport` și `Sender` (blocurile transport și expeditor), `QrSvg`, `LabelCorrections` (corecturile de mână), `LabelField` și `LabelLevel` (enum: ce se corectează și unde), `CorrectionForm` (validarea formularului), `ParcelList` (coletele zilei pe transport), `ParcelCode` (CMD-30337-03) |
+| `Tms\Labels` | `ParcelLabels` (foile unei comenzi sau curse: alege contextul), `ParcelLabel` (foaia unui colet), `Recipient`, `Sender`, `TransportBlock`, `Content` (blocurile ei), `Correctable` (schimbă un câmp al unui bloc), `LabelFactory` (o completează), `LabelTransport` (cu ce pleacă comanda; dă blocul transport), `QrSvg`, `LabelCorrections` (corecturile de mână), `LabelField` și `LabelLevel` (enum: ce se corectează și unde), `CorrectionForm` (validarea formularului), `ParcelList` (coletele zilei pe transport), `ParcelCode` (CMD-30337-03) |
 | `Tms\ETransport` | `ETransport` (XML-ul ANAF + validarea pe schemă, în `schema/`), `TripDeclarations` (declarațiile unei curse), excepțiile pentru erori |
 | `Tms\Routing` | `DistanceMatrix` (distanțe reale sau estimate), `OsrmRoads` (serverul de rutare, cu cache), `EstimatedRoads` (fără server), `Geometry` |
 | `Tms\Geo` | `Point`, `Locations`: zone, localități, județe |
@@ -99,14 +99,18 @@ Legăturile sunt în
   metode cu nume (`pickUpOnTheWay`, `leaveUnplanned`, `insert`), iar la sfârșit
   devin `PlannedOrder` și `Trip`. Ca în contabilitate: ciorna, apoi documentul
   semnat.
-- O foaie corectată e o foaie nouă: `$label->with([...])`.
+- **Foaia unui colet** e un obiect cu blocuri tipizate (`Recipient`, `Sender`,
+  `TransportBlock`, `Content`), pe care view-ul de print le citește direct
+  (`$l->recipient->name`, `$t->isFleet()`). O foaie corectată e o foaie nouă:
+  `$label->with([...])` schimbă doar blocul câmpului (`Correctable`), iar
+  `LabelField` spune ce câmpuri se pot corecta.
 - Setările sunt un obiect (`$settings->cutoff`, `$settings->company->name`,
   `$settings->depot->point`). `Settings::DEFAULTS` rămâne singura sursă a
   valorilor implicite și a formei din API; cheile vechi din baza de date se ignoră
   la citire.
 - Array-uri au rămas doar unde sunt date, nu concepte: datele de referință din
-  `Locations`, conținutul foii (`ParcelLabel` îl ține ca document și îl dă
-  view-ului) și JSON-ul de la margini.
+  `Locations`, liniile de marfă pentru e-Transport și JSON-ul de la margini
+  (`toArray()`).
 - „Acum” vine din `Clock`, niciodată din `date()` sau `new DateTimeImmutable()`.
   Așa planul unei zile se poate calcula și testa la orice oră.
 - Erorile de domeniu sunt excepții (`DomainException` și subclasele din

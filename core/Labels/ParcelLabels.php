@@ -78,7 +78,7 @@ final class ParcelLabels
             'auto'  => (string) $auto->get($field),
         ], LabelField::cases());
 
-        return ['code' => $now->code(), 'n' => $n, 'total' => $now->total(), 'fields' => $fields];
+        return ['code' => $now->code, 'n' => $n, 'total' => $now->total, 'fields' => $fields];
     }
 
     /** Foaia unui colet cu valorile din formular, fără să le salveze (null dacă nu există). */

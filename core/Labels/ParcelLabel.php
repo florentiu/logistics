@@ -2,20 +2,37 @@
 
 namespace Tms\Labels;
 
-use Tms\Geo\Locations;
 use Tms\Orders\Order;
 use Tms\Orders\Package;
 
 /**
- * Foaia din tiplă a unui colet. Câmpurile se pot corecta (LabelField); foaia
- * ține minte ce s-a corectat („edited”). Se citește, nu se schimbă: with() dă
- * o foaie nouă.
+ * Foaia din tiplă a unui colet: destinatarul, expeditorul, transportul și conținutul,
+ * fiecare bloc cu tipurile lui. Câmpurile din LabelField se pot corecta; foaia ține
+ * minte ce s-a corectat (edited). Nu se schimbă: with() dă o foaie nouă.
  */
 final readonly class ParcelLabel
 {
-    /** @param array<string, mixed> $data forma din view și din API (vezi toArray) */
-    private function __construct(private array $data)
-    {
+    use Correctable {
+        withValue as private;
+    }
+
+    /** @param list<string> $edited câmpurile corectate de mână (valorile din LabelField) */
+    public function __construct(
+        public string $code,
+        public int $n,
+        public int $total,
+        public string $link,
+        public string $qr,
+        public string $order,
+        public string $received,
+        public string $date,
+        public Recipient $recipient,
+        public Sender $sender,
+        public TransportBlock $transport,
+        public string $notes,
+        public array $edited,
+        public Content $content,
+    ) {
     }
 
     /** Foaia completată automat pentru coletul $n din comandă. */
@@ -29,62 +46,29 @@ final readonly class ParcelLabel
         Sender $sender,
         string $date,
     ): self {
-        return new self([
-            'code'      => (string) new ParcelCode($order->number, $n),
-            'n'         => $n,
-            'total'     => count($order->packages),
-            'link'      => $link,
-            'qr'        => $qr,
-            'order'     => $order->number,
-            'received'  => $order->receivedAt,
-            'date'      => $date,
-            'recipient' => [
-                'name'   => $order->client,
-                'cui'    => $order->clientCui,
-                'street' => trim(($order->street ?? '') . ' ' . ($order->streetNo ?? '')),
-                'city'   => $order->city,
-                'county' => Locations::COUNTY_NAMES[$order->county] ?? $order->county,
-                'postal' => $order->postalCode,
-            ],
-            'sender'    => $sender->toArray(),
-            'transport' => $transport->toArray($order),
-            'notes'     => '',
-            'edited'    => [],
-            // ce e în cutie nu știm încă (vine din ERP); până atunci se scrie pe foaie
-            'content' => [
-                'name' => '',
-                'qty'  => '',
-                'unit' => '',
-                'dims' => "{$package->l} × {$package->w} × {$package->h} cm",
-                'kg'   => $package->kg,
-            ],
-        ]);
-    }
-
-    public function code(): string
-    {
-        return $this->data['code'];
-    }
-
-    public function n(): int
-    {
-        return $this->data['n'];
-    }
-
-    /** Câte colete are comanda. */
-    public function total(): int
-    {
-        return $this->data['total'];
-    }
-
-    public function orderNumber(): string
-    {
-        return $this->data['order'];
+        return new self(
+            code: (string) new ParcelCode($order->number, $n),
+            n: $n,
+            total: count($order->packages),
+            link: $link,
+            qr: $qr,
+            order: $order->number,
+            received: $order->receivedAt,
+            date: $date,
+            recipient: Recipient::of($order),
+            sender: $sender,
+            transport: $transport->block($order),
+            notes: '',
+            edited: [],
+            content: Content::of($package),
+        );
     }
 
     public function get(LabelField $field): mixed
     {
-        return self::read($this->data, $field);
+        [$first, $second] = $field->path() + [1 => null];
+
+        return $second === null ? $this->{$first} : $this->{$first}->{$second};
     }
 
     /**
@@ -95,46 +79,50 @@ final readonly class ParcelLabel
      */
     public function with(array $values): self
     {
-        $data = $this->data;
+        $label  = $this;
+        $edited = $this->edited;
         foreach ($values as $key => $value) {
             $field = LabelField::tryFrom((string) $key);
             if ($field === null) {
                 continue;
             }
-            if ((string) self::read($data, $field) !== (string) $value) {
-                $data['edited'][] = $field->value;
+            if ((string) $label->get($field) !== (string) $value) {
+                $edited[] = $field->value;
             }
-            $data = self::write($data, $field, $value);
+            $label = $label->set($field, $value);
         }
-        $data['edited'] = array_values(array_unique($data['edited']));
 
-        return new self($data);
+        return $label->withValue('edited', array_values(array_unique($edited)));
     }
 
-    /** @return array<string, mixed> */
+    /** Forma de date a foii (pentru referințele din teste). */
     public function toArray(): array
     {
-        return $this->data;
+        return [
+            'code'      => $this->code,
+            'n'         => $this->n,
+            'total'     => $this->total,
+            'link'      => $this->link,
+            'qr'        => $this->qr,
+            'order'     => $this->order,
+            'received'  => $this->received,
+            'date'      => $this->date,
+            'recipient' => $this->recipient->toArray(),
+            'sender'    => $this->sender->toArray(),
+            'transport' => $this->transport->toArray(),
+            'notes'     => $this->notes,
+            'edited'    => $this->edited,
+            'content'   => $this->content->toArray(),
+        ];
     }
 
-    private static function read(array $data, LabelField $field): mixed
+    /** Câmpul $field cu altă valoare: pe foaie (date, notes) sau în blocul lui. */
+    private function set(LabelField $field, mixed $value): self
     {
-        foreach ($field->path() as $part) {
-            $data = $data[$part] ?? null;
-        }
+        [$first, $second] = $field->path() + [1 => null];
 
-        return $data;
-    }
-
-    private static function write(array $data, LabelField $field, mixed $value): array
-    {
-        $path = $field->path();
-        if (count($path) === 1) {
-            $data[$path[0]] = $value;
-        } else {
-            $data[$path[0]][$path[1]] = $value;
-        }
-
-        return $data;
+        return $second === null
+            ? $this->withValue($first, $value)
+            : $this->withValue($first, $this->{$first}->withValue($second, $value));
     }
 }

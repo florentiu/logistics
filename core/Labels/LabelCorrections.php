@@ -26,10 +26,10 @@ final readonly class LabelCorrections
         if (! $labels) {
             return [];
         }
-        $order = $labels[0]->orderNumber();
-        $saved = $this->overrides->find([$order, ...array_map(static fn (ParcelLabel $l) => $l->code(), $labels)]);
+        $order = $labels[0]->order;
+        $saved = $this->overrides->find([$order, ...array_map(static fn (ParcelLabel $l) => $l->code, $labels)]);
 
-        return array_map(static fn (ParcelLabel $l) => $l->with(($saved[$order] ?? []) + ($saved[$l->code()] ?? [])), $labels);
+        return array_map(static fn (ParcelLabel $l) => $l->with(($saved[$order] ?? []) + ($saved[$l->code] ?? [])), $labels);
     }
 
     /**

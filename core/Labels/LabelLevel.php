@@ -12,8 +12,8 @@ enum LabelLevel: string
     public function keyFor(ParcelLabel $label): string
     {
         return match ($this) {
-            self::Comanda => $label->orderNumber(),
-            self::Colet   => $label->code(),
+            self::Comanda => $label->order,
+            self::Colet   => $label->code,
         };
     }
 }
