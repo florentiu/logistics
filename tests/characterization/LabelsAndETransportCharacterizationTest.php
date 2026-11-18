@@ -1,12 +1,12 @@
 <?php
 
-use App\Libraries\ParcelLabels;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use Config\Services;
 use Tests\Support\Golden;
 use Tests\Support\TmsFixture;
 use Tms\ETransport\ETransport;
+use Tms\Labels\ParcelLabels;
 use Tms\Planning\Depot;
 use Tms\Planning\PlanService;
 use Tms\Planning\Settings;
@@ -47,7 +47,7 @@ final class LabelsAndETransportCharacterizationTest extends CIUnitTestCase
 
     public function testLabelsForOrders(): void
     {
-        $labels = new ParcelLabels($this->planning);
+        $labels = Services::parcelLabels($this->planning, $this->db);
         $result = [];
         foreach (['flota', 'platforma', 'curier'] as $method) {
             $result[$method] = self::withoutQr($labels->forOrder($this->firstWith($method)['id'], self::DATE));
@@ -60,28 +60,28 @@ final class LabelsAndETransportCharacterizationTest extends CIUnitTestCase
 
     public function testLabelsForTrip(): void
     {
-        $trip = (new ParcelLabels($this->planning))->forTrip('v1', self::DATE);
+        $trip = (Services::parcelLabels($this->planning, $this->db))->forTrip('v1', self::DATE);
 
-        $this->assertNull((new ParcelLabels($this->planning))->forTrip('v9', self::DATE));
+        $this->assertNull((Services::parcelLabels($this->planning, $this->db))->forTrip('v9', self::DATE));
         $this->assertGolden('foi-cursa-v1', ['vehicle' => $trip['vehicle']['plate'], 'labels' => self::withoutQr($trip['labels'])]);
     }
 
     public function testManualCorrections(): void
     {
-        $labels = new ParcelLabels($this->planning);
+        $labels = Services::parcelLabels($this->planning, $this->db);
         $order  = $this->firstWith('flota')['id'];
 
         [$values, $errors] = ParcelLabels::clean(['recipient.name' => '  Client Corectat  ', 'notes' => 'Fragil', 'content.kg' => '9,5', 'date' => 'mâine', 'transport.stop' => '2a', 'necunoscut' => 'x']);
         $labels->save($order, 1, self::DATE, ['recipient.name' => 'Client Corectat', 'notes' => 'Fragil', 'content.kg' => '9.5']);
         $edited = self::withoutQr($labels->forOrder($order, self::DATE));
-        $keys   = ParcelLabels::editedKeys();
+        $keys   = $labels->editedKeys();
         $labels->reset($order, 1);
 
         $this->assertGolden('corecturi-foi', [
             'clean'      => [$values, $errors],
             'edited'     => $edited,
             'editedKeys' => $keys,
-            'afterReset' => ParcelLabels::editedKeys(),
+            'afterReset' => $labels->editedKeys(),
             'fields'     => ParcelLabels::FIELDS,
         ]);
     }

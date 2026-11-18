@@ -12,6 +12,11 @@ final class InMemoryOrders implements OrderRepository
         usort($this->rows, static fn ($a, $b) => $a['received_at'] <=> $b['received_at']);
     }
 
+    public function find(string $number): ?array
+    {
+        return current(array_filter($this->rows, static fn ($r) => $r['number'] === $number)) ?: null;
+    }
+
     public function between(string $from, ?string $to): array
     {
         return array_values(array_filter($this->rows, static fn ($r) => $r['received_at'] >= $from && ($to === null || $r['received_at'] < $to)));

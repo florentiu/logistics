@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Libraries;
+namespace Tms\Labels;
 
-use App\Models\OrderModel;
 use chillerlan\QRCode\Common\EccLevel;
 use chillerlan\QRCode\Output\QRMarkupSVG;
 use chillerlan\QRCode\QRCode;
@@ -10,16 +9,19 @@ use chillerlan\QRCode\QROptions;
 use Tms\Demo\DemoData;
 use Tms\ETransport\ETransport;
 use Tms\Geo\Locations;
+use Tms\Orders\OrderRepository;
 use Tms\Planning\Depot;
 use Tms\Planning\Planner;
 use Tms\Planning\PlanService;
+use Tms\Shared\Clock;
+use Tms\Shared\UrlGenerator;
 
 /**
  * Foaia din tiplă: câte una pe colet, completată automat din comandă
  * și din planul de transport de azi. Orice câmp se poate corecta de mână;
- * corecturile se păstrează în label_overrides.
+ * corecturile se păstrează în LabelOverrideRepository.
  */
-class ParcelLabels
+final class ParcelLabels
 {
     /**
      * Câmpurile care se pot corecta: cheie => [nivel, etichetă].
@@ -47,13 +49,16 @@ class ParcelLabels
         'notes'                 => ['colet', 'Observații'],
     ];
 
-    private PlanService $planning;
     private ?array $plan = null;
     private ?QROptions $qrOptions = null;
 
-    public function __construct(?PlanService $planning = null)
-    {
-        $this->planning = $planning ?? service('planService');
+    public function __construct(
+        private readonly PlanService $planning,
+        private readonly OrderRepository $orders,
+        private readonly LabelOverrideRepository $overrides,
+        private readonly UrlGenerator $urls,
+        private readonly Clock $clock,
+    ) {
     }
 
     private function plan(): array
@@ -64,14 +69,14 @@ class ParcelLabels
     /** Foile pentru toate coletele unei comenzi (cu corecturile salvate, dacă $edited). */
     public function forOrder(string $number, string $date, bool $edited = true): ?array
     {
-        $row = (new OrderModel())->where('number', $number)->first();
+        $row = $this->orders->find($number);
         if (! $row) {
             return null;
         }
 
         $plan    = $this->plan();
         $planned = current(array_filter($plan['orders'], static fn ($o) => $o['id'] === $number)) ?: null;
-        $order   = $planned ?? Planner::base($row, new \DateTimeImmutable());
+        $order   = $planned ?? Planner::base($row, $this->clock->now());
         $vehicle = $planned && $planned['vehicleId']
             ? current(array_filter($plan['vehicles'], static fn ($v) => $v['id'] === $planned['vehicleId']))
             : null;
@@ -121,7 +126,7 @@ class ParcelLabels
             $n       = $i + 1;
             $product = DemoData::productFor($package);
             $code    = sprintf('%s-%02d', $order['id'], $n);
-            $link    = site_url("colet/{$order['id']}/{$n}");
+            $link    = $this->urls->to("colet/{$order['id']}/{$n}");
 
             $labels[] = [
                 'code'      => $code,
@@ -221,8 +226,7 @@ class ParcelLabels
         }
         $order = $labels[0]['order'];
         $keys  = [$order, ...array_column($labels, 'code')];
-        $rows  = db_connect()->table('label_overrides')->whereIn('key', $keys)->get()->getResultArray();
-        $saved = array_map(static fn ($r) => json_decode($r['fields'], true) ?: [], array_column($rows, null, 'key'));
+        $saved = $this->overrides->find($keys);
 
         return array_map(static fn ($l) => self::apply($l, ($saved[$order] ?? []) + ($saved[$l['code']] ?? [])), $labels);
     }
@@ -273,11 +277,10 @@ class ParcelLabels
             }
         }
 
-        $table = db_connect()->table('label_overrides');
         foreach (['comanda' => $order, 'colet' => $auto['code']] as $level => $key) {
-            $table->where('key', $key)->delete();
+            $this->overrides->delete([$key]);
             if ($levels[$level]) {
-                $table->insert(['key' => $key, 'fields' => json_encode($levels[$level], JSON_UNESCAPED_UNICODE), 'updated_at' => date('Y-m-d H:i:s')]);
+                $this->overrides->insert($key, $levels[$level], $this->clock->now()->format('Y-m-d H:i:s'));
             }
         }
     }
@@ -285,13 +288,13 @@ class ParcelLabels
     /** Șterge corecturile: ale coletului și pe cele ale comenzii lui. */
     public function reset(string $order, int $n): void
     {
-        db_connect()->table('label_overrides')->whereIn('key', [$order, sprintf('%s-%02d', $order, $n)])->delete();
+        $this->overrides->delete([$order, sprintf('%s-%02d', $order, $n)]);
     }
 
     /** Toate cheile cu corecturi (pentru a marca coletele modificate în listă). */
-    public static function editedKeys(): array
+    public function editedKeys(): array
     {
-        return array_column(db_connect()->table('label_overrides')->select('key')->get()->getResultArray(), 'key');
+        return $this->overrides->keys();
     }
 
     /**

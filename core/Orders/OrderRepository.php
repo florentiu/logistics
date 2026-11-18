@@ -17,4 +17,7 @@ interface OrderRepository
      * @return list<array<string, mixed>>
      */
     public function between(string $from, ?string $to): array;
+
+    /** Comanda cu numărul dat, sau null. */
+    public function find(string $number): ?array;
 }

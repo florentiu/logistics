@@ -21,4 +21,9 @@ final class DbOrderRepository implements OrderRepository
 
         return $query->orderBy('received_at')->get()->getResultArray();
     }
+
+    public function find(string $number): ?array
+    {
+        return $this->db->table('orders')->where('number', $number)->orderBy('id')->limit(1)->get()->getRowArray();
+    }
 }

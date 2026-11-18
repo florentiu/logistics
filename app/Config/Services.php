@@ -3,13 +3,16 @@
 namespace Config;
 
 use App\Infrastructure\CiHttpClient;
+use App\Infrastructure\CiUrlGenerator;
 use App\Infrastructure\DbFleetRepository;
+use App\Infrastructure\DbLabelOverrideRepository;
 use App\Infrastructure\DbOrderRepository;
 use App\Infrastructure\DbPlanRepository;
 use App\Infrastructure\DbRoadCache;
 use App\Infrastructure\DbSettingsRepository;
 use CodeIgniter\Config\BaseService;
 use CodeIgniter\Database\BaseConnection;
+use Tms\Labels\ParcelLabels;
 use Tms\Planning\PlanService;
 use Tms\Routing\OsrmRoads;
 use Tms\Routing\RoadNetwork;
@@ -65,6 +68,26 @@ class Services extends BaseService
             new DbSettingsRepository($db),
             new DbPlanRepository($db),
             static::roads($db),
+            static::clock(),
+        );
+    }
+
+    /**
+     * Foile pentru colete. Folosește planificarea dată (de ex. cea deja
+     * calculată în cererea curentă) sau una nouă.
+     */
+    public static function parcelLabels(?PlanService $planning = null, ?BaseConnection $db = null, bool $getShared = false): ParcelLabels
+    {
+        if ($getShared) {
+            return static::getSharedInstance('parcelLabels', $planning, $db);
+        }
+        $db ??= Database::connect();
+
+        return new ParcelLabels(
+            $planning ?? static::planService($db),
+            new DbOrderRepository($db),
+            new DbLabelOverrideRepository($db),
+            new CiUrlGenerator(),
             static::clock(),
         );
     }

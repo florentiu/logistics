@@ -3,10 +3,10 @@
 namespace App\Controllers\Api;
 
 use App\Controllers\BaseController;
-use App\Libraries\ParcelLabels;
 use CodeIgniter\HTTP\ResponseInterface;
 use DateTimeImmutable;
 use Tms\Demo\DemoData;
+use Tms\Labels\ParcelLabels;
 use Tms\Planning\Planner;
 
 /**
@@ -22,7 +22,7 @@ class Colete extends BaseController
     public function index(): ResponseInterface
     {
         $plan         = service('planService')->plan();
-        $this->edited = array_flip(ParcelLabels::editedKeys());
+        $this->edited = array_flip(service('parcelLabels')->editedKeys());
         $groups       = [];
 
         foreach ($plan['vehicles'] as $v) {
@@ -80,7 +80,7 @@ class Colete extends BaseController
 
     public function show(string $order, int $n): ResponseInterface
     {
-        $labels = new ParcelLabels();
+        $labels = service('parcelLabels');
         $date   = $this->date();
         $auto   = $labels->forOrder($order, $date, false)[$n - 1] ?? null;
         $now    = $labels->forOrder($order, $date)[$n - 1] ?? null;
@@ -114,14 +114,14 @@ class Colete extends BaseController
             return $this->response->setStatusCode(422)->setJSON(['error' => 'Verifică câmpurile marcate.', 'errors' => $errors]);
         }
 
-        (new ParcelLabels())->save($order, $n, $this->date(), $values);
+        service('parcelLabels')->save($order, $n, $this->date(), $values);
 
         return $this->show($order, $n);
     }
 
     public function reset(string $order, int $n): ResponseInterface
     {
-        (new ParcelLabels())->reset($order, $n);
+        service('parcelLabels')->reset($order, $n);
 
         return $this->show($order, $n);
     }

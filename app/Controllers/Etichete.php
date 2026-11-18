@@ -2,9 +2,9 @@
 
 namespace App\Controllers;
 
-use App\Libraries\ParcelLabels;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use DateTimeImmutable;
+use Tms\Labels\ParcelLabels;
 
 /**
  * Foile din tiplă (câte una pe colet), gata de printat.
@@ -20,7 +20,7 @@ class Etichete extends BaseController
 {
     public function order(string $number): string
     {
-        $labels = (new ParcelLabels())->forOrder($number, $this->date());
+        $labels = service('parcelLabels')->forOrder($number, $this->date());
         if (! $labels) {
             throw PageNotFoundException::forPageNotFound("Comanda {$number} nu există.");
         }
@@ -30,7 +30,7 @@ class Etichete extends BaseController
 
     public function trip(string $vehicleId): string
     {
-        $trip = (new ParcelLabels())->forTrip($vehicleId, $this->date());
+        $trip = service('parcelLabels')->forTrip($vehicleId, $this->date());
         if (! $trip) {
             throw PageNotFoundException::forPageNotFound('Duba nu are cursă în planul de azi.');
         }
@@ -42,7 +42,7 @@ class Etichete extends BaseController
 
     public function parcel(string $number, int $n): string
     {
-        $labels = (new ParcelLabels())->forOrder($number, $this->date());
+        $labels = service('parcelLabels')->forOrder($number, $this->date());
         $label  = $labels[$n - 1] ?? null;
         if (! $label) {
             throw PageNotFoundException::forPageNotFound("Coletul {$n} al comenzii {$number} nu există.");
@@ -57,7 +57,7 @@ class Etichete extends BaseController
      */
     public function preview(string $number, int $n): string
     {
-        $auto = (new ParcelLabels())->forOrder($number, $this->date(), false)[$n - 1] ?? null;
+        $auto = service('parcelLabels')->forOrder($number, $this->date(), false)[$n - 1] ?? null;
         if (! $auto) {
             throw PageNotFoundException::forPageNotFound("Coletul {$n} al comenzii {$number} nu există.");
         }
