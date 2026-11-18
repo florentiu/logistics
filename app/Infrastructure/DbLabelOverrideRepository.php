@@ -2,21 +2,20 @@
 
 namespace App\Infrastructure;
 
-use CodeIgniter\Database\BaseConnection;
+use Illuminate\Database\ConnectionInterface;
 use Tms\Labels\LabelOverrideRepository;
 
 /** Corecturile foilor, în tabela label_overrides (câmpurile ca JSON). */
 final class DbLabelOverrideRepository implements LabelOverrideRepository
 {
-    public function __construct(private readonly BaseConnection $db)
+    public function __construct(private readonly ConnectionInterface $db)
     {
     }
 
     public function find(array $keys): array
     {
-        $rows = $this->db->table('label_overrides')->whereIn('key', $keys)->get()->getResultArray();
-
-        return array_map(static fn ($r) => json_decode($r['fields'], true) ?: [], array_column($rows, null, 'key'));
+        return $this->db->table('label_overrides')->whereIn('key', $keys)->pluck('fields', 'key')
+            ->map(static fn ($fields) => json_decode($fields, true) ?: [])->all();
     }
 
     public function insert(string $key, array $fields, string $updatedAt): void
@@ -31,6 +30,6 @@ final class DbLabelOverrideRepository implements LabelOverrideRepository
 
     public function keys(): array
     {
-        return array_column($this->db->table('label_overrides')->select('key')->get()->getResultArray(), 'key');
+        return $this->db->table('label_overrides')->orderBy('key')->pluck('key')->all();
     }
 }

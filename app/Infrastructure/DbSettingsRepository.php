@@ -2,26 +2,26 @@
 
 namespace App\Infrastructure;
 
-use CodeIgniter\Database\BaseConnection;
+use Illuminate\Database\ConnectionInterface;
 use Tms\Planning\SettingsRepository;
 
 /** Setări salvate ca JSON într-un rând din tabela settings („planning”, „appearance”). */
 final class DbSettingsRepository implements SettingsRepository
 {
-    public function __construct(private readonly BaseConnection $db, private readonly string $name = 'planning')
+    public function __construct(private readonly ConnectionInterface $db, private readonly string $name = 'planning')
     {
     }
 
     public function load(): array
     {
-        $row = $this->db->table('settings')->where('name', $this->name)->get()->getRowArray();
+        $value = $this->db->table('settings')->where('name', $this->name)->value('value');
 
-        return $row ? (json_decode($row['value'], true) ?: []) : [];
+        return $value !== null ? (json_decode($value, true) ?: []) : [];
     }
 
     public function save(array $settings): void
     {
-        $this->db->table('settings')->replace(['name' => $this->name, 'value' => json_encode($settings)]);
+        $this->db->table('settings')->updateOrInsert(['name' => $this->name], ['value' => json_encode($settings)]);
     }
 
     public function delete(): void

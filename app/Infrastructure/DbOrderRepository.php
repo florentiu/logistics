@@ -2,37 +2,36 @@
 
 namespace App\Infrastructure;
 
-use CodeIgniter\Database\BaseConnection;
+use Illuminate\Database\ConnectionInterface;
 use Tms\Orders\OrderNumber;
 use Tms\Orders\OrderRepository;
 
-/** Comenzile din tabela orders. */
+/** Comenzile din tabela orders (baza firmei). */
 final class DbOrderRepository implements OrderRepository
 {
-    public function __construct(private readonly BaseConnection $db)
+    public function __construct(private readonly ConnectionInterface $db)
     {
     }
 
     public function between(string $from, ?string $to): array
     {
-        $query = $this->db->table('orders')->where('received_at >=', $from);
+        $query = $this->db->table('orders')->where('received_at', '>=', $from);
         if ($to !== null) {
-            $query->where('received_at <', $to);
+            $query->where('received_at', '<', $to);
         }
 
-        return $query->orderBy('received_at')->get()->getResultArray();
+        // id după oră: la aceeași oră, ordinea în care au fost primite
+        return Rows::all($query->orderBy('received_at')->orderBy('id')->get());
     }
 
     public function find(string $number): ?array
     {
-        return $this->db->table('orders')->where('number', $number)->orderBy('id')->limit(1)->get()->getRowArray();
+        return Rows::one($this->db->table('orders')->where('number', $number)->orderBy('id')->first());
     }
 
     public function nextNumber(): string
     {
-        $last = $this->db->table('orders')->selectMax('id')->get()->getRowArray()['id'] ?? 0;
-
-        return OrderNumber::next((int) $last);
+        return OrderNumber::next((int) ($this->db->table('orders')->max('id') ?? 0));
     }
 
     public function add(array $row): void
