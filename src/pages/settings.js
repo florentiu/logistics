@@ -30,7 +30,7 @@ function logoBlock(company) {
     </div>`;
 }
 
-export async function mount(form) {
+export async function mount(form, page) {
   const cards = form.querySelector('[data-ref="cards"]');
   let data;
 

@@ -12,7 +12,7 @@ const hours = (minutes) => {
   return h ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min`;
 };
 
-export async function mount(root) {
+export async function mount(root, page) {
   const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
   const els = { summary: ref("summary"), trips: ref("trips") };
   let selected = null;
@@ -34,6 +34,7 @@ export async function mount(root) {
         .catch((error) => toast(error.message, "danger"));
     },
   });
+  page.cleanup(() => map.destroy());
 
   function tripCard(v, plan) {
     const color = map.colorOf(v.id);
@@ -224,10 +225,10 @@ export async function mount(root) {
   });
 
   await ready;
-  subscribe(render);
-  setInterval(() => {
+  page.cleanup(subscribe(render));
+  page.every(30_000, () => {
     const pill = els.summary.querySelector(".phase-pill");
     if (pill && getPlan()) pill.outerHTML = phasePill(getPlan().settings);
-  }, 30_000);
+  });
   render();
 }

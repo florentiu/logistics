@@ -13,7 +13,7 @@ const tomorrow = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-export async function mount(root) {
+export async function mount(root, page) {
   const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
   const els = {
     list: ref("list"),
@@ -45,7 +45,9 @@ export async function mount(root) {
     els.wrap.style.height = `${A6.h * scale}px`;
     els.frame.style.transform = `scale(${scale})`;
   }
-  new ResizeObserver(fit).observe(els.stage);
+  const observer = new ResizeObserver(fit);
+  observer.observe(els.stage);
+  page.cleanup(() => observer.disconnect());
 
   // ---------- Lista ----------
 
@@ -300,13 +302,12 @@ export async function mount(root) {
     date = els.date.value || tomorrow();
     if (selected) select(selected.order, selected.n);
   });
-  window.addEventListener("beforeunload", (e) => {
-    if (dirty) e.preventDefault();
-  });
+  page.guard(() => (dirty ? "Foaia are corecturi nesalvate. Pleci fără să le salvezi?" : null));
+  page.cleanup(() => clearTimeout(previewTimer));
   els.prev.addEventListener("click", () => step(-1));
   els.next.addEventListener("click", () => step(1));
   root.querySelector('[data-action="print"]').addEventListener("click", () => els.frame.contentWindow?.print());
-  document.addEventListener("keydown", (e) => {
+  page.on(document, "keydown", (e) => {
     if (e.target.matches("input, textarea, select, button")) return;
     if (e.key === "ArrowRight" || e.key === "ArrowDown") step(1);
     if (e.key === "ArrowLeft" || e.key === "ArrowUp") step(-1);

@@ -36,7 +36,7 @@
         </div>
       </header>
 
-      <main class="content" id="content">
+      <main class="content" id="content" tabindex="-1">
         <?= $this->renderSection('content') ?>
       </main>
     </div>

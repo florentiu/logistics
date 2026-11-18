@@ -6,7 +6,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "serve": "php spark serve",
-    "routing:setup": "sh docker/osrm/setup.sh"
+    "routing:setup": "sh docker/osrm/setup.sh",
+    "test:e2e": "node tests/e2e/navigare.mjs"
   },
   "repository": {
     "type": "git",
@@ -23,6 +24,7 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "playwright-core": "^1.49.1",
     "sass": "^1.108.2",
     "vite": "^8.3.8"
   }

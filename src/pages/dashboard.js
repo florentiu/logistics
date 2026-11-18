@@ -3,7 +3,7 @@ import { METHODS, count, dayPhase, km, lei, m3, methodDot, num, progress, url } 
 
 // Panou principal: unde suntem în zi, câte comenzi, cum sunt împărțite.
 
-export async function mount(root) {
+export async function mount(root, page) {
   const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
   const els = { kpis: ref("kpis"), methods: ref("methods"), zones: ref("zones") };
 
@@ -114,7 +114,7 @@ export async function mount(root) {
   }
 
   await ready;
-  subscribe(render);
-  setInterval(render, 30_000);
+  page.cleanup(subscribe(render));
+  page.every(30_000, render);
   render();
 }

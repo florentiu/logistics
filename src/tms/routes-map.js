@@ -181,6 +181,10 @@ export function createRoutesMap(el, options = {}) {
   return {
     map,
     update: draw,
+    // la plecarea de pe pagină: Leaflet scoate și ascultătorii de pe window
+    destroy() {
+      map.remove();
+    },
     setHighlight(vehicleId) {
       highlight = vehicleId;
       if (lastPlan) draw(lastPlan);

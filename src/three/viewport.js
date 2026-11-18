@@ -3,7 +3,8 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { token } from "../tms/format.js";
 
 // Baza pentru orice scenă 3D: renderer, cameră, controale cu mouse-ul,
-// redimensionare după container și bucla de randare.
+// redimensionare după container și bucla de randare. dispose() le oprește pe toate
+// (la plecarea de pe pagină: altfel bucla și contextul WebGL rămân pornite).
 export function createViewport(container, { background = token("surface", "#ffffff") } = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(background);
@@ -26,7 +27,8 @@ export function createViewport(container, { background = token("surface", "#ffff
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
   }
-  new ResizeObserver(resize).observe(container);
+  const observer = new ResizeObserver(resize);
+  observer.observe(container);
   resize();
 
   renderer.setAnimationLoop(() => {
@@ -34,5 +36,21 @@ export function createViewport(container, { background = token("surface", "#ffff
     renderer.render(scene, camera);
   });
 
-  return { scene, camera, renderer, controls };
+  function dispose() {
+    renderer.setAnimationLoop(null);
+    observer.disconnect();
+    controls.dispose();
+    scene.traverse((object) => {
+      object.geometry?.dispose();
+      for (const material of [object.material ?? []].flat()) {
+        material.map?.dispose();
+        material.dispose();
+      }
+    });
+    renderer.dispose();
+    renderer.forceContextLoss();
+    renderer.domElement.remove();
+  }
+
+  return { scene, camera, renderer, controls, dispose };
 }

@@ -7,7 +7,7 @@ const CM = 0.01; // dimensiunile vin în cm, scena e în metri
 
 // Vederea 3D: duba (cu spațiul de încărcare transparent) și coletele așezate în ea.
 export function createLoadView(container) {
-  const { scene, camera, controls } = createViewport(container);
+  const { scene, camera, controls, dispose } = createViewport(container);
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0xd8dce5, 1.5));
 
@@ -111,5 +111,5 @@ export function createLoadView(container) {
     }
   }
 
-  return { setVehicle, setParcels, highlight };
+  return { setVehicle, setParcels, highlight, dispose };
 }

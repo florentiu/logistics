@@ -12,10 +12,44 @@
 }
 
 .main {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+}
+
+// Navigarea fără reîncărcare (src/navigator.js): o linie sub antet cât se încarcă pagina
+.main::before {
+  content: "";
+  position: absolute;
+  top: $header-height - 2px;
+  left: 0;
+  z-index: 2;
+  width: 0;
+  height: 2px;
+  background: $accent;
+  opacity: 0;
+}
+
+.is-navigating .main::before {
+  opacity: 1;
+  animation: tms-loading 1.2s ease-out forwards;
+}
+
+@keyframes tms-loading {
+  from {
+    width: 0;
+  }
+
+  to {
+    width: 85%;
+  }
+}
+
+.is-navigating .content {
+  opacity: 0.6;
+  transition: opacity 0.15s;
 }
 
 .content {
@@ -25,6 +59,10 @@
   flex-direction: column;
   padding: 1.25rem 1.5rem 1.5rem;
   overflow: auto;
+
+  &:focus {
+    outline: none; // primește focusul după navigare, fără contur
+  }
 
   @include media-breakpoint-down(md) {
     padding: 1rem;

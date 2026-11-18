@@ -79,10 +79,32 @@ php spark migrate --all
 - Prima dată pe server: creezi un administrator cu `php spark shield:user create … -g admin`.
 - În spatele HTTPS (Traefik), pune în `.env`: `cookie.secure = true`.
 
+## Navigare fără reîncărcare
+
+Linkurile interne și formularele GET (filtrele din Comenzi) se deschid fără
+reîncărcarea paginii (`src/navigator.js`). Se înlocuiesc doar conținutul, titlul,
+meniul și tema, iar planul rămâne încărcat între pagini. Înapoi/Înainte merg normal.
+
+- O pagină nouă are nevoie de un modul în `src/pages/` și de o intrare în `MODULES`
+  din navigator. `mount(el, page)` primește `page`: timerele (`page.every`),
+  ascultătorii de pe `window`/`document` (`page.on`), abonările și tot ce trebuie
+  oprit (`page.cleanup`) trec prin el. Navigatorul le oprește la plecare.
+- Modificările nesalvate: `page.guard(() => mesaj | null)` cere confirmare înainte
+  de plecare.
+- Se deschid normal, cu reîncărcare: API, foi de print, descărcări, login/logout,
+  formularele POST și linkurile cu `data-reload` sau `target`.
+
 ## Teste
 
 ```
 vendor/bin/phpunit --no-coverage
+```
+
+Testul în browser al navigării are nevoie de aplicația pornită, de un administrator
+și de Chrome:
+
+```
+TMS_URL=http://localhost:8080 TMS_EMAIL=… TMS_PASSWORD=… npm run test:e2e
 ```
 
 Detalii despre testele de caracterizare și despre referințele din

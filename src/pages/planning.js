@@ -26,7 +26,7 @@ const ICON_BACK =
 const ICON_MORE =
   '<svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>';
 
-export async function mount(root) {
+export async function mount(root, page) {
   const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
   const els = { phase: ref("phase"), stats: ref("stats"), board: ref("board"), map: ref("map"), confirm: ref("confirm") };
 
@@ -335,7 +335,8 @@ export async function mount(root) {
   });
 
   await ready;
-  subscribe(render);
-  setInterval(() => renderToolbar(getPlan()), 30_000);
+  page.cleanup(subscribe(render));
+  page.every(30_000, () => renderToolbar(getPlan()));
+  page.cleanup(() => routesMap?.destroy());
   render();
 }

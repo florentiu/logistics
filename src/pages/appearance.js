@@ -26,7 +26,7 @@ const radio = (name, value, label, checked) => `
   <input type="radio" class="btn-check" name="${name}" id="a-${name}-${value}" value="${value}"${checked ? " checked" : ""}>
   <label class="btn btn-outline-secondary btn-sm" for="a-${name}-${value}">${esc(label)}</label>`;
 
-export async function mount(form) {
+export async function mount(form, page) {
   const els = {
     themes: form.querySelector('[data-ref="themes"]'),
     fields: form.querySelector('[data-ref="fields"]'),
@@ -101,6 +101,7 @@ export async function mount(form) {
   async function preview() {
     try {
       const result = await request("POST", "api/aspect/previzualizare", values());
+      if (page.disposed) return; // răspuns venit după plecarea de pe pagină: nu mai schimbăm tema
       applyTokens(result.tokens, result.scheme);
       // accentul temei noi, cât timp e bifat „Culoarea temei”
       if (form.querySelector('[name="themeAccent"]').checked) form.querySelector('[name="accent"]').value = result.tokens.accent;
@@ -111,12 +112,21 @@ export async function mount(form) {
   }
 
   function load(result) {
+    if (page.disposed) return;
     data = result;
     saved = { ...data.appearance };
     render();
     applyTokens(data.tokens, data.themes.find((t) => t.id === data.appearance.theme)?.scheme);
     markStatus();
   }
+
+  // la plecare: previzualizarea nesalvată dispare (tema salvată vine cu pagina următoare)
+  page.guard(() => (data && dirty() ? "Aspectul nu e salvat. Pleci fără să-l salvezi?" : null));
+  page.cleanup(() => {
+    clearTimeout(timer);
+    const style = document.documentElement.style;
+    for (const name of [...style].filter((n) => n.startsWith("--tms-"))) style.removeProperty(name);
+  });
 
   form.addEventListener("change", (e) => {
     if (e.target.name === "themeAccent") form.querySelector('[name="accent"]').disabled = e.target.checked;

@@ -7,13 +7,14 @@ import { count, esc, km, m3, num, progress, stopColor, url } from "../tms/format
 // Coletele se încarcă invers ordinii de livrare: ultima oprire lângă cabină.
 
 
-export async function mount(root) {
+export async function mount(root, page) {
   const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
   const els = { vehicles: ref("vehicles"), summary: ref("summary"), stops: ref("stops") };
 
   let selected = new URLSearchParams(location.search).get("v");
   let highlight = null;
   const view = createLoadView(ref("viewport"));
+  page.cleanup(() => view.dispose());
   let shownVehicle = null;
   let shownLoad = null;
 
@@ -131,6 +132,6 @@ export async function mount(root) {
   });
 
   await ready;
-  subscribe(render);
+  page.cleanup(subscribe(render));
   render();
 }
