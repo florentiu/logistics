@@ -37,17 +37,32 @@ php artisan serve                         # http://acme.localhost:8000
 - `php artisan tms:firma <id> "<nume>" [--domain=…]` creează baza
   `tms_firma_<id>`, o migrează și adaugă domeniul (implicit `<id>.localhost`).
 - Totul despre firmă stă în baza ei: utilizatorii, comenzile, flota, setările,
-  aspectul, cache-ul de rute. Baza centrală știe doar ce firme există și ce domenii au.
+  aspectul, istoricul, cache-ul de rute. Baza centrală știe doar ce firme există și ce domenii au.
 - Migrările unei firme sunt în `database/migrations/tenant/`. Pentru toate firmele:
   `php artisan tenants:migrate`.
 - Un domeniu fără firmă răspunde cu 404.
+
+## Istoric
+
+Pagina **Istoric** (`/history`) arată, pe zile, cine a făcut ce și la ce oră:
+
+- **mutare:** comanda, de unde → unde („Propunerea automată → Mașina B 02 TMS”);
+- **mutări anulate:** câte mutări erau;
+- **plan confirmat:** câte comenzi și câte curse;
+- **foaie corectată / corecturi șterse:** coletul și fiecare câmp schimbat,
+  înainte → după, cu „(toată comanda)” pentru câmpurile care se aplică tuturor
+  coletelor.
+
+Se poate căuta după comandă sau colet (`?q=`). Fiecare rând păstrează numele
+utilizatorului și valorile de atunci, deci istoricul rămâne la fel și după ce un
+cont sau o mașină se schimbă. Ce se face din consolă apare pe numele „Sistem”.
 
 ## Utilizatori
 
 - Conturile le face un administrator:
   `php artisan tms:utilizator <firma> <email> --nume="…" --rol=admin|dispecer`.
   Nu există înregistrare publică.
-- **dispecer:** planificare, curse, vehicule, foi pentru colete, e-Transport. Setările
+- **dispecer:** planificare, curse, vehicule, foi pentru colete, e-Transport, istoric. Setările
   și Aspectul le vede, dar nu le poate schimba.
 - **admin:** tot ce face dispecerul, plus Setările și Aspectul (Gate-ul din
   `AppServiceProvider`).

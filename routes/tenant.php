@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api;
 use App\Http\Controllers\CompanyLogoController;
 use App\Http\Controllers\DeclarationsController;
+use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\LabelsController;
 use App\Http\Controllers\OrdersController;
 use Illuminate\Support\Facades\Route;
@@ -27,6 +28,7 @@ Route::middleware(['web', InitializeTenancyByDomain::class, PreventAccessFromCen
         Route::view('planning', 'planificare.index', ['title' => 'Planificare']);
         Route::view('trips', 'curse.index', ['title' => 'Curse']);
         Route::view('labels', 'foi-colete.index', ['title' => 'Foi colete']);
+        Route::get('history', [HistoryController::class, 'index']); // cine a mutat, confirmat, corectat
 
         // Flotă
         Route::view('vehicles', 'vehicule.index', ['title' => 'Vehicule']);

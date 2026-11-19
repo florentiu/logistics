@@ -76,7 +76,7 @@ final class LabelsAndETransportCharacterizationTest extends TenantTestCase
         $labels->save($order, 1, self::DATE, ['recipient.name' => 'Client Corectat', 'notes' => 'Fragil', 'content.kg' => '9.5']);
         $edited = self::withoutQr($labels->forOrder($order, self::DATE));
         $keys   = $labels->editedKeys();
-        $labels->reset($order, 1);
+        $labels->reset($order, 1, self::DATE);
 
         $this->assertGolden('corecturi-foi', [
             'clean'      => [$form->values, $form->errors],

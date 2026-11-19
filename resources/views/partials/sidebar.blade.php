@@ -13,6 +13,7 @@ $menu = [
         ['url' => 'planning', 'label' => 'Planificare', 'icon' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],
         ['url' => 'trips', 'label' => 'Curse', 'icon' => '<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H17a3.5 3.5 0 0 0 0-7H7a3.5 3.5 0 0 1 0-7h8.5"/>'],
         ['url' => 'labels', 'label' => 'Foi colete', 'icon' => '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>'],
+        ['url' => 'history', 'label' => 'Istoric', 'icon' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
     ],
     'Flotă' => [
         ['url' => 'vehicles', 'label' => 'Vehicule', 'icon' => '<path d="M2 5h12v11H2zM14 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>'],

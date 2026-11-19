@@ -18,7 +18,7 @@ final class AppSmokeTest extends TenantFeatureTestCase
 
     public function testPagesRender(): void
     {
-        foreach (['/', 'orders', 'orders?method=flota&q=SRL', 'planning', 'trips', 'vehicles', 'settings', 'appearance', 'labels'] as $page) {
+        foreach (['/', 'orders', 'orders?method=flota&q=SRL', 'planning', 'trips', 'vehicles', 'settings', 'appearance', 'labels', 'history'] as $page) {
             $this->get($this->url($page))->assertOk();
         }
     }

@@ -53,6 +53,7 @@ final class ArchitectureTest extends TestCase
         'Fleet'      => 0, // mașinile
         'Orders'     => 1, // comenzile
         'Routing'    => 1, // distanțe și drumuri
+        'History'    => 1, // cine a făcut ce și când
         'Settings'   => 2, // ce a ales firma: program, depozit, praguri, firma
         'Planning'   => 3, // planul zilei
         'ETransport' => 4, // declarațiile pentru cursele din plan

@@ -37,7 +37,7 @@ sub el, deci nu există dependențe circulare:
  4  ETransport   declarațiile pentru cursele din plan
  3  Planning     planul zilei
  2  Settings     ce a ales firma: program, depozit, praguri, firma
- 1  Orders  Routing
+ 1  Orders  Routing  History
  0  Shared  Geo  Transport  Fleet
 ```
 
@@ -51,13 +51,14 @@ ceva de pe stratul lui sau de mai sus, sau dacă apare un namespace nou fără s
 | `Tms\Planning` | `PlanService` (planul de azi: calcul, mutări, confirmare) → `DayPlan` (ziua: fereastra, setările, confirmarea, mâine) → `Plan` (ce a hotărât planificarea) → `PlannedOrder` (comanda gata hotărâtă) și `Trip` (cursa gata făcută). `Planner` (propunerea și costurile), `FleetRoutes` (cursele flotei, regulă cu regulă), `Assignment` (comanda în lucru), `Route` (cursa în lucru, 2-opt), `TransportLookup` (transportul oricărei comenzi și filtrul din pagina Comenzi; primește planul zilei, nu îl calculează), `MoveTarget` (mutarea dispecerului), `Insertion` |
 | `Tms\Settings` | `Settings` (programul zilei, depozitul, regulile, firma; `windowFor($zi)`), `PlanningRules` (pragurile din Setări: ce e o comandă mare, pe unde pleacă cele mici, cât costă), `Depot` (depozitul ales), `Company` (datele firmei, logo-ul, regula CUI-ului), `SettingsForm` (validarea din pagina Setări, câmp cu câmp), `SettingsStore` (citește, salvează, resetează, pune logo-ul), interfața `SettingsRepository` |
 | `Tms\Transport` | `Method` (enum: flota, platforma, curier, neplanificat), `OrderTransport` (ce știm despre transportul unei comenzi: o metodă, „mâine” sau necunoscut) |
+| `Tms\History` | `History` (ține minte cine a făcut o acțiune și când, din `CurrentUser` și `Clock`; o citește pe zile), `Entry` (o acțiune, cu valorile de atunci și textul ei), `Action` (enum: mutare, mutări anulate, plan confirmat, foaie corectată, corecturi șterse), interfața `HistoryRepository`. Scriu în el `PlanService` și `ParcelLabels` |
 | `Tms\Labels` | `ParcelLabels` (foile unei comenzi sau curse: alege contextul), `ParcelLabel` (foaia unui colet), `Recipient`, `Sender`, `TransportBlock`, `Content` (blocurile ei), `Correctable` (schimbă un câmp al unui bloc), `LabelFactory` (o completează), `LabelTransport` (cu ce pleacă comanda; dă blocul transport), `QrSvg`, `LabelCorrections` (corecturile de mână), `LabelField` și `LabelLevel` (enum: ce se corectează și unde), `CorrectionForm` (validarea formularului), `ParcelList` (coletele zilei pe transport), `ParcelCode` (CMD-30337-03) |
 | `Tms\ETransport` | `ETransport` (XML-ul ANAF + validarea pe schemă, în `schema/`), `TripDeclarations` (declarațiile unei curse), excepțiile pentru erori |
 | `Tms\Routing` | `DistanceMatrix` (distanțe reale sau estimate), `OsrmRoads` (serverul de rutare, cu cache), `EstimatedRoads` (fără server), `Geometry` |
 | `Tms\Geo` | `Point`, `Locations`: zone, localități, județe |
 | `Tms\Orders` | `Order`, `Package`, interfața `OrderRepository` |
 | `Tms\Fleet` | `Vehicle`, interfața `FleetRepository` |
-| `Tms\Shared` | `Clock` (`SystemClock`, `FixedClock`), `UrlGenerator` |
+| `Tms\Shared` | `Clock` (`SystemClock`, `FixedClock`), `UrlGenerator`, `Actor` și interfața `CurrentUser` (cine face acțiunea) |
 
 ## Interfețele și implementările lor
 
@@ -68,9 +69,11 @@ ceva de pe stratul lui sau de mai sus, sau dacă apare un namespace nou fără s
 | `Settings\SettingsRepository` (setările firmei, aspectul) | `DbSettingsRepository` | `InMemorySettings` |
 | `Planning\PlanRepository` (mutări, planuri confirmate) | `DbPlanRepository` | `InMemoryPlans` |
 | `Labels\LabelOverrideRepository` | `DbLabelOverrideRepository` | `InMemoryLabelOverrides` |
+| `History\HistoryRepository` | `DbHistoryRepository` | `InMemoryHistory` |
 | `Routing\RoadNetwork` | `OsrmRoads` din nucleu, cu `LaravelHttpClient` + `DbRoadCache` | `EstimatedRoads` |
 | `Shared\UrlGenerator` | `LaravelUrlGenerator` | o clasă anonimă în `InMemoryTms` |
 | `Shared\Clock` | `SystemClock` | `FixedClock` |
+| `Shared\CurrentUser` | `LaravelCurrentUser` (din sesiune; în consolă, „Sistem”) | `FixedUser` |
 
 Legăturile sunt în
 [`app/Providers/AppServiceProvider.php`](../app/Providers/AppServiceProvider.php).
@@ -146,6 +149,7 @@ php artisan test
     `TripDeclarationsTest` (cursa, arhiva, mesajele de eroare);
   - foile: `LabelBlocksTest` (blocurile foii), `ParcelLabelTest` (corecturile),
     `ParcelLabelsTest` (foile din planul zilei, lista de colete);
+  - istoricul: `HistoryTest` (cine, când, de unde → unde, câmpurile schimbate);
   - plus aceleași referințe ca prin bază și testele de arhitectură
     (`ArchitectureTest`, `PlanIsReadOnlyTest`).
 - Testele de caracterizare (golden master) spun *că* s-a schimbat ceva, testele pe

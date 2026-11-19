@@ -3,7 +3,9 @@
 namespace Tests\Support\InMemory;
 
 use DateTimeImmutable;
+use Tests\Support\FixedUser;
 use Tests\Support\TestData;
+use Tms\History\History;
 use Tms\Labels\LabelCorrections;
 use Tms\Labels\LabelFactory;
 use Tms\Labels\ParcelLabels;
@@ -14,6 +16,7 @@ use Tms\Planning\PlanService;
 use Tms\Planning\TransportLookup;
 use Tms\Routing\EstimatedRoads;
 use Tms\Settings\SettingsStore;
+use Tms\Shared\Actor;
 use Tms\Shared\Clock;
 use Tms\Shared\FixedClock;
 use Tms\Shared\UrlGenerator;
@@ -21,6 +24,7 @@ use Tms\Shared\UrlGenerator;
 /**
  * Nucleul construit doar cu implementări în memorie (fără bază de date și fără
  * framework), pe aceleași date fixe ca TmsFixture (TestData), la 18.11.2026, 17:00.
+ * Acțiunile le face mereu același dispecer (memUser), iar istoricul e în memHistory.
  */
 trait InMemoryTms
 {
@@ -29,6 +33,7 @@ trait InMemoryTms
     private ?InMemoryOrders $memOrders = null;
     private ?InMemoryPlans $memPlans   = null;
     private ?InMemoryLabelOverrides $memOverrides = null;
+    private ?InMemoryHistory $memHistory = null;
 
     /** @param ?Clock $clock implicit oprit la 18.11.2026, 17:00 */
     private function memService(?Clock $clock = null): PlanService
@@ -44,6 +49,7 @@ trait InMemoryTms
             $this->memPlans,
             new EstimatedRoads(),
             $clock,
+            $this->memHistoryOn($clock),
         );
     }
 
@@ -55,6 +61,7 @@ trait InMemoryTms
             new LabelFactory(self::urls(), new QrSvg()),
             $this->memCorrections(),
             new TransportLookup($this->memPlans),
+            $this->memHistoryOn(new FixedClock(new DateTimeImmutable(self::NOW))),
         );
     }
 
@@ -69,6 +76,19 @@ trait InMemoryTms
         $this->memOverrides ??= new InMemoryLabelOverrides();
 
         return new LabelCorrections($this->memOverrides, new FixedClock(new DateTimeImmutable(self::NOW)));
+    }
+
+    /** Istoricul, comun pentru plan și foi, scris de memUser() după ceasul dat. */
+    private function memHistoryOn(Clock $clock): History
+    {
+        $this->memHistory ??= new InMemoryHistory();
+
+        return new History($this->memHistory, $clock, new FixedUser(self::memUser()));
+    }
+
+    private static function memUser(): Actor
+    {
+        return new Actor(7, 'Ana Test');
     }
 
     private static function urls(): UrlGenerator

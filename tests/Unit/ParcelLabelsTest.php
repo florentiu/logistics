@@ -47,7 +47,7 @@ final class ParcelLabelsTest extends TestCase
         $this->assertSame('', $sheets[0]->get(LabelField::Notes));                         // nivel „colet”: doar coletul 2
         $this->assertSame('Fragil', $sheets[1]->get(LabelField::Notes));
 
-        $labels->reset($order, 2);
+        $labels->reset($order, 2, '2026-11-19');
         $this->assertSame([], $labels->editedKeys());
     }
 

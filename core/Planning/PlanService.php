@@ -6,6 +6,8 @@ use DateTimeImmutable;
 use DomainException;
 use Tms\Fleet\FleetRepository;
 use Tms\Fleet\Vehicle;
+use Tms\History\Action;
+use Tms\History\History;
 use Tms\Orders\Order;
 use Tms\Orders\OrderRepository;
 use Tms\Routing\DistanceMatrix;
@@ -18,7 +20,8 @@ use Tms\Transport\Method;
 
 /**
  * Planul de azi și ce face dispecerul cu el: îl calculează, mută comenzi, îl
- * confirmă. Orice schimbare (mutări, setări) îl face din nou neconfirmat.
+ * confirmă. Orice schimbare (mutări, setări) îl face din nou neconfirmat. Mutările
+ * și confirmarea rămân în istoric (cine, când, de unde → unde).
  *
  * Planul de azi = comenzile primite de ieri de la ora limită până azi la ora limită.
  * Ce intră azi după ora limită merge în planul de mâine. Unde pleacă o comandă
@@ -35,6 +38,7 @@ final class PlanService
         private readonly PlanRepository $plans,
         private readonly RoadNetwork $roads,
         private readonly Clock $clock,
+        private readonly History $history,
     ) {
     }
 
@@ -92,20 +96,53 @@ final class PlanService
      */
     public function move(array $orders, ?MoveTarget $target): void
     {
+        $before = $this->plans->moves();
         foreach ($orders as $number) {
+            $from = $before[$number] ?? null;
+            if ((string) $from === (string) $target) {
+                continue; // e deja acolo
+            }
             if ($target === null) {
                 $this->plans->deleteMove($number);
             } else {
                 $this->plans->saveMove($number, $target, $this->clock->now());
             }
+            $this->history->record(Action::PlanMove, $number, [
+                'from'       => $from !== null ? (string) $from : null,
+                'from_label' => $this->describe($from),
+                'to'         => $target !== null ? (string) $target : null,
+                'to_label'   => $this->describe($target),
+            ]);
         }
         $this->unconfirm();
     }
 
     public function clearMoves(): void
     {
+        $count = count($this->plans->moves());
         $this->plans->clearMoves();
+        if ($count > 0) {
+            $this->history->record(Action::PlanMovesCleared, $this->clock->now()->format('Y-m-d'), ['count' => $count]);
+        }
         $this->unconfirm();
+    }
+
+    /** Unde e o comandă, pentru oameni: „Propunerea automată”, „Curier”, „Mașina B 01 TMS”. */
+    private function describe(?MoveTarget $target): string
+    {
+        if ($target === null) {
+            return 'Propunerea automată';
+        }
+        if ($target->vehicleId === null) {
+            return $target->method === Method::Flota ? $target->method->title() : $target->method->label();
+        }
+        foreach ($this->fleet() as $vehicle) {
+            if ($vehicle->id === $target->vehicleId) {
+                return 'Mașina ' . $vehicle->plate;
+            }
+        }
+
+        return 'Mașina ' . $target->vehicleId; // scoasă între timp din flotă
     }
 
     // ---------- Planul ----------
@@ -178,6 +215,10 @@ final class PlanService
         }
 
         $this->plans->saveSnapshot($day->date, $this->clock->now(), $day->plan->orders);
+        $this->history->record(Action::PlanConfirmed, $day->date, [
+            'orders' => count($day->plan->orders),
+            'trips'  => count(array_filter($day->plan->trips, static fn (Trip $t) => ! $t->isEmpty())),
+        ]);
         $this->cache = null;
 
         return $this->plan();

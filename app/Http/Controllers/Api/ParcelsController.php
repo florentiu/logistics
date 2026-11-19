@@ -42,7 +42,7 @@ class ParcelsController extends Controller
 
     public function reset(Request $request, ParcelLabels $labels, string $order, int $n): JsonResponse
     {
-        $labels->reset($order, $n);
+        $labels->reset($order, $n, $this->dayParam($request));
 
         return $this->show($request, $labels, $order, $n);
     }

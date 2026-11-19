@@ -261,6 +261,17 @@
   }
 }
 
+// ---------- Istoric ----------
+
+.history-table td {
+  white-space: nowrap;
+
+  &.history-what {
+    min-width: 320px;
+    white-space: normal;
+  }
+}
+
 .page-toolbar input[type="search"] {
   min-width: 260px;
 }

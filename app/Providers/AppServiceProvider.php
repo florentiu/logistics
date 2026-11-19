@@ -4,11 +4,13 @@ namespace App\Providers;
 
 use App\Appearance\Appearance;
 use App\Infrastructure\DbFleetRepository;
+use App\Infrastructure\DbHistoryRepository;
 use App\Infrastructure\DbLabelOverrideRepository;
 use App\Infrastructure\DbOrderRepository;
 use App\Infrastructure\DbPlanRepository;
 use App\Infrastructure\DbRoadCache;
 use App\Infrastructure\DbSettingsRepository;
+use App\Infrastructure\LaravelCurrentUser;
 use App\Infrastructure\LaravelHttpClient;
 use App\Infrastructure\LaravelUrlGenerator;
 use App\Infrastructure\LogoFiles;
@@ -20,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Tms\Fleet\FleetRepository;
+use Tms\History\HistoryRepository;
 use Tms\Labels\LabelOverrideRepository;
 use Tms\Orders\OrderRepository;
 use Tms\Planning\PlanRepository;
@@ -30,6 +33,7 @@ use Tms\Routing\OsrmRoads;
 use Tms\Routing\RoadCache;
 use Tms\Routing\RoadNetwork;
 use Tms\Shared\Clock;
+use Tms\Shared\CurrentUser;
 use Tms\Shared\SystemClock;
 use Tms\Shared\UrlGenerator;
 
@@ -52,6 +56,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SettingsRepository::class, DbSettingsRepository::class); // setările firmei
         $this->app->bind(PlanRepository::class, DbPlanRepository::class);
         $this->app->bind(LabelOverrideRepository::class, DbLabelOverrideRepository::class);
+        $this->app->bind(HistoryRepository::class, DbHistoryRepository::class);
+        $this->app->bind(CurrentUser::class, LaravelCurrentUser::class); // cine apare în istoric
         $this->app->bind(RoadCache::class, DbRoadCache::class);
         $this->app->bind(HttpClient::class, LaravelHttpClient::class);
         $this->app->bind(UrlGenerator::class, LaravelUrlGenerator::class);

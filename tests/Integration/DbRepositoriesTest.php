@@ -3,11 +3,15 @@
 use Illuminate\Support\Facades\DB;
 use Tests\Support\TmsFixture;
 use Tests\TenantTestCase;
+use Tms\History\Action;
+use Tms\History\Entry;
+use Tms\History\HistoryRepository;
 use Tms\Labels\CorrectedFields;
 use Tms\Labels\LabelOverrideRepository;
 use Tms\Planning\MoveTarget;
 use Tms\Planning\PlanRepository;
 use Tms\Planning\PlanService;
+use Tms\Shared\Actor;
 use Tms\Transport\Method;
 
 /**
@@ -66,5 +70,27 @@ final class DbRepositoriesTest extends TenantTestCase
         $this->assertSame(['recipient.name' => 'Ana Pop'], $found['CMD-1']->values);
         $this->assertSame(['notes' => 'Fragil'], $found['CMD-2']->values);
         $this->assertSame('{"recipient.name":"Ana Pop"}', DB::table('label_overrides')->where('key', 'CMD-1')->value('fields'));
+    }
+
+    public function testHistoryKeepsTheNameOfThenAndSkipsActionsThatNoLongerExist(): void
+    {
+        $history = app(HistoryRepository::class);
+        $at      = static fn (string $time) => new DateTimeImmutable("2026-11-18 {$time}");
+        $history->add(new Entry($at('09:00:00'), new Actor(3, 'Ana Test'), Action::PlanMove, 'CMD-1', ['from_label' => 'Curier', 'to_label' => 'Mașina B 02 TMS']));
+        $history->add(new Entry($at('09:30:00'), Actor::system(), Action::LabelReset, 'CMD-10-02', ['fields' => []]));
+        $history->add(new Entry($at('23:59:59'), new Actor(3, 'Ana Test'), Action::PlanConfirmed, '2026-11-18', ['orders' => 2, 'trips' => 1]));
+        $history->add(new Entry(new DateTimeImmutable('2026-11-19 00:00:00'), new Actor(3, 'Ana Test'), Action::PlanMovesCleared, '2026-11-19', ['count' => 1]));
+        DB::table('history')->insert(['at' => '2026-11-18 10:00:00', 'user_id' => 3, 'user_name' => 'Ana Test', 'action' => 'actiune.veche', 'subject' => 'CMD-1', 'details' => '{}']);
+        DB::table('users')->where('id', 3)->delete(); // contul poate dispărea; istoricul rămâne
+
+        $day     = $history->between($at('00:00:00'), new DateTimeImmutable('2026-11-19 00:00:00'));
+        $subject = static fn (array $found) => array_map(static fn (Entry $e) => $e->subject, $found);
+
+        $this->assertSame(['2026-11-18', 'CMD-10-02', 'CMD-1'], $subject($day)); // cele mai noi întâi, fără acțiunea veche
+        $this->assertSame([3, 'Ana Test', 'Curier → Mașina B 02 TMS'], [$day[2]->actor->id, $day[2]->actor->name, $day[2]->description()]);
+        $this->assertSame([null, 'Sistem'], [$day[1]->actor->id, $day[1]->actor->name]);
+        $this->assertSame(['CMD-10-02', 'CMD-1'], $subject($history->between($at('00:00:00'), $at('23:00:00'), 'cmd-1')));
+        $this->assertSame([], $history->between($at('00:00:00'), $at('23:00:00'), '%'));
+        $this->assertSame('{"from_label":"Curier","to_label":"Mașina B 02 TMS"}', DB::table('history')->where('subject', 'CMD-1')->where('action', 'plan.move')->value('details'));
     }
 }

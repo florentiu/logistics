@@ -39,7 +39,7 @@ abstract class TenantFeatureTestCase extends TestCase
 
         $this->tenant->run(function () {
             Artisan::call('migrate', ['--path' => 'database/migrations/tenant', '--force' => true]);
-            foreach (['plan_items', 'plans', 'order_moves', 'settings', 'label_overrides', 'orders', 'vehicles', 'users'] as $table) {
+            foreach (['history', 'plan_items', 'plans', 'order_moves', 'settings', 'label_overrides', 'orders', 'vehicles', 'users'] as $table) {
                 DB::table($table)->delete();
             }
             DB::table('vehicles')->insert(TestData::fleet());

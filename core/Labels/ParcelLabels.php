@@ -2,6 +2,8 @@
 
 namespace Tms\Labels;
 
+use Tms\History\Action;
+use Tms\History\History;
 use Tms\Orders\OrderRepository;
 use Tms\Planning\DayPlan;
 use Tms\Planning\PlanService;
@@ -12,7 +14,8 @@ use Tms\Transport\OrderTransport;
 /**
  * Foile din tiplă ale unei comenzi sau ale unei curse, cu transportul din planul
  * de azi și corecturile de mână. Aici se alege doar contextul; foaia o completează
- * LabelFactory, iar corecturile le păstrează LabelCorrections.
+ * LabelFactory, iar corecturile le păstrează LabelCorrections. Fiecare corectură
+ * rămâne în istoric: câmpurile schimbate, înainte → după.
  */
 final class ParcelLabels
 {
@@ -24,6 +27,7 @@ final class ParcelLabels
         private readonly LabelFactory $factory,
         private readonly LabelCorrections $corrections,
         private readonly TransportLookup $transports,
+        private readonly History $history,
     ) {
     }
 
@@ -102,16 +106,41 @@ final class ParcelLabels
      */
     public function save(string $order, int $n, string $date, array $values): void
     {
-        $auto = $this->automatic($order, $date)[$n - 1] ?? null;
-        if ($auto !== null) {
-            $this->corrections->save($auto, $values);
+        $sheets = $this->automatic($order, $date) ?? [];
+        $auto   = $sheets[$n - 1] ?? null;
+        if ($auto === null) {
+            return;
         }
+        $before = $this->corrections->applyTo($sheets)[$n - 1];
+        $this->corrections->save($auto, $values);
+        $this->remember(Action::LabelCorrected, $before, $this->corrections->applyTo($sheets)[$n - 1]);
     }
 
     /** Șterge corecturile coletului și pe cele ale comenzii lui. */
-    public function reset(string $order, int $n): void
+    public function reset(string $order, int $n, string $date): void
     {
+        $sheets = $this->automatic($order, $date) ?? [];
+        $before = isset($sheets[$n - 1]) ? $this->corrections->applyTo($sheets)[$n - 1] : null;
         $this->corrections->reset($order, $n);
+        if ($before !== null) {
+            $this->remember(Action::LabelReset, $before, $sheets[$n - 1]);
+        }
+    }
+
+    /** Pune în istoric câmpurile foii care s-au schimbat (nimic, dacă n-a schimbat nimic). */
+    private function remember(Action $action, ParcelLabel $before, ParcelLabel $after): void
+    {
+        $fields = [];
+        foreach (LabelField::cases() as $field) {
+            $from = (string) $before->get($field);
+            $to   = (string) $after->get($field);
+            if ($from !== $to) {
+                $fields[] = ['field' => $field->value, 'label' => $field->label(), 'level' => $field->level()->value, 'from' => $from, 'to' => $to];
+            }
+        }
+        if ($fields) {
+            $this->history->record($action, $after->code, ['fields' => $fields]);
+        }
     }
 
     /** @return list<string> */
