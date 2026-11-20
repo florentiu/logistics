@@ -3,19 +3,17 @@
 namespace Tms\Settings;
 
 use Tms\Orders\Order;
-use Tms\Transport\Method;
+use Tms\Transport\Carrier;
+use Tms\Transport\Carriers;
 
 /**
- * Pragurile din Setări după care se planifică (vezi Settings::DEFAULTS).
- * Valorile rămân cum vin din Setări (int sau float), ca textele și costurile
- * să arate la fel.
+ * Pragurile din Setări după care se planifică (vezi Settings::DEFAULTS) și
+ * transportatorii firmei. Valorile rămân cum vin din Setări (int sau float), ca
+ * textele și costurile să arate la fel.
  */
 final readonly class PlanningRules
 {
-    /**
-     * @param array<string, int|float> $ratePerParcel metodă → lei pe colet
-     * @param array<string, Method>    $smallByZone   zonă → pe unde pleacă o comandă mică
-     */
+    /** @param array<string, string> $smallByZone zonă → transportatorul comenzilor mici */
     public function __construct(
         public int|float $bigParcels,
         public int|float $bigM3,
@@ -23,7 +21,7 @@ final readonly class PlanningRules
         public int|float $maxDetourKm,
         public int|float $maxDetourBigKm,
         public int|float $costPerKm,
-        public array $ratePerParcel,
+        public Carriers $carriers,
         public array $smallByZone,
     ) {
     }
@@ -38,8 +36,8 @@ final readonly class PlanningRules
             maxDetourKm: $settings['maxDetourKm'],
             maxDetourBigKm: $settings['maxDetourBigKm'],
             costPerKm: $settings['costPerKm'],
-            ratePerParcel: array_map(static fn (array $rate) => $rate['perParcel'], $settings['rates']),
-            smallByZone: array_map(static fn ($method) => Method::tryFrom((string) $method) ?? Method::Platforma, $settings['smallByZone']),
+            carriers: Carriers::fromArray($settings['carriers']),
+            smallByZone: array_map('strval', $settings['smallByZone']),
         );
     }
 
@@ -49,23 +47,21 @@ final readonly class PlanningRules
         return $order->parcels >= $this->bigParcels || $order->m3 >= $this->bigM3 || $order->hasPallet;
     }
 
-    /** Pe unde pleacă o comandă mică din zona dată (platforma, dacă zona nu e în Setări). */
-    public function smallMethodFor(string $zone): Method
+    /** Prin cine pleacă o comandă mică din zona dată (primul transportator, dacă zona nu are unul). */
+    public function smallCarrierFor(string $zone): Carrier
     {
-        return $this->smallByZone[$zone] ?? Method::Platforma;
+        return $this->carriers->find($this->smallByZone[$zone] ?? '') ?? $this->carriers->first();
     }
 
-    /** Cât costă comanda prin metoda dată; null pentru flotă (costul ei e pe km). */
-    public function parcelCost(Method $method, Order $order): int|float|null
+    /** Cât costă comanda prin transportatorul dat; null pentru flotă (costul ei e pe km). */
+    public function parcelCost(?Carrier $carrier, Order $order): int|float|null
     {
-        $rate = $this->ratePerParcel[$method->value] ?? null;
-
-        return $rate === null ? null : $rate * $order->parcels;
+        return $carrier !== null ? $carrier->perParcel * $order->parcels : null;
     }
 
-    /** Cât ar costa comanda prin curierul zonei ei. */
+    /** Cât ar costa comanda prin transportatorul zonei ei. */
     public function courierCost(Order $order): int|float
     {
-        return $this->parcelCost($this->smallMethodFor($order->zone), $order) ?? 0;
+        return $this->smallCarrierFor($order->zone)->perParcel * $order->parcels;
     }
 }

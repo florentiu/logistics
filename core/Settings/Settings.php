@@ -3,7 +3,6 @@
 namespace Tms\Settings;
 
 use DateTimeImmutable;
-use Tms\Transport\Method;
 
 /**
  * Setările firmei: programul zilei, depozitul, regulile planificării și firma.
@@ -21,9 +20,11 @@ final readonly class Settings
         'maxDetourKm'    => 15,      // coletele mici la cel mult atâția km de drumul mașinii merg cu ea
         'maxDetourBigKm' => 60,      // comenzile mari intră pe o cursă pornită doar cu ocol de cel mult atât
         'costPerKm'      => 2.5,
-        'rates'          => [
-            'platforma' => ['perParcel' => 18], // lei pe colet
-            'curier'    => ['perParcel' => 16],
+        // Transportatorii firmei (cel puțin unul): pe unde pleacă ce nu duce flota.
+        // Cheile (id) sunt cele din plan și din datele salvate; numele se pot schimba.
+        'carriers'       => [
+            ['id' => 'platforma', 'name' => 'Platformă curierat', 'perParcel' => 18, 'integration' => 'manual', 'color' => 1], // lei pe colet
+            ['id' => 'curier', 'name' => 'Curier', 'perParcel' => 16, 'integration' => 'manual', 'color' => 2],
         ],
         // Firma care declară în RO e-Transport și adresa depozitului (locul de plecare)
         'company' => [
@@ -73,7 +74,10 @@ final readonly class Settings
      */
     public static function fromArray(array $saved): self
     {
-        $settings = array_replace_recursive(self::DEFAULTS, $saved);
+        $carriers = self::carriersFrom($saved);
+        unset($saved['carriers'], $saved['rates']); // o listă: nu se amestecă cu cea implicită
+        $settings             = array_replace_recursive(self::DEFAULTS, $saved);
+        $settings['carriers'] = $carriers;
 
         return new self(
             cutoff: $settings['cutoff'],
@@ -82,6 +86,30 @@ final readonly class Settings
             rules: PlanningRules::fromSettings($settings),
             company: Company::fromArray($settings['company']),
         );
+    }
+
+    /**
+     * Transportatorii salvați. Setările dinainte de transportatori aveau doar tarifele
+     * („rates”) pentru platformă și curier: devin cei doi transportatori impliciți.
+     *
+     * @param array<string, mixed> $saved
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function carriersFrom(array $saved): array
+    {
+        if (is_array($saved['carriers'] ?? null) && $saved['carriers']) {
+            return array_values(array_filter($saved['carriers'], static fn ($c) => is_array($c) && isset($c['id'], $c['name'])));
+        }
+        $carriers = self::DEFAULTS['carriers'];
+        foreach ($carriers as &$carrier) {
+            $rate = $saved['rates'][$carrier['id']]['perParcel'] ?? null;
+            if (is_int($rate) || is_float($rate)) {
+                $carrier['perParcel'] = $rate;
+            }
+        }
+
+        return $carriers;
     }
 
     /**
@@ -122,9 +150,9 @@ final readonly class Settings
             'maxDetourKm'    => $rules->maxDetourKm,
             'maxDetourBigKm' => $rules->maxDetourBigKm,
             'costPerKm'      => $rules->costPerKm,
-            'rates'          => array_map(static fn (int|float $rate) => ['perParcel' => $rate], $rules->ratePerParcel),
+            'carriers'       => $rules->carriers->toArray(),
             'company'        => $this->company->toArray(),
-            'smallByZone'    => array_map(static fn (Method $method) => $method->value, $rules->smallByZone),
+            'smallByZone'    => $rules->smallByZone,
         ];
     }
 }

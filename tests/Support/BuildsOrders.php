@@ -35,7 +35,7 @@ trait BuildsOrders
 
     private static function assignment(Order $order): Assignment
     {
-        return new Assignment($order, 0, false, false, null, Method::Flota, '');
+        return new Assignment($order, 0, false, false, null, Method::Flota, null, '');
     }
 
     private static function depot(): Point

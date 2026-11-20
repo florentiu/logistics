@@ -7,7 +7,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: $spacer;
+  gap: 0.625rem;
 }
 
 .board-toolbar {
@@ -18,7 +18,7 @@
 }
 
 .board-stats {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   color: $ink-2;
 
   strong {
@@ -38,8 +38,9 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(4, minmax(260px, 1fr));
-  gap: $spacer;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(220px, 1fr); // o coloană pentru fiecare transportator al firmei
+  gap: 0.625rem;
   overflow-x: auto;
 
   @include media-breakpoint-down(xl) {
@@ -56,17 +57,15 @@
   min-height: 0;
   background: $surface;
   border: $border-width solid $line;
-  border-top: 3px solid var(--col-color);
+  border-top: 2px solid var(--col-color);
   border-radius: $radius;
 
-  @each $name in $methods {
-    &[data-drop="#{$name}"] {
-      --col-color: #{method($name)};
-    }
+  &[class*="lane-"] {
+    --col-color: var(--method-color);
   }
 
   &-head {
-    padding: 0.7rem 0.9rem 0.75rem;
+    padding: 0.5rem 0.625rem;
     border-bottom: $border-width solid $line;
   }
 
@@ -81,7 +80,7 @@
 
     h2 {
       margin: 0;
-      font-size: 0.9375rem;
+      font-size: 0.8125rem;
       font-weight: 600;
     }
   }
@@ -89,24 +88,25 @@
   &-count {
     margin-left: auto;
     font-family: $font-mono;
-    font-size: 0.9375rem;
+    font-size: 0.8125rem;
     font-weight: 500;
     color: var(--col-color);
   }
 
   &-meta {
-    margin-top: 0.2rem;
+    margin-top: 0.1rem;
     font-size: 12px;
     color: $ink-2;
   }
 
   &-actions {
     display: flex;
-    gap: 0.4rem;
-    margin-top: 0.5rem;
+    gap: 0.375rem;
+    margin-top: 0.375rem;
 
     .btn {
-      --#{$prefix}btn-padding-y: 0.15rem;
+      --#{$prefix}btn-padding-y: 0.0625rem;
+      --#{$prefix}btn-padding-x: 0.4rem;
       --#{$prefix}btn-font-size: 12px;
     }
   }
@@ -117,8 +117,8 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
-    padding: 0.6rem;
+    gap: 0.375rem;
+    padding: 0.375rem;
     background: $surface-2;
   }
 }
@@ -136,12 +136,7 @@
   gap: 0.4rem;
   margin-top: 0.25rem;
   padding: 0 0.15rem;
-  font-family: $font-mono;
-  font-size: 10.5px;
-  font-weight: 500;
-  color: $ink-3;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  @include label;
 
   span:last-child {
     margin-left: auto;
@@ -150,9 +145,9 @@
 }
 
 .board-empty {
-  padding: 1.5rem 0.5rem;
+  padding: 1rem 0.5rem;
   text-align: center;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   color: $ink-3;
 }
 
@@ -161,8 +156,8 @@
 .board-vehicle {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  padding: 0.6rem;
+  gap: 0.375rem;
+  padding: 0.4rem;
   background: $surface;
   border: $border-width solid $line;
   border-radius: $radius;
@@ -171,7 +166,7 @@
     display: flex;
     align-items: baseline;
     gap: 0.4rem;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
 
     strong {
       font-family: $font-mono;
@@ -231,8 +226,9 @@
 // ---------- Cardul unei comenzi ----------
 
 .order-card {
-  padding: 0.5rem 0.6rem;
-  font-size: 0.875rem;
+  padding: 0.3rem 0.5rem 0.35rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
   background: $surface;
   border: $border-width solid $line;
   border-radius: $radius;
@@ -290,7 +286,7 @@
   color: $ink-2;
 
   &.is-big {
-    border-color: color-mix(in srgb, var(--tms-curier) 55%, var(--tms-surface));
+    border-color: color-mix(in srgb, var(--tms-warning) 55%, var(--tms-surface));
     color: $warning;
   }
 }
@@ -341,20 +337,37 @@
   }
 }
 
+// clientul la stânga, coletele și volumul la dreapta, pe același rând
 .order-client {
-  margin-top: 2px;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
   font-weight: 500;
-  @include text-truncate();
+
+  span:first-child {
+    min-width: 0;
+    @include text-truncate();
+  }
+}
+
+.order-qty {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  color: $ink-2;
+  white-space: nowrap;
 }
 
 .order-meta {
   font-size: 12px;
   color: $ink-2;
+  @include text-truncate();
 }
 
 .order-reason {
-  margin-top: 0.35rem;
-  padding-top: 0.35rem;
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
   border-top: 1px dashed $line;
   font-size: 12px;
   color: $danger;
@@ -398,12 +411,7 @@
 
 .map-assign-title {
   margin: 0.55rem 0 0.3rem;
-  font-family: $font-mono;
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: $ink-3;
+  @include label;
 }
 
 // dubele pe toată lățimea (cu destinația), apoi Platformă / Curier / Neplanificat pe un rând

@@ -144,9 +144,9 @@ final class ParcelLabelsTest extends TestCase
         $groups = $this->memParcelList($service)->groups();
 
         $trips   = array_filter($plan->trips, static fn ($t) => ! $t->isEmpty());
-        $methods = array_filter([Method::Platforma, Method::Curier, Method::Neplanificat], static fn (Method $m) => $plan->ordersWith($m));
+        $lanes   = array_filter(['platforma', 'curier', 'neplanificat'], static fn (string $lane) => $plan->ordersIn($lane)); // transportatorii, apoi neplanificatele
         $this->assertSame(
-            [...array_map(static fn ($t) => "vehicle:{$t->vehicle->id}", array_values($trips)), ...array_map(static fn (Method $m) => $m->value, array_values($methods))],
+            [...array_map(static fn ($t) => "vehicle:{$t->vehicle->id}", array_values($trips)), ...array_values($lanes)],
             array_column($groups, 'id'),
         );
         $this->assertSame(count($plan->orders), array_sum(array_map(static fn ($g) => count($g['orders']), $groups))); // fiecare comandă o dată

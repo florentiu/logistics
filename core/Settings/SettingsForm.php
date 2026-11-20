@@ -3,7 +3,7 @@
 namespace Tms\Settings;
 
 use Tms\Geo\Locations;
-use Tms\Transport\Method;
+use Tms\Transport\Carrier;
 
 /**
  * Setările trimise din pagina Setări, verificate câmp cu câmp. Un câmp greșit
@@ -21,6 +21,9 @@ final class SettingsForm
     /** @var array<string, string> câmp → ce nu e în regulă */
     private array $errors = [];
 
+    /** @var array<string, string> cheia trimisă de pagină pentru un transportator nou („nou:1”) → cheia lui */
+    private array $aliases = [];
+
     /** @param array<string, mixed> $in */
     private function __construct(private readonly array $in)
     {
@@ -37,6 +40,7 @@ final class SettingsForm
         $form->checkDepot();
         $form->checkNumbers();
         $form->checkCompany($current->company);
+        $form->checkCarriers();
         $form->checkZones();
 
         return $form;
@@ -83,7 +87,7 @@ final class SettingsForm
         }
     }
 
-    /** Pragurile, costul pe km și tarifele pe colet: numere pozitive. */
+    /** Pragurile și costul pe km: numere pozitive. */
     private function checkNumbers(): void
     {
         foreach (self::NUMBERS as $key) {
@@ -94,14 +98,94 @@ final class SettingsForm
                 $this->out[$key] = $value;
             }
         }
-        foreach ([Method::Platforma, Method::Curier] as $method) {
-            $value = self::positive($this->in['rates'][$method->value]['perParcel'] ?? null);
-            if ($value === null) {
-                $this->errors["{$method->value}.perParcel"] = self::POSITIVE;
-            } else {
-                $this->out['rates'][$method->value]['perParcel'] = $value;
+    }
+
+    /**
+     * Transportatorii: cel puțin unul, fiecare cu nume, tarif pe colet, integrare și
+     * culoare. Cheia se păstrează (e în plan și în datele salvate); unul nou o primește
+     * din nume („Curier Rapid” → „curier-rapid”).
+     */
+    private function checkCarriers(): void
+    {
+        $rows = is_array($this->in['carriers'] ?? null) ? array_values($this->in['carriers']) : [];
+        $out  = [];
+        $ids  = [];
+        foreach ($rows as $i => $row) {
+            $row  = is_array($row) ? $row : [];
+            $name = mb_substr(trim((string) ($row['name'] ?? '')), 0, 60);
+            if ($name === '') {
+                $this->errors["carriers.{$i}.name"] = 'Completează numele transportatorului.';
+            }
+            $rate = self::positive($row['perParcel'] ?? null);
+            if ($rate === null) {
+                $this->errors["carriers.{$i}.perParcel"] = self::POSITIVE;
+            }
+            $integration = (string) ($row['integration'] ?? 'manual');
+            if (! isset(Carrier::INTEGRATIONS[$integration])) {
+                $this->errors["carriers.{$i}.integration"] = 'Alege una dintre integrări.';
+            }
+            $sent  = is_string($row['id'] ?? null) ? $row['id'] : '';
+            $id    = Carrier::isValidId($sent) && ! in_array($sent, $ids, true) ? $sent : self::idFrom($name, $ids);
+            $ids[] = $id;
+            if ($sent !== '' && $sent !== $id) {
+                $this->aliases[$sent] = $id; // zonele pot trimite deja la el, după cheia din pagină
+            }
+            $color   = (int) ($row['color'] ?? 0);
+            $carrier = ['id' => $id, 'name' => $name, 'perParcel' => $rate ?? 0, 'integration' => $integration, 'color' => $color >= 1 && $color <= Carrier::COLORS ? $color : ($i % Carrier::COLORS) + 1];
+            $options = $integration === 'innoship' ? $this->innoshipOptions($i, is_array($row['options'] ?? null) ? $row['options'] : []) : [];
+            $out[]   = $options ? $carrier + ['options' => $options] : $carrier;
+        }
+        if (! $out) {
+            $this->errors['carriers'] = 'Adaugă cel puțin un transportator.';
+
+            return;
+        }
+        $this->out['carriers'] = $out;
+    }
+
+    /**
+     * Ce cere Innoship în afară de cheia API (care e secretă și se salvează separat):
+     * locația (depozitul înregistrat în contul Innoship), opțional curierul și serviciul.
+     *
+     * @param array<array-key, mixed> $in
+     *
+     * @return array<string, int|string>
+     */
+    private function innoshipOptions(int $i, array $in): array
+    {
+        $location = mb_substr(trim((string) ($in['location'] ?? '')), 0, 50);
+        if ($location === '') {
+            $this->errors["carriers.{$i}.options.location"] = 'Completează locația din contul Innoship.';
+        }
+        $options = ['location' => $location, 'serviceId' => 1];
+        foreach (['courierId', 'serviceId'] as $key) {
+            $value = trim((string) ($in[$key] ?? ''));
+            if ($value !== '' && ! ctype_digit($value)) {
+                $this->errors["carriers.{$i}.options.{$key}"] = 'Trebuie să fie un număr întreg.';
+            } elseif ($value !== '') {
+                $options[$key] = (int) $value;
             }
         }
+
+        return $options;
+    }
+
+    /**
+     * O cheie nouă din nume: fără diacritice, litere mici și liniuțe, unică.
+     *
+     * @param list<string> $taken
+     */
+    private static function idFrom(string $name, array $taken): string
+    {
+        $ascii = strtr(mb_strtolower($name), ['ă' => 'a', 'â' => 'a', 'î' => 'i', 'ș' => 's', 'ş' => 's', 'ț' => 't', 'ţ' => 't']);
+        $base  = substr(trim((string) preg_replace('/[^a-z0-9]+/', '-', $ascii), '-'), 0, 26) ?: 'transportator';
+        $base  = Carrier::isValidId($base) ? $base : "t-{$base}";
+        $id    = $base;
+        for ($n = 2; in_array($id, $taken, true); $n++) {
+            $id = "{$base}-{$n}";
+        }
+
+        return $id;
     }
 
     /** Datele firmei (pentru e-Transport); câmpurile goale se pot completa mai târziu. */
@@ -128,15 +212,17 @@ final class SettingsForm
         }
     }
 
-    /** Pentru fiecare zonă, pe unde pleacă comenzile mici. */
+    /** Pentru fiecare zonă, prin ce transportator pleacă comenzile mici. */
     private function checkZones(): void
     {
+        $ids = array_column($this->out['carriers'], 'id');
         foreach (array_keys(Locations::ZONES) as $zone) {
             $value = $this->in['smallByZone'][$zone] ?? null;
-            if (in_array($value, [Method::Platforma->value, Method::Curier->value], true)) {
+            $value = is_string($value) ? ($this->aliases[$value] ?? $value) : $value;
+            if (in_array($value, $ids, true)) {
                 $this->out['smallByZone'][$zone] = $value;
             } else {
-                $this->errors["small:{$zone}"] = 'Alege platforma sau curierul.';
+                $this->errors["small:{$zone}"] = 'Alege un transportator.';
             }
         }
     }

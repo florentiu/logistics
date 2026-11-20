@@ -3,6 +3,7 @@
 namespace Tms\Planning;
 
 use Tms\Orders\Order;
+use Tms\Transport\Carrier;
 use Tms\Transport\Method;
 
 /**
@@ -30,6 +31,7 @@ final class Assignment
         public readonly bool $manual,
         public readonly ?string $pinnedVehicle,
         private Method $method,
+        private ?Carrier $carrier,
         private string $reason,
     ) {
     }
@@ -37,6 +39,12 @@ final class Assignment
     public function method(): Method
     {
         return $this->method;
+    }
+
+    /** Transportatorul, dacă pleacă prin curierat. */
+    public function carrier(): ?Carrier
+    {
+        return $this->carrier;
     }
 
     public function is(Method $method): bool
@@ -63,14 +71,16 @@ final class Assignment
     public function pickUpOnTheWay(float $detourKm): void
     {
         $this->method   = Method::Flota;
+        $this->carrier  = null;
         $this->onTheWay = true;
         $this->detour   = (int) round($detourKm);
     }
 
     public function leaveUnplanned(string $reason): void
     {
-        $this->method = Method::Neplanificat;
-        $this->reason = $reason;
+        $this->method  = Method::Neplanificat;
+        $this->carrier = null;
+        $this->reason  = $reason;
     }
 
     public function stopAt(int $stop, string $reason): void
@@ -90,6 +100,7 @@ final class Assignment
         return new PlannedOrder(
             order: $this->order,
             method: $this->method,
+            carrier: $this->carrier,
             reason: $this->reason,
             km: $this->km,
             big: $this->big,

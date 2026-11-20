@@ -4,7 +4,7 @@ namespace App\Appearance;
 
 /**
  * Temele predefinite: valorile tokenurilor de design (--tms-*).
- * „grafit” e tema implicită și are aceleași valori ca src/styles/_tokens.scss.
+ * „standard” e tema implicită și are aceleași valori ca src/styles/_tokens.scss.
  *
  * O temă nouă: adaugi o intrare aici (toate cheile din TOKENS). Apare singură
  * în pagina Aspect.
@@ -15,73 +15,83 @@ final class Themes
     public const TOKENS = [
         'scheme', 'bg', 'surface', 'surface-2', 'line', 'line-strong', 'ink', 'ink-2', 'ink-3',
         'accent', 'danger', 'warning', 'success',
-        'flota', 'platforma', 'curier', 'neplanificat',
+        'flota', 'neplanificat', 'carrier-1', 'carrier-2', 'carrier-3', 'carrier-4', 'carrier-5', 'carrier-6',
         'stop-1', 'stop-2', 'stop-3', 'stop-4', 'stop-5', 'stop-6', 'stop-7', 'stop-8', 'stop-9', 'stop-10', 'on-stop',
     ];
 
+    /**
+     * Valorile nu sunt alese „după ochi”: vin din design system-urile publice ale
+     * aplicațiilor enterprise de depozit și ERP (tema sap_horizon / sap_horizon_dark din
+     * @sap-theming/theming-base-content și temele g10 / g100 din @carbon/themes),
+     * inclusiv paletele lor pentru grafice (metodele de transport și cursele).
+     */
     public const PRESETS = [
-        'grafit' => [
-            'title'  => 'Grafit',
-            'note'   => 'Neutru, cerneală pe hârtie. Culoarea vine doar din date.',
+        'standard' => [
+            'title'  => 'Standard',
+            'note'   => 'Gri rece, albastru doar pe acțiuni. Ca în sistemele ERP și WMS mari.',
             'tokens' => [
                 'scheme' => 'light',
-                'bg' => '#f1f0ec', 'surface' => '#ffffff', 'surface-2' => '#f6f5f1',
-                'line' => '#dcdad3', 'line-strong' => '#1d1d1b',
-                'ink' => '#1d1d1b', 'ink-2' => '#5a5952', 'ink-3' => '#8c8a82',
-                'accent' => '#1d1d1b',
-                'danger' => '#b42318', 'warning' => '#a16207', 'success' => '#2d6a4f',
-                'flota' => '#2d6a4f', 'platforma' => '#4f5d75', 'curier' => '#b7791f', 'neplanificat' => '#b42318',
-                'stop-1' => '#2d6a4f', 'stop-2' => '#b7791f', 'stop-3' => '#4f5d75', 'stop-4' => '#9c2f5a', 'stop-5' => '#6b5b95',
-                'stop-6' => '#1f7a8c', 'stop-7' => '#a0522d', 'stop-8' => '#5a7d2a', 'stop-9' => '#8c3b1f', 'stop-10' => '#3d5a80',
+                'bg' => '#f5f6f7', 'surface' => '#ffffff', 'surface-2' => '#eff1f2',
+                'line' => '#e5e5e5', 'line-strong' => '#d9d9d9',
+                'ink' => '#131e29', 'ink-2' => '#556b82', 'ink-3' => '#758ca4',
+                'accent' => '#0070f2',
+                'danger' => '#aa0808', 'warning' => '#e76500', 'success' => '#256f3a',
+                'flota' => '#30914c', 'neplanificat' => '#f53232',
+                'carrier-1' => '#168eff', 'carrier-2' => '#c87b00', 'carrier-3' => '#8b47d7', 'carrier-4' => '#049f9a', 'carrier-5' => '#df1278', 'carrier-6' => '#75980b',
+                'stop-1' => '#168eff', 'stop-2' => '#c87b00', 'stop-3' => '#75980b', 'stop-4' => '#df1278', 'stop-5' => '#8b47d7',
+                'stop-6' => '#049f9a', 'stop-7' => '#0070f2', 'stop-8' => '#cc00dc', 'stop-9' => '#798c77', 'stop-10' => '#da6c6c',
                 'on-stop' => '#ffffff',
             ],
         ],
-        'oxid' => [
-            'title'  => 'Oxid',
-            'note'   => 'Hârtie caldă, accent ruginiu.',
+        'contrast' => [
+            'title'  => 'Contrast',
+            'note'   => 'Gri neutru, contrast mare, albastru puternic. Pentru ecrane multe și lumină puternică.',
             'tokens' => [
                 'scheme' => 'light',
-                'bg' => '#f2ece2', 'surface' => '#fffdf9', 'surface-2' => '#f8f2e9',
-                'line' => '#dfd3c2', 'line-strong' => '#2b211a',
-                'ink' => '#2b211a', 'ink-2' => '#665849', 'ink-3' => '#9a8b7a',
-                'accent' => '#a63d1a',
-                'danger' => '#a32a1e', 'warning' => '#9a6412', 'success' => '#3f6b4a',
-                'flota' => '#3f6b4a', 'platforma' => '#5b5f73', 'curier' => '#b07a1c', 'neplanificat' => '#a32a1e',
-                'stop-1' => '#3f6b4a', 'stop-2' => '#b07a1c', 'stop-3' => '#5b5f73', 'stop-4' => '#94324f', 'stop-5' => '#6d5a8c',
-                'stop-6' => '#2c7480', 'stop-7' => '#a63d1a', 'stop-8' => '#647a2c', 'stop-9' => '#7a4a2a', 'stop-10' => '#46597a',
+                'bg' => '#f4f4f4', 'surface' => '#ffffff', 'surface-2' => '#f4f4f4',
+                'line' => '#e0e0e0', 'line-strong' => '#c6c6c6',
+                'ink' => '#161616', 'ink-2' => '#525252', 'ink-3' => '#6f6f6f',
+                'accent' => '#0f62fe',
+                'danger' => '#da1e28', 'warning' => '#8e6a00', 'success' => '#198038',
+                'flota' => '#198038', 'neplanificat' => '#da1e28',
+                'carrier-1' => '#1192e8', 'carrier-2' => '#b28600', 'carrier-3' => '#6929c4', 'carrier-4' => '#005d5d', 'carrier-5' => '#9f1853', 'carrier-6' => '#002d9c',
+                'stop-1' => '#6929c4', 'stop-2' => '#1192e8', 'stop-3' => '#005d5d', 'stop-4' => '#9f1853', 'stop-5' => '#fa4d56',
+                'stop-6' => '#570408', 'stop-7' => '#198038', 'stop-8' => '#002d9c', 'stop-9' => '#ee538b', 'stop-10' => '#b28600',
                 'on-stop' => '#ffffff',
             ],
         ],
-        'padure' => [
-            'title'  => 'Pădure',
-            'note'   => 'Gri rece, accent verde închis.',
+        'seara' => [
+            'title'  => 'Seară',
+            'note'   => 'Închisă, albastru-gri. Pentru dispecerat seara.',
             'tokens' => [
-                'scheme' => 'light',
-                'bg' => '#ecefeb', 'surface' => '#ffffff', 'surface-2' => '#f3f5f2',
-                'line' => '#d3dad2', 'line-strong' => '#17221c',
-                'ink' => '#17221c', 'ink-2' => '#4e5c54', 'ink-3' => '#85918a',
-                'accent' => '#1f5c45',
-                'danger' => '#a8291f', 'warning' => '#946010', 'success' => '#1f5c45',
-                'flota' => '#1f5c45', 'platforma' => '#4c5a70', 'curier' => '#a8741c', 'neplanificat' => '#a8291f',
-                'stop-1' => '#1f5c45', 'stop-2' => '#a8741c', 'stop-3' => '#4c5a70', 'stop-4' => '#93304f', 'stop-5' => '#645691',
-                'stop-6' => '#1d7282', 'stop-7' => '#9a4e2a', 'stop-8' => '#58782a', 'stop-9' => '#84381f', 'stop-10' => '#3b577a',
-                'on-stop' => '#ffffff',
+                'scheme' => 'dark',
+                'bg' => '#12171c', 'surface' => '#1d232a', 'surface-2' => '#222b35',
+                'line' => '#2e3742', 'line-strong' => '#323c48',
+                'ink' => '#f5f6f7', 'ink-2' => '#a9b4be', 'ink-3' => '#8396a8',
+                'accent' => '#4db1ff',
+                'danger' => '#fa6161', 'warning' => '#ffdf72', 'success' => '#97dd40',
+                'flota' => '#30914c', 'neplanificat' => '#f83030',
+                'carrier-1' => '#3278be', 'carrier-2' => '#f2a634', 'carrier-3' => '#8b47d7', 'carrier-4' => '#049f9a', 'carrier-5' => '#fa4f96', 'carrier-6' => '#b4ce35',
+                'stop-1' => '#3278be', 'stop-2' => '#f2a634', 'stop-3' => '#b4ce35', 'stop-4' => '#fa4f96', 'stop-5' => '#8b47d7',
+                'stop-6' => '#049f9a', 'stop-7' => '#0070f2', 'stop-8' => '#f31ded', 'stop-9' => '#8ea18c', 'stop-10' => '#f28585',
+                'on-stop' => '#12171c',
             ],
         ],
         'carbune' => [
             'title'  => 'Cărbune',
-            'note'   => 'Închisă, pentru dispecerat seara.',
+            'note'   => 'Închisă, gri neutru. Contrast mare pe ecran întunecat.',
             'tokens' => [
                 'scheme' => 'dark',
-                'bg' => '#121211', 'surface' => '#1b1b19', 'surface-2' => '#232320',
-                'line' => '#353430', 'line-strong' => '#ecebe6',
-                'ink' => '#ecebe6', 'ink-2' => '#b4b2a9', 'ink-3' => '#85837b',
-                'accent' => '#ecebe6',
-                'danger' => '#ef6b5b', 'warning' => '#e0a548', 'success' => '#6fbf8e',
-                'flota' => '#6fbf8e', 'platforma' => '#93a3c2', 'curier' => '#e0a548', 'neplanificat' => '#ef6b5b',
-                'stop-1' => '#6fbf8e', 'stop-2' => '#e0a548', 'stop-3' => '#93a3c2', 'stop-4' => '#e07aa2', 'stop-5' => '#a99be0',
-                'stop-6' => '#5fc0d0', 'stop-7' => '#d98e5e', 'stop-8' => '#9cc46a', 'stop-9' => '#e0795a', 'stop-10' => '#7f9fd1',
-                'on-stop' => '#121211',
+                'bg' => '#161616', 'surface' => '#262626', 'surface-2' => '#333333',
+                'line' => '#393939', 'line-strong' => '#525252',
+                'ink' => '#f4f4f4', 'ink-2' => '#c6c6c6', 'ink-3' => '#8d8d8d',
+                'accent' => '#4589ff',
+                'danger' => '#fa4d56', 'warning' => '#f1c21b', 'success' => '#42be65',
+                'flota' => '#42be65', 'neplanificat' => '#fa4d56',
+                'carrier-1' => '#33b1ff', 'carrier-2' => '#d2a106', 'carrier-3' => '#8a3ffc', 'carrier-4' => '#08bdba', 'carrier-5' => '#ff7eb6', 'carrier-6' => '#ba4e00',
+                'stop-1' => '#8a3ffc', 'stop-2' => '#33b1ff', 'stop-3' => '#007d79', 'stop-4' => '#ff7eb6', 'stop-5' => '#fa4d56',
+                'stop-6' => '#08bdba', 'stop-7' => '#6fdc8c', 'stop-8' => '#4589ff', 'stop-9' => '#d12771', 'stop-10' => '#d2a106',
+                'on-stop' => '#161616',
             ],
         ],
     ];
@@ -106,7 +116,8 @@ final class Themes
         ],
     ];
 
-    public const SIDEBARS = [
+    /** Bara de sus (zonele, căutarea, contul). */
+    public const SHELLS = [
         'deschisa' => 'Deschisă',
         'inchisa'  => 'Închisă',
     ];

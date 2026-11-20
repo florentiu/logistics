@@ -29,10 +29,10 @@
             <span class="phase-pill is-planning"><span>Planificare · <strong>1 h 20 min</strong> până la 19:00</span></span>
           </div>
           <div class="sample-row">
-            <span class="badge method-badge method-badge-flota">Mașina proprie</span>
-            <span class="badge method-badge method-badge-platforma">Platformă curierat</span>
-            <span class="badge method-badge method-badge-curier">Curier</span>
-            <span class="badge method-badge method-badge-neplanificat">Neplanificat</span>
+            <span class="badge method-badge lane-flota">Mașina proprie</span>
+            <span class="badge method-badge lane-carrier-1">Transportatorul 1</span>
+            <span class="badge method-badge lane-carrier-2">Transportatorul 2</span>
+            <span class="badge method-badge lane-neplanificat">Neplanificat</span>
           </div>
           <div class="sample-cols">
             <div class="board-col" data-drop="flota">
@@ -63,9 +63,9 @@
               <table class="table tms-table mt-3">
                 <thead><tr><th>Metodă</th><th class="num">Comenzi</th></tr></thead>
                 <tbody>
-                  <tr><td><span class="method-dot method-dot-flota"></span> Flota proprie</td><td class="num">23</td></tr>
-                  <tr><td><span class="method-dot method-dot-curier"></span> Curier</td><td class="num">11</td></tr>
-                  <tr><td><span class="method-dot method-dot-neplanificat"></span> Neplanificate</td><td class="num">3</td></tr>
+                  <tr><td><span class="method-dot lane-flota"></span> Flota proprie</td><td class="num">23</td></tr>
+                  <tr><td><span class="method-dot lane-carrier-2"></span> Transportatorul 2</td><td class="num">11</td></tr>
+                  <tr><td><span class="method-dot lane-neplanificat"></span> Neplanificate</td><td class="num">3</td></tr>
                 </tbody>
               </table>
             </div>

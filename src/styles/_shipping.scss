@@ -1,0 +1,55 @@
+@use "config" as *;
+
+// Expedieri: meniul de stări în stânga (cu numărul de expedieri), lista în dreapta.
+// Meniul de stări și starea din rând sunt comune (src/styles/_tms.scss).
+
+.shipments-page {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+
+  @include media-breakpoint-down(lg) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.shipments-table td {
+  white-space: nowrap;
+}
+
+// acțiunile rămân la vedere, lipite de marginea din dreapta, chiar dacă tabelul e mai lat
+.shipments-table td:last-child,
+.shipments-table th:last-child {
+  position: sticky;
+  right: 0;
+  // fundal opac, cu o linie de 1 px la stânga (fără umbre)
+  background: linear-gradient(to right, var(--tms-line) 1px, var(--tms-surface) 1px);
+}
+
+.shipments-table thead th:last-child {
+  z-index: 2;
+  background: linear-gradient(to right, var(--tms-line) 1px, var(--tms-surface-2) 1px);
+}
+
+// textele lungi (client, localitate) se taie cu „…”; întregi la hover
+.cell-clip {
+  display: block;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  &.is-short {
+    max-width: 100px;
+  }
+}
+
+.ship-events {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.8125rem;
+
+  li + li {
+    margin-top: 0.35rem;
+  }
+}

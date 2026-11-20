@@ -1,9 +1,11 @@
 // Navigarea în aplicație fără reîncărcarea paginii.
 //
 // La click pe un link intern (sau la un formular GET), cerem pagina de pe server,
-// ca la o navigare obișnuită, și înlocuim doar conținutul (#content), titlul,
-// meniul și tema. Layout-ul rămâne pe loc, iar datele din store.js (planul)
-// rămân încărcate între pagini. Înapoi/Înainte din browser merg normal.
+// ca la o navigare obișnuită, și înlocuim doar conținutul (#content), titlul, bara de
+// sus (#shell), taburile (#tabbar) și tema. Layout-ul rămâne pe loc, iar datele din
+// store.js (planul) rămân încărcate între pagini. Înapoi/Înainte din browser merg
+// normal. Din cod (căutarea, scurtăturile) se navighează cu visit(href); după fiecare
+// pagină nouă, pe document se aude evenimentul „tms:navigated”.
 //
 // Fiecare pagină are un modul (<div data-module="nume">). mount(el, page) primește
 // un obiect `page`: prin el modulul își înregistrează timerele, ascultătorii de pe
@@ -12,17 +14,10 @@
 
 import { url } from "./tms/format.js";
 
-// Modulul paginii: se descarcă doar pe pagina lui (three.js și harta sunt mari)
-const MODULES = {
-  dashboard: () => import("./pages/dashboard.js"),
-  orders: () => import("./pages/orders.js"),
-  planning: () => import("./pages/planning.js"),
-  settings: () => import("./pages/settings.js"),
-  vehicles: () => import("./pages/vehicles.js"),
-  trips: () => import("./pages/trips.js"),
-  labels: () => import("./pages/labels.js"),
-  appearance: () => import("./pages/appearance.js"),
-};
+// Modulul paginii (<div data-module="nume"> → src/pages/nume.js), găsit singur: o
+// pagină nouă e doar un fișier nou. Se descarcă doar pe pagina lui (three.js și harta sunt mari).
+const PAGES = import.meta.glob("./pages/*.js");
+const pageModule = (name) => PAGES[`./pages/${name}.js`];
 
 // Adrese care nu sunt pagini cu layout: API, foi de print, descărcări, autentificare
 const OUTSIDE = /^(api|labels\/(order|trip|parcel)|etransport|company-logo|login|logout)(\/|$)/;
@@ -85,7 +80,7 @@ function createPage() {
 
 function mountModules(root) {
   for (const el of root.querySelectorAll("[data-module]")) {
-    const load = MODULES[el.dataset.module];
+    const load = pageModule(el.dataset.module);
     if (!load) continue;
     const page = createPage();
     pages.push(page);
@@ -122,7 +117,11 @@ function rememberScroll() {
   window.history.replaceState({ ...window.history.state, tms: true, scroll: content?.scrollTop ?? 0 }, "");
 }
 
-/** Pune în pagină conținutul, titlul, meniul și tema din documentul primit. */
+/**
+ * Pune în pagină conținutul, titlul, bara de sus, taburile și tema din documentul primit.
+ * Bara de sus și taburile vin întregi de la server: secțiunea și pagina curentă, firma
+ * (logo-ul se poate schimba din Setări), panoul cu toate paginile (închis).
+ */
 function swap(doc, scroll) {
   const content = document.getElementById("content");
   const next = doc.getElementById("content");
@@ -131,22 +130,19 @@ function swap(doc, scroll) {
   document.title = doc.title;
   content.replaceChildren(...next.childNodes);
 
-  for (const selector of [".header-title", ".sidebar-nav", ".sidebar-brand", "#tms-theme"]) {
+  for (const selector of ["#shell", "#tabbar", ".statusbar-right", "#tms-theme"]) {
     const here = document.querySelector(selector);
     const there = doc.querySelector(selector);
-    if (here && there) here.innerHTML = there.innerHTML;
+    if (here && there) here.replaceChildren(...there.childNodes);
   }
   document.documentElement.dataset.scheme = doc.documentElement.dataset.scheme ?? "light";
   const token = doc.querySelector('meta[name="csrf-token"]')?.content;
   if (token) document.querySelector('meta[name="csrf-token"]')?.setAttribute("content", token);
 
-  // meniul de pe telefon se închide după alegere
-  document.getElementById("sidebar")?.classList.remove("open");
-  document.getElementById("backdrop")?.classList.remove("show");
-
   content.scrollTop = scroll;
   content.focus({ preventScroll: true });
   mountModules(content);
+  document.dispatchEvent(new CustomEvent("tms:navigated"));
 }
 
 /**
@@ -179,6 +175,24 @@ async function navigate(target, { push = true, scroll = 0 } = {}) {
   }
 }
 
+/** Pleacă spre o pagină a aplicației: cu confirmare la modificări nesalvate, ținând minte derularea. */
+function go(target) {
+  if (!confirmLeave()) return;
+  rememberScroll();
+  navigate(target.href);
+}
+
+/**
+ * Deschide adresa ca un click pe un link: fără reîncărcare dacă e o pagină a
+ * aplicației (cu confirmarea modificărilor nesalvate), altfel normal.
+ */
+export function visit(href) {
+  const target = inside(href);
+  if (!target || !document.getElementById("content")) window.location.assign(href);
+  else if (sameDocument(target)) window.location.hash = target.hash;
+  else go(target);
+}
+
 function onClick(e) {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   const link = e.target.closest("a[href]");
@@ -187,9 +201,7 @@ function onClick(e) {
   if (!target || sameDocument(target)) return;
 
   e.preventDefault();
-  if (!confirmLeave()) return;
-  rememberScroll();
-  navigate(target.href);
+  go(target);
 }
 
 function onSubmit(e) {
@@ -199,10 +211,8 @@ function onSubmit(e) {
   if (!target) return;
 
   e.preventDefault();
-  if (!confirmLeave()) return;
   target.search = new URLSearchParams(new FormData(form, e.submitter)).toString();
-  rememberScroll();
-  navigate(target.href);
+  go(target);
 }
 
 function onPopState(e) {

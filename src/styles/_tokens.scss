@@ -1,52 +1,56 @@
-// Tokenurile de design: valorile implicite (tema „Grafit”).
+// Tokenurile de design: valorile implicite (tema „Standard”, bara de sus deschisă).
 // Tema aleasă în pagina Aspect le înlocuiește printr-un <style> pus de server
 // (app/Appearance/Themes.php are aceleași nume și aceleași valori implicite).
 
 :root {
   --tms-scheme: light;
 
-  --tms-bg: #f1f0ec;
+  --tms-bg: #f5f6f7;
   --tms-surface: #ffffff;
-  --tms-surface-2: #f6f5f1;
-  --tms-line: #dcdad3;
-  --tms-line-strong: #1d1d1b;
-  --tms-ink: #1d1d1b;
-  --tms-ink-2: #5a5952;
-  --tms-ink-3: #8c8a82;
+  --tms-surface-2: #eff1f2;
+  --tms-line: #e5e5e5;
+  --tms-line-strong: #d9d9d9;
+  --tms-ink: #131e29;
+  --tms-ink-2: #556b82;
+  --tms-ink-3: #758ca4;
 
-  --tms-accent: #1d1d1b;
+  --tms-accent: #0070f2;
   --tms-accent-ink: #ffffff;
 
-  --tms-danger: #b42318;
-  --tms-warning: #a16207;
-  --tms-success: #2d6a4f;
+  --tms-danger: #aa0808;
+  --tms-warning: #e76500;
+  --tms-success: #256f3a;
 
   // metodele de transport
-  --tms-flota: #2d6a4f;
-  --tms-platforma: #4f5d75;
-  --tms-curier: #b7791f;
-  --tms-neplanificat: #b42318;
+  --tms-flota: #30914c;
+  --tms-carrier-1: #168eff; // transportatorii, în ordinea culorilor alese în Setări
+  --tms-carrier-2: #c87b00;
+  --tms-carrier-3: #8b47d7;
+  --tms-carrier-4: #049f9a;
+  --tms-carrier-5: #df1278;
+  --tms-carrier-6: #75980b;
+  --tms-neplanificat: #f53232;
 
   // cursele și opririle (hartă, 3D, liste)
-  --tms-stop-1: #2d6a4f;
-  --tms-stop-2: #b7791f;
-  --tms-stop-3: #4f5d75;
-  --tms-stop-4: #9c2f5a;
-  --tms-stop-5: #6b5b95;
-  --tms-stop-6: #1f7a8c;
-  --tms-stop-7: #a0522d;
-  --tms-stop-8: #5a7d2a;
-  --tms-stop-9: #8c3b1f;
-  --tms-stop-10: #3d5a80;
+  --tms-stop-1: #168eff;
+  --tms-stop-2: #c87b00;
+  --tms-stop-3: #75980b;
+  --tms-stop-4: #df1278;
+  --tms-stop-5: #8b47d7;
+  --tms-stop-6: #049f9a;
+  --tms-stop-7: #0070f2;
+  --tms-stop-8: #cc00dc;
+  --tms-stop-9: #798c77;
+  --tms-stop-10: #da6c6c;
   --tms-on-stop: #ffffff; // textul pe culorile curselor
 
-  // bara laterală (deschisă: aceleași ca pagina)
-  --tms-side-bg: #ffffff;
-  --tms-side-ink: #1d1d1b;
-  --tms-side-ink-2: #5a5952;
-  --tms-side-line: #dcdad3;
-  --tms-side-hover: #f6f5f1;
-  --tms-side-accent: #1d1d1b;
+  // bara de sus (implicit deschisă: aceleași culori ca pagina)
+  --tms-shell-bg: #ffffff;
+  --tms-shell-ink: #131e29;
+  --tms-shell-ink-2: #556b82;
+  --tms-shell-line: #e5e5e5;
+  --tms-shell-hover: #eff1f2;
+  --tms-shell-accent: #0070f2;
 
   --tms-radius: 0px;
   --tms-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

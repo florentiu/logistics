@@ -1,5 +1,5 @@
 import { getPlan, ready, subscribe } from "../tms/store.js";
-import { METHODS, count, dayPhase, km, lei, m3, methodDot, num, progress, url } from "../tms/format.js";
+import { carrierIds, count, dayPhase, esc, hasModule, km, lei, m3, methodDot, methodOf, num, progress, url } from "../tms/format.js";
 
 // Panou principal: unde suntem în zi, câte comenzi, cum sunt împărțite.
 
@@ -55,7 +55,7 @@ export async function mount(root, page) {
       const t = plan.totals[m];
       return `
         <tr>
-          <td><span class="d-inline-flex align-items-center gap-2">${methodDot(m)} ${METHODS[m].label}</span></td>
+          <td><span class="d-inline-flex align-items-center gap-2">${methodDot(m)} ${esc(methodOf(m).label)}</span></td>
           <td class="num">${num(t.count)}</td>
           <td class="num">${num(t.parcels)}</td>
           <td class="num">${m3(t.m3)}</td>
@@ -68,7 +68,7 @@ export async function mount(root, page) {
       <div class="table-scroll">
         <table class="table tms-table">
           <thead><tr><th>Metodă</th><th class="num">Comenzi</th><th class="num">Colete</th><th class="num">Volum</th><th class="num">Cost estimat</th></tr></thead>
-          <tbody>${["flota", "platforma", "curier", "neplanificat"].map(methodRow).join("")}</tbody>
+          <tbody>${["flota", ...carrierIds(), "neplanificat"].map(methodRow).join("")}</tbody>
         </table>
       </div>
       <div class="tms-card-body border-top">
@@ -77,7 +77,7 @@ export async function mount(root, page) {
           .map(
             (v) => `
               <div class="fleet-row">
-                <a href="${url("vehicles")}?v=${v.id}" class="fw-semibold text-decoration-none">${v.plate}</a>
+                ${hasModule("fleet") ? `<a href="${url("vehicles")}?v=${v.id}" class="fw-semibold text-decoration-none">${v.plate}</a>` : `<strong>${v.plate}</strong>`}
                 ${progress(v.m3 / v.capacityM3, `Volum ${v.plate}`)}
                 <span class="text-body-secondary">${num((v.m3 / v.capacityM3) * 100)}% volum · ${count(v.orders.length, "oprire", "opriri")} · ${km(v.km)}</span>
               </div>`,
@@ -85,8 +85,8 @@ export async function mount(root, page) {
           .join("")}
       </div>`;
 
-    const short = { flota: "Flotă", platforma: "Platformă", curier: "Curier", neplanificat: "Nepl." };
-    const cols = ["flota", "platforma", "curier", "neplanificat"];
+    const short = { flota: "Flotă", neplanificat: "Nepl." };
+    const cols = ["flota", ...carrierIds(), "neplanificat"];
     els.zones.innerHTML = `
       <header class="tms-card-head"><h2>Pe zone</h2></header>
       <div class="table-scroll">
@@ -94,7 +94,7 @@ export async function mount(root, page) {
           <thead>
             <tr>
               <th>Zonă</th><th class="num">Total</th>
-              ${cols.map((m) => `<th class="num" title="${METHODS[m].label}"><span class="d-inline-flex align-items-center gap-1">${methodDot(m)} ${short[m]}</span></th>`).join("")}
+              ${cols.map((m) => `<th class="num" title="${esc(methodOf(m).label)}"><span class="d-inline-flex align-items-center gap-1">${methodDot(m)} ${esc(short[m] ?? methodOf(m).label)}</span></th>`).join("")}
             </tr>
           </thead>
           <tbody>

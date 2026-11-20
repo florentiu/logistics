@@ -40,8 +40,8 @@ final class OrderTest extends TestCase
         $courier = MoveTarget::parse('curier');
 
         $this->assertSame([Method::Flota, 'v1', 'vehicle:v1'], [$van->method, $van->vehicleId, (string) $van]);
-        $this->assertSame([Method::Curier, null, 'curier'], [$courier->method, $courier->vehicleId, (string) $courier]);
-        foreach (['', 'maine', 'vehicle:', 'xyz'] as $value) {
+        $this->assertSame([Method::Curierat, null, 'curier', 'curier'], [$courier->method, $courier->vehicleId, $courier->carrierId, (string) $courier]);
+        foreach (['', 'vehicle:', 'curierat', 'Nume Cu Spații'] as $value) {
             $this->assertNull(MoveTarget::parse($value), $value);
         }
     }

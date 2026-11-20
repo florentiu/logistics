@@ -2,11 +2,12 @@
 
 namespace Tests;
 
+use App\Modules\Modules;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Teste pe tabelele unei firme (migrările din database/migrations/tenant), direct pe
+ * Teste pe tabelele unei firme (migrările comune și ale modulelor), direct pe
  * o bază PostgreSQL de test (tms_testing_core), fără domenii și fără HTTP. Baza se
  * recreează la fiecare test, ca numerotarea (id-urile) să pornească mereu de la 1,
  * ca în referințe.
@@ -23,6 +24,6 @@ abstract class TenantTestCase extends TestCase
 
     protected function migrateFreshUsing()
     {
-        return ['--path' => 'database/migrations/tenant', '--drop-views' => false, '--drop-types' => false];
+        return ['--path' => app(Modules::class)->migrationPaths(database_path('migrations/tenant')), '--realpath' => true, '--drop-views' => false, '--drop-types' => false];
     }
 }

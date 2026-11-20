@@ -33,7 +33,7 @@ final class HistoryTest extends TestCase
 
         $service->move([$order], MoveTarget::vehicle('v2'));
         $service->move([$order], MoveTarget::vehicle('v2')); // e deja acolo: nimic nou
-        $service->move([$order], MoveTarget::method(Method::Curier));
+        $service->move([$order], MoveTarget::carrier('curier'));
         $service->move([$order], MoveTarget::method(Method::Flota));
         $service->move([$order], null);
 
@@ -63,17 +63,20 @@ final class HistoryTest extends TestCase
         }
         $this->assertSame([], $this->memHistory->all());
 
-        $service->move($open, MoveTarget::method(Method::Curier));
+        $service->move($open, MoveTarget::carrier('curier'));
         $day = $service->confirm();
         $service->clearMoves();
 
-        [$confirmed, $cleared] = array_slice($this->memHistory->all(), count($open));
-        $trips                 = count(array_filter($day->plan->trips, static fn ($t) => ! $t->isEmpty()));
+        [$confirmed, $shipments, $cleared] = array_slice($this->memHistory->all(), count($open));
+        $trips    = count(array_filter($day->plan->trips, static fn ($t) => ! $t->isEmpty()));
+        $couriers = count(array_filter($day->plan->orders, static fn ($o) => $o->is(Method::Curierat)));
 
         $this->assertSame([Action::PlanConfirmed, '2026-11-18'], [$confirmed->action, $confirmed->subject]);
         $this->assertSame(['orders' => count($day->plan->orders), 'trips' => $trips], $confirmed->details);
         $this->assertSame(count($day->plan->orders) . " comenzi, {$trips} curse", $confirmed->description());
 
+        // la confirmare, modulul Expedieri (observator) face câte o expediere pe comandă trimisă prin curierat
+        $this->assertSame([Action::ShipmentsCreated, '2026-11-18', ['count' => $couriers]], [$shipments->action, $shipments->subject, $shipments->details]);
         $this->assertSame([Action::PlanMovesCleared, ['count' => count($open)]], [$cleared->action, $cleared->details]);
     }
 

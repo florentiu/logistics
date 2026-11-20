@@ -42,4 +42,18 @@ class User extends Authenticatable
     {
         return self::ROLES[$this->role] ?? $this->role;
     }
+
+    /** Cum apare în aplicație: numele sau, dacă nu are, emailul. */
+    public function displayName(): string
+    {
+        return $this->name ?: $this->email;
+    }
+
+    /** Inițialele din bara de sus: „ȘT” pentru „Șef Test”, „AD” pentru „ana.dobre@firma.ro”. */
+    public function initials(): string
+    {
+        $parts = preg_split('/[\s._@-]+/u', $this->displayName(), -1, PREG_SPLIT_NO_EMPTY) ?: ['?'];
+
+        return mb_strtoupper(mb_substr($parts[0], 0, 1) . mb_substr($parts[1] ?? '', 0, 1));
+    }
 }

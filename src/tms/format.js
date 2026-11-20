@@ -5,21 +5,36 @@ export function token(name, fallback = "") {
   return getComputedStyle(document.documentElement).getPropertyValue(`--tms-${name}`).trim() || fallback;
 }
 
-// Metodele de transport; culoarea vine din --tms-neplanificat, --tms-flota, ...
-const method = (id, label, one) => ({
+// Coloanele planului: neplanificat, flota, apoi transportatorii firmei (din Setări; vin
+// odată cu planul, prin setCarriers). Culoarea e a temei (--tms-flota, --tms-carrier-1 …);
+// clasa lane-* o pune pe elemente (method-dot, method-badge, coloanele din Planificare).
+const lane = (id, label, one, colorToken, carrier = false) => ({
+  id,
   label,
   one,
+  carrier,
+  cls: `lane-${colorToken}`,
   get color() {
-    return token(id, "#5a5952");
+    return token(colorToken, "#5a5952");
   },
 });
 
-export const METHODS = {
-  neplanificat: method("neplanificat", "Neplanificate", "Neplanificat"),
-  flota: method("flota", "Flota proprie", "Mașina proprie"),
-  platforma: method("platforma", "Platformă curierat", "Platformă curierat"),
-  curier: method("curier", "Curier", "Curier"),
-};
+export const METHODS = {};
+
+/** Transportatorii firmei ({ id, name, color }), în ordinea din Setări. */
+export function setCarriers(carriers = []) {
+  for (const key of Object.keys(METHODS)) delete METHODS[key];
+  METHODS.neplanificat = lane("neplanificat", "Neplanificate", "Neplanificat", "neplanificat");
+  METHODS.flota = lane("flota", "Flota proprie", "Mașina proprie", "flota");
+  for (const c of carriers) METHODS[c.id] = lane(c.id, c.name, c.name, `carrier-${c.color}`, true);
+}
+setCarriers();
+
+/** Cheile transportatorilor, în ordinea din Setări. */
+export const carrierIds = () => Object.values(METHODS).filter((m) => m.carrier).map((m) => m.id);
+
+/** O coloană; una necunoscută (de exemplu un transportator șters) se arată după cheie. */
+export const methodOf = (key) => METHODS[key] ?? lane(key, key, key, "neplanificat");
 
 // Culoarea unei opriri / curse (1, 2, 3 ...): --tms-stop-1 … --tms-stop-10, apoi se reiau
 export const STOP_COUNT = 10;
@@ -77,19 +92,6 @@ export function dayPhase(settings, now = new Date()) {
   return { id: "incheiat", title: "Planificarea s-a încheiat", left: null, until: settings.planningEnd, urgent: false };
 }
 
-const ICON_CLOCK =
-  '<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
-
-export function phasePill(settings) {
-  const p = dayPhase(settings);
-  if (p.id === "comenzi") {
-    return `<span class="phase-pill is-orders">${ICON_CLOCK}<span>Se primesc comenzi · <strong>${p.left}</strong> până la ${p.until}</span></span>`;
-  }
-  if (p.id === "planificare") {
-    return `<span class="phase-pill is-planning${p.urgent ? " is-urgent" : ""}">${ICON_CLOCK}<span>Planificare · <strong>${p.left}</strong> până la ${p.until}</span></span>`;
-  }
-  return `<span class="phase-pill is-done">${ICON_CLOCK}<span>Planificarea s-a încheiat la ${p.until}</span></span>`;
-}
 
 // Bară de progres Bootstrap: galbenă de la 90%, roșie peste 100%
 export const tone = (ratio) => (ratio > 1 ? "bg-danger" : ratio >= 0.9 ? "bg-warning" : "");
@@ -99,15 +101,23 @@ export function progress(ratio, label = "") {
   return `<div class="progress" role="progressbar" aria-label="${esc(label)}" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar ${tone(ratio)}" style="width:${pct}%"></div></div>`;
 }
 
-export const methodDot = (method) => `<span class="method-dot method-dot-${method}"></span>`;
+export const methodDot = (method) => `<span class="method-dot ${methodOf(method).cls}"></span>`;
 
 export const methodBadge = (method) =>
-  `<span class="badge method-badge method-badge-${method}">${METHODS[method].one}</span>`;
+  `<span class="badge method-badge ${methodOf(method).cls}">${esc(methodOf(method).one)}</span>`;
 
 // Adresa unei pagini, relativ la baza aplicației (<meta name="base-url">)
 export function url(path = "") {
   const base = document.querySelector('meta[name="base-url"]')?.content ?? "/";
   return base.replace(/\/$/, "") + "/" + path.replace(/^\//, "");
+}
+
+/**
+ * E pornit modulul pentru firmă? (<meta name="modules">, din layout.) O pagină pune
+ * un link sau un buton spre alt modul doar dacă acela e pornit.
+ */
+export function hasModule(id) {
+  return (document.querySelector('meta[name="modules"]')?.content ?? "").split(" ").includes(id);
 }
 
 /**

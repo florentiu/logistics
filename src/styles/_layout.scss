@@ -1,38 +1,29 @@
 @use "config" as *;
 
-.layout {
+// Fereastra, pe rânduri: bara de sus, taburile secțiunii, pagina (singura care se
+// derulează) și bara de status. Pagina are toată lățimea ferestrei.
+.app {
   display: grid;
-  grid-template-columns: $sidebar-width 1fr;
+  grid-template-rows: $shell-height $tabbar-height minmax(0, 1fr) auto;
   height: 100vh;
   height: 100dvh;
-
-  @include media-breakpoint-down(md) {
-    grid-template-columns: 1fr;
-  }
 }
 
-.main {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-
-// Navigarea fără reîncărcare (src/navigator.js): o linie sub antet cât se încarcă pagina
-.main::before {
+// Navigarea fără reîncărcare (src/navigator.js): o linie sub taburi cât se încarcă pagina
+.tabbar::after {
   content: "";
   position: absolute;
-  top: $header-height - 2px;
+  bottom: -1px;
   left: 0;
   z-index: 2;
   width: 0;
   height: 2px;
   background: $accent;
   opacity: 0;
+  pointer-events: none;
 }
 
-.is-navigating .main::before {
+.is-navigating .tabbar::after {
   opacity: 1;
   animation: tms-loading 1.2s ease-out forwards;
 }
@@ -52,12 +43,19 @@
   transition: opacity 0.15s;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .is-navigating .tabbar::after {
+    width: 85%;
+    animation: none;
+  }
+}
+
 .content {
-  flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 1.25rem 1.5rem 1.5rem;
+  padding: 0.75rem 1rem 1rem;
   overflow: auto;
 
   &:focus {
@@ -65,7 +63,7 @@
   }
 
   @include media-breakpoint-down(md) {
-    padding: 1rem;
+    padding: 0.75rem;
   }
 }
 
@@ -84,19 +82,5 @@
     top: 0;
     left: 0;
     display: block;
-  }
-}
-
-.backdrop {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: $zindex-offcanvas-backdrop;
-  background: color-mix(in srgb, var(--tms-ink) 45%, transparent);
-
-  @include media-breakpoint-down(md) {
-    &.show {
-      display: block;
-    }
   }
 }

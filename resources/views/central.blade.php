@@ -10,7 +10,7 @@
   <main class="auth-page">
     <div class="auth-card">
       <div class="card-body p-4">
-        <div class="auth-brand"><span class="sidebar-mark">TMS</span>Platforma TMS</div>
+        <div class="auth-brand"><span class="brand-mark">TMS</span>Platforma TMS</div>
         <p class="mb-2">Fiecare firmă are adresa ei: <span class="mono">firma.{{ request()->getHost() }}</span>.</p>
         <p class="text-body-secondary small mb-0">O firmă nouă: <span class="mono">php artisan tms:firma &lt;id&gt; "&lt;nume&gt;"</span></p>
       </div>

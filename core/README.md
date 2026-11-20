@@ -18,9 +18,10 @@ exemplu `chillerlan/php-qrcode` pentru codurile QR.
         │  JSON / HTML
  app/   Laravel ────── Controllers: citesc cererea → apelează nucleul → răspuns HTTP
         │              Fortify (autentificare), CSRF, rolurile (Gate), firmele (stancl/tenancy)
-        │              Views (Blade), migrări, seeder-e, comenzile tms:*
-        │              Infrastructure/: implementările interfețelor (baza firmei, HTTP, URL, fișiere)
-        │              Providers/AppServiceProvider.php: singurul loc unde se leagă totul
+        │              Modules/<Nume>: modulele (comenzi, planificare, foi ...), fiecare cu
+        │                legăturile, rutele, meniul, view-urile și migrările lui
+        │              Infrastructure/: adaptoarele comune (baza firmei, HTTP, URL, fișiere)
+        │              Views (Blade) comune, comenzile tms:*
         ▼
  core/  Tms\ ───────── logica; vorbește cu exteriorul doar prin interfețe
 ```
@@ -35,8 +36,11 @@ sub el, deci nu există dependențe circulare:
 ```
  5  Labels       foile pentru colete
  4  ETransport   declarațiile pentru cursele din plan
+ 4  Shipping     expedierile prin transportatori
  3  Planning     planul zilei
+ 3  Warehouse    stocul: locații, depozitare, culegere, mișcări
  2  Settings     ce a ales firma: program, depozit, praguri, firma
+ 2  Inbound      sosirile de marfă: avize, poartă, rampe, recepție
  1  Orders  Routing  History
  0  Shared  Geo  Transport  Fleet
 ```
@@ -50,15 +54,18 @@ ceva de pe stratul lui sau de mai sus, sau dacă apare un namespace nou fără s
 |---|---|
 | `Tms\Planning` | `PlanService` (planul de azi: calcul, mutări, confirmare) → `DayPlan` (ziua: fereastra, setările, confirmarea, mâine) → `Plan` (ce a hotărât planificarea) → `PlannedOrder` (comanda gata hotărâtă) și `Trip` (cursa gata făcută). `Planner` (propunerea și costurile), `FleetRoutes` (cursele flotei, regulă cu regulă), `Assignment` (comanda în lucru), `Route` (cursa în lucru, 2-opt), `TransportLookup` (transportul oricărei comenzi și filtrul din pagina Comenzi; primește planul zilei, nu îl calculează), `MoveTarget` (mutarea dispecerului), `Insertion` |
 | `Tms\Settings` | `Settings` (programul zilei, depozitul, regulile, firma; `windowFor($zi)`), `PlanningRules` (pragurile din Setări: ce e o comandă mare, pe unde pleacă cele mici, cât costă), `Depot` (depozitul ales), `Company` (datele firmei, logo-ul, regula CUI-ului), `SettingsForm` (validarea din pagina Setări, câmp cu câmp), `SettingsStore` (citește, salvează, resetează, pune logo-ul), interfața `SettingsRepository` |
-| `Tms\Transport` | `Method` (enum: flota, platforma, curier, neplanificat), `OrderTransport` (ce știm despre transportul unei comenzi: o metodă, „mâine” sau necunoscut) |
-| `Tms\History` | `History` (ține minte cine a făcut o acțiune și când, din `CurrentUser` și `Clock`; o citește pe zile), `Entry` (o acțiune, cu valorile de atunci și textul ei), `Action` (enum: mutare, mutări anulate, plan confirmat, foaie corectată, corecturi șterse), interfața `HistoryRepository`. Scriu în el `PlanService` și `ParcelLabels` |
+| `Tms\Transport` | `Method` (enum: neplanificat, flota, curierat), `Carrier` și `Carriers` (transportatorii firmei, din Setări: cheie, nume, lei pe colet, integrare, culoare; tot de aici vin coloanele planului), `OrderTransport` (ce știm despre transportul unei comenzi: flota, un transportator, „mâine” sau necunoscut) |
+| `Tms\History` | `History` (ține minte cine a făcut o acțiune și când, din `CurrentUser` și `Clock`; o citește pe zile), `Entry` (o acțiune, cu valorile de atunci și textul ei), `Action` (enum: mutare, mutări anulate, plan confirmat, foaie corectată, corecturi șterse, expedieri create, AWB introdus, stare expediere, pașii sosirilor), interfața `HistoryRepository`. Scriu în el `PlanService`, `ParcelLabels`, `ShippingService` și `InboundService` |
 | `Tms\Labels` | `ParcelLabels` (foile unei comenzi sau curse: alege contextul), `ParcelLabel` (foaia unui colet), `Recipient`, `Sender`, `TransportBlock`, `Content` (blocurile ei), `Correctable` (schimbă un câmp al unui bloc), `LabelFactory` (o completează), `LabelTransport` (cu ce pleacă comanda; dă blocul transport), `QrSvg`, `LabelCorrections` (corecturile de mână), `LabelField` și `LabelLevel` (enum: ce se corectează și unde), `CorrectionForm` (validarea formularului), `ParcelList` (coletele zilei pe transport), `ParcelCode` (CMD-30337-03) |
 | `Tms\ETransport` | `ETransport` (XML-ul ANAF + validarea pe schemă, în `schema/`), `TripDeclarations` (declarațiile unei curse), excepțiile pentru erori |
+| `Tms\Inbound` | `InboundService` (pașii unei sosiri: poartă, rampă, recepție, plecare, anulare, diferențe lămurite; rampa ocupată nu primește alt camion; istoric; la recepție anunță `ReceiptObserver`-ii), `Arrival` (un aviz și drumul lui; fiecare pas doar din starea dinainte), `ArrivalLine` (un produs: anunțat, primit, deteriorat; diferențele), `ArrivalStatus` (enum), `InboundRules` (rampe, durata programării, toleranța, așteptarea la poartă), interfața `ArrivalRepository`, `InvalidArrivalStep`, `ArrivalNotFound` |
+| `Tms\Warehouse` | `WarehouseService` (marfa bună dintr-o recepție intră în zona de recepție, o singură dată; depozitarea pe raft, cu locația sugerată; blocarea locațiilor; istoric), `PickingService` (comenzile fără listă; lista de culegere de pe rafturi: stocul cel mai vechi, fără rafturi blocate și fără ce e promis altor liste, restul lipsă; culegerea în zona de expediere; încărcarea, care scoate marfa din depozit; istoric), `Pick`, `PickLine` și `PickStatus` (lista și pașii ei), `Location` (raft, zona de recepție sau cea de expediere; blocată cu motiv), `StockItem`, `StockMove` și `MoveKind` (registrul de stoc), interfețele `WarehouseRepository` și `PickRepository`, `InvalidStockMove` |
+| `Tms\Shipping` | `ShippingService` (expedierile: din planul confirmat ca `PlanObserver`, AWB scris sau generat, etichetă, stări de mână sau de la transportator, istoric), `Gateway\CarrierGateway` (integrarea unui transportator, Strategy) și `Gateway\Gateways` (registrul integrărilor), `Innoship\InnoshipGateway` (adaptorul Innoship) și `Innoship\InnoshipStatus` (codurile lor → stările noastre), `Shipment` (o expediere; se schimbă doar pe drumurile permise), `ShipmentStatus` (enum: mașina de stări, `next()`), `ShipmentEvent` (un pas), interfața `ShipmentRepository`, `InvalidTransition` |
 | `Tms\Routing` | `DistanceMatrix` (distanțe reale sau estimate), `OsrmRoads` (serverul de rutare, cu cache), `EstimatedRoads` (fără server), `Geometry` |
 | `Tms\Geo` | `Point`, `Locations`: zone, localități, județe |
-| `Tms\Orders` | `Order`, `Package`, interfața `OrderRepository` |
+| `Tms\Orders` | `Order` (și produsele de cules: liniile cu cod de produs), `Package`, interfața `OrderRepository` |
 | `Tms\Fleet` | `Vehicle`, interfața `FleetRepository` |
-| `Tms\Shared` | `Clock` (`SystemClock`, `FixedClock`), `UrlGenerator`, `Actor` și interfața `CurrentUser` (cine face acțiunea) |
+| `Tms\Shared` | `Clock` (`SystemClock`, `FixedClock`), `UrlGenerator`, `Actor` și interfața `CurrentUser` (cine face acțiunea), `Quantity` (o cantitate, pentru oameni) |
 
 ## Interfețele și implementările lor
 
@@ -70,13 +77,20 @@ ceva de pe stratul lui sau de mai sus, sau dacă apare un namespace nou fără s
 | `Planning\PlanRepository` (mutări, planuri confirmate) | `DbPlanRepository` | `InMemoryPlans` |
 | `Labels\LabelOverrideRepository` | `DbLabelOverrideRepository` | `InMemoryLabelOverrides` |
 | `History\HistoryRepository` | `DbHistoryRepository` | `InMemoryHistory` |
+| `Shipping\ShipmentRepository` | `DbShipmentRepository` | `InMemoryShipments` |
+| `Inbound\ArrivalRepository` | `DbArrivalRepository` | `InMemoryArrivals` |
+| `Warehouse\WarehouseRepository` | `DbWarehouseRepository` | `InMemoryWarehouse` |
+| `Warehouse\PickRepository` | `DbPickRepository` | `InMemoryPicks` |
 | `Routing\RoadNetwork` | `OsrmRoads` din nucleu, cu `LaravelHttpClient` + `DbRoadCache` | `EstimatedRoads` |
 | `Shared\UrlGenerator` | `LaravelUrlGenerator` | o clasă anonimă în `InMemoryTms` |
 | `Shared\Clock` | `SystemClock` | `FixedClock` |
+| `Shared\HttpTransport` (integrări: orice metodă, antete, JSON) | `LaravelHttpTransport` | `FakeHttp` (server simulat) |
+| `Shared\Secrets` (chei API, criptate) | `DbSecrets` | — |
 | `Shared\CurrentUser` | `LaravelCurrentUser` (din sesiune; în consolă, „Sistem”) | `FixedUser` |
 
-Legăturile sunt în
-[`app/Providers/AppServiceProvider.php`](../app/Providers/AppServiceProvider.php).
+Legăturile sunt în modulele care le folosesc: `register()` din
+[`app/Modules/<Nume>/<Nume>Module.php`](../app/Modules/), încărcate de
+[`ModulesServiceProvider`](../app/Providers/ModulesServiceProvider.php).
 
 - **Interfețele** se rezolvă din nou la fiecare cerere a containerului (`bind`), deci
   planul se calculează pe datele firmei curente.
@@ -150,8 +164,17 @@ php artisan test
   - foile: `LabelBlocksTest` (blocurile foii), `ParcelLabelTest` (corecturile),
     `ParcelLabelsTest` (foile din planul zilei, lista de colete);
   - istoricul: `HistoryTest` (cine, când, de unde → unde, câmpurile schimbate);
+  - sosirile: `ArrivalTest` (pașii permiși, întârzierea, diferențele), `InboundServiceTest`
+    (rampele, istoricul), iar prin HTTP `InboundTest`;
+  - depozitul: `WarehouseServiceTest` (ce intră din recepție, sugestia, depozitarea,
+    blocările), `PickingServiceTest` (rafturile alese, promisiunile, lipsurile, culegerea,
+    încărcarea, pașii permiși), iar prin HTTP `WarehouseTest` și `PickingTest`;
   - plus aceleași referințe ca prin bază și testele de arhitectură
-    (`ArchitectureTest`, `PlanIsReadOnlyTest`).
+    (`ArchitectureTest`, `PlanIsReadOnlyTest`);
+  - modulele: `ModulesTest` (registrul: ce e pornit, dependențe, meniu, căutare),
+    `NavigationTest` (secțiunile, taburile, scurtăturile), iar prin HTTP
+    `CompanyModulesTest` (modul oprit pe firmă = 404, lipsește din navigare și din
+    căutare).
 - Testele de caracterizare (golden master) spun *că* s-a schimbat ceva, testele pe
   reguli spun *ce*. Exemplu: un prag pus greșit (`>=` în loc de `>`) nu schimbă
   nicio referință, pentru că în datele de test nu există o partidă de exact 500 kg,
@@ -167,9 +190,10 @@ aplicației e fixă (`phpunit.xml`), ca să apară aceeași în codurile QR.
 ## Pe alt framework
 
 1. Implementezi interfețele din tabelul de mai sus. Implementările în memorie sunt
-   cel mai scurt model, iar schema tabelelor e în `database/migrations/tenant/`.
-2. Construiești obiectele ca în `AppServiceProvider`.
-3. Păstrezi rutele și JSON-ul din `routes/tenant.php`, ca frontend-ul să meargă
+   cel mai scurt model, iar schema tabelelor e în `database/migrations/tenant/` și
+   în `app/Modules/*/migrations/`.
+2. Construiești obiectele ca în `register()` al modulelor (`app/Modules/*`).
+3. Păstrezi rutele și JSON-ul din `routes()` al modulelor, ca frontend-ul să meargă
    neschimbat.
 4. Rulezi testele de caracterizare pe noile implementări: trebuie să dea aceleași
    referințe.

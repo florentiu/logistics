@@ -29,7 +29,7 @@ final readonly class LabelTransport
         return match (true) {
             $this->transport->tomorrow       => 'Planul de mâine',
             $method === Method::Neplanificat => 'De planificat', // pe foaie: încă de hotărât
-            $method !== null                 => $method->label(),
+            $method !== null                 => $this->transport->label(),
             default                          => '—',
         };
     }

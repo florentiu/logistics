@@ -42,7 +42,11 @@ page.on("request", (r) => {
   if (new URL(r.url()).pathname.endsWith("/api/plan")) planRequests++;
 });
 
-const nav = (label) => page.click(`.sidebar-nav a:has-text("${label}")`);
+// Orice pagină, din panoul cu toate paginile (butonul din stânga barei de sus)
+const nav = async (label) => {
+  await page.click(".shell-btn[data-shell-toggle]");
+  await page.click(`#switcher a[data-page="${label}"]`);
+};
 const path = () => page.evaluate(() => location.pathname);
 const samePage = () => page.evaluate(() => window.__faraReincarcare === true);
 
@@ -63,28 +67,45 @@ try {
   const csrf = [await send({}), await send({ "X-CSRF-TOKEN": token })];
   check("CSRF: de pe alt site fără token 419, cu token 200", csrf[0] === 419 && csrf[1] === 200, csrf.join(" / "));
 
-  // ---------- meniul, pagină cu pagină ----------
+  // ---------- toate paginile, din panou: titlul, secțiunea și tabul ----------
   const pages = [
-    ["Comenzi", "/orders", '[data-module="orders"] table tbody tr'],
-    ["Planificare", "/planning", ".board-page .board-col"],
-    ["Curse", "/trips", ".leaflet-container"],
-    ["Vehicule", "/vehicles", ".viewport canvas"],
-    ["Foi colete", "/labels", ".labels-chip"],
-    ["Setări", "/settings", ".settings-grid .tms-card"],
-    ["Aspect", "/appearance", ".theme-tile"],
-    ["Panou principal", "/", ".kpi"],
+    ["Sosiri", "/inbound", ".inbound-table", "Sosiri"],
+    ["Rampe", "/inbound/docks", ".dock-board", "Sosiri"],
+    ["Neconformități", "/inbound/issues", ".issues-table", "Sosiri"],
+    ["Stoc", "/warehouse", ".stock-table", "Depozit"],
+    ["Depozitare", "/warehouse/putaway", ".putaway-table", "Depozit"],
+    ["Culegere", "/warehouse/picking", ".picking-page", "Depozit"],
+    ["Locații", "/warehouse/locations", ".locations-page", "Depozit"],
+    ["Mișcări", "/warehouse/moves", ".moves-table", "Depozit"],
+    ["Comenzi", "/orders", '[data-module="orders"] table tbody tr', "Transport"],
+    ["Planificare", "/planning", ".board-page .board-col", "Transport"],
+    ["Curse", "/trips", ".leaflet-container", "Transport"],
+    ["Vehicule", "/vehicles", ".viewport canvas", "Transport"],
+    ["Foi colete", "/labels", ".labels-chip", "Transport"],
+    ["Setări", "/settings", ".settings-grid .tms-card", ""], // Administrare: în meniul contului, nu în bară
+    ["Aspect", "/appearance", ".theme-tile", ""],
+    ["Panou principal", "/", ".kpi", ""],
   ];
-  for (const [label, url, ready] of pages) {
+  for (const [label, url, ready, section] of pages) {
     await nav(label);
     await page.waitForURL((u) => u.pathname === url);
     await page.waitForSelector(ready);
     const state = await page.evaluate(() => ({
       title: document.title,
-      header: document.querySelector(".header-title").textContent.trim(),
-      active: document.querySelector(".sidebar-nav a.active")?.textContent.trim(),
+      heading: document.querySelector("#tabbar h1").textContent.trim(),
+      tab: document.querySelector('#tabbar .tab[aria-current="page"]')?.textContent.trim() ?? "",
+      page: document.querySelector('#switcher a[aria-current="page"]')?.dataset.page,
+      section: document.querySelector('.shell-section[aria-current="true"]')?.textContent.trim() ?? "",
+      panelClosed: document.getElementById("switcher").hidden,
     }));
-    check(`${label}: fără reîncărcare, titlu și meniu`, (await samePage()) && state.title.startsWith(label) && state.header === label && state.active === label, JSON.stringify(state));
+    const tabOk = url === "/" ? state.tab === "" : state.tab === label;
+    check(
+      `${label}: fără reîncărcare, titlu, secțiune și tab`,
+      (await samePage()) && state.title.startsWith(label) && state.heading === label && state.page === label && state.section === section && tabOk && state.panelClosed,
+      JSON.stringify(state),
+    );
   }
+
   const leftovers = await page.evaluate(() => document.querySelectorAll("canvas, .leaflet-container").length);
   check("după plecare nu rămân scene 3D sau hărți", leftovers === 0, `${leftovers}`);
   check("planul se cere o singură dată pe tot drumul", planRequests === 1, `${planRequests} cereri /api/plan`);
@@ -108,12 +129,57 @@ try {
   await page.waitForSelector(".leaflet-container");
   check("Înainte", (await samePage()) && (await path()) === "/trips");
 
+  // ---------- secțiunea, taburile, scurtăturile și căutarea ----------
+  await page.click('.shell-section:has-text("Transport")');
+  await page.waitForURL((u) => u.pathname === "/orders");
+  await page.click('#tabbar .tab:has-text("Planificare")');
+  await page.waitForSelector(".board-page .board-col");
+  check("secțiunea duce la prima ei pagină, taburile la celelalte", (await samePage()) && (await path()) === "/planning");
+
+  await page.keyboard.press("g");
+  await page.keyboard.press("c");
+  await page.waitForURL((u) => u.pathname === "/orders");
+  await page.keyboard.press("g");
+  await page.keyboard.press("a");
+  await page.waitForSelector(".kpi");
+  check("scurtături: G C → Comenzi, G A → Panou principal", (await samePage()) && (await path()) === "/");
+
+  await page.click(".shell-btn[data-shell-toggle]");
+  await page.keyboard.press("Escape");
+  check("Esc închide panoul cu toate paginile", await page.evaluate(() => document.getElementById("switcher").hidden));
+
+  // ce e de rezolvat: aceeași listă în bara de sus și pe panoul principal
+  await page.waitForSelector(".attention-panel .attention-item, .attention-panel .attention-empty.is-clear");
+  await page.click(".shell-attention");
+  await page.waitForSelector(".attention-menu.show .attention-item, .attention-menu.show .attention-empty.is-clear");
+  const lists = await page.evaluate(() => [".attention-panel", ".attention-menu"].map((s) => document.querySelectorAll(`${s} .attention-item`).length));
+  check("De rezolvat: aceeași listă în bara de sus și pe panou", lists[0] === lists[1], lists.join(" / "));
+  await page.keyboard.press("Escape");
+
+  await page.keyboard.press("Control+k");
+  await page.waitForSelector(".palette.show .palette-input");
+  await page.keyboard.type("foi col");
+  await page.waitForSelector('.palette-item[aria-selected="true"]:has-text("Foi colete")');
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".labels-chip");
+  check("căutarea deschide o pagină după nume", (await samePage()) && (await path()) === "/labels");
+
+  // un cod scris (sau scanat) și Enter imediat: se deschide când vine răspunsul serverului
+  const plate = await page.evaluate(async () => (await (await fetch("api/plan")).json()).vehicles[0]?.plate ?? "");
+  await page.keyboard.press("/");
+  await page.waitForSelector(".palette.show .palette-input");
+  await page.keyboard.type(plate.replace(/\s+/g, ""));
+  await page.keyboard.press("Enter");
+  await page.waitForURL((u) => u.pathname === "/vehicles" && u.searchParams.has("v"));
+  await page.waitForSelector(".viewport canvas");
+  check(`căutarea după cod: ${plate} fără spații + Enter → vehiculul`, (await samePage()) && !(await page.isVisible(".palette.show")));
+
   // ---------- Comenzi: filtre și paginare (formular GET) ----------
   await nav("Comenzi");
   await page.waitForURL(/\/orders$/);
-  await page.fill('input[name="data"]', "");
+  await page.fill('input[name="date"]', "");
   await page.selectOption('select[name="zone"]', "transilvania");
-  await page.waitForFunction(() => location.search.includes("zona=transilvania"));
+  await page.waitForFunction(() => location.search.includes("zone=transilvania"));
   await page.waitForLoadState("networkidle");
   const zones = await page.$$eval('[data-module="orders"] tbody tr td:nth-child(5)', (tds) => [...new Set(tds.map((td) => td.textContent.trim()))]);
   check("filtrul de zonă", (await samePage()) && zones.join() === "Transilvania", zones.join());
@@ -128,7 +194,7 @@ try {
   await nav("Aspect");
   await page.waitForSelector(".theme-tile");
   const saved = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--tms-accent").trim());
-  await page.click('.theme-tile:has-text("Oxid")');
+  await page.click('.theme-tile:has-text("Contrast")');
   await page.waitForFunction(() => document.documentElement.style.getPropertyValue("--tms-accent") !== "");
   let asked = 0;
   page.once("dialog", (d) => {
@@ -160,12 +226,13 @@ try {
   await nav("Curse");
   await page.waitForURL(/\/trips$/);
 
-  // ---------- telefon: meniul se închide ----------
+  // ---------- telefon: secțiunile stau în panou, care se închide după alegere ----------
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.click("#menuBtn");
-  await nav("Vehicule");
+  check("telefon: secțiunile din bară sunt ascunse", !(await page.isVisible(".shell-sections")) && (await page.isVisible(".shell-picker")));
+  await page.click(".shell-picker");
+  await page.click('#switcher a[data-page="Vehicule"]');
   await page.waitForSelector(".viewport canvas");
-  check("telefon: meniul se închide după alegere", !(await page.evaluate(() => document.getElementById("sidebar").classList.contains("open"))));
+  check("telefon: panoul se închide după alegere", (await samePage()) && (await page.evaluate(() => document.getElementById("switcher").hidden)));
   await page.setViewportSize({ width: 1440, height: 900 });
 
   // ---------- sesiunea expirată ----------

@@ -4,6 +4,7 @@ use Tests\Support\InMemory\InMemoryTms;
 use Tests\TestCase;
 use Tms\Planning\PlannedOrder;
 use Tms\Planning\TransportLookup;
+use Tms\Transport\Carrier;
 use Tms\Transport\Method;
 use Tms\Transport\OrderTransport;
 
@@ -24,13 +25,13 @@ final class TransportLookupTest extends TestCase
         $day   = $this->memService()->plan();
         $today = $day->plan->orders[0];
         $late  = $day->tomorrow[0]->number; // intrată azi după ora limită
-        $this->confirm(self::OLD, Method::Platforma, 'Mutată manual');
+        $this->confirm(self::OLD, 'platforma', 'Mutată manual');
 
         $found = $this->lookup()->find($day, [$today->order->number, $late, self::OLD, 'CMD-99999']);
 
-        $this->assertSame([$today->method, $today->reason], [$found[$today->order->number]->method, $found[$today->order->number]->reason]);
+        $this->assertSame([$today->lane(), $today->reason], [$found[$today->order->number]->key(), $found[$today->order->number]->reason]);
         $this->assertSame([true, 'maine', 'Intrată după 16:00 → planul de mâine'], [$found[$late]->tomorrow, $found[$late]->key(), $found[$late]->reason]);
-        $this->assertSame([Method::Platforma, 'Mutată manual'], [$found[self::OLD]->method, $found[self::OLD]->reason]);
+        $this->assertSame([Method::Curierat, 'platforma', 'Platformă curierat', 'Mutată manual'], [$found[self::OLD]->method, $found[self::OLD]->key(), $found[self::OLD]->label(), $found[self::OLD]->reason]);
         $this->assertSame([false, null, 'Planul zilei nu a fost confirmat'], [$found['CMD-99999']->isKnown(), $found['CMD-99999']->key(), $found['CMD-99999']->reason]);
     }
 
@@ -38,20 +39,20 @@ final class TransportLookupTest extends TestCase
     {
         $day   = $this->memService()->plan();
         $today = $day->plan->orders[0];
-        $other = $today->method === Method::Curier ? Method::Platforma : Method::Curier;
+        $other = $today->lane() === 'curier' ? 'platforma' : 'curier';
         $this->confirm($today->order->number, $other, 'confirmare veche');
 
-        $this->assertSame($today->method, $this->lookup()->find($day, [$today->order->number])[$today->order->number]->method);
-        $this->assertNotContains($today->order->number, $this->lookup()->numbersWith($day, $other->value));
+        $this->assertSame($today->lane(), $this->lookup()->find($day, [$today->order->number])[$today->order->number]->key());
+        $this->assertNotContains($today->order->number, $this->lookup()->numbersWith($day, $other));
     }
 
     public function testFilterByMethodOrTomorrow(): void
     {
         $day = $this->memService()->plan();
-        $this->confirm(self::OLD, Method::Platforma, 'Mutată manual');
+        $this->confirm(self::OLD, 'platforma', 'Mutată manual');
 
-        $platforma = $this->lookup()->numbersWith($day, Method::Platforma->value);
-        $this->assertSame($day->plan->numbers(Method::Platforma), array_slice($platforma, 0, -1)); // întâi planul de azi
+        $platforma = $this->lookup()->numbersWith($day, 'platforma');
+        $this->assertSame($day->plan->numbersIn('platforma'), array_slice($platforma, 0, -1)); // întâi planul de azi
         $this->assertSame(self::OLD, end($platforma));                                            // apoi cele confirmate
 
         $this->assertSame(array_map(static fn ($o) => $o->number, $day->tomorrow), $this->lookup()->numbersWith($day, OrderTransport::TOMORROW));
@@ -63,12 +64,14 @@ final class TransportLookupTest extends TestCase
         return new TransportLookup($this->memPlans);
     }
 
-    /** O zi trecută, confirmată, cu o singură comandă. */
-    private function confirm(string $number, Method $method, string $reason): void
+    /** O zi trecută, confirmată, cu o singură comandă, în coloana dată („flota”, „platforma” …). */
+    private function confirm(string $number, string $lane, string $reason): void
     {
+        $method    = Method::tryFrom($lane) ?? Method::Curierat;
         $confirmed = new PlannedOrder(
             order: $this->memOrders->find($number),
             method: $method,
+            carrier: $method === Method::Curierat ? new Carrier($lane, $lane, 0) : null,
             reason: $reason,
             km: 0,
             big: false,

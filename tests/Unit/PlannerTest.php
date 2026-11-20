@@ -47,7 +47,7 @@ final class PlannerTest extends TestCase
     {
         $small = $this->plan([self::order('MARE', 'Brașov', boxes: 8), self::order('MICA', 'Constanța', boxes: 2)])->order('MICA');
 
-        $this->assertSame([Method::Curier, false, 32], [$small->method, $small->onTheWay, $small->cost]); // 16 lei × 2 colete
+        $this->assertSame(['curier', false, 32], [$small->lane(), $small->onTheWay, $small->cost]); // 16 lei × 2 colete
         $this->assertSame('Comandă mică, nu e pe drumul mașinii · Dobrogea → Curier', $small->reason);
     }
 
@@ -58,7 +58,7 @@ final class PlannerTest extends TestCase
         $this->assertGreaterThan(15, $detour); // cu limita implicită (15 km) Piteștiul nu e pe drum
 
         $this->assertSame(Method::Flota, $this->plan($orders, settings: ['maxDetourKm' => $detour + 1])->order('MICA')->method);
-        $this->assertSame(Method::Platforma, $this->plan($orders, settings: ['maxDetourKm' => $detour - 1])->order('MICA')->method);
+        $this->assertSame('platforma', $this->plan($orders, settings: ['maxDetourKm' => $detour - 1])->order('MICA')->lane());
     }
 
     public function testBigOrderTooFarForOneDayStaysUnplanned(): void
@@ -92,7 +92,7 @@ final class PlannerTest extends TestCase
     {
         $big = $this->plan([self::order('MARE', 'Brașov', boxes: 8)], moves: ['MARE' => 'curier'])->order('MARE');
 
-        $this->assertSame([Method::Curier, null, 128], [$big->method, $big->vehicleId, $big->cost]); // 16 lei × 8 colete
+        $this->assertSame(['curier', null, 128], [$big->lane(), $big->vehicleId, $big->cost]); // 16 lei × 8 colete
     }
 
     public function testMoveToAVanThatNoLongerExistsStillGoesWithTheFleet(): void

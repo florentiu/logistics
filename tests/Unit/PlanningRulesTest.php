@@ -29,9 +29,9 @@ final class PlanningRulesTest extends TestCase
     {
         $rules = Settings::defaults()->rules;
 
-        $this->assertSame(Method::Curier, $rules->smallMethodFor('dobrogea'));
-        $this->assertSame(Method::Platforma, $rules->smallMethodFor('transilvania'));
-        $this->assertSame(Method::Platforma, $rules->smallMethodFor('zona-necunoscuta'));
+        $this->assertSame('curier', $rules->smallCarrierFor('dobrogea')->id);
+        $this->assertSame('platforma', $rules->smallCarrierFor('transilvania')->id);
+        $this->assertSame('platforma', $rules->smallCarrierFor('zona-necunoscuta')->id); // primul transportator
     }
 
     public function testCouriersChargePerParcelAndTheFleetPerKm(): void
@@ -39,9 +39,9 @@ final class PlanningRulesTest extends TestCase
         $rules = Settings::defaults()->rules;
         $order = self::order('A', 'Constanța', boxes: 3);
 
-        $this->assertSame(54, $rules->parcelCost(Method::Platforma, $order));
-        $this->assertSame(48, $rules->parcelCost(Method::Curier, $order));
-        $this->assertNull($rules->parcelCost(Method::Flota, $order));
+        $this->assertSame(54, $rules->parcelCost($rules->carriers->get('platforma'), $order));
+        $this->assertSame(48, $rules->parcelCost($rules->carriers->get('curier'), $order));
+        $this->assertNull($rules->parcelCost(null, $order)); // flota: costul e pe km
         $this->assertSame(48, $rules->courierCost($order)); // Dobrogea → curier
     }
 }

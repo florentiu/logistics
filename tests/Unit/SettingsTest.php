@@ -23,15 +23,17 @@ final class SettingsTest extends TestCase
 
         $this->assertSame(Settings::DEFAULTS, $settings->toArray());
         $this->assertSame('București', $settings->depot->name);
-        $this->assertSame(Method::Curier, $settings->rules->smallMethodFor('dobrogea'));
+        $this->assertSame('curier', $settings->rules->smallCarrierFor('dobrogea')->id);
     }
 
     public function testKeysFromOlderVersionsAreIgnored(): void
     {
+        // dinainte de transportatori: doar tarifele platformei și curierului
         $settings = Settings::fromArray(['bigKg' => 500, 'rates' => ['platforma' => ['perParcel' => 20, 'perKg' => 1]]])->toArray();
 
         $this->assertArrayNotHasKey('bigKg', $settings);
-        $this->assertSame(['perParcel' => 20], $settings['rates']['platforma']);
+        $this->assertArrayNotHasKey('rates', $settings);
+        $this->assertSame([['platforma', 'Platformă curierat', 20], ['curier', 'Curier', 16]], array_map(static fn ($c) => [$c['id'], $c['name'], $c['perParcel']], $settings['carriers']));
     }
 
     public function testTheDayRunsFromYesterdaysCutoffToTodaysCutoff(): void

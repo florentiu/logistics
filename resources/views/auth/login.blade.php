@@ -17,7 +17,7 @@
           @if ($company->hasLogo())
             <img src="{{ url('company-logo?v=' . $company->logoVersion) }}" alt="{{ $company->name ?: 'Logo' }}">
           @else
-            <span class="sidebar-mark">TMS</span>{{ $company->name }}
+            <span class="brand-mark">TMS</span>{{ $company->name }}
           @endif
         </div>
         <h1 class="h5 mb-1">Autentificare</h1>

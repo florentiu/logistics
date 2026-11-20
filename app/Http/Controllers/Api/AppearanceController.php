@@ -28,11 +28,11 @@ class AppearanceController extends Controller
                 'title'  => $t['title'],
                 'note'   => $t['note'],
                 'scheme' => $t['tokens']['scheme'],
-                'swatch' => array_map(static fn ($k) => $t['tokens'][$k], ['bg', 'surface', 'ink', 'accent', 'flota', 'platforma', 'curier', 'neplanificat']),
+                'swatch' => array_map(static fn ($k) => $t['tokens'][$k], ['bg', 'surface', 'ink', 'accent', 'flota', 'carrier-1', 'carrier-2', 'neplanificat']),
             ], array_keys(Themes::PRESETS), Themes::PRESETS),
-            'radii'    => array_map(static fn ($r) => $r['title'], Themes::RADII),
-            'fonts'    => array_map(static fn ($f) => $f['title'], Themes::FONTS),
-            'sidebars' => Themes::SIDEBARS,
+            'radii'  => array_map(static fn ($r) => $r['title'], Themes::RADII),
+            'fonts'  => array_map(static fn ($f) => $f['title'], Themes::FONTS),
+            'shells' => Themes::SHELLS,
         ]);
     }
 

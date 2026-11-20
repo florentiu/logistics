@@ -1,7 +1,7 @@
 import { esc, http, STOP_COUNT } from "../tms/format.js";
 import { toast } from "../tms/toast.js";
 
-// Aspect: tema, accentul, colțurile, fontul și bara laterală (GET/PUT/DELETE /api/aspect).
+// Aspect: tema, accentul, colțurile, fontul și bara de sus (GET/PUT/DELETE /api/appearance).
 // Orice schimbare se vede pe loc în toată pagina (variabilele --tms-* pe <html>);
 // se păstrează doar după „Salvează aspectul”.
 
@@ -63,7 +63,7 @@ export async function mount(form, page) {
             <label class="form-check-label" for="a-theme-accent">Culoarea temei</label>
           </div>
         </div>
-        <div class="form-text">Butoanele principale, elementul activ din meniu, selecțiile.</div>
+        <div class="form-text">Butoanele principale, secțiunea și tabul curent, selecțiile.</div>
       </div>
       <div class="appearance-field">
         <div class="form-label">Colțuri</div>
@@ -74,9 +74,9 @@ export async function mount(form, page) {
         <div class="btn-group" role="group">${Object.entries(data.fonts).map(([v, l]) => radio("font", v, l, v === a.font)).join("")}</div>
       </div>
       <div class="appearance-field">
-        <div class="form-label">Bara laterală</div>
-        <div class="btn-group" role="group">${Object.entries(data.sidebars).map(([v, l]) => radio("sidebar", v, l, v === a.sidebar)).join("")}</div>
-        <div class="form-text">Pe tema închisă, bara e mereu închisă.</div>
+        <div class="form-label">Bara de sus</div>
+        <div class="btn-group" role="group">${Object.entries(data.shells).map(([v, l]) => radio("shell", v, l, v === a.shell)).join("")}</div>
+        <div class="form-text">Secțiunile, căutarea și contul. Pe temele închise, bara e mereu închisă.</div>
       </div>`;
   }
 
@@ -88,7 +88,7 @@ export async function mount(form, page) {
       accent: themeAccent ? null : form.querySelector('[name="accent"]').value,
       radius: get("radius"),
       font: get("font"),
-      sidebar: get("sidebar"),
+      shell: get("shell"),
     };
   };
 
@@ -149,7 +149,7 @@ export async function mount(form, page) {
   });
 
   form.querySelector('[data-action="defaults"]').addEventListener("click", async () => {
-    if (!window.confirm("Revii la aspectul implicit (tema Grafit)?")) return;
+    if (!window.confirm("Revii la aspectul implicit (tema Standard)?")) return;
     try {
       load(await request("DELETE", "api/appearance"));
       toast("Ai revenit la aspectul implicit.");

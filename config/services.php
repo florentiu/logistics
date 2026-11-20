@@ -7,6 +7,12 @@ return [
         'url' => env('ROUTING_OSRM_URL', 'http://localhost:5050'),
     ],
 
+    // Innoship (integrarea transportatorilor): adresele API-ului; cheia e a fiecărei firme (Setări)
+    'innoship' => [
+        'api_url'   => env('INNOSHIP_API_URL', 'https://api.innoship.com'),
+        'query_url' => env('INNOSHIP_QUERY_URL', 'https://query.innoship.com'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

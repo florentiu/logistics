@@ -17,6 +17,7 @@ use Tms\Planning\Trip;
 use Tms\Settings\Company;
 use Tms\Settings\Depot;
 use Tms\Shared\UrlGenerator;
+use Tms\Transport\Carrier;
 use Tms\Transport\Method;
 use Tms\Transport\OrderTransport;
 
@@ -63,7 +64,7 @@ final class LabelBlocksTest extends TestCase
 
         $this->assertTrue($fleet->block($heavy)->uitRequired);
         $this->assertFalse($fleet->block($light)->uitRequired);
-        $this->assertFalse((new LabelTransport(OrderTransport::by(Method::Curier, '')))->block($heavy)->uitRequired); // curierul are AWB
+        $this->assertFalse((new LabelTransport(OrderTransport::byCarrier(new Carrier('curier', 'Curier', 16), '')))->block($heavy)->uitRequired); // curierul are AWB
     }
 
     public function testOnATripTheBlockHasTheVanAndTheStop(): void
@@ -91,7 +92,7 @@ final class LabelBlocksTest extends TestCase
         };
         $sheets = (new LabelFactory($urls, new QrSvg()))->forOrder(
             self::order('A', 'Brașov', boxes: 3),
-            new LabelTransport(OrderTransport::by(Method::Curier, '')),
+            new LabelTransport(OrderTransport::byCarrier(new Carrier('curier', 'Curier', 16), '')),
             Sender::of(TestData::company(), Depot::locate('București')),
             '2026-11-19',
         );

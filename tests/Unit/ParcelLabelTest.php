@@ -8,6 +8,7 @@ use Tms\Labels\LabelLevel;
 use Tms\Labels\LabelTransport;
 use Tms\Labels\ParcelLabel;
 use Tms\Labels\Sender;
+use Tms\Transport\Carrier;
 use Tms\Transport\Method;
 use Tms\Transport\OrderTransport;
 
@@ -82,7 +83,7 @@ final class ParcelLabelTest extends TestCase
     {
         $transports = [
             OrderTransport::by(Method::Flota, ''),
-            OrderTransport::by(Method::Curier, ''),
+            OrderTransport::byCarrier(new Carrier('curier', 'Curier', 16), ''),
             OrderTransport::by(Method::Neplanificat, ''),
             OrderTransport::tomorrow('16:00'),
             OrderTransport::unknown(),
@@ -102,7 +103,7 @@ final class ParcelLabelTest extends TestCase
             1,
             'http://example.com/labels/parcel/A/1',
             '<svg/>',
-            new LabelTransport(OrderTransport::by(Method::Curier, '')),
+            new LabelTransport(OrderTransport::byCarrier(new Carrier('curier', 'Curier', 16), '')),
             new Sender('Firma Test SRL', null, 'Str. Depozitului 7', 'București', 'București'),
             '2026-11-19',
         );

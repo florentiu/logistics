@@ -1,0 +1,179 @@
+@use "config" as *;
+
+// Depozit: stocul pe produse (locațiile ca etichete mici), depozitarea, rafturile pe
+// rânduri (o celulă pe locație: liberă, ocupată, blocată) și registrul mișcărilor.
+
+.stock-table td,
+.putaway-table td,
+.moves-table td {
+  white-space: nowrap;
+}
+
+.stock-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  white-space: normal;
+}
+
+.stock-place {
+  padding: 0 6px;
+  font-size: 0.75rem;
+  line-height: 20px;
+  color: $ink-2;
+  white-space: nowrap;
+  text-decoration: none;
+  background: $surface-2;
+  border: $border-width solid $line;
+  border-radius: $radius;
+
+  &:hover {
+    color: $ink;
+    border-color: $ink-3;
+    text-decoration: none;
+  }
+}
+
+// ---------- Rafturile ----------
+
+.rack-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 0.75rem;
+  color: $ink-2;
+}
+
+.rack-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  &::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background: var(--cell-bg);
+    border: $border-width solid var(--cell-line);
+  }
+}
+
+// culorile celulelor: liberă (suprafața), ocupată (accent discret), blocată (pericol discret)
+.rack-key,
+.rack-cell {
+  --cell-bg: #{$surface};
+  --cell-line: #{$line-strong};
+
+  &.is-used {
+    --cell-bg: #{soft($accent, 8%)};
+    --cell-line: #{soft($accent, 45%)};
+  }
+
+  &.is-blocked {
+    --cell-bg: #{soft($danger, 8%)};
+    --cell-line: #{soft($danger, 50%)};
+  }
+}
+
+.rack-row {
+  margin-bottom: 0.75rem;
+}
+
+.rack-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(104px, 1fr));
+  gap: 4px;
+  padding: 0.5rem;
+}
+
+.rack-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+  padding: 4px 6px;
+  text-align: left;
+  color: $ink;
+  background: var(--cell-bg);
+  border: $border-width solid var(--cell-line);
+  border-radius: $radius;
+
+  &:hover {
+    border-color: $ink-2;
+  }
+
+  // căutarea: locația sau produsul căutat, cu conturul accentului
+  &.is-match {
+    outline: 2px solid $accent;
+    outline-offset: -2px;
+  }
+
+  &.is-none {
+    visibility: hidden;
+  }
+}
+
+.rack-code {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.rack-what {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.6875rem;
+  color: $ink-2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  .is-blocked & {
+    color: $danger;
+  }
+}
+
+// ---------- Culegerea ----------
+
+.picking-section {
+  margin-bottom: 0.75rem;
+}
+
+.picking-table td {
+  white-space: nowrap;
+}
+
+.pick-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: normal;
+
+  li {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  li + li {
+    margin-top: 2px;
+  }
+
+  .is-missing {
+    color: $danger;
+  }
+}
+
+.pick-where {
+  font-size: 0.75rem;
+}
+
+.pick-qty {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.pick-form input {
+  display: inline-block;
+  width: 96px;
+  text-align: right;
+}

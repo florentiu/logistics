@@ -9,7 +9,6 @@ use Tms\Planning\DayPlan;
 use Tms\Planning\PlanService;
 use Tms\Planning\TransportLookup;
 use Tms\Planning\Trip;
-use Tms\Transport\OrderTransport;
 
 /**
  * Foile din tiplă ale unei comenzi sau ale unei curse, cu transportul din planul
@@ -171,7 +170,7 @@ final class ParcelLabels
         }
         $trip = $planned->vehicleId !== null ? $plan->trip($planned->vehicleId) : null;
 
-        return new LabelTransport(OrderTransport::by($planned->method, $planned->reason), $planned->stop, $trip);
+        return new LabelTransport($planned->transport(), $planned->stop, $trip);
     }
 
     private function sender(): Sender

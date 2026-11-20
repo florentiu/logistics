@@ -9,14 +9,22 @@
         "maxDetourKm": 20.0,
         "maxDetourBigKm": 60.0,
         "costPerKm": 2.5,
-        "rates": {
-            "platforma": {
-                "perParcel": 18.0
+        "carriers": [
+            {
+                "id": "platforma",
+                "name": "Platformă curierat",
+                "perParcel": 18.0,
+                "integration": "manual",
+                "color": 1
             },
-            "curier": {
-                "perParcel": 16.0
+            {
+                "id": "curier",
+                "name": "Curier",
+                "perParcel": 16.0,
+                "integration": "manual",
+                "color": 2
             }
-        },
+        ],
         "company": {
             "name": "Firma Test SRL",
             "cui": "12345678",
@@ -48,14 +56,15 @@
             "maxDetourKm": 15,
             "maxDetourBigKm": 60,
             "costPerKm": 2.5,
-            "rates": {
-                "platforma": {
-                    "perParcel": 18
-                },
-                "curier": {
-                    "perParcel": 16
+            "carriers": [
+                {
+                    "id": "platforma",
+                    "name": "",
+                    "perParcel": 0,
+                    "integration": "manual",
+                    "color": 1
                 }
-            },
+            ],
             "company": {
                 "name": "",
                 "cui": "12a",
@@ -85,18 +94,19 @@
             "maxDetourKm": "Trebuie să fie un număr pozitiv.",
             "maxDetourBigKm": "Trebuie să fie un număr pozitiv.",
             "costPerKm": "Trebuie să fie un număr pozitiv.",
-            "platforma.perParcel": "Trebuie să fie un număr pozitiv.",
-            "curier.perParcel": "Trebuie să fie un număr pozitiv.",
             "company.name": "Completează denumirea firmei.",
             "company.cui": "CUI-ul are doar cifre (fără RO).",
-            "small:bucuresti-ilfov": "Alege platforma sau curierul.",
-            "small:muntenia": "Alege platforma sau curierul.",
-            "small:oltenia": "Alege platforma sau curierul.",
-            "small:dobrogea": "Alege platforma sau curierul.",
-            "small:moldova": "Alege platforma sau curierul.",
-            "small:transilvania": "Alege platforma sau curierul.",
-            "small:banat": "Alege platforma sau curierul.",
-            "small:crisana-maramures": "Alege platforma sau curierul."
+            "carriers.0.name": "Completează numele transportatorului.",
+            "carriers.0.perParcel": "Trebuie să fie un număr pozitiv.",
+            "carriers.0.integration": "Alege una dintre integrări.",
+            "small:bucuresti-ilfov": "Alege un transportator.",
+            "small:muntenia": "Alege un transportator.",
+            "small:oltenia": "Alege un transportator.",
+            "small:dobrogea": "Alege un transportator.",
+            "small:moldova": "Alege un transportator.",
+            "small:transilvania": "Alege un transportator.",
+            "small:banat": "Alege un transportator.",
+            "small:crisana-maramures": "Alege un transportator."
         }
     ],
     "saved": {
@@ -109,14 +119,22 @@
         "maxDetourKm": 20,
         "maxDetourBigKm": 60,
         "costPerKm": 2.5,
-        "rates": {
-            "platforma": {
-                "perParcel": 18
+        "carriers": [
+            {
+                "id": "platforma",
+                "name": "Platformă curierat",
+                "perParcel": 18,
+                "integration": "manual",
+                "color": 1
             },
-            "curier": {
-                "perParcel": 16
+            {
+                "id": "curier",
+                "name": "Curier",
+                "perParcel": 16,
+                "integration": "manual",
+                "color": 2
             }
-        },
+        ],
         "company": {
             "name": "Firma Test SRL",
             "cui": "12345678",
@@ -147,14 +165,22 @@
         "maxDetourKm": 15,
         "maxDetourBigKm": 60,
         "costPerKm": 2.5,
-        "rates": {
-            "platforma": {
-                "perParcel": 18
+        "carriers": [
+            {
+                "id": "platforma",
+                "name": "Platformă curierat",
+                "perParcel": 18,
+                "integration": "manual",
+                "color": 1
             },
-            "curier": {
-                "perParcel": 16
+            {
+                "id": "curier",
+                "name": "Curier",
+                "perParcel": 16,
+                "integration": "manual",
+                "color": 2
             }
-        },
+        ],
         "company": {
             "name": "",
             "cui": "",

@@ -33,6 +33,7 @@
   --#{$prefix}danger-border-subtle: #{soft($danger, 40%)};
   --#{$prefix}warning-bg-subtle: #{soft($warning)};
   --#{$prefix}secondary-bg-subtle: #{$surface-2};
+  --#{$prefix}code-color: #{$ink}; // nu rozul din Bootstrap: codul are culoarea textului (font monospace)
 }
 
 body {

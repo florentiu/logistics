@@ -39,11 +39,11 @@ final class PlanServiceTest extends TestCase
             $this->assertStringStartsWith('Mai ai ' . count($open), $e->getMessage());
         }
 
-        $service->move($open, MoveTarget::method(Method::Curier));
+        $service->move($open, MoveTarget::carrier('curier'));
         $confirmed = $service->confirm();
 
         $this->assertSame(self::NOW, $confirmed->confirmedAt->format('Y-m-d H:i:s'));
-        $this->assertSame([Method::Curier, 'Mutată manual'], [$confirmed->plan->order($open[0])->method, $confirmed->plan->order($open[0])->reason]);
+        $this->assertSame(['curier', 'Mutată manual'], [$confirmed->plan->order($open[0])->lane(), $confirmed->plan->order($open[0])->reason]);
 
         // o mutare nouă face planul din nou neconfirmat
         $service->move([$open[0]], null);

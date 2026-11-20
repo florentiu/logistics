@@ -9,7 +9,7 @@ use Tms\Transport\Method;
 
 /**
  * Coletele din planul de azi, grupate pe transport (pagina Foi colete): întâi
- * cursele dubelor, apoi platforma, curierul și ce e neplanificat.
+ * cursele dubelor, apoi fiecare transportator și ce e neplanificat.
  */
 final readonly class ParcelList
 {
@@ -20,7 +20,8 @@ final readonly class ParcelList
     /** @return list<array{id: string, method: string, title: string, orders: list<array<string, mixed>>}> */
     public function groups(): array
     {
-        $plan   = $this->planning->plan()->plan;
+        $day    = $this->planning->plan();
+        $plan   = $day->plan;
         $edited = array_flip($this->corrections->editedKeys());
         $list   = static fn (array $orders): array => array_map(static fn (PlannedOrder $o) => self::parcelsOf($o, $edited), $orders);
         $groups = [];
@@ -36,13 +37,14 @@ final readonly class ParcelList
             }
         }
 
-        foreach ([Method::Platforma, Method::Curier, Method::Neplanificat] as $method) {
-            $orders = $plan->ordersWith($method);
+        $carriers = $day->settings->rules->carriers;
+        foreach ([...$carriers->ids(), Method::Neplanificat->value] as $lane) {
+            $orders = $plan->ordersIn($lane);
             if ($orders) {
                 $groups[] = [
-                    'id'     => $method->value,
-                    'method' => $method->value,
-                    'title'  => $method->title(),
+                    'id'     => $lane,
+                    'method' => $lane,
+                    'title'  => $carriers->find($lane)->name ?? Method::Neplanificat->title(),
                     'orders' => $list($orders),
                 ];
             }

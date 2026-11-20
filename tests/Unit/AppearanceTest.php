@@ -38,9 +38,12 @@ final class AppearanceTest extends TestCase
 
     public function testChoicesAreValidated(): void
     {
-        [$clean, $errors] = Appearance::clean(['theme' => 'oxid', 'accent' => '#A63D1A', 'radius' => 'rotunjite', 'font' => 'sistem', 'sidebar' => 'inchisa']);
+        [$clean, $errors] = Appearance::clean(['theme' => 'contrast', 'accent' => '#A63D1A', 'radius' => 'rotunjite', 'font' => 'sistem', 'shell' => 'inchisa']);
         $this->assertSame([], $errors);
-        $this->assertSame(['theme' => 'oxid', 'accent' => '#a63d1a', 'radius' => 'rotunjite', 'font' => 'sistem', 'sidebar' => 'inchisa'], $clean);
+        $this->assertSame(['theme' => 'contrast', 'accent' => '#a63d1a', 'radius' => 'rotunjite', 'font' => 'sistem', 'shell' => 'inchisa'], $clean);
+
+        [, $errors] = Appearance::clean(['shell' => 'laterala']);
+        $this->assertSame(['shell'], array_keys($errors));
 
         [$clean, $errors] = Appearance::clean(['theme' => 'neon', 'accent' => 'red;}body{display:none', 'radius' => '20px']);
         $this->assertSame(['theme', 'radius', 'accent'], array_keys($errors));
@@ -51,16 +54,26 @@ final class AppearanceTest extends TestCase
     {
         $light = Appearance::tokens(['accent' => '#f2d74e']);
         $this->assertSame('#f2d74e', $light['accent']);
-        $this->assertSame('#1d1d1b', $light['accent-ink'], 'pe galben: text închis');
+        $this->assertSame('#131e29', $light['accent-ink'], 'pe galben: textul temei');
 
         $dark = Appearance::tokens(['accent' => '#1f5c45']);
         $this->assertSame('#ffffff', $dark['accent-ink'], 'pe verde închis: text deschis');
 
         $night = Appearance::tokens(['theme' => 'carbune']);
         $this->assertSame($night['surface'], $night['accent-ink'], 'tema închisă: pe accentul deschis, textul închis al temei');
-        $this->assertSame($night['surface'], $night['side-bg'], 'tema închisă: bara laterală din temă');
 
         $this->assertSame('4px', Appearance::tokens(['radius' => 'rotunjite'])['radius']);
-        $this->assertSame('#1d1d1b', Appearance::tokens(['sidebar' => 'inchisa'])['side-bg']);
+    }
+
+    public function testTheShellBarIsLightOrDark(): void
+    {
+        $light = Appearance::tokens(['shell' => 'deschisa', 'accent' => '#a63d1a']);
+        $this->assertSame(['#ffffff', '#131e29', '#a63d1a'], [$light['shell-bg'], $light['shell-ink'], $light['shell-accent']], 'deschisă: suprafața și accentul temei');
+
+        $dark = Appearance::tokens(['shell' => 'inchisa', 'accent' => '#a63d1a']);
+        $this->assertSame(['#161616', '#f4f4f4', '#f4f4f4'], [$dark['shell-bg'], $dark['shell-ink'], $dark['shell-accent']], 'închisă: gri neutru, oricare ar fi accentul');
+
+        $night = Appearance::tokens(['theme' => 'carbune', 'shell' => 'inchisa']);
+        $this->assertSame([$night['surface'], $night['accent']], [$night['shell-bg'], $night['shell-accent']], 'pe tema închisă, bara e din temă');
     }
 }

@@ -3,8 +3,8 @@
 // Stiluri globale peste Bootstrap (body, reset etc. vin din Reboot + _skin.scss).
 
 svg.icon {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
   fill: none;
   stroke: currentColor;
@@ -20,12 +20,39 @@ svg.icon {
   letter-spacing: -0.01em;
 }
 
-// Etichete mici, majuscule (titluri de grup, capete de tabel)
+// Etichete mici (titluri de grup, note lângă titluri)
 .caps {
+  @include label;
+}
+
+// Semnul aplicației (bara de sus, autentificarea), când firma nu are logo
+.brand-mark {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  height: 20px;
+  padding: 0 5px;
   font-family: $font-mono;
-  font-size: 10.5px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: $accent-ink;
+  background: $accent;
+  border-radius: $radius;
+}
+
+// O tastă sau o scurtătură („Ctrl K”, „G C”): pe suprafață, nu pe fond închis ca <kbd> din Bootstrap
+.kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  font-family: $font-mono;
+  font-size: 0.6875rem;
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: $ink-3;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: $ink-2;
+  background: $surface;
+  border: $border-width solid $line-strong;
+  border-radius: $radius;
 }

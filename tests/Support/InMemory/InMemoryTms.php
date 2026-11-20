@@ -20,6 +20,8 @@ use Tms\Shared\Actor;
 use Tms\Shared\Clock;
 use Tms\Shared\FixedClock;
 use Tms\Shared\UrlGenerator;
+use Tms\Shipping\Gateway\Gateways;
+use Tms\Shipping\ShippingService;
 
 /**
  * Nucleul construit doar cu implementări în memorie (fără bază de date și fără
@@ -34,6 +36,9 @@ trait InMemoryTms
     private ?InMemoryPlans $memPlans   = null;
     private ?InMemoryLabelOverrides $memOverrides = null;
     private ?InMemoryHistory $memHistory = null;
+    private ?InMemoryShipments $memShipments = null;
+    private ?InMemorySettings $memSettings = null;
+    private ?Gateways $memGateways = null; // integrările transportatorilor (implicit niciuna: AWB de mână)
 
     /** @param ?Clock $clock implicit oprit la 18.11.2026, 17:00 */
     private function memService(?Clock $clock = null): PlanService
@@ -45,11 +50,12 @@ trait InMemoryTms
         return new PlanService(
             $this->memOrders,
             new InMemoryFleet(TestData::fleet()),
-            new SettingsStore(new InMemorySettings(), $clock),
+            new SettingsStore($this->memSettings ??= new InMemorySettings(), $clock),
             $this->memPlans,
             new EstimatedRoads(),
             $clock,
             $this->memHistoryOn($clock),
+            [$this->memShipping($clock)], // la confirmare: expedierile (ca modulul Expedieri)
         );
     }
 
@@ -76,6 +82,17 @@ trait InMemoryTms
         $this->memOverrides ??= new InMemoryLabelOverrides();
 
         return new LabelCorrections($this->memOverrides, new FixedClock(new DateTimeImmutable(self::NOW)));
+    }
+
+    /** Expedierile, în memShipments (aceleași pentru toată durata testului). */
+    private function memShipping(Clock $clock): ShippingService
+    {
+        $this->memShipments ??= new InMemoryShipments();
+
+        $this->memOrders   ??= new InMemoryOrders(TestData::orders());
+        $this->memSettings ??= new InMemorySettings();
+
+        return new ShippingService($this->memShipments, $this->memHistoryOn($clock), $clock, $this->memGateways ?? new Gateways(), $this->memOrders, new SettingsStore($this->memSettings, $clock));
     }
 
     /** Istoricul, comun pentru plan și foi, scris de memUser() după ceasul dat. */

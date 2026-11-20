@@ -1,6 +1,6 @@
 import { api, refresh } from "../tms/store.js";
 import { toast } from "../tms/toast.js";
-import { esc, http, m3, num, url } from "../tms/format.js";
+import { esc, hasModule, http, m3, num, setCarriers, url } from "../tms/format.js";
 
 // Setări: regulile după care serverul propune transportul (GET/PUT /api/setari).
 
@@ -30,9 +30,108 @@ function logoBlock(company) {
     </div>`;
 }
 
+// Transportatorii: un rând fiecare. Cheia (id) rămâne la fel când se schimbă numele;
+// unul nou are o cheie de pagină („nou:1”), pe care serverul o înlocuiește.
+function carrierRow(c, i, options) {
+  const integrations = Object.entries(options.integrations)
+    .map(([id, label]) => `<option value="${id}"${c.integration === id ? " selected" : ""}>${esc(label)}</option>`)
+    .join("");
+  const colors = Array.from({ length: options.colors }, (_, n) => n + 1)
+    .map((n) => `<option value="${n}"${c.color === n ? " selected" : ""}>Culoarea ${n}</option>`)
+    .join("");
+  return `
+    <tr data-carrier="${esc(c.id)}">
+      <td>
+        <div class="d-flex align-items-center gap-2">
+          <span class="method-dot lane-carrier-${c.color}" data-ref="dot"></span>
+          <input type="text" class="form-control form-control-sm" name="carriers.${i}.name" value="${esc(c.name)}" maxlength="60" aria-label="Numele transportatorului" required>
+        </div>
+        <div class="invalid-feedback" data-error="carriers.${i}.name"></div>
+      </td>
+      <td style="width: 120px">
+        <input type="number" class="form-control form-control-sm" name="carriers.${i}.perParcel" value="${c.perParcel}" min="0" step="0.1" aria-label="Lei pe colet" required>
+        <div class="invalid-feedback" data-error="carriers.${i}.perParcel"></div>
+      </td>
+      <td><select class="form-select form-select-sm" name="carriers.${i}.integration" aria-label="Integrare">${integrations}</select></td>
+      <td style="width: 140px"><select class="form-select form-select-sm" name="carriers.${i}.color" aria-label="Culoare" data-action="carrier-color">${colors}</select></td>
+      <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-action="carrier-remove" title="Șterge transportatorul"${options.only ? " disabled" : ""}>Șterge</button></td>
+    </tr>
+    ${integrationRow(c, i, options)}`;
+}
+
+// Ce cere Innoship: cheia API (secretă: se trimite doar dacă o schimbi), locația din
+// contul Innoship (de unde pleacă coletele) și, opțional, curierul și serviciul.
+function integrationRow(c, i, options) {
+  const o = c.options ?? {};
+  const hasKey = Boolean(options.apiKeys?.[c.id]);
+  const input = (key, label, value, attrs = "") => `
+    <div>
+      <label class="form-label small mb-1" for="c${i}-${key}">${label}</label>
+      <input class="form-control form-control-sm" id="c${i}-${key}" name="carriers.${i}.${key}" value="${esc(value ?? "")}" ${attrs}>
+      <div class="invalid-feedback" data-error="carriers.${i}.${key}"></div>
+    </div>`;
+  return `
+    <tr class="carrier-integration" data-integration-for="${i}"${c.integration === "innoship" ? "" : " hidden"}>
+      <td colspan="5">
+        <div class="carrier-integration-fields">
+          ${input("apiKey", "Cheia API Innoship", "", `type="password" autocomplete="new-password" placeholder="${hasKey ? "salvată; lasă gol ca să rămână" : "din contul Innoship"}"`)}
+          ${input("options.location", "Locația (depozitul din Innoship)", o.location)}
+          ${input("options.courierId", "Curier (opțional, id Innoship)", o.courierId, 'inputmode="numeric" placeholder="Innoship alege"')}
+          ${input("options.serviceId", "Serviciu", o.serviceId ?? 1, 'inputmode="numeric"')}
+        </div>
+      </td>
+    </tr>`;
+}
+
 export async function mount(form, page) {
   const cards = form.querySelector('[data-ref="cards"]');
   let data;
+  let fresh = 0; // cheile de pagină pentru transportatorii noi
+
+  /** Transportatorii, cum sunt acum în formular. */
+  function carriersInForm() {
+    return [...form.querySelectorAll("[data-carrier]")].map((row, i) => ({
+      id: row.dataset.carrier,
+      name: form.querySelector(`[name="carriers.${i}.name"]`).value,
+      perParcel: form.querySelector(`[name="carriers.${i}.perParcel"]`).value,
+      integration: form.querySelector(`[name="carriers.${i}.integration"]`).value,
+      color: Number(form.querySelector(`[name="carriers.${i}.color"]`).value),
+      apiKey: form.querySelector(`[name="carriers.${i}.apiKey"]`)?.value ?? "",
+      options: {
+        location: form.querySelector(`[name="carriers.${i}.options.location"]`)?.value ?? "",
+        courierId: form.querySelector(`[name="carriers.${i}.options.courierId"]`)?.value ?? "",
+        serviceId: form.querySelector(`[name="carriers.${i}.options.serviceId"]`)?.value ?? "",
+      },
+    }));
+  }
+
+  /** Adresa de webhook, de pus în contul Innoship (doar dacă un transportator folosește Innoship). */
+  async function showWebhook(carriers) {
+    const box = form.querySelector('[data-ref="webhook"]');
+    if (!box) return;
+    box.hidden = true;
+    if (!hasModule("shipping") || !carriers.some((c) => c.integration === "innoship")) return;
+    try {
+      const { innoship } = await api("GET", "api/shipments/webhooks");
+      box.innerHTML = `Stările vin singure dacă pui în contul Innoship adresa de webhook: <code class="user-select-all">${esc(innoship)}</code>`;
+      box.hidden = false;
+    } catch {
+      // doar administratorul vede adresa
+    }
+  }
+
+  /** Lista transportatorilor și alegerile din zone, după o schimbare (adăugare, ștergere, nume). */
+  function renderCarriers(carriers, small) {
+    const options = { ...data.carrier, only: carriers.length === 1 };
+    form.querySelector('[data-ref="carriers"]').innerHTML = carriers.map((c, i) => carrierRow(c, i, options)).join("");
+    for (const [id] of Object.entries(data.zones)) {
+      const select = form.querySelector(`[name="small:${id}"]`);
+      const chosen = small[id] ?? select?.value;
+      select.innerHTML = carriers
+        .map((c) => `<option value="${esc(c.id)}"${c.id === chosen ? " selected" : ""}>${esc(c.name || "Transportator fără nume")}</option>`)
+        .join("");
+    }
+  }
 
   function render() {
     const { settings: s, cities, zones, fleet } = data;
@@ -75,8 +174,18 @@ export async function mount(form, page) {
         </div>
       </section>
 
-      <section class="tms-card">
-        <header class="tms-card-head"><h2>Comenzi mici: platformă de curierat sau curier, pe zone</h2></header>
+      <section class="tms-card settings-wide">
+        <header class="tms-card-head">
+          <h2>Transportatori</h2><span class="caps">pe unde pleacă ce nu duce flota</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-action="carrier-add">Adaugă transportator</button>
+        </header>
+        <table class="table tms-table align-middle carriers-table">
+          <thead><tr><th style="min-width: 220px">Nume</th><th>Lei / colet</th><th>Integrare</th><th>Culoare</th><th></th></tr></thead>
+          <tbody data-ref="carriers"></tbody>
+        </table>
+        <div class="invalid-feedback d-block px-3 pb-2" data-error="carriers"></div>
+        <div class="form-text px-3 pb-2" data-ref="webhook" hidden></div>
+        <header class="tms-card-head border-top"><h2>Comenzi mici, pe zone</h2><span class="caps">prin ce transportator pleacă</span></header>
         <table class="table tms-table align-middle">
           <tbody>
             ${Object.entries(zones)
@@ -85,10 +194,8 @@ export async function mount(form, page) {
                   <tr>
                     <td>${esc(name)}</td>
                     <td style="width: 55%">
-                      <select class="form-select form-select-sm" name="small:${id}" aria-label="Metodă pentru ${esc(name)}">
-                        <option value="platforma"${s.smallByZone[id] === "platforma" ? " selected" : ""}>Platformă curierat</option>
-                        <option value="curier"${s.smallByZone[id] === "curier" ? " selected" : ""}>Curier</option>
-                      </select>
+                      <select class="form-select form-select-sm" name="small:${id}" aria-label="Transportator pentru ${esc(name)}"></select>
+                      <div class="invalid-feedback" data-error="small:${id}"></div>
                     </td>
                   </tr>`,
               )
@@ -98,12 +205,7 @@ export async function mount(form, page) {
       </section>
 
       <section class="tms-card">
-        <header class="tms-card-head"><h2>Tarife estimate</h2></header>
-        <div class="tms-card-body settings-fields">
-          ${field("platforma.perParcel", "Platformă curierat: lei / colet", number("platforma.perParcel", s.rates.platforma.perParcel, "0.1"))}
-          ${field("curier.perParcel", "Curier: lei / colet", number("curier.perParcel", s.rates.curier.perParcel, "0.1"))}
-        </div>
-        <header class="tms-card-head border-top"><h2>Vehiculele flotei</h2></header>
+        <header class="tms-card-head"><h2>Vehiculele flotei</h2></header>
         <table class="table tms-table">
           <thead><tr><th>Mașină</th><th>Tip</th><th class="num">Volum</th><th class="num">Spațiu (L × l × h)</th></tr></thead>
           <tbody>
@@ -123,6 +225,13 @@ export async function mount(form, page) {
       </section>`;
   }
 
+  function renderAll() {
+    render();
+    renderCarriers(data.settings.carriers, data.settings.smallByZone);
+    setCarriers(data.settings.carriers);
+    showWebhook(data.settings.carriers);
+  }
+
   function showErrors(fields = {}) {
     form.querySelectorAll(".is-invalid").forEach((el) => el.classList.remove("is-invalid"));
     for (const [name, message] of Object.entries(fields)) {
@@ -135,7 +244,7 @@ export async function mount(form, page) {
   async function load(request) {
     try {
       data = await request;
-      render();
+      renderAll();
       return true;
     } catch (error) {
       showErrors(error.fields);
@@ -157,10 +266,7 @@ export async function mount(form, page) {
       maxDetourKm: values.get("maxDetourKm"),
       maxDetourBigKm: values.get("maxDetourBigKm"),
       costPerKm: values.get("costPerKm"),
-      rates: {
-        platforma: { perParcel: values.get("platforma.perParcel") },
-        curier: { perParcel: values.get("curier.perParcel") },
-      },
+      carriers: carriersInForm(),
       company: {
         name: values.get("company.name"),
         cui: values.get("company.cui"),
@@ -182,6 +288,44 @@ export async function mount(form, page) {
       refresh();
       toast("Am pus valorile implicite.");
     }
+  });
+
+  // ---------- Transportatori ----------
+
+  form.addEventListener("click", (e) => {
+    const add = e.target.closest('[data-action="carrier-add"]');
+    const remove = e.target.closest('[data-action="carrier-remove"]');
+    if (!add && !remove) return;
+    const carriers = carriersInForm();
+    if (add) {
+      const used = new Set(carriers.map((c) => c.color));
+      const color = Array.from({ length: data.carrier.colors }, (_, n) => n + 1).find((n) => !used.has(n)) ?? 1;
+      fresh += 1;
+      carriers.push({ id: `nou:${fresh}`, name: "", perParcel: 0, integration: "manual", color });
+    } else {
+      const id = remove.closest("[data-carrier]").dataset.carrier;
+      carriers.splice(carriers.findIndex((c) => c.id === id), 1);
+    }
+    renderCarriers(carriers, {});
+    if (add) form.querySelector(`[name="carriers.${carriers.length - 1}.name"]`)?.focus();
+  });
+
+  // numele și culoarea se văd pe loc (în zone și în punctul de culoare)
+  form.addEventListener("input", (e) => {
+    const match = e.target.name?.match(/^carriers\.(\d+)\.name$/);
+    if (!match) return;
+    const id = e.target.closest("[data-carrier]").dataset.carrier;
+    form.querySelectorAll(`select[name^="small:"] option[value="${CSS.escape(id)}"]`).forEach((o) => (o.textContent = e.target.value || "Transportator fără nume"));
+  });
+  form.addEventListener("change", (e) => {
+    const integration = e.target.name?.match(/^carriers\.(\d+)\.integration$/);
+    if (integration) {
+      form.querySelector(`[data-integration-for="${integration[1]}"]`).hidden = e.target.value !== "innoship";
+      showWebhook(carriersInForm());
+      return;
+    }
+    if (!e.target.matches('[data-action="carrier-color"]')) return;
+    e.target.closest("[data-carrier]").querySelector('[data-ref="dot"]').className = `method-dot lane-carrier-${e.target.value}`;
   });
 
   // ---------- Logo ----------

@@ -1,0 +1,525 @@
+@use "config" as *;
+
+// Bara de sus (partials/shell.blade.php) și taburile secțiunii (partials/tabbar.blade.php).
+//
+// Bara are culorile ei (--tms-shell-*: deschisă sau închisă, din Aspect). Secțiunea
+// curentă și tabul curent au doar linia de accent dedesubt; panoul cu toate paginile
+// și meniul contului sunt panouri obișnuite (suprafața temei), cu contur, fără umbră.
+
+.shell {
+  position: relative;
+  z-index: $zindex-sticky;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 0.75rem 0 0.5rem;
+  color: var(--tms-shell-ink);
+  background: var(--tms-shell-bg);
+  border-bottom: $border-width solid var(--tms-shell-line);
+}
+
+// Butoanele bării: panoul cu toate paginile
+.shell-btn {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--tms-shell-ink-2);
+  background: transparent;
+  border: $border-width solid transparent;
+  border-radius: $radius;
+
+  &:hover,
+  &[aria-expanded="true"] {
+    color: var(--tms-shell-ink);
+    background: var(--tms-shell-hover);
+    border-color: var(--tms-shell-line);
+  }
+}
+
+// Sigla: semnul TMS și numele firmei, sau logo-ul (duce la pagina principală)
+.shell-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 6px;
+  color: var(--tms-shell-ink);
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: $radius;
+
+  &:hover {
+    color: var(--tms-shell-ink);
+    background: var(--tms-shell-hover);
+    text-decoration: none;
+  }
+
+  .brand-mark {
+    color: var(--tms-shell-bg);
+    background: var(--tms-shell-accent);
+  }
+}
+
+.shell-company {
+  max-width: 220px;
+  font-size: 0.8125rem;
+  @include text-truncate();
+
+  @include media-breakpoint-down(md) {
+    display: none;
+  }
+}
+
+// logo-ul firmei (din Setări), pe fond deschis, ca să se vadă și pe bara închisă
+.shell-logo {
+  display: grid;
+  place-items: center;
+  height: 30px;
+  max-width: 160px;
+  padding: 3px 6px;
+  background: #fff;
+  border-radius: $radius;
+
+  img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+}
+
+// Secțiunile: linkuri pe toată înălțimea bării, linia de accent sub cea curentă
+.shell-sections {
+  position: relative;
+  display: flex;
+  align-self: stretch;
+  min-width: 0;
+  margin-left: 4px;
+  padding-left: 8px;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 12px;
+    bottom: 12px;
+    left: 0;
+    width: $border-width;
+    background: var(--tms-shell-line);
+  }
+
+  @include media-breakpoint-down(md) {
+    display: none;
+  }
+}
+
+.shell-section {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  color: var(--tms-shell-ink-2);
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--tms-shell-ink);
+    background: var(--tms-shell-hover);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  &[aria-current="true"] {
+    color: var(--tms-shell-ink);
+
+    &::after {
+      content: "";
+      position: absolute;
+      right: 12px;
+      bottom: -$border-width;
+      left: 12px;
+      height: 2px;
+      background: var(--tms-shell-accent);
+    }
+  }
+}
+
+// Pe ecrane înguste: secțiunea curentă, ca buton spre panoul cu toate paginile
+.shell-picker {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  color: var(--tms-shell-ink);
+  font-weight: 600;
+  background: transparent;
+  border: $border-width solid var(--tms-shell-line);
+  border-radius: $radius;
+
+  span {
+    @include text-truncate();
+  }
+
+  .icon {
+    width: 12px;
+    height: 12px;
+    color: var(--tms-shell-ink-2);
+  }
+
+  &:hover,
+  &[aria-expanded="true"] {
+    background: var(--tms-shell-hover);
+  }
+
+  @include media-breakpoint-down(md) {
+    display: inline-flex;
+  }
+}
+
+// Căutarea: arată ca un câmp, deschide fereastra de căutare (src/palette.js)
+.shell-search {
+  flex: 0 1 400px;
+  min-width: 0;
+  height: 30px;
+  margin: 0 4px 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 5px 0 9px;
+  color: var(--tms-shell-ink-2);
+  text-align: left;
+  background: color-mix(in srgb, var(--tms-shell-ink) 5%, var(--tms-shell-bg));
+  border: $border-width solid var(--tms-shell-line);
+  border-radius: $radius;
+
+  &:hover {
+    color: var(--tms-shell-ink);
+    border-color: color-mix(in srgb, var(--tms-shell-ink) 30%, var(--tms-shell-bg));
+  }
+
+  .kbd {
+    color: var(--tms-shell-ink-2);
+    background: var(--tms-shell-bg);
+    border-color: var(--tms-shell-line);
+  }
+
+  @include media-breakpoint-down(lg) {
+    .kbd {
+      display: none;
+    }
+  }
+
+  @include media-breakpoint-down(md) {
+    flex: 0 0 32px;
+    width: 32px;
+    justify-content: center;
+    padding: 0;
+    background: transparent;
+    border-color: transparent;
+  }
+}
+
+.shell-search-text {
+  flex: 1;
+  min-width: 0;
+  @include text-truncate();
+
+  @include media-breakpoint-down(md) {
+    display: none;
+  }
+}
+
+// Contul: inițialele, numele și rolul; meniul cu Administrarea și Ieșire
+.shell-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 6px 0 4px;
+  color: var(--tms-shell-ink);
+  background: transparent;
+  border: $border-width solid transparent;
+  border-radius: $radius;
+
+  &:hover,
+  &[aria-expanded="true"] {
+    background: var(--tms-shell-hover);
+    border-color: var(--tms-shell-line);
+  }
+}
+
+.shell-user-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+  text-align: left;
+
+  @include media-breakpoint-down(lg) {
+    display: none;
+  }
+
+  strong {
+    max-width: 160px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    @include text-truncate();
+  }
+
+  span {
+    font-size: 0.6875rem;
+    color: var(--tms-shell-ink-2);
+  }
+}
+
+.shell-chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--tms-shell-ink-2);
+}
+
+.avatar {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--tms-shell-accent);
+  background: color-mix(in srgb, var(--tms-shell-accent) 12%, var(--tms-shell-bg));
+  border: $border-width solid color-mix(in srgb, var(--tms-shell-accent) 30%, transparent);
+  border-radius: $radius;
+}
+
+.account-menu {
+  min-width: 240px;
+
+  .dropdown-header {
+    margin: 0;
+    padding-bottom: 0.125rem;
+    @include label;
+  }
+
+  .dropdown-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .icon {
+      width: 14px;
+      height: 14px;
+      color: $ink-3;
+    }
+  }
+
+  // pagina curentă: linia de accent și text îngroșat (fără fundal plin)
+  .is-current {
+    font-weight: 600;
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 0;
+      width: 2px;
+      background: $accent;
+    }
+
+    .icon {
+      color: $ink;
+    }
+  }
+}
+
+.account-who {
+  display: flex;
+  flex-direction: column;
+  padding: 0.375rem 0.75rem 0.25rem;
+
+  span {
+    font-size: 0.75rem;
+    color: $ink-3;
+  }
+}
+
+// Panoul cu toate paginile: sub bară, pe toată lățimea, câte o coloană pe secțiune
+.shell-switcher {
+  position: absolute;
+  top: calc(100% + #{$border-width});
+  right: 0;
+  left: 0;
+  max-height: calc(100dvh - #{$shell-height});
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1.25rem 1.5rem;
+  padding: 1rem 1rem 1.25rem;
+  color: $ink;
+  background: $surface;
+  border-bottom: $border-width solid $line-strong;
+}
+
+.switcher-group {
+  min-width: 0;
+
+  h2 {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 2px 0 8px;
+    font-size: 0.75rem;
+    color: $ink-3;
+    @include text-truncate(); // un rând (descrierile din Area sunt scurte), ca paginile să înceapă la aceeași înălțime în toate coloanele
+  }
+
+  a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    margin-left: -8px;
+    padding: 0 8px;
+    color: $ink-2;
+    text-decoration: none;
+    border-radius: $radius;
+
+    .icon {
+      color: $ink-3;
+    }
+
+    .kbd {
+      margin-left: auto;
+
+      @include media-breakpoint-down(md) {
+        display: none; // pe telefon nu e tastatură fizică
+      }
+    }
+
+    &:hover {
+      color: $ink;
+      background: $surface-2;
+      text-decoration: none;
+    }
+
+    &[aria-current="page"] {
+      color: $ink;
+      font-weight: 600;
+
+      .icon {
+        color: $ink;
+      }
+
+      &::before {
+        content: "";
+        position: absolute;
+        top: 5px;
+        bottom: 5px;
+        left: 0;
+        width: 2px;
+        background: $accent;
+      }
+    }
+  }
+}
+
+// ---------- Taburile secțiunii curente ----------
+
+.tabbar {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  padding: 0 1rem;
+  background: $surface;
+  border-bottom: $border-width solid $line;
+
+  @include media-breakpoint-down(md) {
+    padding: 0 0.75rem;
+  }
+}
+
+// pe ecrane înguste, taburile se derulează pe orizontală (src/shell.js aduce în vedere tabul curent)
+.tabs {
+  display: flex;
+  min-width: 0;
+  margin-left: -12px; // textul primului tab, aliniat cu pagina
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.tab {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  color: $ink-2;
+  white-space: nowrap;
+  text-decoration: none;
+
+  // lățimea textului îngroșat, ca tabul să nu se lărgească atunci când devine cel curent
+  &::before {
+    content: attr(data-label);
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 600;
+  }
+
+  &:hover {
+    color: $ink;
+    background: $surface-2;
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  &[aria-current="page"] {
+    color: $ink;
+    font-weight: 600;
+
+    &::after {
+      content: "";
+      position: absolute;
+      right: 12px;
+      bottom: 0;
+      left: 12px;
+      height: 2px;
+      background: $accent;
+    }
+  }
+}
+
+// pe o pagină din afara secțiunilor (panoul principal): titlul ei
+.tabbar-title {
+  align-self: center;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  @include text-truncate();
+}

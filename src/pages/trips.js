@@ -2,7 +2,7 @@ import { Modal } from "bootstrap";
 import { getPlan, moveOrder, ready, subscribe } from "../tms/store.js";
 import { assignPopup, createRoutesMap } from "../tms/routes-map.js";
 import { toast } from "../tms/toast.js";
-import { count, esc, http, km, lei, m3, methodBadge, methodDot, METHODS, num, phasePill, progress, url } from "../tms/format.js";
+import { count, esc, hasModule, http, km, lei, m3, carrierIds, methodBadge, methodDot, methodOf, METHODS, num, progress, url } from "../tms/format.js";
 
 // Curse: harta cu drumul fiecărei mașini din flotă și unde trebuie să ajungă toate coletele.
 
@@ -78,9 +78,9 @@ export async function mount(root, page) {
             .join("")}
         </ol>
         <div class="trip-actions">
-          <button type="button" class="btn btn-sm btn-primary" data-etransport="${v.id}">e-Transport</button>
-          <a class="btn btn-sm btn-outline-secondary" href="${url(`labels?trip=${v.id}`)}">Foi colete</a>
-          <a class="trip-link" href="${url("vehicles")}?v=${v.id}">Încărcare 3D</a>
+          ${hasModule("etransport") ? `<button type="button" class="btn btn-sm btn-primary" data-etransport="${v.id}">e-Transport</button>` : ""}
+          ${hasModule("labels") ? `<a class="btn btn-sm btn-outline-secondary" href="${url(`labels?trip=${v.id}`)}">Foi colete</a>` : ""}
+          ${hasModule("fleet") ? `<a class="trip-link" href="${url("vehicles")}?v=${v.id}">Încărcare 3D</a>` : ""}
         </div>
       </article>`;
   }
@@ -91,13 +91,11 @@ export async function mount(root, page) {
 
     const active = plan.vehicles.filter((v) => v.orders.length);
     const totalKm = active.reduce((t, v) => t + v.km, 0);
-    const couriers = ["platforma", "curier", "neplanificat"]
-      .map((m) => `<span class="d-inline-flex align-items-center gap-1">${methodDot(m)} ${METHODS[m].label}: <strong>${plan.totals[m].count}</strong></span>`)
+    const couriers = [...carrierIds(), "neplanificat"]
+      .map((m) => `<span class="d-inline-flex align-items-center gap-1">${methodDot(m)} ${esc(methodOf(m).label)}: <strong>${plan.totals[m]?.count ?? 0}</strong></span>`)
       .join("");
 
     els.summary.innerHTML = `
-      <div class="d-flex align-items-center gap-2 flex-wrap">${phasePill(plan.settings)}</div>
-      ${plan.distances === "estimate" ? '<div class="alert alert-warning small py-2 mb-0">Serverul de rutare nu răspunde, așa că distanțele sunt estimate. Pornește-l cu <code>docker compose up -d osrm</code>.</div>' : ""}
       <div class="trips-kpi">
         <div><strong>${num(active.length)}</strong> ${active.length === 1 ? "cursă" : "curse"} cu flota proprie · ${km(totalKm)} pe drum</div>
         <div><strong>${num(plan.onTheWay.count)}</strong> colete mici luate pe drum · ~${lei(plan.onTheWay.saved)} economisiți la curier</div>
@@ -226,9 +224,6 @@ export async function mount(root, page) {
 
   await ready;
   page.cleanup(subscribe(render));
-  page.every(30_000, () => {
-    const pill = els.summary.querySelector(".phase-pill");
-    if (pill && getPlan()) pill.outerHTML = phasePill(getPlan().settings);
-  });
+
   render();
 }

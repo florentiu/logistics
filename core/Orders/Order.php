@@ -19,7 +19,9 @@ final readonly class Order
     /**
      * @param string                     $receivedAt Y-m-d H:i:s
      * @param list<Package>              $packages
-     * @param list<array<string, mixed>> $lines      liniile de marfă (pentru e-Transport)
+     * @param list<array<string, mixed>> $lines      liniile de marfă: sku (codul produsului, pentru culegere), cn, name, qty, unit, netKg, grossKg, valueLei (e-Transport)
+     * @param ?string                    $phone      telefonul de contact al livrării (din ERP; îl cer curierii)
+     * @param ?string                    $email
      */
     public function __construct(
         public string $number,
@@ -35,6 +37,8 @@ final readonly class Order
         public Point $point,
         public array $packages,
         public array $lines = [],
+        public ?string $phone = null,
+        public ?string $email = null,
     ) {
         $this->kg        = (float) array_sum(array_map(static fn (Package $p) => $p->kg, $packages));
         $this->m3        = array_sum(array_map(static fn (Package $p) => $p->volumeCm3(), $packages)) / 1e6;
@@ -63,7 +67,27 @@ final readonly class Order
             point: Point::of($row),
             packages: array_map(Package::fromArray(...), self::decode($row['packages'])),
             lines: isset($row['lines']) ? self::decode($row['lines']) : [],
+            phone: isset($row['phone']) && $row['phone'] !== '' ? (string) $row['phone'] : null,
+            email: isset($row['email']) && $row['email'] !== '' ? (string) $row['email'] : null,
         );
+    }
+
+    /**
+     * Produsele de cules: liniile cu cod de produs (SKU) din ERP, cu cantitatea lor.
+     * Liniile fără cod (comenzi vechi sau fără nomenclator) nu se culeg din depozit.
+     *
+     * @return list<array{sku: string, name: string, quantity: float}>
+     */
+    public function products(): array
+    {
+        $products = [];
+        foreach ($this->lines as $line) {
+            if (is_string($line['sku'] ?? null) && $line['sku'] !== '' && is_numeric($line['qty'] ?? null) && (float) $line['qty'] > 0) {
+                $products[] = ['sku' => $line['sku'], 'name' => is_string($line['name'] ?? null) ? $line['name'] : $line['sku'], 'quantity' => (float) $line['qty']];
+            }
+        }
+
+        return $products;
     }
 
     /** Ora primirii, pentru oameni: „14:05” azi, „ieri 14:05”, altfel „16.11 14:05”. */

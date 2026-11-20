@@ -41,17 +41,18 @@ final class LabelsAndETransportCharacterizationTest extends TenantTestCase
         $this->day = $this->planning->plan();
     }
 
-    private function firstWith(Method $method): string
+    /** Prima comandă din coloana dată („flota”, „platforma” …). */
+    private function firstWith(string $lane): string
     {
-        return $this->day->plan->numbers($method)[0];
+        return $this->day->plan->numbersIn($lane)[0];
     }
 
     public function testLabelsForOrders(): void
     {
         $labels = app(ParcelLabels::class, ['planning' => $this->planning]);
         $result = [];
-        foreach ([Method::Flota, Method::Platforma, Method::Curier] as $method) {
-            $result[$method->value] = self::withoutQr($labels->forOrder($this->firstWith($method), self::DATE));
+        foreach (['flota', 'platforma', 'curier'] as $lane) {
+            $result[$lane] = self::withoutQr($labels->forOrder($this->firstWith($lane), self::DATE));
         }
         $result['tomorrow'] = self::withoutQr($labels->forOrder($this->day->tomorrow[0]->number, self::DATE));
         $result['missing']  = $labels->forOrder('CMD-99999', self::DATE);
@@ -70,7 +71,7 @@ final class LabelsAndETransportCharacterizationTest extends TenantTestCase
     public function testManualCorrections(): void
     {
         $labels = app(ParcelLabels::class, ['planning' => $this->planning]);
-        $order  = $this->firstWith(Method::Flota);
+        $order  = $this->firstWith('flota');
 
         $form = CorrectionForm::submit(['recipient.name' => '  Client Corectat  ', 'notes' => 'Fragil', 'content.kg' => '9,5', 'date' => 'mâine', 'transport.stop' => '2a', 'necunoscut' => 'x']);
         $labels->save($order, 1, self::DATE, ['recipient.name' => 'Client Corectat', 'notes' => 'Fragil', 'content.kg' => '9.5']);

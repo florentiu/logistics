@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // Versiunea aplicației, în footerul paginilor
+    'version' => env('APP_VERSION', '0.1'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment
@@ -56,16 +59,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Application Timezone
+    | Ora aplicației
     |--------------------------------------------------------------------------
     |
-    | Here you may specify the default timezone for your application, which
-    | will be used by the PHP date and date-time functions. The timezone
-    | is set to "UTC" by default as it is suitable for most use cases.
+    | Ora României, ca a firmelor: comenzile din ERP, ora limită și termenul
+    | planificării, programările la rampe și tot ce se face în aplicație sunt
+    | în ora locală, iar în bază se scriu așa. Ce vine din afară cu fus orar
+    | (de exemplu stările de la transportatori, în UTC) se trece în ora aceasta.
+    | Spre browser, orele pleacă cu decalajul lor (+02:00 iarna, +03:00 vara).
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => 'Europe/Bucharest',
 
     /*
     |--------------------------------------------------------------------------

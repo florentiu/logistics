@@ -3,15 +3,17 @@ import { toast } from "../tms/toast.js";
 import { assignPopup, createRoutesMap } from "../tms/routes-map.js";
 import {
   METHODS,
+  carrierIds,
   count,
   esc,
+  hasModule,
   km,
   lei,
   m3,
   methodBadge,
   methodDot,
+  methodOf,
   num,
-  phasePill,
   progress,
   url,
 } from "../tms/format.js";
@@ -20,7 +22,6 @@ import {
 // Aplicația propune singură; dispecerul mută ce trebuie (drag & drop sau meniul ⋯)
 // și confirmă planul până la ora de sfârșit a planificării.
 
-const COLUMNS = ["neplanificat", "flota", "platforma", "curier"];
 const ICON_BACK =
   '<svg class="icon" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
 const ICON_MORE =
@@ -28,7 +29,7 @@ const ICON_MORE =
 
 export async function mount(root, page) {
   const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
-  const els = { phase: ref("phase"), stats: ref("stats"), board: ref("board"), map: ref("map"), confirm: ref("confirm") };
+  const els = { stats: ref("stats"), board: ref("board"), map: ref("map"), confirm: ref("confirm") };
 
   let view = "board";
   let plan = null;
@@ -44,13 +45,11 @@ export async function mount(root, page) {
   }
 
   function renderToolbar(state) {
-    els.phase.innerHTML = phasePill(state.settings);
-
     const totalM3 = plan.orders.reduce((t, o) => t + o.m3, 0);
     const later = plan.tomorrow.length
       ? ` · ${count(plan.tomorrow.length, "comandă intrată", "comenzi intrate")} după ${state.settings.cutoff} → planul de mâine`
       : "";
-    els.stats.innerHTML = `<strong>${count(plan.orders.length, "comandă", "comenzi")}</strong> în planul de azi · ${m3(totalM3)}${later}${plan.distances === "estimate" ? ' · <span class="text-danger">distanțe estimate (rutarea nu răspunde)</span>' : ""}`;
+    els.stats.innerHTML = `<strong>${count(plan.orders.length, "comandă", "comenzi")}</strong> în planul de azi · ${m3(totalM3)}${later}`;
 
     if (state.confirmedAt) {
       const at = new Date(state.confirmedAt).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" });
@@ -65,7 +64,7 @@ export async function mount(root, page) {
   function renderBoard(state) {
     // păstrăm poziția de scroll a coloanelor după re-randare
     const scroll = [...els.board.querySelectorAll(".board-col-body")].map((b) => b.scrollTop);
-    els.board.innerHTML = COLUMNS.map((method) => column(method, state)).join("");
+    els.board.innerHTML = Object.keys(METHODS).map((method) => column(method, state)).join(""); // neplanificat, flota, transportatorii
     els.board.querySelectorAll(".board-col-body").forEach((b, i) => {
       b.scrollTop = scroll[i] ?? 0;
     });
@@ -99,8 +98,12 @@ export async function mount(root, page) {
     let actions = "";
     if (method === "neplanificat" && list.length) {
       actions = `<div class="board-col-actions">
-             <button type="button" class="btn btn-outline-secondary" data-move-all="platforma">Toate → Platformă</button>
-             <button type="button" class="btn btn-outline-secondary" data-move-all="curier">Toate → Curier</button>
+             <div class="dropdown">
+               <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Toate la …</button>
+               <ul class="dropdown-menu">
+                 ${carrierIds().map((id) => `<li><button type="button" class="dropdown-item d-flex align-items-center gap-2" data-move-all="${id}">${methodDot(id)} ${esc(METHODS[id].one)}</button></li>`).join("")}
+               </ul>
+             </div>
            </div>`;
     } else if (list.length) {
       actions = `<div class="board-col-actions">
@@ -109,9 +112,9 @@ export async function mount(root, page) {
     }
 
     return `
-      <section class="board-col" data-drop="${method}">
+      <section class="board-col ${methodOf(method).cls}" data-drop="${method}">
         <header class="board-col-head">
-          <div class="board-col-title">${methodDot(method)}<h2>${METHODS[method].label}</h2><span class="board-col-count">${list.length}</span></div>
+          <div class="board-col-title">${methodDot(method)}<h2>${esc(methodOf(method).label)}</h2><span class="board-col-count">${list.length}</span></div>
           ${meta ? `<div class="board-col-meta">${meta}</div>` : ""}
           ${actions}
         </header>
@@ -144,7 +147,7 @@ export async function mount(root, page) {
         <div class="board-vehicle-head">
           <strong>${esc(v.plate)}</strong>
           <span class="board-vehicle-type">${v.destination ? `→ ${esc(v.destination)}` : esc(v.type)}</span>
-          <a href="${url("vehicles")}?v=${v.id}">Încărcare 3D</a>
+          ${hasModule("fleet") ? `<a href="${url("vehicles")}?v=${v.id}">Încărcare 3D</a>` : ""}
         </div>
         <div class="board-vehicle-meters">
           ${bar("Volum", v.m3 / v.capacityM3)}
@@ -168,12 +171,10 @@ export async function mount(root, page) {
         <ul class="dropdown-menu dropdown-menu-end">
           <li><h6 class="dropdown-header">Mută la</h6></li>
           ${state.fleet.map((v) => item(`vehicle:${v.id}`, `Flotă · ${esc(v.plate)}`)).join("")}
-          ${item("platforma", "Platformă curierat")}
-          ${item("curier", "Curier")}
+          ${carrierIds().map((id) => item(id, esc(METHODS[id].one))).join("")}
           ${item("neplanificat", "Neplanificate")}
           ${o.manual ? `<li><hr class="dropdown-divider"></li>${item("", "Revino la propunerea automată")}` : ""}
-          <li><hr class="dropdown-divider"></li>
-          <li><a class="dropdown-item" href="${url(`labels?parcel=${o.id}-01`)}">Foi colete (${o.parcels})</a></li>
+          ${hasModule("labels") ? `<li><hr class="dropdown-divider"></li><li><a class="dropdown-item" href="${url(`labels?parcel=${o.id}-01`)}">Foi colete (${o.parcels})</a></li>` : ""}
         </ul>
       </div>`;
   }
@@ -194,9 +195,8 @@ export async function mount(root, page) {
           ${o.method !== "neplanificat" ? `<button type="button" class="btn btn-sm order-back ms-auto" data-move="neplanificat" title="Trimite înapoi în Neplanificate" aria-label="Trimite ${o.id} înapoi în Neplanificate">${ICON_BACK}</button>` : ""}
           ${moveMenu(o, state)}
         </div>
-        <div class="order-client">${esc(o.client)}</div>
-        <div class="order-meta">${esc(o.city)}, ${o.county} · ${km(o.km)}</div>
-        <div class="order-meta">${count(o.parcels, "colet", "colete")} · ${m3(o.m3)}${o.cost ? ` · ~${lei(o.cost)}` : ""}</div>
+        <div class="order-client"><span>${esc(o.client)}</span><span class="order-qty">${count(o.parcels, "colet", "colete")} · ${m3(o.m3)}</span></div>
+        <div class="order-meta">${esc(o.city)}, ${o.county} · ${km(o.km)}${o.cost ? ` · ~${lei(o.cost)}` : ""}</div>
         ${reason}
       </article>`;
   }
@@ -242,7 +242,7 @@ export async function mount(root, page) {
     if (plan.confirmedAt) return;
     try {
       await confirmPlan();
-      toast("Planul e confirmat. AWB-urile se vor genera după ce legăm platforma de curierat și curierul.", "success");
+      toast("Planul e confirmat.", "success");
     } catch (error) {
       toast(error.message, "warning");
     }
@@ -258,12 +258,12 @@ export async function mount(root, page) {
       const ids = plan.orders.filter((o) => o.method === "neplanificat").map((o) => o.id);
       const method = target.dataset.moveAll;
       moveOrders(ids, method)
-        .then(() => toast(`Am mutat ${count(ids.length, "comandă", "comenzi")} la ${METHODS[method].one}.`))
+        .then(() => toast(`Am mutat ${count(ids.length, "comandă", "comenzi")} la ${methodOf(method).one}.`))
         .catch((error) => toast(error.message, "danger"));
     } else if (target.dataset.moveBack) {
       const from = target.dataset.moveBack;
       const ids = plan.orders.filter((o) => o.method === from).map((o) => o.id);
-      if (!window.confirm(`Trimiți înapoi în Neplanificate ${count(ids.length, "comanda", "comenzile")} de la ${METHODS[from].label}?`)) return;
+      if (!window.confirm(`Trimiți înapoi în Neplanificate ${count(ids.length, "comanda", "comenzile")} de la ${methodOf(from).label}?`)) return;
       moveOrders(ids, "neplanificat")
         .then(() => toast(`Am trimis înapoi în Neplanificate ${count(ids.length, "comandă", "comenzi")}.`))
         .catch((error) => toast(error.message, "danger"));

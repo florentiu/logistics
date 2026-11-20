@@ -55,8 +55,11 @@ final class ArchitectureTest extends TestCase
         'Routing'    => 1, // distanțe și drumuri
         'History'    => 1, // cine a făcut ce și când
         'Settings'   => 2, // ce a ales firma: program, depozit, praguri, firma
+        'Inbound'    => 2, // sosirile de marfă: avize, poartă, rampe, recepție
         'Planning'   => 3, // planul zilei
+        'Warehouse'  => 3, // stocul: locații, depozitare, culegere, mișcări (după recepțiile din Sosiri și comenzi)
         'ETransport' => 4, // declarațiile pentru cursele din plan
+        'Shipping'   => 4, // expedierile prin transportatori, din planul confirmat
         'Labels'     => 5, // foile pentru colete (folosesc și e-Transport)
     ];
 
@@ -97,5 +100,45 @@ final class ArchitectureTest extends TestCase
         }
 
         $this->assertSame([], array_values(array_unique($violations)), "Straturile din core/ (vezi LAYERS):\n" . implode("\n", array_unique($violations)));
+    }
+    /**
+     * Modulele (app/Modules/<Nume>) nu se folosesc între ele direct: fiecare vorbește
+     * doar cu nucleul (Tms\), cu platforma comună (App\Infrastructure, App\Http ...) și
+     * cu cadrul de module (App\Modules\Module, MenuItem, Area, Modules). Așa un modul se poate
+     * opri, scoate sau înlocui fără să le strice pe celelalte. Și view-urile unui modul
+     * („planning::index”) se folosesc doar în modulul lui.
+     */
+    public function testModulesDoNotUseEachOther(): void
+    {
+        $violations = [];
+        $root       = base_path() . '/';
+        $files      = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . 'app/Modules', FilesystemIterator::SKIP_DOTS));
+        $ids        = array_map(static fn ($m) => $m->id(), app(\App\Modules\Modules::class)->all());
+
+        foreach ($files as $file) {
+            $path = substr($file->getPathname(), strlen($root));
+            if (! preg_match('#^app/Modules/(\w+)/#', $path, $own)) {
+                continue; // cadrul: Module.php, MenuItem.php, Area.php, Modules.php
+            }
+            $code = (string) file_get_contents($file->getPathname());
+
+            if (preg_match_all('/App\\\\Modules\\\\(\w+)\\\\/', $code, $uses)) {
+                foreach (array_unique($uses[1]) as $other) {
+                    if ($other !== $own[1]) {
+                        $violations[] = "{$path} folosește modulul {$other}";
+                    }
+                }
+            }
+            $ownId = strtolower($own[1]);
+            if (preg_match_all('/[\'"](' . implode('|', $ids) . ')::/', $code, $views)) {
+                foreach (array_unique($views[1]) as $view) {
+                    if ($view !== $ownId && app(\App\Modules\Modules::class)->get($view)->path() !== $root . 'app/Modules/' . $own[1]) {
+                        $violations[] = "{$path} folosește view-urile modulului {$view}";
+                    }
+                }
+            }
+        }
+
+        $this->assertSame([], $violations, "Modulele se folosesc doar prin nucleu:\n" . implode("\n", $violations));
     }
 }

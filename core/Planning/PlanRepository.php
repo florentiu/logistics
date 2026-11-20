@@ -3,8 +3,6 @@
 namespace Tms\Planning;
 
 use DateTimeImmutable;
-use Tms\Transport\Method;
-use Tms\Transport\OrderTransport;
 
 /**
  * Mutările dispecerului și planurile confirmate. Implementările transformă
@@ -36,14 +34,15 @@ interface PlanRepository
     public function deleteSnapshot(string $planDate): void;
 
     /**
-     * Transportul confirmat al comenzilor date (din orice zi).
+     * Pe unde au fost confirmate comenzile date (din orice zi): coloana („flota”,
+     * „platforma” …) și motivul.
      *
      * @param list<string> $orderNumbers
      *
-     * @return array<string, OrderTransport>
+     * @return array<string, array{lane: string, reason: string}>
      */
-    public function confirmedTransport(array $orderNumbers): array;
+    public function confirmedLanes(array $orderNumbers): array;
 
-    /** @return list<string> numerele comenzilor confirmate cu metoda dată */
-    public function confirmedNumbersWithMethod(Method $method): array;
+    /** @return list<string> numerele comenzilor confirmate în coloana dată */
+    public function confirmedNumbersIn(string $lane): array;
 }

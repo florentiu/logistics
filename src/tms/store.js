@@ -1,7 +1,7 @@
 // Planul vine de pe server (GET /api/plan): comenzile, propunerea, mutările,
 // mașinile, traseele și confirmarea. Acțiunile trimit modificarea la server și
 // primesc înapoi planul recalculat.
-import { http, url } from "./format.js";
+import { http, setCarriers, url } from "./format.js";
 import { toast } from "./toast.js";
 
 const REFRESH_MS = 30_000; // comenzi noi / mutări din alt tab apar singure
@@ -22,6 +22,7 @@ function apply(data) {
   if (next !== signature) {
     signature = next;
     plan = data;
+    setCarriers(data.settings?.carriers ?? []); // coloanele planului: transportatorii firmei
     listeners.forEach((fn) => fn(plan));
   }
   return plan;
@@ -46,15 +47,33 @@ export async function api(method, path, body) {
   return data;
 }
 
+// Legătura cu serverul: ok = ultima citire a planului a reușit; at = ultima citire reușită
+let sync = { ok: null, at: null };
+const syncListeners = new Set();
+
+export const getSync = () => sync;
+
+export function subscribeSync(fn) {
+  syncListeners.add(fn);
+  return () => syncListeners.delete(fn);
+}
+
+function setSync(ok) {
+  sync = { ok, at: ok ? new Date() : sync.at };
+  syncListeners.forEach((fn) => fn(sync));
+}
+
 let failed = false;
 
 export async function refresh() {
   try {
     apply(await api("GET", "api/plan"));
     failed = false;
+    setSync(true);
   } catch (error) {
     if (!failed) toast("Nu am putut încărca planul de pe server.", "danger");
     failed = true;
+    setSync(false);
     console.error(error);
   }
 }

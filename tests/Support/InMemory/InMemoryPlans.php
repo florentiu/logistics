@@ -6,8 +6,6 @@ use DateTimeImmutable;
 use Tms\Planning\MoveTarget;
 use Tms\Planning\PlannedOrder;
 use Tms\Planning\PlanRepository;
-use Tms\Transport\Method;
-use Tms\Transport\OrderTransport;
 
 final class InMemoryPlans implements PlanRepository
 {
@@ -56,23 +54,23 @@ final class InMemoryPlans implements PlanRepository
         unset($this->plans[$planDate], $this->items[$planDate]);
     }
 
-    public function confirmedTransport(array $orderNumbers): array
+    public function confirmedLanes(array $orderNumbers): array
     {
         $found = [];
         foreach ($this->confirmed() as $item) {
             if (in_array($item->order->number, $orderNumbers, true)) {
-                $found[$item->order->number] = OrderTransport::by($item->method, $item->reason);
+                $found[$item->order->number] = ['lane' => $item->lane(), 'reason' => $item->reason];
             }
         }
 
         return $found;
     }
 
-    public function confirmedNumbersWithMethod(Method $method): array
+    public function confirmedNumbersIn(string $lane): array
     {
         return array_values(array_map(
             static fn (PlannedOrder $item) => $item->order->number,
-            array_filter($this->confirmed(), static fn (PlannedOrder $item) => $item->method === $method),
+            array_filter($this->confirmed(), static fn (PlannedOrder $item) => $item->lane() === $lane),
         ));
     }
 

@@ -1,0 +1,94 @@
+@use "config" as *;
+
+// Bara de status: un rând de 24 px pe toată lățimea ferestrei, mereu vizibil.
+// Fiecare element are un punct în culoarea stării; cele care duc undeva sunt linkuri.
+
+.statusbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  height: 24px;
+  padding: 0 0.25rem;
+  background: $surface;
+  border-top: $border-width solid $line;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: $ink-2;
+  white-space: nowrap;
+  overflow: hidden;
+
+  &-left,
+  &-right {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+  }
+
+  &-right .statusbar-item + .statusbar-item {
+    border-left: $border-width solid $line;
+  }
+
+  &-item {
+    --dot: #{$ink-3};
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 0.625rem;
+    color: inherit;
+    text-decoration: none;
+
+    strong {
+      color: $ink;
+      font-weight: 600;
+    }
+
+    &.is-accent {
+      --dot: #{$accent};
+    }
+
+    &.is-success {
+      --dot: #{$success};
+    }
+
+    &.is-warning {
+      --dot: #{$warning};
+    }
+
+    &.is-danger {
+      --dot: #{$danger};
+      color: $danger;
+
+      strong {
+        color: $danger;
+      }
+    }
+  }
+
+  a.statusbar-item:hover {
+    color: $ink;
+    background: $surface-2;
+    text-decoration: none;
+  }
+
+  // în dreapta (firma, versiunea) nu e nicio stare: fără punct
+  &-right &-dot {
+    display: none;
+  }
+
+  &-dot {
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    background: var(--dot);
+    border-radius: calc(var(--tms-radius) / 2);
+  }
+
+  // pe telefon: doar etapa zilei (și o eventuală problemă de legătură)
+  @include media-breakpoint-down(md) {
+    .statusbar-item:not([data-item="phase"]):not([data-item="sync"].is-danger),
+    .statusbar-right {
+      display: none;
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { count, esc, http, km, m3, methodBadge, methodDot, METHODS, stopColor, url } from "./format.js";
+import { carrierIds, count, esc, http, km, m3, methodBadge, methodDot, methodOf, METHODS, stopColor, url } from "./format.js";
 
 // Harta cu cursele flotei proprii (pe drumurile reale) și toate destinațiile coletelor.
 //
@@ -30,7 +30,7 @@ export function roadRoute(points) {
 
 /**
  * Fereastra unui colet pe hartă: datele lui și unde îl trimiți
- * (o dubă anume, Platformă, Curier, Neplanificat). Butoanele au data-move / data-order.
+ * (o dubă anume, un transportator, Neplanificat). Butoanele au data-move / data-order.
  */
 export function assignPopup(o, plan, colorOf) {
   const where = o.method === "flota" ? `vehicle:${o.vehicleId}` : o.method;
@@ -59,8 +59,7 @@ export function assignPopup(o, plan, colorOf) {
       <div class="map-assign-title">Trimite cu</div>
       <div class="map-assign">
         ${vans}
-        ${button("platforma", methodDot("platforma"), "Platformă")}
-        ${button("curier", methodDot("curier"), "Curier")}
+        ${carrierIds().map((id) => button(id, methodDot(id), esc(METHODS[id].one))).join("")}
         ${button("neplanificat", methodDot("neplanificat"), "Neplanificat")}
       </div>
       ${o.manual ? `<button type="button" class="btn btn-link btn-sm p-0 mt-1" data-move="" data-order="${o.id}">Revino la propunerea automată</button>` : ""}
@@ -96,7 +95,7 @@ export function createRoutesMap(el, options = {}) {
     const div = L.DomUtil.create("div", "map-legend");
     div.innerHTML = `
       <div><span class="map-stop is-legend" style="--stop-color:${routeColor(0)}">1</span> Oprire mașină proprie</div>
-      ${["platforma", "curier", "neplanificat"].map((m) => `<div><span class="method-dot method-dot-${m}" style="border-radius:50%"></span> ${METHODS[m].label}</div>`).join("")}
+      ${[...carrierIds(), "neplanificat"].map((m) => `<div><span class="method-dot ${methodOf(m).cls}" style="border-radius:50%"></span> ${esc(methodOf(m).label)}</div>`).join("")}
       <div><span class="map-depot is-legend">D</span> Depozit</div>`;
     return div;
   };
@@ -159,7 +158,7 @@ export function createRoutesMap(el, options = {}) {
           radius: o.big ? 7 : 5,
           color: "#fff",
           weight: 1.5,
-          fillColor: METHODS[o.method].color,
+          fillColor: methodOf(o.method).color,
           fillOpacity: highlight ? 0.35 : 0.95,
         });
       }

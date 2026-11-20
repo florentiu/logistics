@@ -12,7 +12,8 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.75rem 1.1rem;
+  min-height: 38px;
+  padding: 0.375rem 0.75rem;
   border-bottom: $border-width solid $line;
 
   &.border-top {
@@ -21,17 +22,145 @@
 
   h2 {
     margin: 0;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-weight: 600;
-    letter-spacing: -0.005em;
   }
 }
 
 .tms-card-body {
-  padding: 1rem 1.1rem;
+  padding: 0.75rem;
+}
+
+// Meniul de stări (expedieri, sosiri): câte rânduri are fiecare stare; cea aleasă are
+// bara de accent la stânga.
+.status-menu {
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem 0;
+
+  @include media-breakpoint-down(lg) {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+// O stare: punctul în culoarea ei, numele și câte expedieri are. Cea aleasă are
+// bara de accent la stânga și textul îngroșat (fără fundal plin).
+.status-menu-item {
+  --dot: #{$ink-3};
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 0.75rem;
+  color: $ink-2;
+  font-size: 0.8125rem;
+  text-decoration: none;
+
+  &:hover {
+    color: $ink;
+    background: $surface-2;
+    text-decoration: none;
+  }
+
+  &.active {
+    color: $ink;
+    font-weight: 600;
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      left: 0;
+      width: 2px;
+      background: $accent;
+    }
+  }
+
+  &.is-empty {
+    color: $ink-3;
+  }
+
+  &.is-accent {
+    --dot: #{$accent};
+  }
+
+  &.is-success {
+    --dot: #{$success};
+  }
+
+  &.is-warning {
+    --dot: #{$warning};
+  }
+
+  &.is-danger {
+    --dot: #{$danger};
+  }
+
+  .statusbar-dot {
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    background: var(--dot);
+    border-radius: calc(var(--tms-radius) / 2);
+  }
+}
+
+.status-menu-count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: $ink-3;
+  font-weight: 400;
+
+  .is-danger:not(.is-empty) & {
+    color: $danger;
+    font-weight: 600;
+  }
+}
+
+// Starea unui rând (expediere, sosire): punct + text, în culoarea ei doar pentru probleme
+.status-chip {
+  --dot: #{$ink-3};
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+
+  .statusbar-dot {
+    width: 7px;
+    height: 7px;
+    background: var(--dot);
+    border-radius: calc(var(--tms-radius) / 2);
+  }
+
+  &.is-accent {
+    --dot: #{$accent};
+  }
+
+  &.is-success {
+    --dot: #{$success};
+  }
+
+  &.is-warning {
+    --dot: #{$warning};
+  }
+
+  &.is-danger {
+    --dot: #{$danger};
+    color: $danger;
+    font-weight: 500;
+  }
 }
 
 // ---------- Metode de transport ----------
+
+@each $name in $lanes {
+  .lane-#{$name} {
+    --method-color: #{method($name)};
+  }
+}
 
 .method-dot {
   display: inline-block;
@@ -39,21 +168,15 @@
   height: 9px;
   flex-shrink: 0;
   border-radius: calc(var(--tms-radius) / 2);
-}
-
-@each $name in $methods {
-  .method-dot-#{$name} {
-    background: method($name);
-  }
-
-  .method-badge-#{$name} {
-    --method-color: #{method($name)};
-  }
+  background: var(--method-color, var(--tms-ink-3));
 }
 
 // eticheta unei metode: bara de culoare la stânga, textul în culoarea textului
 .method-badge {
-  padding: 0.2em 0.5em 0.2em 0.45em;
+  padding: 0.125rem 0.4rem 0.125rem 0.35rem;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  vertical-align: middle;
   font-weight: 500;
   color: $ink;
   background: color-mix(in srgb, var(--method-color) 10%, var(--tms-surface));
@@ -65,11 +188,12 @@
 .phase-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.3rem 0.65rem;
+  gap: 0.4rem;
+  height: 28px;
+  padding: 0 0.6rem;
   border: $border-width solid $line;
   border-radius: $radius;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   white-space: nowrap;
   color: $ink-2;
   background: $surface;
@@ -86,8 +210,9 @@
 
   &.is-orders,
   &.is-planning {
-    border-color: $ink;
+    border-color: color-mix(in srgb, var(--tms-accent) 35%, var(--tms-line));
     color: $ink;
+    background: $accent-soft;
   }
 
   &.is-urgent {
@@ -106,7 +231,7 @@
 .dash {
   display: flex;
   flex-direction: column;
-  gap: $spacer;
+  gap: 0.75rem;
 }
 
 .kpi-grid {
@@ -127,30 +252,28 @@
 
 .kpi {
   display: block;
-  padding: 1rem 1.15rem 1.1rem;
+  padding: 0.625rem 0.75rem 0.7rem;
   color: $ink;
   text-decoration: none;
   background: $surface;
 
   &-label {
-    font-family: $font-mono;
-    font-size: 10.5px;
+    @include label;
+    font-size: 0.75rem;
     font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: $ink-3;
+    color: $ink-2;
   }
 
   &-value {
-    margin: 0.35rem 0 0.2rem;
-    font-size: 1.75rem;
+    margin: 0.2rem 0 0.1rem;
+    font-size: 1.375rem;
     font-weight: 600;
     line-height: 1.1;
     letter-spacing: -0.02em;
   }
 
   &-note {
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
     color: $ink-2;
   }
 
@@ -172,7 +295,7 @@
 .dash-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: $spacer;
+  gap: 0.75rem;
   align-items: start;
 
   @include media-breakpoint-down(xl) {
@@ -201,25 +324,29 @@
 .tms-table {
   --#{$prefix}table-bg: #{$surface};
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
 
   th {
-    font-family: $font-mono;
-    font-size: 10.5px;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: $ink-3;
+    @include label;
+    font-size: 0.75rem;
+    color: $ink-2;
     white-space: nowrap;
   }
 
+  // capul tabelului: fundal discret, rămâne sus când se derulează
   thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: $surface-2;
     border-bottom: $border-width solid $line-strong;
   }
 
   td,
   th {
-    padding: 0.55rem 0.75rem;
+    padding: 0.3125rem 0.625rem;
+    height: 32px;
+    line-height: 1.3;
   }
 
   tbody tr:last-child td {
@@ -234,17 +361,18 @@
 
 // ---------- Comenzi ----------
 
+// Bara de filtre și acțiuni de deasupra unui tabel: un singur rând, câmpuri mici
 .page-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 0.75rem;
-  margin-bottom: $spacer;
+  gap: 0.375rem 0.5rem;
+  margin-bottom: 0.625rem;
 
   .form-control,
   .form-select {
     width: auto;
-    min-width: 180px;
+    min-width: 150px;
   }
 }
 
@@ -255,9 +383,12 @@
 .orders-table td {
   white-space: nowrap;
 
-  &.orders-reason {
-    min-width: 240px;
-    white-space: normal;
+  // motivul rămâne pe un rând (textul întreg, la hover)
+  &.orders-reason span {
+    display: block;
+    max-width: 300px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
@@ -273,7 +404,7 @@
 }
 
 .page-toolbar input[type="search"] {
-  min-width: 260px;
+  min-width: 240px;
 }
 
 .cell-muted {
@@ -281,14 +412,16 @@
 }
 
 .icon-btn {
-  --#{$prefix}btn-padding-x: 0.4rem;
-  --#{$prefix}btn-padding-y: 0.25rem;
+  --#{$prefix}btn-padding-x: 0;
+  --#{$prefix}btn-padding-y: 0;
   display: inline-grid;
   place-items: center;
+  width: 22px;
+  height: 22px;
 
   .icon {
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
   }
 }
 
@@ -299,6 +432,26 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: $spacer;
   align-items: start;
+
+  // câmpurile integrării unui transportator, sub rândul lui
+  .carrier-integration td {
+    background: $surface-2;
+  }
+
+  .carrier-integration-fields {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem 0.75rem;
+
+    @include media-breakpoint-down(lg) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  // o secțiune pe toată lățimea (transportatorii: un tabel cu multe coloane)
+  .settings-wide {
+    grid-column: 1 / -1;
+  }
 
   @include media-breakpoint-down(xl) {
     grid-template-columns: minmax(0, 1fr);

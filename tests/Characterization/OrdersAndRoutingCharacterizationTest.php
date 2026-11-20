@@ -1,6 +1,6 @@
 <?php
 
-use App\Infrastructure\OrderSearch;
+use App\Modules\Orders\Infrastructure\OrderSearch;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Tms\Routing\RoadNetwork;

@@ -4,11 +4,13 @@ namespace Tms\Planning;
 
 use DateTimeImmutable;
 use Tms\Orders\Order;
+use Tms\Transport\Carrier;
 use Tms\Transport\Method;
+use Tms\Transport\OrderTransport;
 
 /**
  * O comandă în planul zilei, gata hotărâtă: pe unde pleacă și de ce, iar pentru
- * flotă pe ce mașină și la a câta oprire. Nu se mai schimbă (o face Assignment::result).
+ * flotă pe ce mașină și la a câta oprire, pentru curierat prin ce transportator. Nu se mai schimbă (o face Assignment::result).
  */
 final readonly class PlannedOrder
 {
@@ -23,6 +25,7 @@ final readonly class PlannedOrder
     public function __construct(
         public Order $order,
         public Method $method,
+        public ?Carrier $carrier,
         public string $reason,
         public int $km,
         public bool $big,
@@ -39,6 +42,17 @@ final readonly class PlannedOrder
     public function is(Method $method): bool
     {
         return $this->method === $method;
+    }
+
+    /** Coloana din plan: „neplanificat”, „flota” sau cheia transportatorului. */
+    public function lane(): string
+    {
+        return $this->carrier->id ?? $this->method->value;
+    }
+
+    public function transport(): OrderTransport
+    {
+        return $this->carrier !== null ? OrderTransport::byCarrier($this->carrier, $this->reason) : OrderTransport::by($this->method, $this->reason);
     }
 
     /**
@@ -58,7 +72,7 @@ final readonly class PlannedOrder
             'onTheWay'      => $this->onTheWay,
             'detour'        => $this->detour,
             'cost'          => $this->cost,
-            'method'        => $this->method->value,
+            'method'        => $this->lane(),
             'reason'        => $this->reason,
         ];
     }

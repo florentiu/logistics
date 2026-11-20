@@ -6,25 +6,25 @@ use Tms\Settings\SettingsRepository;
 
 /**
  * Aspectul aplicației, ales în pagina Aspect: tema, culoarea de accent,
- * colțurile, fontul și bara laterală. Devine variabile CSS (--tms-*) puse
+ * colțurile, fontul și bara de sus. Devine variabile CSS (--tms-*) puse
  * de server în fiecare pagină, deci se schimbă fără build.
  *
- * @phpstan-type AppearanceChoice array{theme: string, accent: ?string, radius: string, font: string, sidebar: string}
+ * @phpstan-type AppearanceChoice array{theme: string, accent: ?string, radius: string, font: string, shell: string}
  */
 final class Appearance
 {
     public const DEFAULTS = [
-        'theme'   => 'grafit',
-        'accent'  => null,       // null = accentul temei
-        'radius'  => 'drepte',
-        'font'    => 'plex',
-        'sidebar' => 'deschisa',
+        'theme'  => 'standard',
+        'accent' => null,       // null = accentul temei
+        'radius' => 'drepte',
+        'font'   => 'plex',
+        'shell'  => 'deschisa',
     ];
 
-    /** Bara laterală închisă (aceeași pe toate temele deschise). */
-    private const DARK_SIDEBAR = [
-        'side-bg' => '#1d1d1b', 'side-ink' => '#f1f0ec', 'side-ink-2' => '#a8a69e',
-        'side-line' => '#33322e', 'side-hover' => '#292926', 'side-accent' => '#f1f0ec',
+    /** Bara de sus închisă pe temele deschise: gri neutru (UI Shell din @carbon/themes g100), merge cu orice accent. */
+    private const DARK_SHELL = [
+        'shell-bg' => '#161616', 'shell-ink' => '#f4f4f4', 'shell-ink-2' => '#c6c6c6',
+        'shell-line' => '#393939', 'shell-hover' => '#262626', 'shell-accent' => '#f4f4f4',
     ];
 
     /** @var AppearanceChoice|null */
@@ -64,7 +64,7 @@ final class Appearance
         $out    = self::DEFAULTS;
         $errors = [];
 
-        foreach (['theme' => Themes::PRESETS, 'radius' => Themes::RADII, 'font' => Themes::FONTS, 'sidebar' => Themes::SIDEBARS] as $key => $options) {
+        foreach (['theme' => Themes::PRESETS, 'radius' => Themes::RADII, 'font' => Themes::FONTS, 'shell' => Themes::SHELLS] as $key => $options) {
             $value = $in[$key] ?? null;
             if (is_string($value) && isset($options[$value])) {
                 $out[$key] = $value;
@@ -106,13 +106,12 @@ final class Appearance
         $tokens['font']      = Themes::FONTS[$s['font']]['sans'];
         $tokens['font-mono'] = Themes::FONTS[$s['font']]['mono'];
 
-        $side = $s['sidebar'] === 'inchisa' || $theme['scheme'] === 'dark'
-            ? ($theme['scheme'] === 'dark'
-                ? ['side-bg' => $theme['surface'], 'side-ink' => $theme['ink'], 'side-ink-2' => $theme['ink-2'], 'side-line' => $theme['line'], 'side-hover' => $theme['surface-2'], 'side-accent' => $tokens['accent']]
-                : self::DARK_SIDEBAR)
-            : ['side-bg' => $theme['surface'], 'side-ink' => $theme['ink'], 'side-ink-2' => $theme['ink-2'], 'side-line' => $theme['line'], 'side-hover' => $theme['surface-2'], 'side-accent' => $tokens['accent']];
+        // Bara de sus: din suprafața temei, sau închisă la alegere (pe temele închise e deja închisă)
+        $shell = $s['shell'] === 'inchisa' && $theme['scheme'] !== 'dark'
+            ? self::DARK_SHELL
+            : ['shell-bg' => $theme['surface'], 'shell-ink' => $theme['ink'], 'shell-ink-2' => $theme['ink-2'], 'shell-line' => $theme['line'], 'shell-hover' => $theme['surface-2'], 'shell-accent' => $tokens['accent']];
 
-        return $tokens + $side;
+        return $tokens + $shell;
     }
 
     /** <style> cu tokenurile aspectului salvat (are prioritate față de valorile implicite din CSS). */

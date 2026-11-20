@@ -4,6 +4,7 @@ namespace Tests;
 
 use App\Models\Tenant;
 use App\Models\User;
+use App\Modules\Modules;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -36,10 +37,14 @@ abstract class TenantFeatureTestCase extends TestCase
             self::$centralMigrated = true;
         }
         $this->tenant = $this->company('test', 'Firma Test SRL');
+        if ($this->tenant->getAttribute('modules') !== null) { // fiecare test pornește cu toate modulele
+            $this->tenant->setAttribute('modules', null);
+            $this->tenant->save();
+        }
 
         $this->tenant->run(function () {
-            Artisan::call('migrate', ['--path' => 'database/migrations/tenant', '--force' => true]);
-            foreach (['history', 'plan_items', 'plans', 'order_moves', 'settings', 'label_overrides', 'orders', 'vehicles', 'users'] as $table) {
+            Artisan::call('migrate', ['--path' => app(Modules::class)->migrationPaths(database_path('migrations/tenant')), '--realpath' => true, '--force' => true]);
+            foreach (['pick_lines', 'picks', 'stock_moves', 'stock', 'locations', 'arrival_lines', 'arrivals', 'shipment_events', 'shipments', 'history', 'road_distances', 'road_routes', 'plan_items', 'plans', 'order_moves', 'settings', 'label_overrides', 'orders', 'vehicles', 'users'] as $table) {
                 DB::table($table)->delete();
             }
             DB::table('vehicles')->insert(TestData::fleet());

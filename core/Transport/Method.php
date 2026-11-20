@@ -2,13 +2,15 @@
 
 namespace Tms\Transport;
 
-/** Cum pleacă o comandă: cu flota proprie, prin platformă, prin curier sau încă nu știm. */
+/**
+ * Cum pleacă o comandă: cu flota proprie, prin curierat (un transportator din Setări,
+ * vezi Carrier) sau încă nu știm.
+ */
 enum Method: string
 {
     case Neplanificat = 'neplanificat';
     case Flota        = 'flota';
-    case Platforma    = 'platforma';
-    case Curier       = 'curier';
+    case Curierat     = 'curierat';
 
     /** Titlul unei coloane sau al unui grup de comenzi („Flota proprie”). */
     public function title(): string
@@ -16,8 +18,7 @@ enum Method: string
         return match ($this) {
             self::Neplanificat => 'Neplanificate',
             self::Flota        => 'Flota proprie',
-            self::Platforma    => 'Platformă curierat',
-            self::Curier       => 'Curier',
+            self::Curierat     => 'Curierat',
         };
     }
 
@@ -27,19 +28,7 @@ enum Method: string
         return match ($this) {
             self::Neplanificat => 'Neplanificat',
             self::Flota        => 'Mașina proprie',
-            self::Platforma    => 'Platformă curierat',
-            self::Curier       => 'Curier',
+            self::Curierat     => 'Curierat',
         };
-    }
-
-    /** @return array<string, string> cheie → titlu, în ordinea din plan */
-    public static function titles(): array
-    {
-        $titles = [];
-        foreach (self::cases() as $method) {
-            $titles[$method->value] = $method->title();
-        }
-
-        return $titles;
     }
 }

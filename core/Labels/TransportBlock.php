@@ -37,10 +37,10 @@ final readonly class TransportBlock
         return $this->transport->method === Method::Flota;
     }
 
-    /** Pleacă prin platformă sau curier: pe foaie apare AWB-ul. */
+    /** Pleacă printr-un transportator: pe foaie apare AWB-ul. */
     public function isCourier(): bool
     {
-        return in_array($this->transport->method, [Method::Platforma, Method::Curier], true);
+        return $this->transport->method === Method::Curierat;
     }
 
     /** @return array<string, mixed> */

@@ -39,6 +39,8 @@ final class PlanService
         private readonly RoadNetwork $roads,
         private readonly Clock $clock,
         private readonly History $history,
+        /** @var iterable<PlanObserver> cine află când se confirmă planul (modulele înscrise) */
+        private readonly iterable $observers = [],
     ) {
     }
 
@@ -84,6 +86,9 @@ final class PlanService
         $move = is_string($target) ? MoveTarget::parse($target) : null;
         if ($move === null) {
             return false;
+        }
+        if ($move->carrierId !== null) {
+            return $this->settings()->rules->carriers->find($move->carrierId) !== null;
         }
         $ids = array_map(static fn (Vehicle $v) => $v->id, $this->fleet());
 
@@ -132,6 +137,9 @@ final class PlanService
     {
         if ($target === null) {
             return 'Propunerea automată';
+        }
+        if ($target->carrierId !== null) {
+            return $this->settings()->rules->carriers->get($target->carrierId)->name;
         }
         if ($target->vehicleId === null) {
             return $target->method === Method::Flota ? $target->method->title() : $target->method->label();
@@ -221,7 +229,12 @@ final class PlanService
         ]);
         $this->cache = null;
 
-        return $this->plan();
+        $confirmed = $this->plan();
+        foreach ($this->observers as $observer) {
+            $observer->confirmed($confirmed);
+        }
+
+        return $confirmed;
     }
 
     /** Orice schimbare face planul de azi din nou neconfirmat. */

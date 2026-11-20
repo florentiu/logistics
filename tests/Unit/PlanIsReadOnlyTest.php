@@ -47,7 +47,7 @@ final class PlanIsReadOnlyTest extends TestCase
         $trip  = current(array_filter($day->plan->trips, static fn (Trip $t) => ! $t->isEmpty()));
 
         $changes = [
-            'metoda comenzii'       => static function () use ($order) { $order->method = Method::Curier; },
+            'metoda comenzii'       => static function () use ($order) { $order->method = Method::Curierat; },
             'mașina comenzii'       => static function () use ($order) { $order->vehicleId = 'v9'; },
             'lista comenzilor'      => static function () use ($day) { $day->plan->orders[] = $day->plan->orders[0]; },
             'opririle unei curse'   => static function () use ($trip) { array_pop($trip->stops); },

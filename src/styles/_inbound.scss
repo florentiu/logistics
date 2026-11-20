@@ -1,0 +1,234 @@
+@use "config" as *;
+
+// Sosiri: lista zilei (meniul de stări în stânga, ca la Expedieri), rampele pe ore,
+// recepția unei sosiri și neconformitățile.
+
+.inbound-page {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+
+  @include media-breakpoint-down(lg) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.inbound-table td,
+.issues-table td {
+  white-space: nowrap;
+}
+
+// pasul următor rămâne la vedere (la poartă se lucrează și de pe tabletă sau telefon), lipit de marginea din dreapta
+.inbound-table td:last-child,
+.inbound-table th:last-child,
+.issues-table td:last-child,
+.issues-table th:last-child {
+  position: sticky;
+  right: 0;
+  // fundal opac, cu o linie de 1 px la stânga (fără umbre)
+  background: linear-gradient(to right, var(--tms-line) 1px, var(--tms-surface) 1px);
+}
+
+.inbound-table thead th:last-child,
+.issues-table thead th:last-child {
+  z-index: 2;
+  background: linear-gradient(to right, var(--tms-line) 1px, var(--tms-surface-2) 1px);
+}
+
+// ---------- Rampele pe ore ----------
+
+.dock-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 0.75rem;
+  color: $ink-2;
+}
+
+.dock-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  &::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background: var(--slot-bg);
+    border: $border-width solid var(--slot-line);
+  }
+}
+
+// culorile stărilor: fundal discret, linia în culoarea stării
+.dock-key,
+.dock-slot {
+  --slot-line: #{$line-strong};
+  --slot-bg: #{$surface-2};
+
+  &.is-late {
+    --slot-line: #{$danger};
+    --slot-bg: #{soft($danger)};
+  }
+
+  &.is-at_gate {
+    --slot-line: #{$warning};
+    --slot-bg: #{soft($warning)};
+  }
+
+  &.is-unloading {
+    --slot-line: #{$accent};
+    --slot-bg: #{soft($accent)};
+  }
+
+  &.is-done {
+    --slot-line: #{$success};
+    --slot-bg: #{soft($success, 8%)};
+  }
+}
+
+.dock-board {
+  min-width: calc(110px + var(--hours) * 72px); // o oră are loc de cel puțin 72 px; altfel tabelul se derulează
+}
+
+.dock-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  min-height: 52px;
+  border-top: $border-width solid $line;
+
+  &:first-child {
+    border-top: 0;
+  }
+}
+
+.dock-name {
+  display: flex;
+  align-items: center;
+  padding: 0 0.75rem;
+  font-weight: 600;
+  border-right: $border-width solid $line;
+}
+
+.dock-lane {
+  position: relative;
+  // liniile orelor, desenate din aceeași împărțire ca etichetele de sus
+  background-image: linear-gradient(to right, $line 1px, transparent 1px);
+  background-size: calc(100% / var(--hours)) 100%;
+}
+
+.dock-hours {
+  min-height: 28px;
+
+  .dock-lane span {
+    position: absolute;
+    top: 50%;
+    padding-left: 4px;
+    transform: translateY(-50%);
+    @include label;
+  }
+}
+
+.dock-slot {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 6px;
+  overflow: hidden;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: $ink;
+  text-decoration: none;
+  background: var(--slot-bg);
+  border: $border-width solid var(--slot-line);
+  border-radius: $radius;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: $ink-2;
+  }
+
+  &:hover {
+    color: $ink;
+    text-decoration: none;
+    border-color: $ink-2;
+  }
+}
+
+.dock-now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: $danger;
+  pointer-events: none;
+}
+
+// ---------- Recepția ----------
+
+.receive-facts {
+  margin-bottom: 0.75rem;
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 0;
+    margin: 0;
+  }
+
+  dl > div {
+    padding: 0.5rem 0.75rem;
+    border-left: $border-width solid $line;
+    margin-left: -$border-width; // linia dintre celule, nu și la marginea cardului
+  }
+
+  dt {
+    @include label;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.receive-sub {
+  display: block;
+  font-size: 0.75rem;
+  color: $ink-2;
+}
+
+.receive-table .num-input {
+  width: 110px;
+  margin-left: auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.receive-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border-top: $border-width solid $line;
+}
+
+// ---------- Neconformitățile ----------
+
+.issue-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: normal;
+
+  li + li {
+    margin-top: 2px;
+  }
+}

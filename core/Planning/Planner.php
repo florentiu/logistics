@@ -61,6 +61,7 @@ final readonly class Planner
             trips: array_map(fn (Route $route) => Trip::of($route, $this->rules, $results), $routes),
             realDistances: $this->distances->isReal(),
             savedOnTheWay: $saved,
+            lanes: $this->rules->carriers->lanes(),
             now: $now,
         );
     }
@@ -72,18 +73,25 @@ final readonly class Planner
         $big = $this->rules->isBig($order);
 
         if ($move !== null) {
+            if ($move->carrierId !== null) {
+                $carrier = $this->rules->carriers->find($move->carrierId);
+
+                return $carrier !== null
+                    ? new Assignment($order, $km, $big, true, null, Method::Curierat, $carrier, 'Mutată manual')
+                    : new Assignment($order, $km, $big, true, null, Method::Neplanificat, null, 'Transportatorul ales nu mai e în Setări');
+            }
             $pinned = $move->vehicleId !== null && $this->hasVehicle($move->vehicleId) ? $move->vehicleId : null;
 
-            return new Assignment($order, $km, $big, true, $pinned, $move->method, 'Mutată manual');
+            return new Assignment($order, $km, $big, true, $pinned, $move->method, null, 'Mutată manual');
         }
         if ($big) {
-            return new Assignment($order, $km, true, false, null, Method::Flota, 'Comandă mare');
+            return new Assignment($order, $km, true, false, null, Method::Flota, null, 'Comandă mare');
         }
 
-        $method = $this->rules->smallMethodFor($order->zone);
-        $zone   = Locations::ZONES[$order->zone] ?? $order->zone;
+        $carrier = $this->rules->smallCarrierFor($order->zone);
+        $zone    = Locations::ZONES[$order->zone] ?? $order->zone;
 
-        return new Assignment($order, $km, false, false, null, $method, "Comandă mică, nu e pe drumul mașinii · {$zone} → {$method->label()}");
+        return new Assignment($order, $km, false, false, null, Method::Curierat, $carrier, "Comandă mică, nu e pe drumul mașinii · {$zone} → {$carrier->name}");
     }
 
     /** @return list<Route> */
@@ -93,7 +101,7 @@ final readonly class Planner
     }
 
     /**
-     * 3. Costul pe colet pentru curieri.
+     * 3. Costul pe colet pentru transportatori.
      *
      * @param list<Assignment> $assignments
      *
@@ -103,7 +111,7 @@ final readonly class Planner
     {
         $saved = 0.0;
         foreach ($assignments as $order) {
-            $cost = $this->rules->parcelCost($order->method(), $order->order);
+            $cost = $this->rules->parcelCost($order->carrier(), $order->order);
             if ($cost !== null) {
                 $order->charge($cost);
             }

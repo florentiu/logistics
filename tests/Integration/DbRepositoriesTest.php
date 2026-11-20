@@ -12,6 +12,10 @@ use Tms\Planning\MoveTarget;
 use Tms\Planning\PlanRepository;
 use Tms\Planning\PlanService;
 use Tms\Shared\Actor;
+use Tms\Shipping\Shipment;
+use Tms\Shipping\ShipmentEvent;
+use Tms\Shipping\ShipmentRepository;
+use Tms\Shipping\ShipmentStatus;
 use Tms\Transport\Method;
 
 /**
@@ -28,7 +32,7 @@ final class DbRepositoriesTest extends TenantTestCase
     {
         $plans = app(PlanRepository::class);
         $plans->saveMove('CMD-1', MoveTarget::vehicle('v2'), new DateTimeImmutable('2026-11-18 16:30:00'));
-        DB::table('order_moves')->insert(['order_number' => 'CMD-2', 'target' => 'drum-vechi', 'moved_at' => '2026-11-18 16:31:00']);
+        DB::table('order_moves')->insert(['order_number' => 'CMD-2', 'target' => 'Drum vechi!', 'moved_at' => '2026-11-18 16:31:00']);
 
         $moves = $plans->moves();
 
@@ -45,16 +49,16 @@ final class DbRepositoriesTest extends TenantTestCase
         $first = $day->plan->orders[0];
 
         $plans->saveSnapshot($day->date, new DateTimeImmutable('2026-11-18 18:40:00'), $day->plan->orders);
-        DB::table('plan_items')->insert(['plan_date' => '2026-11-10', 'order_number' => 'CMD-VECHE', 'method' => 'metoda-veche', 'reason' => '—']);
+        DB::table('plan_items')->insert(['plan_date' => '2026-11-10', 'order_number' => 'CMD-VECHE', 'method' => 'Metodă veche!', 'reason' => '—']);
 
         $this->assertSame('2026-11-18 18:40:00', $plans->confirmedAt($day->date)->format('Y-m-d H:i:s'));
         $this->assertNull($plans->confirmedAt('2026-11-17'));
 
-        $found = $plans->confirmedTransport([$first->order->number, 'CMD-VECHE']);
-        $this->assertSame([$first->order->number], array_keys($found)); // metoda veche nu se mai poate citi
-        $this->assertSame([$first->method, $first->reason], [$found[$first->order->number]->method, $found[$first->order->number]->reason]);
+        $found = $plans->confirmedLanes([$first->order->number, 'CMD-VECHE']);
+        $this->assertSame([$first->order->number], array_keys($found)); // o coloană care nu se poate citi se lasă deoparte
+        $this->assertSame(['lane' => $first->lane(), 'reason' => $first->reason], $found[$first->order->number]);
 
-        $this->assertSame($day->plan->numbers(Method::Curier), $plans->confirmedNumbersWithMethod(Method::Curier));
+        $this->assertSame($day->plan->numbersIn('curier'), $plans->confirmedNumbersIn('curier'));
         $this->assertSame(count($day->plan->orders), DB::table('plan_items')->where('plan_date', $day->date)->count());
     }
 
@@ -92,5 +96,25 @@ final class DbRepositoriesTest extends TenantTestCase
         $this->assertSame(['CMD-10-02', 'CMD-1'], $subject($history->between($at('00:00:00'), $at('23:00:00'), 'cmd-1')));
         $this->assertSame([], $history->between($at('00:00:00'), $at('23:00:00'), '%'));
         $this->assertSame('{"from_label":"Curier","to_label":"Mașina B 02 TMS"}', DB::table('history')->where('subject', 'CMD-1')->where('action', 'plan.move')->value('details'));
+    }
+    public function testShipmentsComeBackWithTheirStepsAndCancelledOnesAreNotActive(): void
+    {
+        $repo = app(ShipmentRepository::class);
+        $at   = new DateTimeImmutable('2026-11-18 19:00:00');
+        $a    = $repo->save(Shipment::ready('CMD-1', '2026-11-18', 'curier', 2, $at));
+        $b    = $repo->save(Shipment::ready('CMD-2', '2026-11-18', 'platforma', 1, $at));
+        $a    = $repo->save($a->book('awb-777', $at->modify('+1 hour')));
+        $repo->save($b->moveTo(ShipmentStatus::Cancelled, $at));
+        $repo->addEvent($a->id, new ShipmentEvent($at, ShipmentStatus::Ready, 'Din planul confirmat', ShipmentEvent::PLAN));
+        $repo->addEvent($a->id, new ShipmentEvent($at->modify('+1 hour'), ShipmentStatus::Booked, 'AWB AWB-777'));
+        DB::table('shipments')->insert(['order_number' => 'CMD-3', 'plan_date' => '2026-11-18', 'carrier_id' => 'curier', 'status' => 'stare-veche', 'parcels' => 1, 'created_at' => '2026-11-18 19:00:00', 'updated_at' => '2026-11-18 19:00:00']);
+
+        $found = $repo->find($a->id);
+        $this->assertSame(['CMD-1', 'curier', ShipmentStatus::Booked, 'AWB-777', 2, '2026-11-18', '2026-11-18 20:00:00'], [$found->orderNumber, $found->carrierId, $found->status, $found->awb, $found->parcels, $found->planDate, $found->updatedAt->format('Y-m-d H:i:s')]);
+        $this->assertSame(['CMD-1'], array_keys($repo->activeFor(['CMD-1', 'CMD-2', 'CMD-3']))); // anulata și starea veche nu sunt active
+        $counts = $repo->counts();
+        ksort($counts);
+        $this->assertSame(['booked' => 1, 'cancelled' => 1, 'stare-veche' => 1], $counts); // ShippingService păstrează doar stările cunoscute
+        $this->assertSame([['ready', 'plan'], ['booked', 'manual']], array_map(static fn (ShipmentEvent $e) => [$e->status->value, $e->source], $repo->events($a->id)));
     }
 }

@@ -17,6 +17,7 @@ final readonly class Plan
      * @param list<PlannedOrder>                          $orders în ordinea primirii
      * @param list<Trip>                                  $trips  câte una pe mașină, în ordinea din flotă
      * @param float                                       $savedOnTheWay lei economisiți cu comenzile mici luate pe drum
+     * @param list<string>                                $lanes  coloanele: neplanificat, flota, apoi transportatorii
      */
     public function __construct(
         public array $depot,
@@ -24,6 +25,7 @@ final readonly class Plan
         public array $trips,
         public bool $realDistances,
         public float $savedOnTheWay,
+        public array $lanes,
         private DateTimeImmutable $now,
     ) {
     }
@@ -54,6 +56,18 @@ final readonly class Plan
     public function ordersWith(Method $method): array
     {
         return array_values(array_filter($this->orders, static fn (PlannedOrder $o) => $o->is($method)));
+    }
+
+    /** @return list<PlannedOrder> comenzile dintr-o coloană („flota”, „platforma” …) */
+    public function ordersIn(string $lane): array
+    {
+        return array_values(array_filter($this->orders, static fn (PlannedOrder $o) => $o->lane() === $lane));
+    }
+
+    /** @return list<string> */
+    public function numbersIn(string $lane): array
+    {
+        return array_map(static fn (PlannedOrder $o) => $o->order->number, $this->ordersIn($lane));
     }
 
     /** @return list<PlannedOrder> comenzile mici luate de mașini pentru că sunt pe drum */
@@ -93,22 +107,22 @@ final readonly class Plan
     }
 
     /**
-     * Pe fiecare metodă: câte comenzi, kg, m³, colete și cât costă.
+     * Pe fiecare coloană (metodă sau transportator): câte comenzi, kg, m³, colete și cât costă.
      *
      * @return array<string, array{count: int, kg: int|float, m3: int|float, parcels: int, cost: int|float}>
      */
     private function totals(): array
     {
         $totals = [];
-        foreach (Method::cases() as $method) {
-            $list = $this->ordersWith($method);
+        foreach ($this->lanes as $lane) {
+            $list = $this->ordersIn($lane);
 
-            $totals[$method->value] = [
+            $totals[$lane] = [
                 'count'   => count($list),
                 'kg'      => array_sum(array_map(static fn (PlannedOrder $o) => $o->order->kg, $list)),
                 'm3'      => array_sum(array_map(static fn (PlannedOrder $o) => $o->order->m3, $list)),
                 'parcels' => array_sum(array_map(static fn (PlannedOrder $o) => $o->order->parcels, $list)),
-                'cost'    => $method === Method::Flota
+                'cost'    => $lane === Method::Flota->value
                     ? array_sum(array_map(static fn (Trip $t) => $t->cost, $this->trips))
                     : array_sum(array_map(static fn (PlannedOrder $o) => $o->cost, $list)),
             ];
@@ -128,8 +142,8 @@ final readonly class Plan
         foreach (Locations::ZONES as $id => $name) {
             $list = array_filter($this->orders, static fn (PlannedOrder $o) => $o->order->zone === $id);
             $row  = ['id' => $id, 'name' => $name, 'total' => count($list)];
-            foreach (Method::cases() as $method) {
-                $row[$method->value] = count(array_filter($list, static fn (PlannedOrder $o) => $o->is($method)));
+            foreach ($this->lanes as $lane) {
+                $row[$lane] = count(array_filter($list, static fn (PlannedOrder $o) => $o->lane() === $lane));
             }
             $rows[] = $row;
         }
