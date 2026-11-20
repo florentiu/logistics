@@ -10,14 +10,18 @@
   <ItemGroup>
     <PackageVersion Include="QRCoder" Version="1.9.0" />
   </ItemGroup>
-  <!-- Aplicația (Tms.Web): PostgreSQL (Npgsql), interogările (Dapper), migrările schemei (DbUp) -->
+  <!-- Aplicația (Tms.Web): PostgreSQL (Npgsql), interogările (Dapper), migrările schemei (DbUp),
+       parolele bcrypt din Laravel (BCrypt.Net-Next, doar ca să fie recunoscute și refăcute) -->
   <ItemGroup>
+    <PackageVersion Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageVersion Include="Dapper" Version="2.1.89" />
     <PackageVersion Include="dbup-postgresql" Version="7.0.1" />
     <PackageVersion Include="Npgsql" Version="10.0.3" />
   </ItemGroup>
-  <!-- Testele: xUnit v3, ceasul fix (FakeTimeProvider), Mono.Cecil pentru ArchitectureTest -->
+  <!-- Testele: xUnit v3, ceasul fix (FakeTimeProvider), Mono.Cecil pentru ArchitectureTest,
+       aplicația pornită în memorie (WebApplicationFactory) -->
   <ItemGroup>
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.13" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.0" />
     <PackageVersion Include="Mono.Cecil" Version="0.11.6" />
     <PackageVersion Include="xunit.v3" Version="4.0.3" />

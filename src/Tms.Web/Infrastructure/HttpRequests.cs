@@ -1,0 +1,28 @@
+namespace Tms.Web.Infrastructure;
+
+public static class HttpRequests
+{
+    extension(HttpRequest request)
+    {
+        /// <summary>
+        /// Răspunsul trebuie să fie JSON, nu o pagină: o adresă din <c>/api</c>, o cerere din
+        /// JavaScript (<c>X-Requested-With: XMLHttpRequest</c>) sau una care cere JSON (ca
+        /// <c>expectsJson()</c> din Laravel).
+        /// </summary>
+        public bool WantsJson
+        {
+            get
+            {
+                if (request.Path.StartsWithSegments("/api", StringComparison.Ordinal))
+                {
+                    return true;
+                }
+                var accept = request.Headers.Accept.ToString();
+                var ajax = request.Headers.XRequestedWith == "XMLHttpRequest";
+                var acceptsAnything = accept.Length == 0 || accept.Contains("*/*", StringComparison.Ordinal) || accept == "*";
+
+                return (ajax && acceptsAnything) || accept.Contains("/json", StringComparison.Ordinal) || accept.Contains("+json", StringComparison.Ordinal);
+            }
+        }
+    }
+}

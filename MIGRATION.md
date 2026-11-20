@@ -16,7 +16,7 @@ Schema bazei .NET e cea a bazei unei firme din Laravel. Nucleul nu știa oricum 
 
 1. ~~.NET 10 SDK, soluția, CI~~
 2. ~~Nucleul (`core/` → `src/Tms.Core`), strat cu strat, cu testele lui~~
-3. **Platforma** (`src/Tms.Web`): ~~o singură bază de date~~, autentificare (ASP.NET Identity), secretele, setări, aspect ← *aici*
+3. **Platforma** (`src/Tms.Web`): ~~o singură bază de date~~, ~~autentificare (ASP.NET Identity)~~, secretele, setări, aspect ← *aici*
 4. Modulele, pe rând: Comenzi, Planificare, Depozit, Încărcare, Sosiri, Expedieri, e-Transport, Flotă, Etichete, Istoric
 5. Paginile: Blade → Razor. JS-ul și SCSS-ul rămân, cu Vite.
 6. Laravel se șterge; testul e2e (`tests/e2e/navigare.mjs`) trece pe .NET
@@ -88,6 +88,29 @@ una după alta.
 | `zi-confirmata.json` (`PlanningCharacterizationTest`) | `ConfirmedDayCharacterizationTest` |
 | `rutare.json` cu cache-ul din bază | `RoutingCharacterizationTest` din Tms.Web.Tests (rândurile scrise direct în tabele, ca în PHP) |
 | ruta `/up` | `MapHealthChecks("/up")`: aplicația e pornită, baza nu se verifică |
+| Fortify: `POST /login`, `POST /logout` | `Accounts/LoginController`, cu ASP.NET Identity pe tabela users |
+| `App\Models\User` (rolul, numele afișat, inițialele) | `Accounts/User` |
+| parolele (bcrypt, `BCRYPT_ROUNDS=12`) | formatul Identity (PBKDF2); o parolă bcrypt pusă de Laravel e recunoscută și refăcută la prima intrare (`UserPasswordHasher`) |
+| `lowercase_usernames` | `LowercaseNormalizer`: emailul se caută cu litere mici |
+| limiterul `login` (5 pe minut, email + IP) | `LoginThrottle`; a șasea încercare primește 429 |
+| sesiunea (2 ore, `expire_on_close` oprit) și cookie-ul „remember” (400 de zile) | `SessionCookie`: un singur cookie; fiecare cerere îl mută cu 2 ore, cel „ținut minte” ține 400 de zile |
+| `remember_token`, schimbat la ieșire | același: un cookie „ținut minte” mai e bun doar cât tokenul lui e cel din bază |
+| utilizatorul citit din bază la fiecare cerere (`auth()->user()`) | la fiecare cerere, în `SessionCookie`; un cont șters iese, un rol schimbat se vede imediat (`CurrentUser`) |
+| `LaravelCurrentUser` | `CurrentUser` (`ICurrentUser`) |
+| CSRF: `@csrf` (`_token`), antetul `X-CSRF-TOKEN`, 419 | antiforgery cu aceleași nume; 419 din `CsrfExpiredFilter` |
+| `$errors`, `old()` după o redirecționare | `TempData.Errors`, `TempData.Old` (`Flash`, într-un cookie) |
+| `php artisan tms:utilizator acme ana@firma.ro --nume=... --rol=...` | `dotnet Tms.Web.dll tms:utilizator ana@firma.ro --nume=... --rol=...` (fără firmă) |
+| `tests/Feature/AuthTest.php` | `AuthTest`: intrarea și ieșirea; cine vede paginile și API-ul vin cu ele, cine schimbă setările vine cu Setările. `testUnknownCompanyIs404` nu se portează: nu mai sunt firme alese după domeniu |
+
+Pagina de login vine cu celelalte pagini (Razor, pasul 5). Până atunci `POST /login` primește
+formularul, iar la o greșeală se întoarce la `/login` cu erorile, ca în Laravel.
+
+**Diferențe față de Laravel, la autentificare:**
+- Emailul unui cont nou se salvează cu litere mici. Laravel îl lăsa cum era scris, dar la
+  intrare îl căuta cu litere mici, deci un cont cu majuscule în email nu putea intra.
+- Cine nu e autentificat e trimis la `/login?ReturnUrl=...`, nu la `/login` cu adresa ținută
+  în sesiune. După intrare ajunge tot la pagina cerută.
+- Fortify răspundea și cu JSON la `POST /login`. Pagina nu folosea asta, deci nu e portat.
 
 `DbRoundTripTest` e nou. Sosirile, depozitul, culegerea, încărcarea și scrierea în cache-ul
 de rutare le acopereau în PHP testele paginilor. Până vin paginile, testul ăsta citește înapoi
@@ -103,7 +126,7 @@ copie a bazei demo: datele rămân neatinse).
 **Rămân pentru Tms.Web**, pentru că țin de aplicație sau de baza de date:
 - `cautare-comenzi.json` (cu `OrderSearch`, în modulul Comenzi);
 - `tests/Integration/AppearanceShellMigrationTest.php` (cu aspectul);
-- toate testele din `tests/Feature`;
+- celelalte teste din `tests/Feature`;
 - `AppearanceTest`, `ModulesTest` și `NavigationTest`;
 - regula „modulele nu se folosesc între ele” din `ArchitectureTest`;
 - CUI-urile datelor sintetice din `ArrivalTest`.
@@ -227,6 +250,10 @@ acum, pentru că .NET face exact ce face PHP. Se hotărăsc după ce Laravel e �
   la fel de ieftină, oricât ar costa pornirea (≥ 0). Iar dacă ocolul trece de
   `MaxDetourBigKm`, cursa e exclusă oricum. Probabil intenția era alta (de exemplu: „pornește
   o mașină nouă dacă ocolul e mare”).
+- **Coloanele și tabelele pentru funcții oprite.** În Fortify erau oprite verificarea
+  emailului, autentificarea în doi pași și passkey-urile. Totuși schema are
+  `email_verified_at`, `two_factor_*` și tabela `passkeys`, pe care nu le folosește nimeni.
+  Rămân cât durează migrarea, ca schema să fie cea din Laravel.
 - **Avertismentele sunt erori.** Analizoarele .NET (`latest-recommended`) țin locul PHPStan.
 
 ```sh
@@ -252,7 +279,8 @@ global.json               SDK-ul .NET (10.0.4xx) și motorul de teste
 Directory.Build.props     setările comune: net10.0, nullable, avertismente = erori
 Directory.Packages.props  versiunile pachetelor NuGet, într-un singur loc
 src/Tms.Core/             nucleul (din core/)
-src/Tms.Web/              aplicația (din app/): Infrastructure/ (baza, migrările, setările)
+src/Tms.Web/              aplicația (din app/): Infrastructure/ (baza, migrările, setările),
+                          Accounts/ (conturile, intrarea, sesiunea)
                           și Modules/<Modul>/Infrastructure/ (repository-urile din bază)
 tests/Tms.Testing/        ce folosesc toate testele: golden, datele fixe, ceasul, nucleul în memorie
 tests/Tms.Core.Tests/     testele nucleului (din tests/Unit și tests/Characterization)

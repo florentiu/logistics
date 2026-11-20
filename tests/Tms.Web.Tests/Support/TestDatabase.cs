@@ -18,7 +18,10 @@ public sealed class TestDatabase : IAsyncLifetime
 {
     private const string Local = "Host=127.0.0.1;Port=5434;Database=tms_dotnet_test;Username=tms;Password=tms-local";
 
-    private readonly string connectionString = Environment.GetEnvironmentVariable("TMS_TEST_DATABASE") ?? Local;
+    /// <summary>Șirul de conexiune la baza de test (și pentru aplicația pornită în teste, <see cref="TmsApp"/>).</summary>
+    public static string ConnectionString { get; } = Environment.GetEnvironmentVariable("TMS_TEST_DATABASE") ?? Local;
+
+    private readonly string connectionString = ConnectionString;
 
     private NpgsqlDataSource? source;
 
