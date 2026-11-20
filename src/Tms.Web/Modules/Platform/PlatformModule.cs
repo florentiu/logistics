@@ -31,6 +31,7 @@ public sealed class PlatformModule : Module
         services.AddSingleton<LogoFiles>();
         services.AddHttpClient(IntegrationsClient, client => client.Timeout = TimeSpan.FromSeconds(30))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(5) });
+        services.AddScoped<IUrlGenerator, AppUrls>();
         services.AddTransient<IHttpTransport>(provider =>
             new HttpClientTransport(provider.GetRequiredService<IHttpClientFactory>().CreateClient(IntegrationsClient)));
     }

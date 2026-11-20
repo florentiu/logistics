@@ -1,6 +1,7 @@
 using Tms.Web.Modules.Fleet;
 using Tms.Web.Modules.History;
 using Tms.Web.Modules.Inbound;
+using Tms.Web.Modules.Labels;
 using Tms.Web.Modules.Loading;
 using Tms.Web.Modules.Orders;
 using Tms.Web.Modules.Planning;
@@ -28,6 +29,7 @@ public static class InstalledModules
         new OrdersModule(),
         new PlanningModule(),
         new FleetModule(),
+        new LabelsModule(),
         new LoadingModule(),
         new HistoryModule(),
     ];

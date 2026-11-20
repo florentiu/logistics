@@ -197,6 +197,10 @@ Laravel (`php artisan tenants:migrate`) înainte.
 | `tests/Feature/WarehouseTest.php`, `PickingTest.php` | `WarehouseTest`, `PickingTest`: API-ul, stocul, istoricul, căutarea, „De rezolvat”; paginile vin cu ele |
 | `Loading/LoadingModule`, `LoadingApiController` | `Modules/Loading/...`: `POST /api/loads/load` (o încărcătură pleacă doar când tot e cules) |
 | `tests/Feature/LoadingTest.php` | `LoadingTest`: API-ul, ordinea opririlor și starea încărcăturilor (prin `LoadingService`); pagina vine cu paginile |
+| `Labels/LabelsModule`, `ParcelsController` | `Modules/Labels/...`: `/api/parcels` (coletele planului, câmpurile foii, corecturile); foile de tipărit (`labels/...`) vin cu paginile |
+| `LaravelUrlGenerator` (`url()`) | `AppUrls`: din cererea curentă; fără cerere, din `Tms:Url` (ca `APP_URL`) |
+| `Controller::dayParam()` (`?date=`, implicit mâine) | `Request.Day(clock)`; o zi care nu există e ca lipsă (mâine) |
+| `AppSmokeTest.php` (foile, partea de API), `HistoryPageTest.php` (partea de API) | `ParcelsApiTest`; foile de tipărit și pagina Istoric vin cu paginile |
 
 Încărcarea logo-ului are teste noi (tipul, mărimea, servirea, ștergerea): în PHP nu avea.
 

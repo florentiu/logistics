@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Tms.Web.Infrastructure;
 
 public static class HttpRequests
@@ -24,5 +26,14 @@ public static class HttpRequests
                 return (ajax && acceptsAnything) || accept.Contains("/json", StringComparison.Ordinal) || accept.Contains("+json", StringComparison.Ordinal);
             }
         }
+
+        /// <summary>
+        /// Ziua din <c>?date=yyyy-MM-dd</c> (livrarea, transportul); fără ea, sau cu una care nu
+        /// există, mâine (ca <c>dayParam()</c> din Laravel).
+        /// </summary>
+        public string Day(TimeProvider clock) =>
+            DateOnly.TryParseExact(request.Query["date"].ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+                ? day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                : DateOnly.FromDateTime(clock.GetLocalNow().DateTime).AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 }
