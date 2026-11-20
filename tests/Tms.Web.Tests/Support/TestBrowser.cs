@@ -33,6 +33,18 @@ public sealed class TestBrowser(TmsApp app) : IDisposable
     /// <summary>Când expiră cookie-ul sesiunii; null dacă ține cât browserul.</summary>
     public DateTimeOffset? SessionExpires => cookies.TryGetValue(Session, out var cookie) ? cookie.Expires : null;
 
+    /// <summary>Același browser (cu cookie-urile lui), la altă instanță a aplicației.</summary>
+    public TestBrowser MovedTo(TmsApp other)
+    {
+        var moved = new TestBrowser(other);
+        foreach (var (name, cookie) in cookies)
+        {
+            moved.cookies[name] = cookie;
+        }
+
+        return moved;
+    }
+
     /// <summary>O pagină cerută cu GET (cum ar deschide-o browserul).</summary>
     public async Task<HttpResponseMessage> GetAsync(string path)
     {

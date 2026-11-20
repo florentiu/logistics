@@ -2,11 +2,13 @@ using Microsoft.AspNetCore.Mvc;
 using Tms.Shared;
 using Tms.Web.Accounts;
 using Tms.Web.Infrastructure;
+using Tms.Web.Infrastructure.Keys;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton<TimeProvider>(new RomanianClock());
 builder.Services.AddTmsDatabase();
+builder.Services.AddTmsKeys();
 builder.Services.AddTmsAccounts();
 // tokenul CSRF: în formulare „_token”, de la JavaScript în antetul X-CSRF-TOKEN (ca în Laravel)
 builder.Services.AddAntiforgery(options =>
@@ -30,6 +32,10 @@ switch (args)
         app.Services.GetRequiredService<Migrator>().Run();
 
         return;
+    case ["key:generate"]: // ca php artisan key:generate --show: cheia se pune apoi în configurare (Tms__AppKey)
+        Console.WriteLine(AppKey.Generate());
+
+        return;
     case [CreateUserCommand.Name, .. var options]:
         await using (var scope = app.Services.CreateAsyncScope())
         {
@@ -39,6 +45,9 @@ switch (args)
 
         return;
 }
+
+// fără cheia aplicației nu pornește: cookie-urile și secretele depind de ea
+_ = app.Services.GetRequiredService<AppKey>();
 
 app.UseAuthentication();
 app.UseAuthorization();

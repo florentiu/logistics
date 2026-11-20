@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -9,17 +8,22 @@ using Microsoft.Extensions.Time.Testing;
 using Tms.Tests.Support;
 using Tms.Web.Accounts;
 using Tms.Web.Infrastructure;
+using Tms.Web.Infrastructure.Keys;
 
 namespace Tms.Web.Tests.Support;
 
 /// <summary>
 /// Aplicația pornită în memorie, pe baza de test (în PHP: testele cu cereri HTTP,
 /// <c>TenantFeatureTestCase</c>), cu ceasul oprit la 18.11.2026, 17:00 (<see cref="Clock"/>).
-/// Câte una pentru fiecare test: limita de încercări la login și cheile cookie-urilor nu trec
-/// de la un test la altul. Are în plus <see cref="ProbeController"/>, doar pentru teste.
+/// Câte una pentru fiecare test: limita de încercări la login nu trece de la un test la altul.
+/// Cheia aplicației e <see cref="TestAppKey"/>, dacă testul nu dă alta (null: fără cheie). Are
+/// în plus <see cref="ProbeController"/>, doar pentru teste.
 /// </summary>
-public sealed class TmsApp : WebApplicationFactory<Program>
+public sealed class TmsApp(string? appKey = TmsApp.TestAppKey) : WebApplicationFactory<Program>
 {
+    /// <summary>Cheia aplicației în teste (aceeași pentru toate instanțele, ca la o instalare).</summary>
+    public const string TestAppKey = "base64:dGVzdGUtdG1zLWNoZWllLWRlLTMyLWRlLW9jdGV0aSE=";
+
     /// <summary>Ceasul aplicației (și al cookie-urilor); testul îl poate muta.</summary>
     public FakeTimeProvider Clock { get; } = TestClock.At(TestData.Now);
 
@@ -49,11 +53,13 @@ public sealed class TmsApp : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting($"ConnectionStrings:{DatabaseServices.ConnectionName}", TestDatabase.ConnectionString);
+        if (appKey is not null)
+        {
+            builder.UseSetting(AppKey.Setting, appKey);
+        }
         builder.ConfigureTestServices(services =>
         {
             services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock));
-            // cheile cookie-urilor doar în memorie: testele nu scriu în ~/.aspnet
-            services.AddDataProtection().UseEphemeralDataProtectionProvider();
             services.AddControllers().AddApplicationPart(typeof(ProbeController).Assembly);
         });
     }
