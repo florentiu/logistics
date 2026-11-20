@@ -1,0 +1,22 @@
+<!--
+  Setările comune ale proiectelor .NET (src/Tms.*, tests/Tms.*).
+  Avertismentele sunt erori: compilatorul și analizoarele țin locul PHPStan.
+-->
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Comentariile /// se verifică (cref-uri, XML corect), dar nu sunt obligatorii pe fiecare membru. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <Deterministic>true</Deterministic>
+    <!-- Textele, sortarea și formatele sunt românești: ICU rămâne activ. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <NeutralLanguage>ro-RO</NeutralLanguage>
+  </PropertyGroup>
+</Project>

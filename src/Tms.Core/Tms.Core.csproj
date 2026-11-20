@@ -1,0 +1,12 @@
+<!--
+  Nucleul (logica), portat din core/ (namespace-ul PHP Tms\ devine Tms.).
+  Nu depinde de niciun framework: fără ASP.NET Core, fără bază de date, fără pachete
+  care țin de aplicație. Doar biblioteca standard .NET și biblioteci independente.
+  ArchitectureTest pică dacă apare altceva.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Tms</RootNamespace>
+    <AssemblyName>Tms.Core</AssemblyName>
+  </PropertyGroup>
+</Project>

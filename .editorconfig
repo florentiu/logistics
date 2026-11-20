@@ -16,3 +16,17 @@ indent_size = 2
 
 [{compose,docker-compose}.{yml,yaml}]
 indent_size = 4
+
+[*.cs]
+indent_size = 4
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_using_directive_placement = outside_namespace:warning
+dotnet_sort_system_directives_first = true
+# usings care nu se folosesc: eroare la compilare
+dotnet_diagnostic.IDE0005.severity = warning
+# CA1716 (cuvinte rezervate în VB: Shared, To, Get …): nucleul nu e o bibliotecă publică
+# folosită din alte limbaje .NET, iar numele rămân cele din domeniu
+dotnet_diagnostic.CA1716.severity = none
+
+[*.{csproj,props,targets,slnx}]
+indent_size = 2

@@ -1,0 +1,15 @@
+<!--
+  Versiunile pachetelor NuGet, într-un singur loc (Central Package Management).
+  Proiectele le cer fără versiune: <PackageReference Include="..." />.
+-->
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <!-- Testele: xUnit v3, ceasul fix (FakeTimeProvider), Mono.Cecil pentru ArchitectureTest -->
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.0" />
+    <PackageVersion Include="Mono.Cecil" Version="0.11.6" />
+    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+  </ItemGroup>
+</Project>

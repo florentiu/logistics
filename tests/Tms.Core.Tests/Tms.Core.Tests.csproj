@@ -1,0 +1,27 @@
+<!--
+  Testele nucleului, portate din tests/Unit și tests/Characterization.
+  Cât durează migrarea, fișierele de referință (tests/Support/golden) și datele de test
+  (tests/Support/fixtures) sunt aceleași cu ale testelor PHP: .NET trebuie să dea
+  același rezultat ca PHP.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Tms.Tests</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Tms.Core/Tms.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Mono.Cecil" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+</Project>

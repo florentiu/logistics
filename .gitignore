@@ -18,6 +18,12 @@ Homestead.yaml
 npm-debug.log
 yarn-error.log
 
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+
 # Date locale
 /database/*.sqlite
 /docker/osrm/data/

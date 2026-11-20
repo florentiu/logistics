@@ -2,6 +2,7 @@
 #  - PHPStan (analiza statică, nivelul din phpstan.neon)
 #  - toate testele (Unit, Characterization, Integration, Feature) pe PostgreSQL 17,
 #    pe PHP 8.4 (minimul din composer.json) și 8.5
+#  - aplicația .NET (în migrare, vezi MIGRATION.md): compilarea cu analizoarele și testele ei
 # Testul în browser (tests/e2e) nu rulează aici: are nevoie de aplicația pornită și de date.
 name: CI
 
@@ -99,3 +100,21 @@ jobs:
 
       - name: Teste
         run: php artisan test
+
+  dotnet:
+    name: .NET (compilare și teste)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # versiunea SDK-ului vine din global.json
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # avertismentele sunt erori (Directory.Build.props), deci compilarea ține locul PHPStan
+      - name: Compilare
+        run: dotnet build --configuration Release
+
+      - name: Teste
+        run: dotnet test --configuration Release --no-build
