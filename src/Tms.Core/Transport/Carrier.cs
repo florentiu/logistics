@@ -26,7 +26,7 @@ public sealed partial record Carrier
 
     /// <param name="id">Cheia.</param>
     /// <param name="name">Numele, pentru oameni.</param>
-    /// <param name="perParcel">Lei pe colet, pentru costul estimat.</param>
+    /// <param name="perParcel">Lei pe colet, pentru costul estimat (double, ca toate costurile din plan).</param>
     /// <param name="integration">O cheie din <see cref="Integrations"/>.</param>
     /// <param name="color">Culoarea din temă (1 … <see cref="Colors"/>).</param>
     /// <param name="options">
@@ -36,7 +36,7 @@ public sealed partial record Carrier
     public Carrier(
         string id,
         string name,
-        decimal perParcel,
+        double perParcel,
         string integration = "manual",
         int color = 1,
         IReadOnlyDictionary<string, CarrierOption>? options = null)
@@ -53,7 +53,7 @@ public sealed partial record Carrier
 
     public string Name { get; }
 
-    public decimal PerParcel { get; }
+    public double PerParcel { get; }
 
     public string Integration { get; }
 
@@ -82,7 +82,7 @@ public sealed partial record Carrier
         return new Carrier(
             id: row["id"].ReadString(),
             name: row["name"].ReadString(),
-            perParcel: row["perParcel"].ReadDecimal(),
+            perParcel: row["perParcel"].ReadDouble(),
             integration: Integrations.ContainsKey(integration) ? integration : "manual",
             color: color is >= 1 and <= Colors ? color : 1,
             options: row["options"] is JsonObject options ? ReadOptions(options) : null);

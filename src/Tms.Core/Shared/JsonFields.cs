@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace Tms.Shared;
 
@@ -12,9 +13,10 @@ namespace Tms.Shared;
 /// implicită dată.
 /// </summary>
 /// <remarks>
-/// Textul unui număr e cel pe care îl scrie și PHP: 18 → „18”, 2.0 → „2”, 2.5 → „2.5”.
+/// Ca în aplicația PHP: un text e număr doar dacă arată ca unul („9.5”, „ 20”, „1e3”; nu
+/// „9,5”, „NaN” sau „Infinity”), iar textul unui număr e 18 → „18”, 2.0 → „2”, 2.5 → „2.5”.
 /// </remarks>
-public static class JsonFields
+public static partial class JsonFields
 {
     extension(JsonNode? node)
     {
@@ -24,9 +26,13 @@ public static class JsonFields
             : fallback;
 
         /// <summary>Un număr întreg (cu zecimalele tăiate), sau valoarea implicită.</summary>
-        public int ReadInt32(int fallback = 0) => ToInt32(node.ReadDecimal(decimal.MinValue), fallback);
+        public int ReadInt32(int fallback = 0) =>
+            ToInteger(node.ReadDecimal(decimal.MinValue), int.MinValue, int.MaxValue) is { } number ? (int)number : fallback;
 
-        /// <summary>Un număr ca double (distanțe, coordonate), sau valoarea implicită.</summary>
+        public long ReadInt64(long fallback = 0) =>
+            ToInteger(node.ReadDecimal(decimal.MinValue), long.MinValue, long.MaxValue) ?? fallback;
+
+        /// <summary>Un număr ca double (distanțe, coordonate, praguri), sau valoarea implicită.</summary>
         public double ReadDouble(double fallback = 0) => node is JsonValue value
             ? ReadDouble(value.GetValueKind(), () => value.ToJsonString(), () => value.GetValue<string>(), fallback)
             : fallback;
@@ -38,6 +44,14 @@ public static class JsonFields
 
         /// <summary>E un număr în JSON (nu un text care arată ca un număr).</summary>
         public bool IsNumber => node is JsonValue value && value.GetValueKind() == JsonValueKind.Number;
+
+        /// <summary>E un număr sau un text care arată ca un număr („9.5”, nu „9,5”).</summary>
+        public bool IsNumeric => node is JsonValue value && value.GetValueKind() switch
+        {
+            JsonValueKind.Number => true,
+            JsonValueKind.String => NumericText().IsMatch(value.GetValue<string>()),
+            _ => false,
+        };
     }
 
     extension(JsonElement element)
@@ -52,7 +66,8 @@ public static class JsonFields
         public double ReadDouble(double fallback = 0) =>
             ReadDouble(element.ValueKind, element.GetRawText, element.GetString, fallback);
 
-        public int ReadInt32(int fallback = 0) => ToInt32(element.ReadDecimal(decimal.MinValue), fallback);
+        public int ReadInt32(int fallback = 0) =>
+            ToInteger(element.ReadDecimal(decimal.MinValue), int.MinValue, int.MaxValue) is { } number ? (int)number : fallback;
 
         public string ReadString(string fallback = "") =>
             ReadString(element.ValueKind, element.GetRawText, element.GetString, fallback);
@@ -64,28 +79,25 @@ public static class JsonFields
         public bool IsNumber => element.ValueKind == JsonValueKind.Number;
     }
 
-    /// <summary>Textul unui număr din JSON: întregii cum sunt scriși, restul cu 14 cifre semnificative (2.0 → „2”).</summary>
+    /// <summary>Textul unui număr din JSON: întregii cum sunt scriși, restul ca <see cref="Texts.Number"/> (2.0 → „2”).</summary>
     private static string NumberText(string raw) =>
         raw.AsSpan().IndexOfAny('.', 'e', 'E') < 0
             ? raw
-            : double.Parse(raw, NumberStyles.Float, CultureInfo.InvariantCulture).ToString("G14", CultureInfo.InvariantCulture);
+            : Texts.Number(double.Parse(raw, NumberStyles.Float, CultureInfo.InvariantCulture));
 
     private static decimal ReadDecimal(JsonValueKind kind, Func<string> raw, Func<string?> text, decimal fallback) => kind switch
     {
         JsonValueKind.Number => ParseDecimal(raw(), fallback),
-        JsonValueKind.String => ParseDecimal(text() ?? "", fallback),
+        JsonValueKind.String when NumericText().IsMatch(text() ?? "") => ParseDecimal(text()!.Trim(), fallback),
         _ => fallback,
     };
 
     private static double ReadDouble(JsonValueKind kind, Func<string> raw, Func<string?> text, double fallback) => kind switch
     {
-        JsonValueKind.Number => ParseDouble(raw(), fallback),
-        JsonValueKind.String => ParseDouble(text() ?? "", fallback),
+        JsonValueKind.Number => double.Parse(raw(), NumberStyles.Float, CultureInfo.InvariantCulture),
+        JsonValueKind.String when NumericText().IsMatch(text() ?? "") => double.Parse(text()!.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture),
         _ => fallback,
     };
-
-    private static double ParseDouble(string text, double fallback) =>
-        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : fallback;
 
     private static string ReadString(JsonValueKind kind, Func<string> raw, Func<string?> text, string fallback) => kind switch
     {
@@ -99,6 +111,10 @@ public static class JsonFields
     private static decimal ParseDecimal(string text, decimal fallback) =>
         decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : fallback;
 
-    private static int ToInt32(decimal number, int fallback) =>
-        number == decimal.MinValue || number < int.MinValue || number > int.MaxValue ? fallback : (int)decimal.Truncate(number);
+    private static long? ToInteger(decimal number, long min, long max) =>
+        number == decimal.MinValue || number < min || number > max ? null : (long)decimal.Truncate(number);
+
+    /// <summary>Un text care e număr (is_numeric din PHP): spații la capete, semn, zecimale, exponent.</summary>
+    [GeneratedRegex(@"^[ \t\n\r\v\f]*[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?[ \t\n\r\v\f]*$")]
+    private static partial Regex NumericText();
 }

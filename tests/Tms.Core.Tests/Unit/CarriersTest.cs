@@ -1,4 +1,6 @@
 using System.Text.Json.Nodes;
+using Tms.Settings;
+using Tms.Shared;
 using Tms.Transport;
 
 namespace Tms.Tests.Unit;
@@ -9,6 +11,36 @@ namespace Tms.Tests.Unit;
 /// </summary>
 public sealed class CarriersTest
 {
+    [Fact]
+    public void TheFormKeepsKeysAndNamesNewOnesAfterTheirName()
+    {
+        var current = CompanySettings.Defaults();
+        var input = current.ToJson();
+        input["company"]!["name"] = "Firma";
+        var carriers = input["carriers"]!.AsArray();
+        carriers.Add(new JsonObject { ["id"] = "nou:1", ["name"] = "Curier Rapid", ["perParcel"] = "9,5", ["integration"] = "manual", ["color"] = 3 });
+        carriers.Add(new JsonObject { ["id"] = "nou:2", ["name"] = "Curier Rapid", ["perParcel"] = "9", ["integration"] = "manual" });
+        carriers.Add(new JsonObject { ["id"] = "", ["name"] = "Flota", ["perParcel"] = "1", ["integration"] = "manual" });
+        carriers[0]!["name"] = "Platforma noastră";   // redenumit: cheia rămâne
+        input["smallByZone"]!["banat"] = "nou:1";      // zona trimite deja la cel nou
+
+        var form = SettingsForm.Submit(input, current);
+        Assert.Equal([KeyValuePair.Create("carriers.2.perParcel", "Trebuie să fie un număr pozitiv.")], form.Errors); // „9,5”: cu virgulă nu e număr
+
+        carriers[2]!["perParcel"] = "9.5";
+        form = SettingsForm.Submit(input, current);
+        var settings = form.Settings().ToJson();
+        var saved = settings["carriers"]!.AsArray();
+        Assert.Empty(form.Errors);
+        Assert.Equal(["platforma", "curier", "curier-rapid", "curier-rapid-2", "t-flota"], saved.Select(c => c!["id"].ReadString()));
+        Assert.Equal("Platforma noastră", saved[0]!["name"].ReadString());
+        Assert.Equal("curier-rapid", settings["smallByZone"]!["banat"].ReadString());
+        Assert.Equal([3, 4, 5], saved.Skip(2).Select(c => c!["color"].ReadInt32())); // culoarea aleasă sau una după poziție
+
+        input["carriers"] = new JsonArray();
+        Assert.Equal("Adaugă cel puțin un transportator.", SettingsForm.Submit(input, current).Errors["carriers"]);
+    }
+
     [Theory]
     [InlineData("platforma")]
     [InlineData("curier-rapid")]
@@ -58,8 +90,8 @@ public sealed class CarriersTest
             ["options"] = new JsonObject { ["courierId"] = 1.5, ["list"] = new JsonArray(), ["location"] = "Depozit" },
         });
 
-        Assert.Equal((9.5m, "manual", 1), (carrier.PerParcel, carrier.Integration, carrier.Color));
-        Assert.Equal(new Carrier("rapid", "Curier Rapid", 9.5m, options: new Dictionary<string, CarrierOption> { ["location"] = "Depozit" }), carrier);
+        Assert.Equal((9.5, "manual", 1), (carrier.PerParcel, carrier.Integration, carrier.Color));
+        Assert.Equal(new Carrier("rapid", "Curier Rapid", 9.5, options: new Dictionary<string, CarrierOption> { ["location"] = "Depozit" }), carrier);
     }
 
     [Fact]

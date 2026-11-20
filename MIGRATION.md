@@ -27,7 +27,7 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 | 0 | Shared | portat |
 | 1 | Geo, Transport, Fleet | portat |
 | 2 | Orders, Routing, History | portat |
-| 3 | Settings, Inbound | — |
+| 3 | Settings, Inbound | portat |
 | 4 | Planning, Warehouse | — |
 | 5 | Loading, ETransport, Shipping | — |
 | 6 | Labels | — |
@@ -36,7 +36,12 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 |---|---|
 | `tests/Unit/ArchitectureTest.php` | `ArchitectureTest`: nucleul fără framework și straturile (modulele vin cu Tms.Web) |
 | `tests/Unit/TimeZoneTest.php` | `TimeZoneTest` |
-| `tests/Unit/CarriersTest.php` | `CarriersTest`: cheile transportatorilor; restul vine cu Settings și Planning |
+| `tests/Unit/CarriersTest.php` | `CarriersTest`: cheile și formularul; coloana din plan și mutarea la un transportator vin cu Planning |
+| `tests/Unit/SettingsTest.php` | `SettingsTest` |
+| `tests/Unit/PlanningRulesTest.php` | `PlanningRulesTest` |
+| `tests/Unit/ArrivalTest.php` | `ArrivalTest`; CUI-urile datelor sintetice vin cu Tms.Web |
+| `tests/Unit/InboundServiceTest.php` | `InboundServiceTest` |
+| `tests/Characterization/PlanningCharacterizationTest.php` | `PlanningCharacterizationTest`: `localitati.json`, `setari.json` (prin `SettingsStore`); planul vine cu Planning |
 | `tests/Unit/OrderTest.php` | `OrderTest`: totalurile și ora primirii; `MoveTarget` vine cu Planning |
 | `tests/Unit/HistoryTest.php` | `HistoryTest`: ziua și căutarea, plus descrierea fiecărei acțiuni (valori din PHP); mutările, confirmarea și corecturile vin cu Planning și Labels |
 | `tests/Characterization/OrdersAndRoutingCharacterizationTest.php` | `RoutingCharacterizationTest` (`rutare.json`, cu cache-ul în memorie); căutarea comenzilor și cache-ul din bază vin cu Tms.Web |
@@ -60,7 +65,7 @@ Testele noi, fără pereche în PHP, verifică ce în PHP făcea limbajul sau La
 | tabel de căutare (ordinea nu contează) | `FrozenDictionary` |
 | `enum Method: string` | `enum Method` + `Method.Flota.Value`, `.Title`, `.Label`, `Method.TryFrom("flota")` |
 | metode fără parametri care doar citesc | proprietăți: `key()` → `Key`, `colorToken()` → `ColorToken` |
-| `int\|float` pentru bani | `decimal` |
+| `int\|float` (praguri, costuri, tarife) | `double`, ca float în PHP: costurile din plan sunt estimări, iar sumele trebuie să iasă la fel |
 | `Clock`, `SystemClock` | `TimeProvider`; în aplicație `RomanianClock` (fusul Europe/Bucharest) |
 | `FixedClock`, `MovableClock` (teste) | `TestClock.At(new DateTime(...))` → `FakeTimeProvider` |
 | ora locală din bază | `RomanianClock.At(dateTime)` → `DateTimeOffset` cu decalajul zilei |
@@ -73,10 +78,18 @@ Testele noi, fără pereche în PHP, verifică ce în PHP făcea limbajul sau La
 | array-urile rutării (`matrix`, `route`) | `RoadMatrix`, `RoadRoute`, `RoadDistance` |
 | `Routing\HttpClient` + `LaravelHttpClient` | `IHttpTransport` (una singură pentru rutare și integrări) |
 | `LaravelHttpTransport` | `HttpClientTransport`, în nucleu: `HttpClient` e parte din .NET, nu din framework |
+| `DomainException` | `Tms.Shared.DomainException`; excepțiile domeniului au sufixul `Exception` (`InvalidArrivalStepException`) |
+| `Settings::DEFAULTS` / `Settings::defaults()` | `CompanySettings.DefaultValues()` (JSON, o copie nouă) / `CompanySettings.Defaults()` |
+| `trim`, `mb_substr`, `mb_strlen`, `strtoupper` | `Texts.Trim`, `Texts.Left`, `Texts.Length`, `Texts.UpperAscii` (aceleași rezultate) |
+| `(string) $float` | `Texts.Number(value)`: 2.0 → „2”, 2.5 → „2.5” |
+| `is_numeric($value)` | `node.IsNumeric`; un text e număr doar dacă arată ca unul („9.5”, nu „9,5” sau „NaN”) |
+| `with([...])` pe un obiect readonly | `this with { ... }` pe record |
+| o proprietate și o metodă statică cu același nume (`$plate`, `plate()`) | metoda primește alt nume: `Arrival.NormalizePlate` |
 
 **Nume schimbate.** O clasă nu poate purta numele namespace-ului ei. Din alt namespace,
 `History` ar însemna namespace-ul, nu clasa. Așa că `History\History` devine
-`HistoryLog`, iar la fel vor fi `Settings\Settings` și `ETransport\ETransport`.
+`HistoryLog`, `Settings\Settings` devine `CompanySettings`, iar la fel va fi
+`ETransport\ETransport`.
 `History\Action` devine `HistoryAction`, pentru că `Action` e delegatul din `System`.
 
 **Pentru Tms.Web.** Cache-ul de rutare din bază citește distanțele cu
