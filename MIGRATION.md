@@ -16,8 +16,8 @@ Schema bazei .NET e cea a bazei unei firme din Laravel. Nucleul nu știa oricum 
 
 1. ~~.NET 10 SDK, soluția, CI~~
 2. ~~Nucleul (`core/` → `src/Tms.Core`), strat cu strat, cu testele lui~~
-3. **Platforma** (`src/Tms.Web`): ~~o singură bază de date~~, ~~autentificare (ASP.NET Identity)~~, ~~secretele~~, setări, aspect ← *aici*
-4. Modulele, pe rând: Comenzi, Planificare, Depozit, Încărcare, Sosiri, Expedieri, e-Transport, Flotă, Etichete, Istoric
+3. ~~**Platforma** (`src/Tms.Web`): o singură bază de date, autentificare (ASP.NET Identity), secretele, aspectul~~
+4. Modulele, pe rând: Comenzi, Planificare (cu Setările), Depozit, Încărcare, Sosiri, Expedieri, e-Transport, Flotă, Etichete, Istoric ← *aici*
 5. Paginile: Blade → Razor. JS-ul și SCSS-ul rămân, cu Vite.
 6. Laravel se șterge; testul e2e (`tests/e2e/navigare.mjs`) trece pe .NET
 
@@ -105,6 +105,21 @@ una după alta.
 | criptarea cu `APP_KEY` (`Crypt`, cookie-urile) | ASP.NET Data Protection: cheile lui stau în `data_protection_keys` (`0002_data_protection_keys.sql`), criptate cu cheia aplicației (`AppKeyXmlEncryptor`, AES-256-GCM) |
 | `app/Infrastructure/DbSecrets.php` | `Infrastructure/Keys/DbSecrets`: același rând din settings („secrets”, `{"data": "..."}`) |
 | `tests/Feature/InnoshipFlowTest.php` (cheia API) | `KeysTest` pentru secrete și chei; cheia API din pagina de Setări vine cu Setările |
+| `app/Appearance/Appearance.php`, `Themes.php` | `Appearance/CompanyAppearance`, `Themes` (clasa nu poate purta numele namespace-ului) |
+| `Api/AppearanceController.php` | `Http/Controllers/Api/AppearanceController` |
+| `permission:setari.schimba` (`RequirePermission`, Gate) | `[Authorize(Permissions.ChangeSettings)]`; 403 cu `{"error": "Doar un administrator poate face asta."}` în API |
+| `json(..., JSON_UNESCAPED_UNICODE \| JSON_UNESCAPED_SLASHES)` | JSON-ul din API cu `UnsafeRelaxedJsonEscaping`: diacriticele și „/” ca atare |
+| `tests/Unit/AppearanceTest.php` | `AppearanceTest` (și tokenurile din `src/styles/_tokens.scss`) |
+| `tests/Feature/AppearanceApiTest.php` | `AppearanceApiTest`: API-ul; tema din pagini (`data-scheme`, `--tms-*`) vine cu paginile |
+
+**Setările** (`Api/SettingsController.php`, logo-ul) vin cu modulul Planificare, la pasul 4:
+salvarea lor trece prin `PlanService`, care face planul zilei din nou neconfirmat, iar
+pagina arată și flota.
+
+**Migrarea de date a aspectului** (`move_sidebar_choice_to_shell`: alegerea „sidebar”
+devine „shell”) nu se portează. Ține de trecerea de la bara laterală la bara de sus, în
+Laravel. O instalare .NET nouă nu are „sidebar”, iar o bază preluată din Laravel trebuie
+să aibă întâi toate migrările Laravel rulate. Deci nici `AppearanceShellMigrationTest`.
 
 Pagina de login vine cu celelalte pagini (Razor, pasul 5). Până atunci `POST /login` primește
 formularul, iar la o greșeală se întoarce la `/login` cu erorile, ca în Laravel.
@@ -133,13 +148,13 @@ IDENTITY`, nu cu o secvență separată. Tabelele doar pentru Laravel (`migratio
 `password_reset_tokens`) lipsesc; jurnalul migrărilor e `schemaversions`, al lui DbUp. În
 plus e `data_protection_keys` (`0002`), pentru cheile de criptare (vezi „Cheile”). Toate
 comenzile sunt `IF NOT EXISTS`, deci .NET preia și o bază făcută de Laravel (încercat pe o
-copie a bazei demo: datele rămân neatinse).
+copie a bazei demo: datele rămân neatinse). Baza trebuie să aibă rulate toate migrările
+Laravel (`php artisan tenants:migrate`) înainte.
 
 **Rămân pentru Tms.Web**, pentru că țin de aplicație sau de baza de date:
 - `cautare-comenzi.json` (cu `OrderSearch`, în modulul Comenzi);
-- `tests/Integration/AppearanceShellMigrationTest.php` (cu aspectul);
 - celelalte teste din `tests/Feature`;
-- `AppearanceTest`, `ModulesTest` și `NavigationTest`;
+- `ModulesTest` și `NavigationTest`;
 - regula „modulele nu se folosesc între ele” din `ArchitectureTest`;
 - CUI-urile datelor sintetice din `ArrivalTest`.
 
@@ -295,7 +310,8 @@ Directory.Build.props     setările comune: net10.0, nullable, avertismente = er
 Directory.Packages.props  versiunile pachetelor NuGet, într-un singur loc
 src/Tms.Core/             nucleul (din core/)
 src/Tms.Web/              aplicația (din app/): Infrastructure/ (baza, migrările, setările;
-                          Keys/: cheia aplicației și secretele), Accounts/ (conturile, intrarea, sesiunea)
+                          Keys/: cheia aplicației și secretele), Accounts/ (conturile, intrarea,
+                          sesiunea, permisiunile), Appearance/ (temele), Http/Controllers/ (API-ul)
                           și Modules/<Modul>/Infrastructure/ (repository-urile din bază)
 tests/Tms.Testing/        ce folosesc toate testele: golden, datele fixe, ceasul, nucleul în memorie
 tests/Tms.Core.Tests/     testele nucleului (din tests/Unit și tests/Characterization)

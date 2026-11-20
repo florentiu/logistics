@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
 using Tms.Tests.Support;
 using Tms.Web.Accounts;
+using Tms.Web.Appearance;
 using Tms.Web.Infrastructure;
 using Tms.Web.Infrastructure.Keys;
 
@@ -48,6 +49,14 @@ public sealed class TmsApp(string? appKey = TmsApp.TestAppKey) : WebApplicationF
     }
 
     public TestBrowser Browser() => new(this);
+
+    /// <summary>Aspectul salvat, citit ca într-o cerere nouă.</summary>
+    public async Task<CompanyAppearance> AppearanceAsync()
+    {
+        await using var scope = Services.CreateAsyncScope();
+
+        return scope.ServiceProvider.GetRequiredService<CompanyAppearance>();
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

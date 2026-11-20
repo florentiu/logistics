@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
@@ -77,6 +78,33 @@ public sealed class TestBrowser(TmsApp app) : IDisposable
         Remember(response);
 
         return response;
+    }
+
+    /// <summary>
+    /// O cerere către API, ca din JavaScript-ul paginilor (<c>http()</c> din src/tms/format.js):
+    /// cu tokenul CSRF în antetul X-CSRF-TOKEN și corpul JSON.
+    /// </summary>
+    public async Task<JsonAnswer> JsonAsync(HttpMethod method, string path, JsonNode? body = null)
+    {
+        Forget();
+        using var request = new HttpRequestMessage(method, path);
+        request.Headers.Add("X-Requested-With", "XMLHttpRequest");
+        request.Headers.Add(HeaderNames.Accept, "application/json");
+        if (method != HttpMethod.Get)
+        {
+            request.Headers.Add("X-CSRF-TOKEN", Token());
+        }
+        if (body is not null)
+        {
+            request.Content = new StringContent(body.ToJsonString(), System.Text.Encoding.UTF8, "application/json");
+        }
+        AddCookies(request);
+
+        using var response = await client.SendAsync(request);
+        Remember(response);
+        var text = await response.Content.ReadAsStringAsync();
+
+        return new JsonAnswer(response.StatusCode, text, text.Length > 0 && response.Content.Headers.ContentType?.MediaType == "application/json" ? JsonNode.Parse(text) : null);
     }
 
     /// <summary>Intrarea în cont, ca din pagina de login.</summary>
@@ -161,6 +189,9 @@ public sealed class TestBrowser(TmsApp app) : IDisposable
         }
     }
 }
+
+/// <summary>Răspunsul API-ului: starea, textul și JSON-ul citit (null dacă nu e JSON).</summary>
+public sealed record JsonAnswer(System.Net.HttpStatusCode Status, string Text, JsonNode? Body);
 
 public static class Responses
 {

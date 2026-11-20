@@ -43,6 +43,15 @@ public static class SessionCookie
 
             return Task.CompletedTask;
         };
+        // autentificat, dar fără voie (Permissions): 403, nu o redirecționare
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+
+            return context.Request.WantsJson
+                ? context.Response.WriteAsJsonAsync(new { error = Permissions.AdminOnly })
+                : Task.CompletedTask;
+        };
     }
 
     /// <summary>Proprietățile cookie-ului la intrare.</summary>

@@ -39,7 +39,10 @@ public static class AccountServices
             services.AddAuthentication(IdentityConstants.ApplicationScheme)
                 .AddCookie(IdentityConstants.ApplicationScheme, SessionCookie.Configure);
             services.AddAuthorization(options =>
-                options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+            {
+                options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+                Permissions.Add(options);
+            });
 
             services.AddSingleton<LoginThrottle>();
             services.AddScoped<CurrentUser>();

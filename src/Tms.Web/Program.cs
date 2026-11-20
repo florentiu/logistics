@@ -1,6 +1,8 @@
+using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Mvc;
 using Tms.Shared;
 using Tms.Web.Accounts;
+using Tms.Web.Appearance;
 using Tms.Web.Infrastructure;
 using Tms.Web.Infrastructure.Keys;
 
@@ -10,6 +12,7 @@ builder.Services.AddSingleton<TimeProvider>(new RomanianClock());
 builder.Services.AddTmsDatabase();
 builder.Services.AddTmsKeys();
 builder.Services.AddTmsAccounts();
+builder.Services.AddTmsAppearance();
 // tokenul CSRF: în formulare „_token”, de la JavaScript în antetul X-CSRF-TOKEN (ca în Laravel)
 builder.Services.AddAntiforgery(options =>
 {
@@ -17,10 +20,13 @@ builder.Services.AddAntiforgery(options =>
     options.HeaderName = "X-CSRF-TOKEN";
 });
 builder.Services.AddControllersWithViews(options =>
-{
-    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
-    options.Filters.Add<CsrfExpiredFilter>();
-});
+    {
+        options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+        options.Filters.Add<CsrfExpiredFilter>();
+    })
+    // JSON cu diacriticele lizibile, ca în Laravel (JSON_UNESCAPED_UNICODE)
+    .AddJsonOptions(options => options.JsonSerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping);
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping);
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
