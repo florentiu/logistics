@@ -1,6 +1,6 @@
-using System.Globalization;
 using System.Net;
 using Tms.Fleet;
+using Tms.Shared;
 using Tms.Web.Search;
 
 namespace Tms.Web.Modules.Fleet.Infrastructure;
@@ -11,8 +11,6 @@ namespace Tms.Web.Modules.Fleet.Infrastructure;
 /// </summary>
 public sealed class VehicleSearchSource(IFleetRepository fleet) : ISearchSource
 {
-    private static readonly NumberFormatInfo Romanian = new() { NumberDecimalSeparator = ",", NumberGroupSeparator = "." };
-
     public string Title => "Vehicule";
 
     public async Task<IReadOnlyList<SearchHit>> FindAsync(string query, int limit, CancellationToken cancellationToken = default)
@@ -29,8 +27,7 @@ public sealed class VehicleSearchSource(IFleetRepository fleet) : ISearchSource
                 Title: v.Plate,
                 Url: $"vehicles?v={WebUtility.UrlEncode(v.Id)}",
                 Detail: string.Join(" · ", new[] { v.Type, v.Driver ?? "" }.Where(f => f.Length > 0)),
-                // ca number_format(..., 1, ',', '.') din PHP
-                Hint: Math.Round((decimal)v.CapacityM3, 1, MidpointRounding.AwayFromZero).ToString("#,0.0", Romanian) + " m³")),
+                Hint: Numbers.Format(v.CapacityM3, 1) + " m³")),
         ];
     }
 }

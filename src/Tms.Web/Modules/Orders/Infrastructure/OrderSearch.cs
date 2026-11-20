@@ -9,6 +9,9 @@ namespace Tms.Web.Modules.Orders.Infrastructure;
 /// <summary>Filtrul comenzilor: condiția SQL și parametrii ei.</summary>
 public sealed record OrderFilter(string Where, DynamicParameters Parameters);
 
+/// <summary>Comenzile filtrate, pe toate paginile: câte sunt, câte colete au și ce volum (m³).</summary>
+public sealed record OrderTotals(int Orders, double Parcels, double VolumeM3);
+
 /// <summary>Căutarea din pagina Comenzi (și din Ctrl K) și forma comenzilor în <c>/api/orders</c>.</summary>
 public sealed class OrderSearch(Database database)
 {
@@ -48,13 +51,25 @@ public sealed class OrderSearch(Database database)
         return new OrderFilter(where.Count > 0 ? string.Join(" AND ", where) : "TRUE", parameters);
     }
 
-    /// <summary>Rândurile filtrate, în ordinea dată, cel mult <paramref name="limit"/>.</summary>
-    public async Task<IReadOnlyList<Row>> RowsAsync(OrderFilter filter, string orderBy, int? limit = null, string columns = "*", CancellationToken cancellationToken = default)
+    /// <summary>Rândurile filtrate, în ordinea dată, cel mult <paramref name="limit"/>, de la <paramref name="offset"/> (o pagină).</summary>
+    public async Task<IReadOnlyList<Row>> RowsAsync(OrderFilter filter, string orderBy, int? limit = null, string columns = "*", long offset = 0, CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         var top = limit is { } n ? string.Create(CultureInfo.InvariantCulture, $" LIMIT {n}") : "";
+        var skip = offset > 0 ? string.Create(CultureInfo.InvariantCulture, $" OFFSET {offset}") : "";
 
-        return await db.RowsAsync($"SELECT {columns} FROM orders WHERE {filter.Where} ORDER BY {orderBy}{top}", filter.Parameters).ConfigureAwait(false);
+        return await db.RowsAsync($"SELECT {columns} FROM orders WHERE {filter.Where} ORDER BY {orderBy}{top}{skip}", filter.Parameters).ConfigureAwait(false);
+    }
+
+    /// <summary>Câte comenzi sunt, cu câte colete și ce volum, pe toate paginile.</summary>
+    public async Task<OrderTotals> TotalsAsync(OrderFilter filter, CancellationToken cancellationToken = default)
+    {
+        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var row = (await db.RowAsync(
+            $"SELECT COUNT(*) AS orders, COALESCE(SUM(volume_m3), 0) AS m3, COALESCE(SUM(parcels), 0) AS parcels FROM orders WHERE {filter.Where}",
+            filter.Parameters).ConfigureAwait(false))!;
+
+        return new OrderTotals(row.GetInt32("orders"), row.GetDouble("parcels"), row.GetDouble("m3"));
     }
 
     /// <summary>Pentru API: pachetele citite din JSON, numerele ca numere, ora ca text.</summary>

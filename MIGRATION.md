@@ -264,7 +264,10 @@ modul în `Modules/<Modul>/Views/`. JS-ul și SCSS-ul rămân aceleași, cu Vite
 | `tests/Unit/NavigationTest.php` | `NavigationTest`; scurtăturile sunt în `ModulesTest` |
 | `AppSmokeTest.php` (bara de sus, panoul cu paginile, bara de status), `AuthTest.php` (loginul, Setările dispecerului), `AttentionTest.php` (lista de pe panou), `CompanyModulesTest.php` (meniul) | `PagesTest`; secțiunea Transport se vede pe o pagină de test (`ProbeController`) până vin paginile ei |
 | `ViteTest` | nou: în Laravel, `@vite` era al framework-ului |
-| `pagination/tms.blade.php` | vine cu paginile Comenzi și Expedieri, singurele cu paginare |
+| `paginate()->withQueryString()`, `onEachSide(2)`, `pagination/tms.blade.php` | `Shell/Pager` (paginile, „...”, adresele cu filtrele păstrate, `?page=`) și `Views/Shared/_Pagination.cshtml`; teste în `PagerTest` |
+| `number_format($n, $d, ',', '.')` | `Tms.Shared.Numbers.Format(n, d)` (și în căutarea vehiculelor, unde era scris pe loc) |
+| `Orders/Http/OrdersController` și `orders::index` | `Modules/Orders/Http/OrdersPagesController`, `Modules/Orders/Views/Index.cshtml`; totalurile și pagina din `OrderSearch` (`TotalsAsync`, `RowsAsync` cu `offset`) |
+| `AppSmokeTest.php` (pagina Comenzi, căutarea), `CompanyModulesTest.php` (linkul spre foi) | `OrdersPageTest`, plus teste noi pentru paginare, filtre, transportul fiecărei comenzi și totaluri |
 | `@class([...])` din Blade | `Css.Classes("prima", ("alta", condiție), ...)`; orele cu `.Format("HH:mm")` (`Shell/Css.cs`) |
 | `Inbound/Http/InboundController` (`inbound`, `inbound/docks`, `inbound/receive/{id}`, `inbound/issues`) și `inbound::*` | `Modules/Inbound/Http/InboundPagesController`, `Modules/Inbound/Views/*.cshtml`; lista și rampele au modelele lor (`ArrivalsPage`, `DocksPage`: fereastra zilei, pozițiile) |
 | `InboundController::day()` (`?date=`, implicit azi) | `Request.DayOrToday(clock)`; o zi care nu există e azi (PHP o muta: 30.02 → 2.03), ca la `Request.Day` |
@@ -283,6 +286,10 @@ modul în `Modules/<Modul>/Views/`. JS-ul și SCSS-ul rămân aceleași, cu Vite
   Browserul le deschide la fel.
 - Diacriticele rămân ca atare în HTML (`WebEncoderOptions`), ca în Blade.
 - În adrese, spațiul din căutare e `%20`, nu `+` (`http_build_query`). Browserul le citește la fel.
+- **Pagina Comenzi spune când nu e nicio comandă.** În Blade, `@if (! $orders)` întreba de
+  obiectul paginator, care e mereu adevărat, deci „Nicio comandă pentru filtrele alese.” nu
+  apărea niciodată. .NET îl arată când pagina n-are rânduri.
+- `?per_page=` trebuie să fie chiar 20, 50 sau 100. PHP lua și „50abc” ca 50 (`(int)`).
 - Rândurile listei de cules (`data-lines`, JSON) au cantitățile ca `6`, nu `6.0` (`json_encode`).
   JavaScript-ul citește același număr.
 - Encoderul HTML din .NET scrie câteva semne ca entități (`+` ca `&#x2B;`, `'` ca `&#x27;`).

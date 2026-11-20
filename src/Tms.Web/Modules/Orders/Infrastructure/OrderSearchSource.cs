@@ -22,7 +22,7 @@ public sealed class OrderSearchSource(OrderSearch orders) : ISearchSource
             "CASE WHEN LOWER(number) = LOWER(@exact) THEN 0 ELSE 1 END, received_at DESC, id DESC",
             limit,
             "number, received_at, client, city, county",
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken: cancellationToken).ConfigureAwait(false);
 
         return
         [
