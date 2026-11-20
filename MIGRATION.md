@@ -28,7 +28,7 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 | 1 | Geo, Transport, Fleet | portat |
 | 2 | Orders, Routing, History | portat |
 | 3 | Settings, Inbound | portat |
-| 4 | Planning, Warehouse | — |
+| 4 | Planning, Warehouse | Planning portat; Warehouse urmează |
 | 5 | Loading, ETransport, Shipping | — |
 | 6 | Labels | — |
 
@@ -36,14 +36,19 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 |---|---|
 | `tests/Unit/ArchitectureTest.php` | `ArchitectureTest`: nucleul fără framework și straturile (modulele vin cu Tms.Web) |
 | `tests/Unit/TimeZoneTest.php` | `TimeZoneTest` |
-| `tests/Unit/CarriersTest.php` | `CarriersTest`: cheile și formularul; coloana din plan și mutarea la un transportator vin cu Planning |
+| `tests/Unit/CarriersTest.php` | `CarriersTest` |
 | `tests/Unit/SettingsTest.php` | `SettingsTest` |
 | `tests/Unit/PlanningRulesTest.php` | `PlanningRulesTest` |
 | `tests/Unit/ArrivalTest.php` | `ArrivalTest`; CUI-urile datelor sintetice vin cu Tms.Web |
 | `tests/Unit/InboundServiceTest.php` | `InboundServiceTest` |
-| `tests/Characterization/PlanningCharacterizationTest.php` | `PlanningCharacterizationTest`: `localitati.json`, `setari.json` (prin `SettingsStore`); planul vine cu Planning |
-| `tests/Unit/OrderTest.php` | `OrderTest`: totalurile și ora primirii; `MoveTarget` vine cu Planning |
-| `tests/Unit/HistoryTest.php` | `HistoryTest`: ziua și căutarea, plus descrierea fiecărei acțiuni (valori din PHP); mutările, confirmarea și corecturile vin cu Planning și Labels |
+| `tests/Characterization/PlanningCharacterizationTest.php` | `PlanningCharacterizationTest`: `plan-cu-mutari.json`, `plan-fara-mutari.json`, `tinte-mutari.json`, `localitati.json`, `setari.json`, în memorie; `zi-confirmata.json` citește tabelele, deci vine cu Tms.Web |
+| `tests/Unit/OrderTest.php` | `OrderTest` |
+| `tests/Unit/HistoryTest.php` | `HistoryTest`: mutările, ziua și căutarea, plus descrierea fiecărei acțiuni (valori din PHP); confirmarea vine cu Shipping (are nevoie de expedieri), corecturile cu Labels |
+| `tests/Unit/PlanServiceTest.php` | `PlanServiceTest`; „același plan ca prin bază” e `PlanningCharacterizationTest.PlanWithMoves`, pentru că în .NET nucleul se testează tot în memorie |
+| `tests/Unit/PlannerTest.php` | `PlannerTest` |
+| `tests/Unit/RouteTest.php` | `RouteTest` |
+| `tests/Unit/TransportLookupTest.php` | `TransportLookupTest` |
+| `tests/Unit/PlanIsReadOnlyTest.php` | `PlanIsReadOnlyTest`: fără `set` public (doar `init`, ca la record), fără liste care se pot schimba, nici la rulare |
 | `tests/Characterization/OrdersAndRoutingCharacterizationTest.php` | `RoutingCharacterizationTest` (`rutare.json`, cu cache-ul în memorie); căutarea comenzilor și cache-ul din bază vin cu Tms.Web |
 
 Testele noi, fără pereche în PHP, verifică ce în PHP făcea limbajul sau Laravel: `Row`,
@@ -85,6 +90,10 @@ Testele noi, fără pereche în PHP, verifică ce în PHP făcea limbajul sau La
 | `is_numeric($value)` | `node.IsNumeric`; un text e număr doar dacă arată ca unul („9.5”, nu „9,5” sau „NaN”) |
 | `with([...])` pe un obiect readonly | `this with { ... }` pe record |
 | o proprietate și o metodă statică cu același nume (`$plate`, `plate()`) | metoda primește alt nume: `Arrival.NormalizePlate` |
+| `MoveTarget::method()`, `vehicle()`, `carrier()` | `MoveTarget.ToMethod`, `ToVehicle`, `ToCarrier` (numele simple sunt ale tipurilor `Method`, `Vehicle`, `Carrier`) |
+| `spl_object_id($assignment)` ca cheie | `Dictionary<Assignment, PlannedOrder>`: cheia e chiar obiectul |
+| `isTarget(mixed $target)` | `IsTargetAsync(JsonNode? target)`: ce a trimis pagina, oricum ar fi |
+| liste primite de la repository-uri, puse în plan | copiate (`[.. list]`): planul nu se poate schimba prin ele |
 
 **Nume schimbate.** O clasă nu poate purta numele namespace-ului ei. Din alt namespace,
 `History` ar însemna namespace-ul, nu clasa. Așa că `History\History` devine
@@ -109,6 +118,10 @@ o are pe aceasta.
   `207.0` din PHP e egal cu `207` din .NET. Iar `[]`, cum scrie PHP un obiect gol, e
   egal cu `{}`. Fișierele nu se regenerează din .NET cât durează migrarea.
 - **Testele PHP** se portează unu-la-unu, cu aceleași nume (fără prefixul `test`).
+- **Comparațiile se verifică și ele:** după ce un test golden trece, se strică temporar
+  codul, ca să se vadă că testul pică. Planurile pică la volumul util al dubei și la
+  2-opt. Costul de pornire a unei mașini (50 km) nu schimbă nimic pe datele fixe, deci
+  pe el nu îl verifică niciun plan golden.
 - **Avertismentele sunt erori.** Analizoarele .NET (`latest-recommended`) țin locul PHPStan.
 
 ```sh

@@ -1,0 +1,72 @@
+using Tms.History;
+using Tms.Planning;
+using Tms.Routing;
+using Tms.Settings;
+using Tms.Shared;
+
+namespace Tms.Tests.Support.InMemory;
+
+/// <summary>
+/// Nucleul construit doar cu implementări în memorie (fără bază de date și fără framework),
+/// pe datele fixe din <see cref="TestData"/>, la 18.11.2026, 17:00. Acțiunile le face mereu
+/// același dispecer (<see cref="User"/>), iar istoricul e în <see cref="History"/>. Același
+/// obiect dă aceleași comenzi, planuri, setări și istoric pentru tot testul.
+/// </summary>
+public sealed class InMemoryTms
+{
+    public static Actor User { get; } = new(7, "Ana Test");
+
+    public InMemoryOrders Orders { get; } = new(TestData.Orders());
+
+    public InMemoryPlans Plans { get; } = new();
+
+    public InMemoryHistory History { get; } = new();
+
+    public InMemorySettings Settings { get; } = new();
+
+    /// <param name="clock">Implicit oprit la 18.11.2026, 17:00.</param>
+    public PlanService Service(TimeProvider? clock = null)
+    {
+        clock ??= TestClock.At(TestData.Now);
+
+        return new PlanService(
+            Orders,
+            new InMemoryFleet(TestData.Fleet()),
+            new SettingsStore(Settings, clock),
+            Plans,
+            new EstimatedRoads(),
+            clock,
+            HistoryOn(clock));
+    }
+
+    /// <summary>Istoricul, scris de <see cref="User"/> după ceasul dat.</summary>
+    public HistoryLog HistoryOn(TimeProvider clock) => new(History, clock, new FixedUser(User));
+
+    /// <summary>Numerele comenzilor din planul zilei fixe, în ordinea primirii.</summary>
+    public static IReadOnlyList<string> WindowNumbers() =>
+    [
+        .. TestData.Orders()
+            .Where(o => o.GetDateTime("received_at") >= new DateTime(2026, 11, 17, 16, 0, 0) && o.GetDateTime("received_at") < new DateTime(2026, 11, 18, 16, 0, 0))
+            .OrderBy(o => o.GetDateTime("received_at"))
+            .Select(o => o.GetString("number")),
+    ];
+
+    /// <summary>Câteva mutări ale dispecerului, ca să trecem și prin drumul „manual” (loadMoves din PHP).</summary>
+    public static async Task<IReadOnlyDictionary<string, string>> MoveLikeFixture(PlanService service)
+    {
+        var numbers = WindowNumbers();
+        var moves = new OrderedDictionary<string, string>
+        {
+            [numbers[0]] = "platforma",
+            [numbers[5]] = "vehicle:v2",
+            [numbers[10]] = "neplanificat",
+            [numbers[15]] = "flota",
+        };
+        foreach (var (number, target) in moves)
+        {
+            await service.MoveAsync([number], MoveTarget.Parse(target));
+        }
+
+        return moves;
+    }
+}

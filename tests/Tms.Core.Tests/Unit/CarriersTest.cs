@@ -1,6 +1,8 @@
 using System.Text.Json.Nodes;
+using Tms.Planning;
 using Tms.Settings;
 using Tms.Shared;
+using Tms.Tests.Support.InMemory;
 using Tms.Transport;
 
 namespace Tms.Tests.Unit;
@@ -11,6 +13,48 @@ namespace Tms.Tests.Unit;
 /// </summary>
 public sealed class CarriersTest
 {
+    [Fact]
+    public async Task ANewCarrierGetsItsOwnColumnPriceAndZones()
+    {
+        var service = new InMemoryTms().Service();
+        var carriers = CompanySettings.DefaultValues()["carriers"]!.AsArray();
+        carriers.Add(new JsonObject { ["id"] = "rapid", ["name"] = "Curier Rapid", ["perParcel"] = 11, ["integration"] = "manual", ["color"] = 3 });
+        await service.SaveSettingsAsync(WithCarriers(carriers, new JsonObject { ["dobrogea"] = "rapid" }));
+        var plan = (await service.PlanAsync()).Plan;
+
+        Assert.Equal(["neplanificat", "flota", "platforma", "curier", "rapid"], plan.ToJson()["totals"]!.AsObject().Select(t => t.Key));
+        var dobrogea = plan.Orders.Where(o => o.Order.Zone == "dobrogea" && o.Is(Method.Curierat)).ToList();
+        Assert.NotEmpty(dobrogea);
+        foreach (var order in dobrogea)
+        {
+            Assert.Equal("rapid", order.Lane);
+            Assert.Equal(11.0 * order.Order.Parcels, order.Cost);
+            Assert.EndsWith("→ Curier Rapid", order.Reason, StringComparison.Ordinal);
+        }
+        Assert.Equal(dobrogea.Count, plan.ToJson()["totals"]!["rapid"]!["count"].ReadInt32());
+        Assert.Equal("Curier Rapid", OrderTransport.Filters((await service.SettingsAsync()).Rules.Carriers)["rapid"]);
+    }
+
+    [Fact]
+    public async Task MovingToACarrierAndWhenTheCarrierIsGone()
+    {
+        var service = new InMemoryTms().Service();
+        var number = (await service.PlanAsync()).Plan.Orders[0].Order.Number;
+
+        Assert.True(await service.IsTargetAsync("curier"));
+        Assert.False(await service.IsTargetAsync("nu-exista"));
+        await service.MoveAsync([number], MoveTarget.ToCarrier("curier"));
+        var moved = (await service.PlanAsync()).Plan.Order(number)!;
+        Assert.Equal(("curier", "Mutată manual"), (moved.Lane, moved.Reason));
+
+        // curierul e scos din Setări: comanda mutată la el ajunge în Neplanificate, cu motivul spus
+        var zones = new JsonObject(Geo.Locations.Zones.Keys.Select(zone => KeyValuePair.Create(zone, (JsonNode?)"platforma")));
+        await service.SaveSettingsAsync(WithCarriers(new JsonArray(CompanySettings.DefaultValues()["carriers"]![0]!.DeepClone()), zones));
+        moved = (await service.PlanAsync()).Plan.Order(number)!;
+        Assert.Equal((Method.Neplanificat, "Transportatorul ales nu mai e în Setări"), (moved.Method, moved.Reason));
+        Assert.Equal(["neplanificat", "flota", "platforma"], (await service.PlanAsync()).Plan.ToJson()["totals"]!.AsObject().Select(t => t.Key));
+    }
+
     [Fact]
     public void TheFormKeepsKeysAndNamesNewOnesAfterTheirName()
     {
@@ -104,4 +148,7 @@ public sealed class CarriersTest
         Assert.Equal(Method.Flota, carriers.Transport("flota", "Motiv").Method);
         Assert.Throws<ArgumentException>(() => new Carriers([]));
     }
+
+    private static CompanySettings WithCarriers(JsonArray carriers, JsonObject zones) =>
+        CompanySettings.FromArray(new JsonObject { ["carriers"] = carriers.DeepClone(), ["smallByZone"] = zones.DeepClone() });
 }

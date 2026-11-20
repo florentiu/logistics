@@ -1,12 +1,28 @@
 using System.Text.Json.Nodes;
 using Tms.Orders;
+using Tms.Planning;
 using Tms.Shared;
+using Tms.Transport;
 
 namespace Tms.Tests.Unit;
 
-/// <summary>Comanda și coletele ei.</summary>
+/// <summary>Comanda, coletele ei și destinațiile unei mutări.</summary>
 public sealed class OrderTest
 {
+    [Fact]
+    public void MoveTargetIsAMethodOrAVan()
+    {
+        var van = MoveTarget.Parse("vehicle:v1")!;
+        var courier = MoveTarget.Parse("curier")!;
+
+        Assert.Equal((Method.Flota, "v1", "vehicle:v1"), (van.Method, van.VehicleId, van.ToString()));
+        Assert.Equal((Method.Curierat, (string?)null, "curier", "curier"), (courier.Method, courier.VehicleId, courier.CarrierId, courier.ToString()));
+        foreach (var value in (string[])["", "vehicle:", "curierat", "Nume Cu Spații"])
+        {
+            Assert.Null(MoveTarget.Parse(value));
+        }
+    }
+
     [Fact]
     public void TotalsComeFromThePackages()
     {

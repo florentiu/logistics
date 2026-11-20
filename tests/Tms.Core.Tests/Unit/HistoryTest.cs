@@ -1,7 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Tms.History;
+using Tms.Planning;
 using Tms.Shared;
+using Tms.Transport;
 using Tms.Tests.Support;
 using Tms.Tests.Support.InMemory;
 
@@ -13,6 +15,32 @@ namespace Tms.Tests.Unit;
 /// </summary>
 public sealed class HistoryTest
 {
+    [Fact]
+    public async Task EveryMoveKeepsWhoWhenAndFromWhereToWhere()
+    {
+        var tms = new InMemoryTms();
+        var service = tms.Service();
+        var order = (await service.PlanAsync()).Plan.Orders[0].Order.Number;
+        var plate = (await service.FleetAsync())[1].Plate; // v2
+
+        await service.MoveAsync([order], MoveTarget.ToVehicle("v2"));
+        await service.MoveAsync([order], MoveTarget.ToVehicle("v2")); // e deja acolo: nimic nou
+        await service.MoveAsync([order], MoveTarget.ToCarrier("curier"));
+        await service.MoveAsync([order], MoveTarget.ToMethod(Method.Flota));
+        await service.MoveAsync([order], null);
+
+        var entries = tms.History.All;
+        Assert.Equal(
+            [$"Propunerea automată → Mașina {plate}", $"Mașina {plate} → Curier", "Curier → Flota proprie", "Flota proprie → Propunerea automată"],
+            entries.Select(e => e.Description()));
+
+        var first = entries[0];
+        Assert.Equal(
+            (HistoryAction.PlanMove, order, RomanianClock.At(TestData.Now), (int?)7, "Ana Test"),
+            (first.Action, first.Subject, first.At, first.Actor.Id, first.Actor.Name));
+        Assert.Equal((JsonValueKind.Null, "vehicle:v2"), (first.Details.Field("from").ValueKind, first.Details.Field("to").GetString()));
+    }
+
     [Fact]
     public async Task ADayShowsItsOwnActionsNewestFirstAndCanBeSearched()
     {
