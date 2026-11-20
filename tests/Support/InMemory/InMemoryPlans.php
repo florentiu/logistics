@@ -4,6 +4,7 @@ namespace Tests\Support\InMemory;
 
 use DateTimeImmutable;
 use Tms\Planning\MoveTarget;
+use Tms\Planning\PlanItem;
 use Tms\Planning\PlannedOrder;
 use Tms\Planning\PlanRepository;
 
@@ -52,6 +53,18 @@ final class InMemoryPlans implements PlanRepository
     public function deleteSnapshot(string $planDate): void
     {
         unset($this->plans[$planDate], $this->items[$planDate]);
+    }
+
+    public function lastConfirmedDay(string $until): ?string
+    {
+        $days = array_filter(array_keys($this->plans), static fn (string $day) => $day <= $until);
+
+        return $days === [] ? null : max($days);
+    }
+
+    public function confirmedItems(string $planDate): array
+    {
+        return array_map(static fn (PlannedOrder $o) => new PlanItem($o->order->number, $o->lane(), $o->vehicleId, $o->stop), $this->items[$planDate] ?? []);
     }
 
     public function confirmedLanes(array $orderNumbers): array

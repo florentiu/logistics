@@ -2,7 +2,7 @@
 
 namespace Tms\History;
 
-/** Ce s-a făcut: acțiunile din plan, de pe foi, din expedieri, din sosiri și din depozit, care rămân în istoric. */
+/** Ce s-a făcut: acțiunile din plan, de pe foi, din expedieri, din sosiri și din depozit (culegere, încărcare), care rămân în istoric. */
 enum Action: string
 {
     case PlanMove          = 'plan.move';
@@ -24,6 +24,7 @@ enum Action: string
     case LocationUnblocked = 'location.unblocked';
     case PickDone          = 'pick.done';
     case PickLoaded        = 'pick.loaded';
+    case LoadDone          = 'load.done';
 
     public function title(): string
     {
@@ -47,6 +48,7 @@ enum Action: string
             self::LocationUnblocked => 'Locație deblocată',
             self::PickDone          => 'Comandă culeasă',
             self::PickLoaded        => 'Comandă încărcată',
+            self::LoadDone          => 'Încărcare',
         };
     }
 }

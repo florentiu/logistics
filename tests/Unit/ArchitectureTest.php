@@ -58,6 +58,7 @@ final class ArchitectureTest extends TestCase
         'Inbound'    => 2, // sosirile de marfă: avize, poartă, rampe, recepție
         'Planning'   => 3, // planul zilei
         'Warehouse'  => 3, // stocul: locații, depozitare, culegere, mișcări (după recepțiile din Sosiri și comenzi)
+        'Loading'    => 4, // încărcarea pe curse: planul confirmat + ce e cules în depozit
         'ETransport' => 4, // declarațiile pentru cursele din plan
         'Shipping'   => 4, // expedierile prin transportatori, din planul confirmat
         'Labels'     => 5, // foile pentru colete (folosesc și e-Transport)

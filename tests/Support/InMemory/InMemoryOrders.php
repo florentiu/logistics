@@ -28,6 +28,18 @@ final class InMemoryOrders implements OrderRepository
         return null;
     }
 
+    public function findMany(array $numbers): array
+    {
+        $found = [];
+        foreach ($this->orders as $order) {
+            if (in_array($order->number, $numbers, true)) {
+                $found[$order->number] ??= $order;
+            }
+        }
+
+        return $found;
+    }
+
     public function between(string $from, ?string $to): array
     {
         return array_values(array_filter(

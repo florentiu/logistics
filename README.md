@@ -85,6 +85,7 @@ pagina principală, ce pune în bara de status și datele lui sintetice.
 | `labels` | Foi colete, corecturi, printare | `planning` |
 | `etransport` | declarațiile RO e-Transport | `planning` |
 | `shipping` | Expedieri: AWB și stări, din planul confirmat (căutate după AWB) | `planning` |
+| `loading` | Încărcare: fiecare mașină și fiecare transportator din planul confirmat, cu comenzile în ordinea încărcării și ce e cules; se încarcă dintr-un clic | `warehouse`, `planning` |
 | `history` | Istoric | |
 
 - **Pe firmă:** `php artisan tms:module <firma>` arată modulele;
@@ -249,7 +250,7 @@ Fără bară laterală: pagina are toată lățimea, iar navigarea stă în dou�
   AWB, număr auto, cu sau fără spații) vine primul, iar Enter dat imediat, de pildă
   de un scaner, îl deschide de îndată ce vine răspunsul.
 - **Scurtături:** G apoi litera: A Panou principal, O Sosiri, M Rampe,
-  N Neconformități, K Stoc, D Depozitare, G Culegere, L Locații, U Mișcări, C Comenzi, P Planificare, R Curse, E Expedieri, F Foi colete,
+  N Neconformități, K Stoc, D Depozitare, G Culegere, B Încărcare, L Locații, U Mișcări, C Comenzi, P Planificare, R Curse, E Expedieri, F Foi colete,
   V Vehicule, I Istoric, S Setări.
 - **Pe telefon** secțiunile trec în panoul cu toate paginile (butonul cu secțiunea
   curentă), iar taburile se derulează orizontal.
@@ -300,8 +301,9 @@ de unde intră marfa, și de Comenzi, pentru care se culege).
   rafturi: întâi stocul cel mai vechi, fără rafturile blocate și fără ce e promis deja
   altor liste. Ce nu ajunge rămâne **lipsă stoc**. „Culeasă” (cu cantitatea luată de pe
   fiecare raft, implicit tot) mută marfa în zona de expediere. „Încărcată” o scoate din
-  depozit. Stările listei: De cules → La expediere → Încărcată (`Tms\Warehouse\PickStatus`);
-  culegerea și încărcarea intră în istoric.
+  depozit, comandă cu comandă; cu modulul Încărcare, se încarcă de obicei pe curse
+  (mai jos). Stările listei: De cules → La expediere → Încărcată
+  (`Tms\Warehouse\PickStatus`); culegerea și încărcarea intră în istoric.
 - **Stoc** (`/warehouse`): pe produs, totalul, cât e în recepție, cât e în zona de
   expediere și pe ce rafturi.
 - **Locații** (`/warehouse/locations`): rafturile pe rânduri (codul: rând-coloană-nivel,
@@ -314,6 +316,23 @@ de unde intră marfa, și de Comenzi, pentru care se culege).
   care stă în recepție de peste 2 ore, comenzile fără listă de culegere și locațiile
   blocate.
 - Nu sunt încă: mutările între rafturi și inventarul.
+
+## Încărcare
+
+Legătura dintre Depozit și Transport (modulul `loading`, nucleul `Tms\Loading`; are
+nevoie de Depozit și de Planificare). Planul confirmat seara pleacă a doua zi
+dimineață.
+
+- **Încărcare** (`/warehouse/loading`, implicit ultimul plan confirmat, `?date=` pentru
+  altă zi): câte o încărcătură pentru fiecare mașină din flotă și pentru fiecare
+  transportator din plan, cu comenzile, coletele și starea culegerii fiecărei comenzi.
+- **Ordinea încărcării:** la mașini, ultima oprire intră prima, ca prima livrare să fie
+  la ușă (coloana # e ordinea de încărcare, Oprirea e locul pe traseu).
+- **Stările:** Se culege (mai sunt comenzi neculese sau fără listă) → Gata de încărcare →
+  Încărcată (cu ora și omul). „Încărcată” e permis doar când tot e cules; atunci marfa
+  comenzilor iese din depozit, iar încărcarea intră în istoric (și fiecare comandă). O
+  comandă fără produse din depozit sau încărcată deja din Culegere nu ține încărcătura.
+- Fără modulul acesta, Depozitul încarcă pe comandă, din Culegere.
 
 ## De rezolvat
 
@@ -360,7 +379,9 @@ php artisan tms:date-sintetice acme --pana-la="2026-11-21 12:00"
   camioanele trec prin poartă, rampă, recepție (unele cu diferențe) și pleacă. În
   depozit (patru rânduri de rafturi, două locații blocate), fiecare recepție se pune pe
   rafturi la ora ei. Fiecare comandă cu produse primește lista de culegere și e culeasă
-  în 1–3 ore. Comenzile de dimineață se încarcă seara, celelalte a doua zi dimineață.
+  în 1–3 ore. Planul confirmat seara se încarcă a doua zi pe curse: mașinile între 06:30
+  și 07:30, ce pleacă prin transportatori între 08:00 și 08:45. Fără modulul Încărcare,
+  comenzile de dimineață se încarcă seara, celelalte a doua zi dimineață.
   Locațiile și flota se fac doar dacă firma nu are deja. În istoric, acțiunile dispecerului apar pe numele
   primului dispecer al firmei, iar stările de la transportator, pe „Sistem”.
 - **Același nomenclator, stoc pe măsura vânzărilor:** avizele și comenzile folosesc
@@ -374,7 +395,7 @@ php artisan tms:date-sintetice acme --pana-la="2026-11-21 12:00"
   firmă care lucra deja.
 - **De la zero:** comanda nu șterge nimic. Pentru o firmă refăcută (de pildă după o
   schimbare a generatoarelor), se golesc întâi tabelele cu activitatea ei (comenzi,
-  planuri, expedieri, sosiri, stoc, culegere, istoric) și rândul `synthetic` din
+  planuri, expedieri, sosiri, stoc, culegere, încărcări, istoric) și rândul `synthetic` din
   `settings`. Utilizatorii, setările, flota și locațiile rămân.
 - **Aceleași date pentru aceeași firmă:** programul fiecărei zile și clienții (cu CUI
   valid) se trag din identificatorul firmei, deci o zi completată în mai multe

@@ -76,10 +76,10 @@ final class ModulesTest extends TestCase
     public function testTheRealModulesAreWiredAndOwnTheirTables(): void
     {
         $modules = app(Modules::class);
-        $this->assertSame(['platform', 'inbound', 'warehouse', 'orders', 'planning', 'fleet', 'labels', 'etransport', 'shipping', 'history'], array_map(static fn (Module $m) => $m->id(), $modules->all()));
+        $this->assertSame(['platform', 'inbound', 'warehouse', 'orders', 'planning', 'fleet', 'labels', 'etransport', 'shipping', 'loading', 'history'], array_map(static fn (Module $m) => $m->id(), $modules->all()));
 
         $paths = array_map(static fn (string $p) => substr($p, strlen(base_path()) + 1), $modules->migrationPaths(database_path('migrations/tenant')));
-        $this->assertSame(['database/migrations/tenant', 'app/Modules/Inbound/migrations', 'app/Modules/Warehouse/migrations', 'app/Modules/Orders/migrations', 'app/Modules/Planning/migrations', 'app/Modules/Labels/migrations', 'app/Modules/Shipping/migrations', 'app/Modules/History/migrations'], $paths);
+        $this->assertSame(['database/migrations/tenant', 'app/Modules/Inbound/migrations', 'app/Modules/Warehouse/migrations', 'app/Modules/Orders/migrations', 'app/Modules/Planning/migrations', 'app/Modules/Labels/migrations', 'app/Modules/Shipping/migrations', 'app/Modules/Loading/migrations', 'app/Modules/History/migrations'], $paths);
         $this->assertSame($modules->migrationPaths(database_path('migrations/tenant')), config('tenancy.migration_parameters.--path'));
     }
 

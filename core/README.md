@@ -35,6 +35,7 @@ sub el, deci nu există dependențe circulare:
 
 ```
  5  Labels       foile pentru colete
+ 4  Loading      încărcarea pe curse: planul confirmat + ce e cules
  4  ETransport   declarațiile pentru cursele din plan
  4  Shipping     expedierile prin transportatori
  3  Planning     planul zilei
@@ -52,7 +53,7 @@ ceva de pe stratul lui sau de mai sus, sau dacă apare un namespace nou fără s
 
 | Namespace | Ce face |
 |---|---|
-| `Tms\Planning` | `PlanService` (planul de azi: calcul, mutări, confirmare) → `DayPlan` (ziua: fereastra, setările, confirmarea, mâine) → `Plan` (ce a hotărât planificarea) → `PlannedOrder` (comanda gata hotărâtă) și `Trip` (cursa gata făcută). `Planner` (propunerea și costurile), `FleetRoutes` (cursele flotei, regulă cu regulă), `Assignment` (comanda în lucru), `Route` (cursa în lucru, 2-opt), `TransportLookup` (transportul oricărei comenzi și filtrul din pagina Comenzi; primește planul zilei, nu îl calculează), `MoveTarget` (mutarea dispecerului), `Insertion` |
+| `Tms\Planning` | `PlanService` (planul de azi: calcul, mutări, confirmare) → `DayPlan` (ziua: fereastra, setările, confirmarea, mâine) → `Plan` (ce a hotărât planificarea) → `PlannedOrder` (comanda gata hotărâtă) și `Trip` (cursa gata făcută). `Planner` (propunerea și costurile), `FleetRoutes` (cursele flotei, regulă cu regulă), `Assignment` (comanda în lucru), `Route` (cursa în lucru, 2-opt), `TransportLookup` (transportul oricărei comenzi și filtrul din pagina Comenzi; primește planul zilei, nu îl calculează), `MoveTarget` (mutarea dispecerului), `PlanItem` (un rând al planului confirmat: comanda, coloana, mașina, oprirea), `Insertion` |
 | `Tms\Settings` | `Settings` (programul zilei, depozitul, regulile, firma; `windowFor($zi)`), `PlanningRules` (pragurile din Setări: ce e o comandă mare, pe unde pleacă cele mici, cât costă), `Depot` (depozitul ales), `Company` (datele firmei, logo-ul, regula CUI-ului), `SettingsForm` (validarea din pagina Setări, câmp cu câmp), `SettingsStore` (citește, salvează, resetează, pune logo-ul), interfața `SettingsRepository` |
 | `Tms\Transport` | `Method` (enum: neplanificat, flota, curierat), `Carrier` și `Carriers` (transportatorii firmei, din Setări: cheie, nume, lei pe colet, integrare, culoare; tot de aici vin coloanele planului), `OrderTransport` (ce știm despre transportul unei comenzi: flota, un transportator, „mâine” sau necunoscut) |
 | `Tms\History` | `History` (ține minte cine a făcut o acțiune și când, din `CurrentUser` și `Clock`; o citește pe zile), `Entry` (o acțiune, cu valorile de atunci și textul ei), `Action` (enum: mutare, mutări anulate, plan confirmat, foaie corectată, corecturi șterse, expedieri create, AWB introdus, stare expediere, pașii sosirilor), interfața `HistoryRepository`. Scriu în el `PlanService`, `ParcelLabels`, `ShippingService` și `InboundService` |
@@ -60,6 +61,7 @@ ceva de pe stratul lui sau de mai sus, sau dacă apare un namespace nou fără s
 | `Tms\ETransport` | `ETransport` (XML-ul ANAF + validarea pe schemă, în `schema/`), `TripDeclarations` (declarațiile unei curse), excepțiile pentru erori |
 | `Tms\Inbound` | `InboundService` (pașii unei sosiri: poartă, rampă, recepție, plecare, anulare, diferențe lămurite; rampa ocupată nu primește alt camion; istoric; la recepție anunță `ReceiptObserver`-ii), `Arrival` (un aviz și drumul lui; fiecare pas doar din starea dinainte), `ArrivalLine` (un produs: anunțat, primit, deteriorat; diferențele), `ArrivalStatus` (enum), `InboundRules` (rampe, durata programării, toleranța, așteptarea la poartă), interfața `ArrivalRepository`, `InvalidArrivalStep`, `ArrivalNotFound` |
 | `Tms\Warehouse` | `WarehouseService` (marfa bună dintr-o recepție intră în zona de recepție, o singură dată; depozitarea pe raft, cu locația sugerată; blocarea locațiilor; istoric), `PickingService` (comenzile fără listă; lista de culegere de pe rafturi: stocul cel mai vechi, fără rafturi blocate și fără ce e promis altor liste, restul lipsă; culegerea în zona de expediere; încărcarea, care scoate marfa din depozit; istoric), `Pick`, `PickLine` și `PickStatus` (lista și pașii ei), `Location` (raft, zona de recepție sau cea de expediere; blocată cu motiv), `StockItem`, `StockMove` și `MoveKind` (registrul de stoc), interfețele `WarehouseRepository` și `PickRepository`, `InvalidStockMove` |
+| `Tms\Loading` | `LoadingService` (încărcăturile planului confirmat: mașinile, cu ultima oprire întâi, apoi transportatorii; încărcarea doar când tot e cules, prin `PickingService`; istoric), `Load` (o încărcătură și starea ei), `LoadOrder` (o comandă a ei, cu lista de culegere), `LoadStatus`, `Loaded` (încărcarea făcută), interfața `LoadRepository`, `InvalidLoad` |
 | `Tms\Shipping` | `ShippingService` (expedierile: din planul confirmat ca `PlanObserver`, AWB scris sau generat, etichetă, stări de mână sau de la transportator, istoric), `Gateway\CarrierGateway` (integrarea unui transportator, Strategy) și `Gateway\Gateways` (registrul integrărilor), `Innoship\InnoshipGateway` (adaptorul Innoship) și `Innoship\InnoshipStatus` (codurile lor → stările noastre), `Shipment` (o expediere; se schimbă doar pe drumurile permise), `ShipmentStatus` (enum: mașina de stări, `next()`), `ShipmentEvent` (un pas), interfața `ShipmentRepository`, `InvalidTransition` |
 | `Tms\Routing` | `DistanceMatrix` (distanțe reale sau estimate), `OsrmRoads` (serverul de rutare, cu cache), `EstimatedRoads` (fără server), `Geometry` |
 | `Tms\Geo` | `Point`, `Locations`: zone, localități, județe |
@@ -81,6 +83,7 @@ ceva de pe stratul lui sau de mai sus, sau dacă apare un namespace nou fără s
 | `Inbound\ArrivalRepository` | `DbArrivalRepository` | `InMemoryArrivals` |
 | `Warehouse\WarehouseRepository` | `DbWarehouseRepository` | `InMemoryWarehouse` |
 | `Warehouse\PickRepository` | `DbPickRepository` | `InMemoryPicks` |
+| `Loading\LoadRepository` | `DbLoadRepository` | `InMemoryLoads` |
 | `Routing\RoadNetwork` | `OsrmRoads` din nucleu, cu `LaravelHttpClient` + `DbRoadCache` | `EstimatedRoads` |
 | `Shared\UrlGenerator` | `LaravelUrlGenerator` | o clasă anonimă în `InMemoryTms` |
 | `Shared\Clock` | `SystemClock` | `FixedClock` |
@@ -169,6 +172,8 @@ php artisan test
   - depozitul: `WarehouseServiceTest` (ce intră din recepție, sugestia, depozitarea,
     blocările), `PickingServiceTest` (rafturile alese, promisiunile, lipsurile, culegerea,
     încărcarea, pașii permiși), iar prin HTTP `WarehouseTest` și `PickingTest`;
+  - încărcarea: `LoadingServiceTest` (încărcăturile și ordinea lor, stările, încărcarea
+    doar când tot e cules, ce iese din depozit, istoricul), iar prin HTTP `LoadingTest`;
   - plus aceleași referințe ca prin bază și testele de arhitectură
     (`ArchitectureTest`, `PlanIsReadOnlyTest`);
   - modulele: `ModulesTest` (registrul: ce e pornit, dependențe, meniu, căutare),

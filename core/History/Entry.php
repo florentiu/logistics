@@ -47,6 +47,7 @@ final readonly class Entry
             Action::LocationUnblocked => 'Era blocată: ' . self::text($d['reason'] ?? null),
             Action::PickDone          => self::count($d['lines'] ?? 0, 'produs cules', 'produse culese') . (is_array($d['short'] ?? null) && $d['short'] ? ' · lipsă: ' . implode(', ', array_map(self::text(...), $d['short'])) : ''),
             Action::PickLoaded        => self::text($d['client'] ?? null),
+            Action::LoadDone          => self::count($d['orders'] ?? 0, 'comandă', 'comenzi') . ', ' . self::count($d['parcels'] ?? 0, 'colet', 'colete') . ' · planul din ' . self::day($d['plan'] ?? null),
         };
     }
 
@@ -56,6 +57,12 @@ final readonly class Entry
         $where = ($field['level'] ?? '') === 'comanda' ? ' (toată comanda)' : '';
 
         return self::text($field['label'] ?? null) . ': ' . self::text($field['from'] ?? null) . ' → ' . self::text($field['to'] ?? null) . $where;
+    }
+
+    /** Ziua planului, pentru oameni: „19.11.2026”. */
+    private static function day(mixed $value): string
+    {
+        return is_string($value) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) ? "{$m[3]}.{$m[2]}.{$m[1]}" : self::text($value);
     }
 
     private static function text(mixed $value): string

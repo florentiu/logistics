@@ -31,4 +31,16 @@ final class DbOrderRepository implements OrderRepository
 
         return $row !== null ? Order::fromRow($row) : null;
     }
+
+    public function findMany(array $numbers): array
+    {
+        $found = [];
+        foreach (array_chunk(array_values(array_unique($numbers)), 500) as $chunk) {
+            foreach (Rows::all($this->db->table('orders')->whereIn('number', $chunk)->orderBy('id')->get()) as $row) {
+                $found[(string) $row['number']] ??= Order::fromRow($row); // ca find(): primul primit
+            }
+        }
+
+        return $found;
+    }
 }

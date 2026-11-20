@@ -29,9 +29,16 @@ final class DbPickRepository implements PickRepository
         return $this->hydrate($this->db->table('picks')->where('order_number', $orderNumber)->get()->all())[0] ?? null;
     }
 
-    public function withPicks(array $orderNumbers): array
+    public function forOrders(array $orderNumbers): array
     {
-        return $orderNumbers === [] ? [] : array_values(array_map('strval', $this->db->table('picks')->whereIn('order_number', $orderNumbers)->pluck('order_number')->all()));
+        $found = [];
+        foreach (array_chunk(array_values(array_unique($orderNumbers)), 500) as $chunk) {
+            foreach ($this->hydrate($this->db->table('picks')->whereIn('order_number', $chunk)->get()->all()) as $pick) {
+                $found[$pick->orderNumber] = $pick;
+            }
+        }
+
+        return $found;
     }
 
     public function withStatus(PickStatus $status): array

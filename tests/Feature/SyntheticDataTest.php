@@ -26,6 +26,7 @@ final class SyntheticDataTest extends TenantFeatureTestCase
             ->expectsOutputToContain('Expedieri:')
             ->expectsOutputToContain('Sosiri:')
             ->expectsOutputToContain('Depozit:')
+            ->expectsOutputToContain('Încărcare:')
             ->assertSuccessful();
 
         $this->tenant->run(function () use ($before) {
@@ -71,6 +72,12 @@ final class SyntheticDataTest extends TenantFeatureTestCase
             $this->assertTrue(DB::table('stock_moves')->where('kind', 'pick')->where('user_name', 'Ana Test')->exists());
             $this->assertTrue(DB::table('stock_moves')->where('kind', 'dispatch')->whereNull('to_location')->exists());
             $this->assertSame(0, DB::table('picks')->where('status', '!=', 'loaded')->where('created_at', '<', '2026-11-19 00:00:00')->count(), 'comenzile de alaltăieri au plecat');
+
+            // încărcarea: planul de ieri a plecat azi dimineață, pe curse (mașinile, apoi curierul)
+            $loads = DB::table('loads')->where('plan_date', '2026-11-19')->pluck('loaded_at', 'load_key');
+            $this->assertTrue($loads->keys()->contains(static fn (string $key) => str_starts_with($key, 'flota:')));
+            $this->assertSame([], $loads->reject(static fn (string $at) => $at >= '2026-11-20 06:30:00' && $at <= '2026-11-20 08:45:00')->all());
+            $this->assertSame(0, DB::table('picks')->join('plan_items', 'plan_items.order_number', '=', 'picks.order_number')->where('plan_items.plan_date', '2026-11-19')->where('picks.status', '!=', 'loaded')->count(), 'tot planul de ieri e încărcat');
         });
 
         // rulată din nou până la aceeași oră: nimic nou

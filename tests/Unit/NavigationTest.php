@@ -29,7 +29,7 @@ final class NavigationTest extends TestCase
         $this->assertSame([Area::Inbound, Area::Warehouse, Area::Transport], array_map(static fn (Section $s) => $s->area, $navigation->bar())); // în ordinea drumului mărfii
         $this->assertSame([Area::Administration], array_map(static fn (Section $s) => $s->area, $navigation->account()));
         $this->assertSame(['inbound', 'inbound/docks', 'inbound/issues'], self::urls($navigation->bar()[0]));
-        $this->assertSame(['warehouse', 'warehouse/putaway', 'warehouse/picking', 'warehouse/locations', 'warehouse/moves'], self::urls($navigation->bar()[1]));
+        $this->assertSame(['warehouse', 'warehouse/putaway', 'warehouse/picking', 'warehouse/loading', 'warehouse/locations', 'warehouse/moves'], self::urls($navigation->bar()[1]));
         $this->assertSame(['orders', 'planning', 'trips', 'shipments', 'labels', 'vehicles', 'history'], self::urls($navigation->bar()[2]));
         $this->assertSame(['settings', 'appearance'], self::urls($navigation->account()[0]));
     }

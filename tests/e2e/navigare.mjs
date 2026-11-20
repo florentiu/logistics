@@ -75,6 +75,7 @@ try {
     ["Stoc", "/warehouse", ".stock-table", "Depozit"],
     ["Depozitare", "/warehouse/putaway", ".putaway-table", "Depozit"],
     ["Culegere", "/warehouse/picking", ".picking-page", "Depozit"],
+    ["Încărcare", "/warehouse/loading", ".loading-page", "Depozit"],
     ["Locații", "/warehouse/locations", ".locations-page", "Depozit"],
     ["Mișcări", "/warehouse/moves", ".moves-table", "Depozit"],
     ["Comenzi", "/orders", '[data-module="orders"] table tbody tr', "Transport"],

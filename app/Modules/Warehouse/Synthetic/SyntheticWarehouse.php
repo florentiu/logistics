@@ -2,6 +2,7 @@
 
 namespace App\Modules\Warehouse\Synthetic;
 
+use App\Modules\Modules;
 use App\Synthetic\StartsBeforeSales;
 use App\Synthetic\Timeline;
 use DateTimeImmutable;
@@ -41,6 +42,7 @@ final class SyntheticWarehouse implements StartsBeforeSales
         private readonly WarehouseRepository $warehouse,
         private readonly ArrivalRepository $arrivals,
         private readonly OrderRepository $orders,
+        private readonly Modules $modules,
     ) {
     }
 
@@ -79,7 +81,8 @@ final class SyntheticWarehouse implements StartsBeforeSales
      * Ce fac oamenii din depozit, în ordinea orelor: fiecare recepție se pune pe rafturi
      * (de obicei după 20–120 de minute, uneori după 5–9 ore); fiecare comandă cu produse
      * primește lista de culegere (după 10–40 de minute), se culege (după 45–180) și se
-     * încarcă: seara, dacă a venit dimineața, altfel a doua zi dimineață.
+     * încarcă: seara, dacă a venit dimineața, altfel a doua zi dimineață. Cu modulul
+     * Încărcare pornit, încărcarea e a lui (pe curse, din planul confirmat), nu pe comandă.
      */
     public function operate(Timeline $timeline): ?string
     {
@@ -95,7 +98,8 @@ final class SyntheticWarehouse implements StartsBeforeSales
             }];
         }
 
-        $since = $timeline->from->modify('-2 days')->format('Y-m-d H:i:s'); // o comandă se încarcă cel târziu a doua zi
+        $since   = $timeline->from->modify('-2 days')->format('Y-m-d H:i:s'); // o comandă se încarcă cel târziu a doua zi
+        $byOrder = ! $this->modules->isEnabled('loading'); // cu Încărcarea pornită, se încarcă pe curse
         foreach ($this->orders->between($since, $timeline->until->format('Y-m-d H:i:s')) as $order) {
             if ($order->products() === []) {
                 continue; // fără coduri de produs: nu se culege din depozit
@@ -108,7 +112,9 @@ final class SyntheticWarehouse implements StartsBeforeSales
             $number   = $order->number;
             $steps[]  = [$received->modify('+' . $random->getInt(10, 40) . ' minutes'), 'list', static fn (Container $app) => $app->make(PickingService::class)->prepare($order)];
             $steps[]  = [$received->modify('+' . $random->getInt(45, 180) . ' minutes'), 'pick', static fn (Container $app) => $app->make(PickingService::class)->pick(self::pickOf($app, $number, PickStatus::Open))];
-            $steps[]  = [$loaded, 'load', static fn (Container $app) => $app->make(PickingService::class)->load(self::pickOf($app, $number, PickStatus::Picked))];
+            if ($byOrder) {
+                $steps[] = [$loaded, 'load', static fn (Container $app) => $app->make(PickingService::class)->load(self::pickOf($app, $number, PickStatus::Picked))];
+            }
         }
 
         $steps = array_values(array_filter($steps, static fn (array $step) => $timeline->covers($step[0])));
@@ -129,7 +135,7 @@ final class SyntheticWarehouse implements StartsBeforeSales
             return null;
         }
 
-        return "Depozit: {$done['putaway']} depozitări, {$done['list']} liste de culegere, {$done['pick']} culese, {$done['load']} încărcate" . ($skipped ? "; {$skipped} săriți" : '');
+        return "Depozit: {$done['putaway']} depozitări, {$done['list']} liste de culegere, {$done['pick']} culese" . ($byOrder ? ", {$done['load']} încărcate" : '') . ($skipped ? "; {$skipped} săriți" : '');
     }
 
     /** Id-ul listei de culegere a comenzii, dacă e în starea dată (altfel pasul se sare). */

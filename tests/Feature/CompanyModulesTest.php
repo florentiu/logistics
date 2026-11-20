@@ -30,7 +30,7 @@ final class CompanyModulesTest extends TenantFeatureTestCase
         $page = $this->get($this->url('planning'))->assertOk()->getContent();
         $this->assertStringNotContainsString('href="' . $this->url('labels') . '"', $page); // nici în meniu, nici în cale
         $this->assertStringContainsString('href="' . $this->url('history') . '"', $page);
-        $this->assertStringContainsString('<meta name="modules" content="platform inbound warehouse orders planning fleet etransport shipping history">', $page); // pentru linkurile din JS
+        $this->assertStringContainsString('<meta name="modules" content="platform inbound warehouse orders planning fleet etransport shipping loading history">', $page); // pentru linkurile din JS
 
         $orders = $this->get($this->url('orders'))->assertOk()->getContent();
         $this->assertStringNotContainsString('labels?parcel=', $orders); // nici linkurile din alte module

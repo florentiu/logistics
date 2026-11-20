@@ -10,13 +10,13 @@ interface PickRepository
     public function forOrder(string $orderNumber): ?Pick;
 
     /**
-     * Care dintre comenzile date au deja listă de culegere.
+     * Listele comenzilor date, după numărul comenzii (cele fără listă lipsesc).
      *
      * @param list<string> $orderNumbers
      *
-     * @return list<string>
+     * @return array<string, Pick>
      */
-    public function withPicks(array $orderNumbers): array;
+    public function forOrders(array $orderNumbers): array;
 
     /**
      * Listele într-o stare, în ordinea în care au ajuns în ea: de cules după când s-au

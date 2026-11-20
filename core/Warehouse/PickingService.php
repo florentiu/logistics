@@ -38,7 +38,7 @@ final readonly class PickingService
     {
         $since  = $this->clock->now()->modify('-' . self::HORIZON_DAYS . ' days')->setTime(0, 0)->format('Y-m-d H:i:s');
         $orders = array_values(array_filter($this->orders->between($since, null), static fn (Order $o) => $o->products() !== []));
-        $done   = array_flip($this->picks->withPicks(array_map(static fn (Order $o) => $o->number, $orders)));
+        $done   = $this->picks->forOrders(array_map(static fn (Order $o) => $o->number, $orders));
 
         return array_values(array_filter($orders, static fn (Order $o) => ! isset($done[$o->number])));
     }

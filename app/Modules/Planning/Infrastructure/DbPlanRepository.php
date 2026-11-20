@@ -5,6 +5,7 @@ namespace App\Modules\Planning\Infrastructure;
 use DateTimeImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Tms\Planning\MoveTarget;
+use Tms\Planning\PlanItem;
 use Tms\Planning\PlannedOrder;
 use Tms\Planning\PlanRepository;
 use Tms\Transport\Carriers;
@@ -77,6 +78,21 @@ final class DbPlanRepository implements PlanRepository
     {
         $this->db->table('plan_items')->where('plan_date', $planDate)->delete();
         $this->db->table('plans')->where('plan_date', $planDate)->delete();
+    }
+
+    public function lastConfirmedDay(string $until): ?string
+    {
+        $day = $this->db->table('plans')->where('plan_date', '<=', $until)->max('plan_date');
+
+        return is_string($day) ? $day : null;
+    }
+
+    public function confirmedItems(string $planDate): array
+    {
+        return array_map(
+            static fn (object $row) => new PlanItem((string) $row->order_number, (string) $row->method, $row->vehicle_id !== null ? (string) $row->vehicle_id : null, $row->stop !== null ? (int) $row->stop : null),
+            $this->db->table('plan_items')->where('plan_date', $planDate)->orderBy('id')->get()->all(),
+        );
     }
 
     public function confirmedLanes(array $orderNumbers): array

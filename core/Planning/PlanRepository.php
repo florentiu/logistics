@@ -33,6 +33,16 @@ interface PlanRepository
     /** Ziua dată nu mai e confirmată. */
     public function deleteSnapshot(string $planDate): void;
 
+    /** Ultima zi cu plan confirmat (Y-m-d), cel târziu ziua dată, sau null. */
+    public function lastConfirmedDay(string $until): ?string;
+
+    /**
+     * Ce s-a confirmat în ziua dată, rând cu rând (gol dacă ziua nu e confirmată).
+     *
+     * @return list<PlanItem>
+     */
+    public function confirmedItems(string $planDate): array;
+
     /**
      * Pe unde au fost confirmate comenzile date (din orice zi): coloana („flota”,
      * „platforma” …) și motivul.

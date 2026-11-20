@@ -22,9 +22,16 @@ final class InMemoryPicks implements PickRepository
         return array_find($this->picks, static fn (Pick $p) => $p->orderNumber === $orderNumber);
     }
 
-    public function withPicks(array $orderNumbers): array
+    public function forOrders(array $orderNumbers): array
     {
-        return array_values(array_filter($orderNumbers, fn (string $number) => $this->forOrder($number) !== null));
+        $found = [];
+        foreach ($this->picks as $pick) {
+            if (in_array($pick->orderNumber, $orderNumbers, true)) {
+                $found[$pick->orderNumber] = $pick;
+            }
+        }
+
+        return $found;
     }
 
     public function withStatus(PickStatus $status): array

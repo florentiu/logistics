@@ -19,7 +19,7 @@ final class AppSmokeTest extends TenantFeatureTestCase
 
     public function testPagesRender(): void
     {
-        foreach (['/', 'inbound', 'inbound/docks', 'inbound/issues', 'warehouse', 'warehouse/putaway', 'warehouse/picking', 'warehouse/locations', 'warehouse/moves', 'orders', 'orders?method=flota&q=SRL', 'planning', 'trips', 'vehicles', 'shipments', 'settings', 'appearance', 'labels', 'history'] as $page) {
+        foreach (['/', 'inbound', 'inbound/docks', 'inbound/issues', 'warehouse', 'warehouse/putaway', 'warehouse/picking', 'warehouse/loading', 'warehouse/locations', 'warehouse/moves', 'orders', 'orders?method=flota&q=SRL', 'planning', 'trips', 'vehicles', 'shipments', 'settings', 'appearance', 'labels', 'history'] as $page) {
             $this->get($this->url($page))->assertOk();
         }
     }
@@ -58,7 +58,7 @@ final class AppSmokeTest extends TenantFeatureTestCase
         $switcher = self::between($page, 'id="switcher"', 'id="tabbar"');
 
         $this->assertStringContainsString('data-page="Panou principal" data-key="a"', $switcher);
-        foreach (['inbound' => 'o', 'inbound/docks' => 'm', 'inbound/issues' => 'n', 'warehouse' => 'k', 'warehouse/putaway' => 'd', 'warehouse/picking' => 'g', 'warehouse/locations' => 'l', 'warehouse/moves' => 'u', 'orders' => 'c', 'planning' => 'p', 'trips' => 'r', 'shipments' => 'e', 'labels' => 'f', 'vehicles' => 'v', 'history' => 'i', 'settings' => 's'] as $url => $key) {
+        foreach (['inbound' => 'o', 'inbound/docks' => 'm', 'inbound/issues' => 'n', 'warehouse' => 'k', 'warehouse/putaway' => 'd', 'warehouse/picking' => 'g', 'warehouse/loading' => 'b', 'warehouse/locations' => 'l', 'warehouse/moves' => 'u', 'orders' => 'c', 'planning' => 'p', 'trips' => 'r', 'shipments' => 'e', 'labels' => 'f', 'vehicles' => 'v', 'history' => 'i', 'settings' => 's'] as $url => $key) {
             $this->assertMatchesRegularExpression('#href="' . preg_quote($this->url($url), '#') . '"[^>]* data-key="' . $key . '"#', $switcher, $url);
         }
         $this->assertStringContainsString('<kbd class="kbd">G C</kbd>', $switcher);

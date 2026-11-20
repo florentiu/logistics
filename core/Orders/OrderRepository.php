@@ -21,4 +21,13 @@ interface OrderRepository
 
     /** Comanda cu numărul dat, sau null. */
     public function find(string $number): ?Order;
+
+    /**
+     * Comenzile cu numerele date, după număr; cele care nu există lipsesc.
+     *
+     * @param list<string> $numbers
+     *
+     * @return array<string, Order>
+     */
+    public function findMany(array $numbers): array;
 }
