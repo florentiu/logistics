@@ -310,6 +310,10 @@ modul în `Modules/<Modul>/Views/`. JS-ul și SCSS-ul rămân aceleași, cu Vite
 - Encoderul HTML din .NET scrie câteva semne ca entități (`+` ca `&#x2B;`, `'` ca `&#x27;`).
   Browserul le arată la fel. Unde Blade le scria ca atare și textul e sigur (Locații: „+1”),
   .NET le scrie tot ca atare.
+- **Logo-ul firmei se vede și fără cont** (hotărât pe 21.11.2026, după migrare). În PHP,
+  `/company-logo` cerea cont (`AuthTest.testGuestSeesOnlyTheLoginPage`), deci pe pagina de
+  login imaginea primea o redirecționare spre login și nu apărea. Încărcarea și ștergerea
+  logo-ului rămân ale administratorului.
 - Foile de tipărit nu încarcă interfața: bara lor de sus își ia culorile din tema standard,
   scrisă în pagină (aceleași valori ca `_tokens.scss`, verificate de test). Laravel le punea din
   pagina Aspect, iar fără ea rămâneau culorile vechi de rezervă.
@@ -436,10 +440,6 @@ la portare, pentru că .NET face exact ce face PHP. Laravel e șters, deci se po
   emailului, autentificarea în doi pași și passkey-urile. Totuși schema are
   `email_verified_at`, `two_factor_*` și tabela `passkeys`, pe care nu le folosește nimeni.
   Rămân cât durează migrarea, ca schema să fie cea din Laravel.
-- **Logo-ul de pe pagina de login nu se vede.** `/company-logo` cere cont (în PHP la fel, cu
-  test: `AuthTest.testGuestSeesOnlyTheLoginPage`), iar pe login nu e nimeni în cont, deci
-  imaginea primește o redirecționare spre login. Ori logo-ul se servește și fără cont, ori
-  pagina de login arată doar numele.
 
 Pornirea, configurarea și testele: în [README](README.md).
 

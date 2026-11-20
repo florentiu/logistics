@@ -140,7 +140,8 @@ colțuri drepte, IBM Plex, fără umbre.
   tabel de 32 px, etichete mici fără majuscule rărite (`@include label` din
   `Assets/styles/_config.scss`). Pagina are toată lățimea ferestrei: navigarea stă sus (vezi
   „Navigare”).
-- Sigla firmei din Setări apare în bara de sus.
+- Sigla firmei din Setări apare în bara de sus și pe pagina de login (`/company-logo` se vede
+  și fără cont).
 
 ## Expedieri
 

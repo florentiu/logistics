@@ -1,10 +1,16 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Tms.Settings;
 using Tms.Web.Infrastructure;
 
 namespace Tms.Web.Http.Controllers;
 
-/// <summary><c>GET /company-logo</c>: logo-ul încărcat din Setări (meniul, autentificarea, dubele).</summary>
+/// <summary><c>GET /company-logo</c>: logo-ul încărcat din Setări (bara de sus, pagina de login, dubele).</summary>
+/// <remarks>
+/// Se vede și fără cont, ca să apară pe pagina de login (în Laravel cerea cont, deci pe login
+/// imaginea nu se încărca). E doar sigla firmei; încărcarea și ștergerea rămân ale administratorului.
+/// </remarks>
+[AllowAnonymous]
 public sealed class CompanyLogoController(SettingsStore settings, LogoFiles files) : Controller
 {
     private static readonly Dictionary<string, string> Types = new()

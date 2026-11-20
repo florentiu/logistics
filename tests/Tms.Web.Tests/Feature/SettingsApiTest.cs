@@ -138,11 +138,19 @@ public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TheLogoNeedsAnAccount()
+    public async Task TheLogoIsServedWithoutAnAccountForTheLoginPage()
     {
-        using var browser = app.Browser();
+        using var guest = app.Browser();
+        Assert.Equal(HttpStatusCode.NotFound, (await guest.GetAsync("/company-logo")).StatusCode); // fără logo: 404, nu login
 
-        Assert.StartsWith("/login", (await browser.GetAsync("/company-logo")).RedirectsTo, StringComparison.Ordinal);
+        using var admin = await LoginAsync("admin@example.com");
+        var version = (await UploadAsync(admin, Png(120, 40), "logo.png")).Body!["settings"]!["company"]!["logoVersion"];
+
+        Assert.Contains($"<img src=\"/company-logo?v={version}\"", await (await guest.GetAsync("/login")).Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        var served = await guest.GetAsync("/company-logo?v=" + version);
+        Assert.Equal(HttpStatusCode.OK, served.StatusCode);
+        Assert.Equal("image/png", served.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(Png(120, 40), await served.Content.ReadAsByteArrayAsync());
     }
 
     private async Task<TestBrowser> LoginAsync(string email)

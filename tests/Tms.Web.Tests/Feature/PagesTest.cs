@@ -33,7 +33,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
     public async Task GuestSeesOnlyTheLoginPage()
     {
         using var browser = app.Browser();
-        foreach (var page in new[] { "/", "/settings", "/company-logo" })
+        foreach (var page in new[] { "/", "/settings" }) // logo-ul se vede și fără cont (SettingsApiTest)
         {
             Assert.Equal("/login?ReturnUrl=" + Uri.EscapeDataString(page), (await browser.GetAsync(page)).RedirectsTo);
         }
