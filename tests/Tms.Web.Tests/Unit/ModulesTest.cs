@@ -7,8 +7,8 @@ namespace Tms.Web.Tests.Unit;
 /// <summary>
 /// Registrul modulelor: ce e pornit (alegerea firmei și dependențele), meniul pe secțiuni,
 /// căutarea, ce e de rezolvat, pagina principală, bara de status și ce nu se poate configura
-/// (dependențe greșite, pagini cu aceeași adresă sau scurtătură). Datele sintetice vin cu
-/// <c>tms:date-sintetice</c>.
+/// (dependențe greșite, pagini cu aceeași adresă sau scurtătură). Fără datele sintetice din
+/// PHP: nu se portează.
 /// </summary>
 public sealed class ModulesTest
 {
@@ -34,7 +34,7 @@ public sealed class ModulesTest
         Assert.Equal(["orders", "plan", "log", "settings"], (await all.MenuAsync()).Select(i => i.Url)); // pe secțiuni, apoi după loc, nu după listă
         Assert.Equal([typeof(NothingFound)], await all.SearchSourcesAsync());
         Assert.Equal([typeof(NothingToSolve)], await all.AttentionSourcesAsync());
-        Assert.Equal("plan::dashboard", await all.HomeAsync());
+        Assert.Equal("~/Modules/Plan/Views/Dashboard.cshtml", await all.HomeAsync());
         Assert.Equal(["plan"], await all.StatusProvidersAsync());
 
         var noPlan = Registry(["orders", "log"]);
@@ -112,7 +112,7 @@ public sealed class ModulesTest
     [
         new Fake("base", optional: false, menu: [new(Area.Administration, "settings", "Setări", "")]),
         new Fake("orders", menu: [new(Area.Transport, "orders", "Comenzi", "", 10, key: "c")], search: [typeof(NothingFound)]),
-        new Fake("plan", requires: ["orders"], menu: [new(Area.Transport, "plan", "Plan", "", 20)], status: ["plan"], home: "plan::dashboard", attention: [typeof(NothingToSolve)]),
+        new Fake("plan", requires: ["orders"], menu: [new(Area.Transport, "plan", "Plan", "", 20)], status: ["plan"], home: "~/Modules/Plan/Views/Dashboard.cshtml", attention: [typeof(NothingToSolve)]),
         new Fake("labels", requires: ["plan"]),
         new Fake("log", menu: [new(Area.Transport, "log", "Istoric", "", 50)]),
     ];

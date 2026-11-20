@@ -52,6 +52,9 @@ public abstract class Module
     /// <summary>Furnizorii din bara de status (src/status/&lt;nume&gt;.js).</summary>
     public virtual IReadOnlyList<string> StatusBar => [];
 
-    /// <summary>View-ul paginii principale (/), dacă are unul. Îl folosește primul modul pornit care îl are.</summary>
+    /// <summary>
+    /// View-ul paginii principale (/), dacă are unul (calea Razor, de exemplu
+    /// <c>~/Modules/Planning/Views/Dashboard.cshtml</c>). Îl folosește primul modul pornit care îl are.
+    /// </summary>
     public virtual string? Home => null;
 }

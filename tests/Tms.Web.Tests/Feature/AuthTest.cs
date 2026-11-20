@@ -7,7 +7,8 @@ namespace Tms.Web.Tests.Feature;
 
 /// <summary>
 /// Intrarea în cont și ieșirea, cu cereri HTTP pe aplicația pornită (din <c>tests/Feature/AuthTest.php</c>).
-/// Cine vede paginile și cine schimbă setările vin cu paginile și cu Setările.
+/// Pagina de login și cine vede paginile sunt în <see cref="PagesTest"/>, cine schimbă setările
+/// în <see cref="SettingsApiTest"/>.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class AuthTest(TestDatabase database) : IAsyncLifetime

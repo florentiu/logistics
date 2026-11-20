@@ -5,6 +5,7 @@ using Tms.Web.Accounts;
 using Tms.Web.Infrastructure;
 using Tms.Web.Infrastructure.Keys;
 using Tms.Web.Modules;
+using Tms.Web.Shell;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +14,7 @@ builder.Services.AddTmsDatabase();
 builder.Services.AddTmsKeys();
 builder.Services.AddTmsAccounts();
 builder.Services.AddTmsModules();
+builder.Services.AddTmsPages();
 // tokenul CSRF: în formulare „_token”, de la JavaScript în antetul X-CSRF-TOKEN (ca în Laravel)
 builder.Services.AddAntiforgery(options =>
 {
@@ -71,6 +73,9 @@ switch (args)
 // fără cheia aplicației nu pornește: cookie-urile și secretele depind de ea
 _ = app.Services.GetRequiredService<AppKey>();
 
+app.UseTmsPages();
+// după paginile de eroare: o eroare refăcută la /errors/... își caută din nou ruta
+app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 

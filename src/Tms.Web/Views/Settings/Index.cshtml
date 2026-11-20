@@ -1,0 +1,19 @@
+@model bool
+@* Setările (src/pages/settings.js). Model: poate cel din cont să le schimbe? *@
+@{
+    var canEdit = Model;
+}
+@if (!canEdit)
+{
+  <div class="alert alert-info small">Setările le poate schimba doar un administrator.</div>
+}
+<form data-module="settings" novalidate>
+  <fieldset disabled="@(!canEdit)">
+    <div class="settings-grid" data-ref="cards"></div>
+
+    <div class="settings-actions">
+      <button type="submit" class="btn btn-primary">Salvează</button>
+      <button type="button" class="btn btn-outline-secondary" data-action="defaults">Valori implicite</button>
+    </div>
+  </fieldset>
+</form>

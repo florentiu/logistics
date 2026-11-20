@@ -8,6 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 using Tms.Shared;
 using Tms.Tests.Support;
 using Tms.Web.Accounts;
+using Tms.Web.Http.Controllers;
 using Tms.Web.Infrastructure;
 using Tms.Web.Infrastructure.Keys;
 using Tms.Web.Modules.Planning;
@@ -20,15 +21,31 @@ namespace Tms.Web.Tests.Support;
 /// <c>TenantFeatureTestCase</c>), cu ceasul oprit la 18.11.2026, 17:00 (<see cref="Clock"/>).
 /// Câte una pentru fiecare test: limita de încercări la login nu trece de la un test la altul.
 /// Cheia aplicației e <see cref="TestAppKey"/>, dacă testul nu dă alta (null: fără cheie). Are
-/// în plus <see cref="ProbeController"/>, doar pentru teste.
+/// în plus <see cref="ProbeController"/>, doar pentru teste. Excepțiile ajung în test, dacă
+/// testul nu cere paginile de eroare ale unei instalări (<c>debug: false</c>). Alte setări ale
+/// instalării: <c>settings</c>.
 /// </summary>
-public sealed class TmsApp(string? appKey = TmsApp.TestAppKey, DateTime? start = null, FakeHttp? http = null, int trackEveryMinutes = 0) : WebApplicationFactory<Program>
+public sealed class TmsApp(
+    string? appKey = TmsApp.TestAppKey,
+    DateTime? start = null,
+    FakeHttp? http = null,
+    int trackEveryMinutes = 0,
+    bool debug = true,
+    IReadOnlyDictionary<string, string>? settings = null) : WebApplicationFactory<Program>
 {
     /// <summary>Cheia aplicației în teste (aceeași pentru toate instanțele, ca la o instalare).</summary>
     public const string TestAppKey = "base64:dGVzdGUtdG1zLWNoZWllLWRlLTMyLWRlLW9jdGV0aSE=";
 
+    /// <summary>Scriptul și stilul interfeței din <see cref="Public"/>, ca după <c>npm run build</c>.</summary>
+    public const string MainScript = "assets/main-test.js";
+
+    public const string MainStyle = "assets/main-test.css";
+
     /// <summary>Fișierele aplicației (logo-ul), într-un folder doar al testului.</summary>
     public string Storage { get; } = Directory.CreateTempSubdirectory("tms-test-").FullName;
+
+    /// <summary>Interfața făcută de Vite (<see cref="Vite"/>), într-un folder doar al testului: manifestul și stilul.</summary>
+    public string Public { get; } = ViteBuild();
 
     /// <summary>Ceasul aplicației (și al cookie-urilor); testul îl poate muta.</summary>
     /// <remarks>Pornește la 18.11.2026, 17:00, sau la ora dată (<c>start</c>, ora României); merge doar înainte.</remarks>
@@ -59,10 +76,25 @@ public sealed class TmsApp(string? appKey = TmsApp.TestAppKey, DateTime? start =
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
-        if (Directory.Exists(Storage))
+        foreach (var folder in new[] { Storage, Public })
         {
-            Directory.Delete(Storage, recursive: true);
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
         }
+    }
+
+    private static string ViteBuild()
+    {
+        var folder = Directory.CreateTempSubdirectory("tms-public-").FullName;
+        Directory.CreateDirectory(Path.Combine(folder, "build", "assets"));
+        File.WriteAllText(
+            Path.Combine(folder, "build", "manifest.json"),
+            $$$"""{"{{{Vite.Entry}}}": {"file": "{{{MainScript}}}", "src": "{{{Vite.Entry}}}", "isEntry": true, "css": ["{{{MainStyle}}}"]}}""");
+        File.WriteAllText(Path.Combine(folder, "build", MainStyle), ".app{display:grid}");
+
+        return folder;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -72,6 +104,12 @@ public sealed class TmsApp(string? appKey = TmsApp.TestAppKey, DateTime? start =
         // serverul de rutare nu răspunde în teste (ca în PHP): planul folosește distanțele estimate
         builder.UseSetting(PlanningModule.OsrmSetting, "http://127.0.0.1:9");
         builder.UseSetting(LogoFiles.StorageSetting, Storage);
+        builder.UseSetting(Vite.Setting, Public);
+        builder.UseSetting(ErrorPage.DebugSetting, debug ? "true" : "false");
+        foreach (var (name, value) in settings ?? new Dictionary<string, string>())
+        {
+            builder.UseSetting(name, value);
+        }
         // urmărirea periodică a expedierilor: oprită, dacă testul nu o cere
         builder.UseSetting(ShipmentTracking.Setting, trackEveryMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (appKey is not null)

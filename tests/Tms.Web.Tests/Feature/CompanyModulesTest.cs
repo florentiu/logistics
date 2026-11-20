@@ -9,7 +9,8 @@ namespace Tms.Web.Tests.Feature;
 /// <summary>
 /// Modulele firmei (din <c>tests/Feature/CompanyModulesTest.php</c>): un modul oprit nu există
 /// pentru firmă (404, nici în căutare), oprirea unui modul îi oprește și pe cei care au nevoie
-/// de el, iar platforma nu se poate opri. Paginile (meniul, linkurile) vin cu ele.
+/// de el, iar platforma nu se poate opri. Meniul fără modulul oprit e în <see cref="PagesTest"/>;
+/// linkurile din paginile modulelor vin cu ele.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class CompanyModulesTest(TestDatabase database) : IAsyncLifetime

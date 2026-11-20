@@ -46,9 +46,10 @@ colțurile, fontul și bara de sus nu se mai aleg. Ce se portase la pasul 3
 `AppearanceApiTest`) s-a șters, iar în Administrare a rămas doar Setările. Rândul `appearance`
 din settings, dacă e într-o bază preluată din Laravel, e ignorat. Nici migrarea de date a
 aspectului (`move_sidebar_choice_to_shell`, cu `AppearanceShellMigrationTest`) nu se
-portează. La pasul 5, interfața pierde pagina Aspect (`src/pages/appearance.js`,
-`_appearance.scss`), regulile pentru `data-scheme="dark"` din `_skin.scss` și schimbul lui
-`#tms-theme` și `data-scheme` din `navigator.js`. Paginile Razor nu mai pun tokenuri din server.
+portează. Paginile Razor nu pun tokenuri din server și nici `data-scheme`. Interfața o folosește
+încă și Laravel, deci își pierde resturile când se șterge Laravel (pasul 6): pagina Aspect
+(`src/pages/appearance.js`, `_appearance.scss`), regulile pentru `data-scheme="dark"` din
+`_skin.scss` și schimbul lui `#tms-theme` și `data-scheme` din `navigator.js`.
 
 ## Nucleul: ce e portat
 
@@ -142,8 +143,8 @@ una după alta.
 salvarea lor trece prin `PlanService`, care face planul zilei din nou neconfirmat, iar
 pagina arată și flota.
 
-Pagina de login vine cu celelalte pagini (Razor, pasul 5). Până atunci `POST /login` primește
-formularul, iar la o greșeală se întoarce la `/login` cu erorile, ca în Laravel.
+Pagina de login a venit cu paginile, la pasul 5 (vezi „Paginile: ce e portat”). `POST /login`
+primește formularul, iar la o greșeală se întoarce la `/login` cu erorile, ca în Laravel.
 
 **Diferențe față de Laravel, la autentificare:**
 - Emailul unui cont nou se salvează cu litere mici. Laravel îl lăsa cum era scris, dar la
@@ -151,6 +152,8 @@ formularul, iar la o greșeală se întoarce la `/login` cu erorile, ca în Lara
 - Cine nu e autentificat e trimis la `/login?ReturnUrl=...`, nu la `/login` cu adresa ținută
   în sesiune. După intrare ajunge tot la pagina cerută.
 - Fortify răspundea și cu JSON la `POST /login`. Pagina nu folosea asta, deci nu e portat.
+- Cine nu e în cont și cere o adresă care nu există e trimis la login, ca la orice pagină
+  (toate cer cont, dacă nu sunt marcate altfel). Laravel arăta 404.
 
 **Cheile**, ca în Laravel: una singură, în configurare, nu în bază. O copie a bazei nu decriptează
 nimic. Aplicația repornită, sau a doua instanță cu aceeași cheie, citește aceleași secrete și
@@ -172,9 +175,8 @@ comenzile sunt `IF NOT EXISTS`, deci .NET preia și o bază făcută de Laravel 
 copie a bazei demo: datele rămân neatinse). Baza trebuie să aibă rulate toate migrările
 Laravel (`php artisan tenants:migrate`) înainte.
 
-**Rămân pentru Tms.Web**, pentru că țin de aplicație sau de baza de date:
-- celelalte teste din `tests/Feature`;
-- `NavigationTest` (cu paginile).
+**Rămân pentru Tms.Web**, pentru că țin de aplicație sau de baza de date: celelalte teste din
+`tests/Feature`.
 
 ## Modulele: ce e portat
 
@@ -196,7 +198,7 @@ Laravel (`php artisan tenants:migrate`) înainte.
 | regula modulelor din `ArchitectureTest.php` | `ModuleArchitectureTest`, pe DLL-ul compilat (Mono.Cecil) |
 | `cautare-comenzi.json` | `OrderSearchCharacterizationTest` |
 | `AppSmokeTest.php` (căutarea, API-ul comenzilor) | `SearchAndOrdersApiTest`; expedierile, vehiculele și drumurile vin cu modulele lor |
-| `tests/Feature/CompanyModulesTest.php` | `CompanyModulesTest`: API-ul, căutarea și comanda; meniul și linkurile vin cu paginile |
+| `tests/Feature/CompanyModulesTest.php` | `CompanyModulesTest`: API-ul, căutarea și comanda; meniul în `PagesTest`; linkurile din paginile modulelor vin cu ele |
 | `Planning/PlanningModule` (legăturile, `PlanController`, `RoutesController`, `PlanAttention`) | `Modules/Planning/...`: `/api/plan`, mutările, confirmarea, `/api/routes`, „De rezolvat” |
 | `Fleet/FleetModule`, `VehicleSearchSource` | `Modules/Fleet/...`: legătura flotei și vehiculele în Ctrl K |
 | `History/HistoryModule` | `Modules/History/HistoryModule`: legătura istoricului (`HistoryLog`) |
@@ -235,12 +237,45 @@ multe module pornite. La fel testul „numărul exact primul”: în datele de t
 e conținut în altul.
 
 **Încă nu:**
-- paginile (pagina Comenzi, cea principală, meniul): la pasul 5;
+- paginile modulelor (Comenzi, Planificare, Sosiri ...): la pasul 5, pe rând;
 - „modulele au tabelele lor” din `ModulesTest`: schema e un singur fișier (`0001_schema.sql`), nu
   câte unul pe modul, deci nu se portează.
 
 **O diferență voită:** `/api/orders` refuză o oră care nu există (`2026-02-30 10:00:00`); PHP o
 muta în martie. Ca la data de pe foi.
+
+## Paginile: ce e portat
+
+Paginile sunt controllere MVC cu view-uri Razor. View-urile platformei stau în `Views/`, ale unui
+modul în `Modules/<Modul>/Views/`. JS-ul și SCSS-ul rămân aceleași, cu Vite.
+
+| PHP | În .NET |
+|---|---|
+| `layouts/admin.blade.php`, `partials/shell`, `tabbar`, `statusbar`, `attention` | `Views/Shared/_Layout.cshtml`, `_Shell`, `_TabBar`, `_StatusBar`, `_Attention` (același HTML) |
+| `View::composer` din `AppServiceProvider` (firma, navigarea, bara de status) | `Shell/PageFrames` → `PageFrame`, făcut o dată pe pagină, în layout |
+| `App\Navigation\Navigation`, `Section` | `Shell/Navigation`, `Section` |
+| `@vite('src/main.js')` (laravel-vite-plugin) | `Infrastructure/Vite`: aceleași fișiere (`hot` cât rulează `npm run dev`, altfel `build/manifest.json`), din `Tms:Vite:Public` (local `../../public`, al lui Laravel); `/build` se servește și fără cont |
+| `HomeController`, `planning::dashboard` | `Http/Controllers/HomeController`, `Modules/Planning/Views/Dashboard.cshtml` (`Module.Home` e calea view-ului) |
+| `Route::view('settings', 'setari.index')` | `SettingsPageController`, `Views/Settings/Index.cshtml` |
+| `auth/login.blade.php` (Fortify, `guest`) | `GET /login` în `LoginController`, `Views/Account/Login.cshtml`; cine e în cont merge la `/` |
+| `errors/403`, `404`, `419`, `500`, `errors/layout` | `ErrorsController`, `Views/Errors/Error.cshtml`: o eroare fără conținut se face din nou acolo (`UseStatusCodePagesWithReExecute`), o excepție la fel (`UseExceptionHandler`), dacă `Tms:Debug` e oprit |
+| `APP_DEBUG` | `Tms:Debug` (`Tms__Debug`): local pornit, la o instalare oprit |
+| `config('app.version')` (`APP_VERSION`) | `Tms:Version` (`Tms__Version`), implicit „0.1” |
+| `tests/Unit/NavigationTest.php` | `NavigationTest`; scurtăturile sunt în `ModulesTest` |
+| `AppSmokeTest.php` (bara de sus, panoul cu paginile, bara de status), `AuthTest.php` (loginul, Setările dispecerului), `AttentionTest.php` (lista de pe panou), `CompanyModulesTest.php` (meniul) | `PagesTest`; secțiunea Transport se vede pe o pagină de test (`ProbeController`) până vin paginile ei |
+| `ViteTest` | nou: în Laravel, `@vite` era al framework-ului |
+| `pagination/tms.blade.php` | vine cu paginile Comenzi și Expedieri, singurele cu paginare |
+
+**Diferențe față de Laravel, la pagini:**
+- Pagina 429 („Prea multe încercări”) e ca celelalte. Laravel n-avea una a lui și arăta pagina
+  lui, în engleză („Too Many Requests”).
+- În API și din JavaScript, o eroare nu primește pagină: răspunsul rămâne cum era (gol sau JSON).
+- `/errors/404`, deschisă direct, nu e o pagină: 404.
+- Formularul de login duce mai departe pagina cerută înainte (`?ReturnUrl=`). Laravel o ținea
+  în sesiune.
+- Linkurile sunt relative la aplicație (`/orders`), nu adrese întregi (`http://firma/orders`).
+  Browserul le deschide la fel.
+- Diacriticele rămân ca atare în HTML (`WebEncoderOptions`), ca în Blade.
 
 ## Cum se traduce codul
 
@@ -360,6 +395,10 @@ acum, pentru că .NET face exact ce face PHP. Se hotărăsc după ce Laravel e �
   emailului, autentificarea în doi pași și passkey-urile. Totuși schema are
   `email_verified_at`, `two_factor_*` și tabela `passkeys`, pe care nu le folosește nimeni.
   Rămân cât durează migrarea, ca schema să fie cea din Laravel.
+- **Logo-ul de pe pagina de login nu se vede.** `/company-logo` cere cont (în PHP la fel, cu
+  test: `AuthTest.testGuestSeesOnlyTheLoginPage`), iar pe login nu e nimeni în cont, deci
+  imaginea primește o redirecționare spre login. Ori logo-ul se servește și fără cont, ori
+  pagina de login arată doar numele.
 - **Avertismentele sunt erori.** Analizoarele .NET (`latest-recommended`) țin locul PHPStan.
 
 ```sh
@@ -370,15 +409,17 @@ dotnet test           # testele .NET (Microsoft.Testing.Platform, xUnit v3); cel
 php artisan test      # testele PHP, până la final
 
 # aplicația, local (baza „tms” trebuie să existe: createdb -h 127.0.0.1 -p 5434 -U tms tms)
+npm run build         # interfața, o dată (sau npm run dev, cât lucrezi la ea)
 ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Tms.Web -- migrate
 ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Tms.Web -- tms:utilizator ana@firma.ro --rol=admin
 ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Tms.Web
 ```
 
-Configurarea are două valori: șirul de conexiune (`ConnectionStrings:Tms`) și cheia
+Configurarea are două valori obligatorii: șirul de conexiune (`ConnectionStrings:Tms`) și cheia
 aplicației (`Tms:AppKey`). Local sunt în `appsettings.Development.json`, cu o cheie doar pentru
 dezvoltare. La o instalare sunt în variabilele `ConnectionStrings__Tms` și `Tms__AppKey`
-(cheia: `dotnet Tms.Web.dll key:generate`, o dată, apoi păstrată).
+(cheia: `dotnet Tms.Web.dll key:generate`, o dată, apoi păstrată). Opționale: `Tms__Version`
+(versiunea din bara de status) și `Tms__Debug` (excepțiile întregi, doar pentru depanare).
 
 ## Structura
 
@@ -390,13 +431,18 @@ Directory.Packages.props  versiunile pachetelor NuGet, într-un singur loc
 src/Tms.Core/             nucleul (din core/)
 src/Tms.Web/              aplicația (din app/): Infrastructure/ (baza, migrările, setările;
                           Keys/: cheia aplicației și secretele), Accounts/ (conturile, intrarea,
-                          sesiunea), Http/Controllers/ (API-ul),
-                          Modules/ (cadrul și modulele: Platform/, Orders/ ...), Search/, Attention/
-                          și Modules/<Modul>/Infrastructure/ (repository-urile din bază)
+                          sesiunea), Http/Controllers/ (API-ul, paginile platformei, erorile),
+                          Shell/ (navigarea, fereastra paginilor), Views/ (Razor: layout-ul,
+                          bara de sus, loginul, erorile, Setările),
+                          Modules/ (cadrul și modulele: Platform/, Orders/ ...), Search/, Attention/,
+                          Modules/<Modul>/Infrastructure/ (repository-urile din bază) și
+                          Modules/<Modul>/Views/ (paginile modulului)
 tests/Tms.Testing/        ce folosesc toate testele: golden, datele fixe, ceasul, nucleul în memorie
 tests/Tms.Core.Tests/     testele nucleului (din tests/Unit și tests/Characterization)
 tests/Tms.Web.Tests/      testele aplicației, pe PostgreSQL (din tests/Integration și, mai târziu, tests/Feature)
 ```
 
-Interfața (`src/*.js`, `src/styles`) stă în `src/` lângă proiectele .NET până la pasul 5,
-când se mută în `src/Tms.Web`.
+Interfața (`src/*.js`, `src/styles`) stă în `src/` lângă proiectele .NET cât o folosesc și
+Laravel, și .NET. Se mută în `src/Tms.Web` când se șterge Laravel (pasul 6); atunci Vite scrie în
+`src/Tms.Web/wwwroot`, fără `laravel-vite-plugin`, iar `Tms:Vite:Public` din
+`appsettings.Development.json` dispare.

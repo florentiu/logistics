@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Diagnostics;
 
 namespace Tms.Web.Infrastructure;
 
@@ -9,13 +10,18 @@ public static class HttpRequests
         /// <summary>
         /// Răspunsul trebuie să fie JSON, nu o pagină: o adresă din <c>/api</c>, o cerere din
         /// JavaScript (<c>X-Requested-With: XMLHttpRequest</c>) sau una care cere JSON (ca
-        /// <c>expectsJson()</c> din Laravel).
+        /// <c>expectsJson()</c> din Laravel). Pe pagina de eroare contează adresa cerută, nu
+        /// <c>/errors/...</c>.
         /// </summary>
         public bool WantsJson
         {
             get
             {
-                if (request.Path.StartsWithSegments("/api", StringComparison.Ordinal))
+                var features = request.HttpContext.Features;
+                var path = features.Get<IStatusCodeReExecuteFeature>()?.OriginalPath
+                    ?? features.Get<IExceptionHandlerPathFeature>()?.Path
+                    ?? request.Path.Value;
+                if (new PathString(path).StartsWithSegments("/api", StringComparison.Ordinal))
                 {
                     return true;
                 }

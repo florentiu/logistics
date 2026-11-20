@@ -50,5 +50,5 @@ public sealed class PlanningModule : Module
 
     public override IReadOnlyList<Type> Attention => [typeof(PlanAttention)];
 
-    public override string? Home => "planning::dashboard";
+    public override string? Home => "~/Modules/Planning/Views/Dashboard.cshtml";
 }

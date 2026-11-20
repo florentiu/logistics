@@ -1,0 +1,70 @@
+@model Tms.Web.Accounts.LoginPage
+@inject Vite Vite
+@{
+    Layout = null;
+    var company = Model.Company;
+}
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="base-url" content="@Url.Content("~/")">
+  <title>Autentificare · TMS</title>
+  @Html.Raw(Vite.Tags(Url.Content("~/")))
+</head>
+<body>
+  <main class="auth-page">
+    <div class="auth-card">
+      <div class="card-body p-4">
+        <div class="auth-brand">
+          @if (company.HasLogo)
+          {
+            <img src="@Url.Content("~/company-logo?v=" + company.LogoVersion)" alt="@(company.Name != "" ? company.Name : "Logo")">
+          }
+          else
+          {
+            <span class="brand-mark">TMS</span>@company.Name
+          }
+        </div>
+        <h1 class="h5 mb-1">Autentificare</h1>
+        <p class="text-body-secondary small mb-4">Intră cu emailul și parola contului tău.</p>
+
+        @if (Model.Errors.Count > 0)
+        {
+          <div class="alert alert-danger small" role="alert">
+            @foreach (var error in Model.Errors.Values)
+            {
+              <div>@error</div>
+            }
+          </div>
+        }
+
+        @* după o încercare greșită, tot spre pagina cerută înainte de login *@
+        <form action="@Model.Action" method="post">
+          @Html.AntiForgeryToken()
+
+          <div class="mb-3">
+            <label class="form-label" for="email">Email</label>
+            <input type="email" class="form-control" id="email" name="email" inputmode="email" autocomplete="email" value="@(Model.Old.GetValueOrDefault("email") ?? "")" required autofocus>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="password">Parolă</label>
+            <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required>
+          </div>
+
+          <div class="form-check mb-3">
+            <input type="checkbox" class="form-check-input" id="remember" name="remember" checked="@Model.Old.ContainsKey("remember")">
+            <label class="form-check-label" for="remember">Ține-mă minte</label>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100">Intră în cont</button>
+        </form>
+
+        <p class="text-body-secondary small mt-4 mb-0">Nu ai cont? Ți-l face un administrator.</p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

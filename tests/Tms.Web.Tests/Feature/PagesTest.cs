@@ -1,0 +1,418 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using Microsoft.Extensions.DependencyInjection;
+using Tms.Settings;
+using Tms.Web.Modules;
+using Tms.Web.Shell;
+using Tms.Web.Tests.Support;
+
+namespace Tms.Web.Tests.Feature;
+
+/// <summary>
+/// Fereastra paginilor (bara de sus, taburile, panoul cu toate paginile, bara de status), pagina
+/// principală, Setările, loginul și paginile de eroare, prin HTTP. Din <c>AppSmokeTest.php</c>
+/// (bara de sus, panoul, bara de status), <c>AuthTest.php</c> (cine vede ce),
+/// <c>AttentionTest.php</c> (lista de pe panou) și <c>CompanyModulesTest.php</c> (meniul). Paginile
+/// modulelor vin cu ele; până atunci, secțiunea Transport se vede pe o pagină de test
+/// (<see cref="ProbeController"/>).
+/// </summary>
+[Collection(DatabaseTests.Name)]
+public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
+{
+    private readonly TmsApp app = new();
+
+    public async ValueTask InitializeAsync()
+    {
+        await database.ResetAsync();
+        await database.LoadFixtureAsync();
+        await app.AddUsersAsync();
+    }
+
+    public async ValueTask DisposeAsync() => await app.DisposeAsync();
+
+    [Fact]
+    public async Task GuestSeesOnlyTheLoginPage()
+    {
+        using var browser = app.Browser();
+        foreach (var page in new[] { "/", "/settings", "/company-logo" })
+        {
+            Assert.Equal("/login?ReturnUrl=" + Uri.EscapeDataString(page), (await browser.GetAsync(page)).RedirectsTo);
+        }
+
+        var login = await TextAsync(browser, "/login");
+        Assert.Contains("<title>Autentificare · TMS</title>", login, StringComparison.Ordinal);
+        Assert.Contains("Intră în cont", login, StringComparison.Ordinal);
+        Assert.Contains("<form action=\"/login\" method=\"post\">", login, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(login, "name=\"_token\""));
+        Assert.DoesNotContain("id=\"shell\"", login, StringComparison.Ordinal); // fără fereastra aplicației
+    }
+
+    [Fact]
+    public async Task TheLoginPageShowsTheMistakeOnceAndKeepsWhatWasTyped()
+    {
+        using var browser = app.Browser();
+        await browser.LoginAsync("admin@example.com", "gresita-gresita", remember: true, path: "/login?ReturnUrl=%2Fsettings");
+
+        var refused = await TextAsync(browser, "/login?ReturnUrl=%2Fsettings");
+        Assert.Contains("<div>Nu te-am putut autentifica. Verifică emailul și parola.</div>", refused, StringComparison.Ordinal);
+        Assert.Contains("value=\"admin@example.com\"", refused, StringComparison.Ordinal);
+        Assert.Contains("name=\"remember\" checked=\"checked\"", refused, StringComparison.Ordinal);
+        Assert.Contains("<form action=\"/login?ReturnUrl=%2Fsettings\" method=\"post\">", refused, StringComparison.Ordinal); // tot spre pagina cerută
+
+        var again = await TextAsync(browser, "/login");
+        Assert.DoesNotContain("alert-danger", again, StringComparison.Ordinal); // o singură dată, ca în Laravel
+        Assert.Contains("name=\"email\" inputmode=\"email\" autocomplete=\"email\" value=\"\"", again, StringComparison.Ordinal);
+        Assert.DoesNotContain("checked", again, StringComparison.Ordinal);
+
+        // doar adrese din aplicație
+        Assert.Contains("<form action=\"/login\" method=\"post\">", await TextAsync(browser, "/login?ReturnUrl=https%3A%2F%2Fexample.com%2F"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheLoginPageShowsTheCompany()
+    {
+        using var browser = app.Browser();
+        Assert.Matches("<span class=\"brand-mark\">TMS</span>\\s*</div>", await TextAsync(browser, "/login")); // fără nume
+
+        await CompanyAsync(new Company(Name: "Firma Test SRL"));
+        Assert.Contains("<span class=\"brand-mark\">TMS</span>Firma Test SRL", await TextAsync(browser, "/login"), StringComparison.Ordinal);
+
+        await CompanyAsync(new Company(Name: "Firma Test SRL", LogoFile: "logo-firma.png", LogoVersion: 7));
+        Assert.Contains("<img src=\"/company-logo?v=7\" alt=\"Firma Test SRL\">", await TextAsync(browser, "/login"), StringComparison.Ordinal);
+        await CompanyAsync(new Company(LogoFile: "logo-firma.png", LogoVersion: 7));
+        Assert.Contains("<img src=\"/company-logo?v=7\" alt=\"Logo\">", await TextAsync(browser, "/login"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SomeoneLoggedInIsSentHomeFromTheLoginPage()
+    {
+        using var browser = await LoginAsync("admin@example.com");
+
+        Assert.Equal("/", (await browser.GetAsync("/login")).RedirectsTo);
+    }
+
+    [Fact]
+    public async Task TheShellShowsTheSectionAndItsPagesAsTabs()
+    {
+        using var browser = await LoginAsync("admin@example.com");
+
+        var page = await TextAsync(browser, "/orders/test");
+        var bar = Between(page, "id=\"shell\"", "id=\"switcher\"");
+        var tabs = Between(page, "id=\"tabbar\"", "id=\"content\"");
+        Assert.Contains("href=\"/orders\" class=\"shell-section\" aria-current=\"true\">Transport</a>", bar); // secțiunea curentă
+        Assert.Equal(3, Count(bar, "class=\"shell-section\"")); // Sosiri, Depozit și Transport; Administrarea e în meniul contului
+        Assert.Contains("href=\"/inbound\" class=\"shell-section\" aria-current=\"false\">Sosiri</a>", bar);
+        Assert.Contains("href=\"/warehouse\" class=\"shell-section\" aria-current=\"false\">Depozit</a>", bar);
+        Assert.Contains("<span>Transport</span>", bar); // pe ecrane înguste
+        Assert.Contains("href=\"/settings\" class=\"dropdown-item\" aria-current=\"false\">", bar);
+        Assert.Contains("<strong>Șef Test</strong><span>Administrator</span>", bar);
+        Assert.Contains("<span>admin@example.com · Administrator</span>", bar);
+        Assert.Contains("<span class=\"avatar\" aria-hidden=\"true\">ȘT</span>", bar);
+        foreach (var sibling in new[] { "planning", "trips", "shipments", "labels", "vehicles", "history" })
+        {
+            Assert.Contains($"href=\"/{sibling}\" class=\"tab\" data-label=", tabs);
+        }
+        Assert.Contains("href=\"/orders\" class=\"tab\" data-label=\"Comenzi\" aria-current=\"page\" title=\"Comenzi · G C\">Comenzi</a>", tabs); // pagina de deasupra adresei
+        Assert.Contains("<h1 class=\"visually-hidden\">Probă</h1>", tabs);
+        Assert.Contains("<title>Probă · TMS</title>", page);
+
+        // Administrarea are taburile ei
+        var settings = await TextAsync(browser, "/settings");
+        Assert.Contains("aria-label=\"Paginile din Administrare\"", Between(settings, "id=\"tabbar\"", "id=\"content\""));
+        Assert.Contains("href=\"/settings\" class=\"tab\" data-label=\"Setări\" aria-current=\"page\" title=\"Setări · G S\">Setări</a>", settings);
+        Assert.Contains("href=\"/settings\" class=\"dropdown-item is-current\" aria-current=\"page\">", Between(settings, "id=\"shell\"", "id=\"switcher\""));
+        Assert.DoesNotContain("aria-current=\"true\"", Between(settings, "id=\"shell\"", "id=\"switcher\"")); // nu e în bara de sus
+
+        // panoul principal nu e în nicio secțiune: are titlul, fără taburi
+        var home = await TextAsync(browser, "/");
+        Assert.DoesNotContain("class=\"tab\"", Between(home, "id=\"tabbar\"", "id=\"content\""));
+        Assert.Contains("<h1 class=\"tabbar-title\">Panou principal</h1>", home);
+        Assert.DoesNotContain("aria-current=\"true\"", Between(home, "id=\"shell\"", "id=\"switcher\""));
+        Assert.Contains("<span>Panou principal</span>\n", Between(home, "class=\"shell-picker\"", "class=\"shell-search\""));
+    }
+
+    [Fact]
+    public async Task TheSwitcherListsEveryPageWithItsShortcut()
+    {
+        using var browser = await LoginAsync("admin@example.com");
+        var switcher = Between(await TextAsync(browser, "/settings"), "id=\"switcher\"", "id=\"tabbar\"");
+
+        Assert.Contains("href=\"/\" data-page=\"Panou principal\" data-key=\"a\" aria-current=\"false\">", switcher);
+        Assert.Contains("<kbd class=\"kbd\">G A</kbd>", switcher);
+        foreach (var (url, key) in new[]
+        {
+            ("inbound", "o"), ("inbound/docks", "m"), ("inbound/issues", "n"), ("warehouse", "k"), ("warehouse/putaway", "d"),
+            ("warehouse/picking", "g"), ("warehouse/loading", "b"), ("warehouse/locations", "l"), ("warehouse/moves", "u"),
+            ("orders", "c"), ("planning", "p"), ("trips", "r"), ("shipments", "e"), ("labels", "f"), ("vehicles", "v"),
+            ("history", "i"), ("settings", "s"),
+        })
+        {
+            Assert.Matches($"href=\"/{Regex.Escape(url)}\"[^>]* data-key=\"{key}\"", switcher);
+        }
+        Assert.Contains("<kbd class=\"kbd\">G C</kbd>", switcher);
+        Assert.Contains("<h2>Transport</h2>\n        <p>Comenzi, plan, curse, expedieri</p>", switcher);
+        Assert.Contains("href=\"/orders\" data-page=\"Comenzi\" data-section=\"Transport\" data-key=\"c\" aria-current=\"false\">", switcher);
+        Assert.Contains("href=\"/settings\" data-page=\"Setări\" data-section=\"Administrare\" data-key=\"s\" aria-current=\"page\">", switcher);
+
+        // pe panoul principal, el e pagina curentă
+        Assert.Contains("data-page=\"Panou principal\" data-key=\"a\" aria-current=\"page\">", await TextAsync(browser, "/"));
+    }
+
+    [Fact]
+    public async Task EveryPageHasTheStatusBarWithCompanyAndVersion()
+    {
+        await CompanyAsync(new Company(Name: "Firma Test SRL"));
+        using var browser = await LoginAsync("admin@example.com");
+
+        foreach (var page in new[] { "/", "/settings" })
+        {
+            var html = await TextAsync(browser, page);
+            var bar = html[html.IndexOf("id=\"statusbar\"", StringComparison.Ordinal)..];
+            Assert.Contains("data-providers=\"planning\"", bar); // starea vie o pune src/statusbar.js
+            Assert.Contains("data-ref=\"live\"", bar);
+            Assert.Contains("<span>Se încarcă…</span>", bar);
+            Assert.Contains("<span class=\"statusbar-item\">Firma Test SRL</span>", bar);
+            Assert.Contains("<span class=\"statusbar-item\">TMS 0.1</span>", bar);
+        }
+
+        // în bara de sus, firma fără logo: semnul și numele
+        var shell = Between(await TextAsync(browser, "/settings"), "id=\"shell\"", "class=\"shell-sections\"");
+        Assert.Contains("aria-label=\"Panou principal · Firma Test SRL\" title=\"Panou principal · G A\"", shell);
+        Assert.Contains("<span class=\"shell-company\" aria-hidden=\"true\">Firma Test SRL</span>", shell);
+        await CompanyAsync(new Company(Name: "Firma Test SRL", LogoFile: "logo-firma.png", LogoVersion: 3));
+        Assert.Contains("<span class=\"shell-logo\"><img src=\"/company-logo?v=3\" alt=\"\"></span>", await TextAsync(browser, "/settings"));
+    }
+
+    [Fact]
+    public async Task TheVersionComesFromTheInstallation()
+    {
+        await using var installed = new TmsApp(settings: new Dictionary<string, string> { [PageFrames.VersionSetting] = "2.3" });
+        using var browser = installed.Browser();
+        await browser.LoginAsync("admin@example.com");
+
+        Assert.Contains("<span class=\"statusbar-item\">TMS 2.3</span>", await TextAsync(browser, "/settings"));
+    }
+
+    [Fact]
+    public async Task WithoutACompanyNameOrStatusProvidersTheBarsHaveLess()
+    {
+        await database.ExecuteAsync("DELETE FROM settings WHERE name = 'planning'");
+        await ChooseAsync(["inbound"]); // fără planificare: nimic în stânga barei de status
+        using var browser = await LoginAsync("admin@example.com");
+
+        var html = await TextAsync(browser, "/settings");
+        var bar = html[html.IndexOf("id=\"statusbar\"", StringComparison.Ordinal)..];
+        Assert.Contains("data-providers=\"\"", bar);
+        Assert.DoesNotContain("Se încarcă", bar);
+        Assert.Equal(1, Count(bar, "class=\"statusbar-item\"")); // doar versiunea
+        Assert.Contains("aria-label=\"Panou principal\" title=", html);
+        Assert.DoesNotContain("shell-company", html);
+    }
+
+    [Fact]
+    public async Task TheHomePageIsThePlanningDashboardWithTheAttentionList()
+    {
+        using var browser = await LoginAsync("admin@example.com");
+
+        var home = await TextAsync(browser, "/");
+        Assert.Contains("data-module=\"dashboard\"", home);
+        Assert.Contains("data-module=\"attention\"", home);
+        Assert.Contains("data-attention", home);
+        Assert.Contains("<title>Panou principal · TMS</title>", home);
+
+        var settings = await TextAsync(browser, "/settings");
+        Assert.Contains("data-attention", settings); // excepțiile: pe orice pagină
+        Assert.DoesNotContain("data-module=\"attention\"", settings); // lista mare: doar pe panou
+    }
+
+    [Fact]
+    public async Task WithoutPlanningTheHomePageLeadsToTheFirstPage()
+    {
+        using var browser = await LoginAsync("admin@example.com");
+
+        await ChooseAsync(["orders", "fleet"]);
+        Assert.Equal("/orders", (await browser.GetAsync("/")).RedirectsTo);
+        Assert.DoesNotContain("data-page=\"Panou principal\"", await TextAsync(browser, "/settings")); // nici în panou
+
+        await ChooseAsync([]); // doar platforma
+        Assert.Equal("/settings", (await browser.GetAsync("/")).RedirectsTo);
+    }
+
+    [Fact]
+    public async Task AStoppedModuleIsGoneFromTheMenuAndTheLinks()
+    {
+        using var browser = await LoginAsync("admin@example.com");
+        var all = await TextAsync(browser, "/settings");
+        Assert.Contains("<meta name=\"modules\" content=\"platform inbound warehouse orders planning fleet labels shipping loading history\">", all);
+        Assert.Contains("href=\"/labels\"", all);
+
+        await ChooseAsync(["inbound", "warehouse", "orders", "planning", "fleet", "shipping", "loading", "history"]);
+        var page = await TextAsync(browser, "/settings");
+        Assert.DoesNotContain("href=\"/labels\"", page); // nici în meniu, nici în taburi
+        Assert.Contains("href=\"/history\"", page);
+        Assert.Contains("<meta name=\"modules\" content=\"platform inbound warehouse orders planning fleet shipping loading history\">", page); // pentru linkurile din JS
+    }
+
+    [Fact]
+    public async Task ThePageHeadHasTheAddressTheTokenAndTheInterface()
+    {
+        using var browser = await LoginAsync("admin@example.com");
+        var head = Between(await TextAsync(browser, "/settings"), "<head>", "</head>");
+
+        Assert.Contains("<meta name=\"base-url\" content=\"/\">", head);
+        Assert.Matches("<meta name=\"csrf-token\" content=\"[^\"]{20,}\">", head);
+        Assert.Contains($"<link rel=\"stylesheet\" href=\"/build/{TmsApp.MainStyle}\"><script type=\"module\" src=\"/build/{TmsApp.MainScript}\"></script>", head);
+
+        // fișierele interfeței: și fără cont (pagina de login le folosește)
+        using var guest = app.Browser();
+        var style = await guest.GetAsync("/build/" + TmsApp.MainStyle);
+        Assert.Equal(HttpStatusCode.OK, style.StatusCode);
+        Assert.Equal(".app{display:grid}", await style.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task OnlyTheAdministratorCanChangeTheSettingsPage()
+    {
+        using var dispatcher = await LoginAsync("dispecer@example.com");
+        var readOnly = await TextAsync(dispatcher, "/settings");
+        Assert.Contains("Setările le poate schimba doar un administrator.", readOnly);
+        Assert.Contains("<fieldset disabled=\"disabled\">", readOnly);
+        Assert.Contains("data-module=\"settings\"", readOnly);
+
+        using var admin = await LoginAsync("admin@example.com");
+        var editable = await TextAsync(admin, "/settings");
+        Assert.DoesNotContain("doar un administrator", editable);
+        Assert.Contains("<fieldset>", editable);
+    }
+
+    [Fact]
+    public async Task ErrorsHaveTheirPagesButNotInTheApi()
+    {
+        using var browser = await LoginAsync("dispecer@example.com");
+
+        var missing = await browser.GetAsync("/nu-exista");
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        var page = await missing.Content.ReadAsStringAsync();
+        Assert.Contains("<title>Nu am găsit pagina · TMS</title>", page);
+        Assert.Contains("<div class=\"caps mb-2\">Eroare 404</div>", page);
+        Assert.Contains("Adresa nu există sau a fost mutată.", page);
+        Assert.Contains("<a class=\"btn btn-primary\" href=\"/\">Înapoi la panou</a>", page);
+        Assert.Contains($"/build/{TmsApp.MainScript}", page);
+
+        var forbidden = await browser.GetAsync("/test/admin");
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+        Assert.Contains("Pagina asta e doar pentru administrator.", await forbidden.Content.ReadAsStringAsync());
+
+        var expired = await browser.PostAsync("/logout", withToken: false);
+        Assert.Equal(419, (int)expired.StatusCode);
+        Assert.Contains("Reîncarcă pagina și încearcă din nou.", await expired.Content.ReadAsStringAsync());
+        Assert.True(browser.IsSignedIn);
+
+        // în API și din JavaScript, fără pagină
+        var api = await browser.JsonAsync(HttpMethod.Get, "/api/nu-exista");
+        Assert.Equal((HttpStatusCode.NotFound, ""), (api.Status, api.Text));
+        Assert.Equal((HttpStatusCode.Forbidden, """{"error":"Doar un administrator poate face asta."}"""), await StatusAndTextAsync(browser, "/test/admin"));
+    }
+
+    [Fact]
+    public async Task TooManyLoginsHaveTheirPage()
+    {
+        using var browser = app.Browser();
+        for (var attempt = 1; attempt <= 5; attempt++)
+        {
+            await browser.LoginAsync("admin@example.com", "gresita-gresita");
+        }
+
+        var blocked = await browser.LoginAsync("admin@example.com");
+        Assert.Equal(HttpStatusCode.TooManyRequests, blocked.StatusCode);
+        Assert.InRange(blocked.RetryAfterSeconds ?? 0, 1, 60);
+        var page = await blocked.Content.ReadAsStringAsync();
+        Assert.Contains("<title>Prea multe încercări · TMS</title>", page);
+        Assert.Contains("Eroare 429", page);
+    }
+
+    [Fact]
+    public async Task AnInstallationShowsAnErrorPageInsteadOfTheException()
+    {
+        // local și în teste, excepția se vede întreagă
+        using (var debugging = await LoginAsync("admin@example.com"))
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => debugging.GetAsync("/test/broken"));
+        }
+
+        await using var installed = new TmsApp(debug: false);
+        using var browser = installed.Browser();
+        await browser.LoginAsync("admin@example.com");
+
+        var broken = await browser.GetAsync("/test/broken");
+        Assert.Equal(HttpStatusCode.InternalServerError, broken.StatusCode);
+        var page = await broken.Content.ReadAsStringAsync();
+        Assert.Contains("<title>Ceva n-a mers · TMS</title>", page);
+        Assert.Contains("A apărut o eroare pe server.", page);
+        Assert.DoesNotContain("Pagina de test s-a stricat", page);
+
+        // din JavaScript sau din API, fără pagină (API-ul și deschis în browser)
+        var fromScript = await browser.JsonAsync(HttpMethod.Get, "/test/broken");
+        Assert.Equal((HttpStatusCode.InternalServerError, ""), (fromScript.Status, fromScript.Text));
+        var api = await browser.GetAsync("/api/test/broken");
+        Assert.Equal((HttpStatusCode.InternalServerError, ""), (api.StatusCode, await api.Content.ReadAsStringAsync()));
+    }
+
+    [Fact]
+    public async Task TheErrorPagesAreNotAddressesToOpen()
+    {
+        using var browser = await LoginAsync("admin@example.com");
+
+        foreach (var path in new[] { "/errors/500", "/errors/404" })
+        {
+            var page = await browser.GetAsync(path);
+            Assert.Equal(HttpStatusCode.NotFound, page.StatusCode);
+            Assert.Contains("Nu am găsit pagina", await page.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+    }
+
+    private async Task<TestBrowser> LoginAsync(string email)
+    {
+        var browser = app.Browser();
+        await browser.LoginAsync(email);
+
+        return browser;
+    }
+
+    private async Task CompanyAsync(Company company)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<SettingsStore>();
+        await store.SaveAsync((await store.LoadAsync()) with { Company = company });
+    }
+
+    private async Task ChooseAsync(IReadOnlyList<string> modules) =>
+        await new ModuleChoice(database.Database).SaveAsync(modules);
+
+    private static async Task<string> TextAsync(TestBrowser browser, string path)
+    {
+        var response = await browser.GetAsync(path);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        return await response.Content.ReadAsStringAsync();
+    }
+
+    private static async Task<(HttpStatusCode, string)> StatusAndTextAsync(TestBrowser browser, string path)
+    {
+        var answer = await browser.JsonAsync(HttpMethod.Get, path);
+
+        return (answer.Status, answer.Text);
+    }
+
+    private static string Between(string html, string from, string to)
+    {
+        var start = html.IndexOf(from, StringComparison.Ordinal);
+        Assert.True(start >= 0, $"Lipsește {from}");
+        var end = html.IndexOf(to, start, StringComparison.Ordinal);
+        Assert.True(end >= 0, $"Lipsește {to}");
+
+        return html[start..end];
+    }
+
+    private static int Count(string html, string what) => Regex.Count(html, Regex.Escape(what));
+}
