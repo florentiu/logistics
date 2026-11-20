@@ -1,0 +1,43 @@
+@model Tms.Web.Modules.Warehouse.Http.PutawayPage
+@using Tms.Shared
+@* Ce așteaptă în zona de recepție, cel mai vechi întâi, cu raftul sugerat (src/pages/warehouse.js: „Depozitează”). *@
+<div class="putaway-page" data-module="warehouse">
+  <div class="page-toolbar">
+    <span class="small text-body-secondary">@(Model.Items.Count == 1 ? "Un produs așteaptă" : Model.Items.Count + " produse așteaptă") în zona de recepție să fie puse pe rafturi</span>
+  </div>
+
+  <div class="tms-card table-scroll">
+    <table class="table align-middle tms-table putaway-table">
+      <thead>
+        <tr>
+          <th>În recepție de la</th>
+          <th>Cod</th>
+          <th>Produs</th>
+          <th class="num">Cantitate</th>
+          <th>Raft sugerat</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @foreach (var item in Model.Items)
+        {
+          var suggested = Model.Suggestions.GetValueOrDefault(item.ProductCode);
+          <tr data-product="@item.ProductCode" data-name="@item.ProductName" data-quantity="@Texts.Number(item.Quantity)" data-unit="@item.Unit" data-suggested="@(suggested ?? "")">
+            <td class="mono">@item.Since.Format("dd.MM HH:mm")</td>
+            <td class="mono fw-medium">@item.ProductCode</td>
+            <td>@item.ProductName</td>
+            <td class="num">@Quantity.Format(item.Quantity) @item.Unit</td>
+            <td class="mono">@(suggested ?? "— niciun raft liber")</td>
+            <td class="text-end"><button type="button" class="btn btn-sm btn-primary" data-action="putaway">Depozitează</button></td>
+          </tr>
+        }
+        @if (Model.Items.Count == 0)
+        {
+          <tr><td colspan="6" class="text-center cell-muted py-4">Nimic de depozitat. Marfa recepționată apare aici până o pui pe un raft.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @await Html.PartialAsync("~/Modules/Warehouse/Views/_Modal.cshtml", Model.Racks)
+</div>

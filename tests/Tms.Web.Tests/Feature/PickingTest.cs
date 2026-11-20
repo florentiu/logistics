@@ -11,7 +11,7 @@ namespace Tms.Web.Tests.Feature;
 /// Culegerea, prin HTTP (din <c>tests/Feature/PickingTest.php</c>): două comenzi fixe primesc
 /// produse din ERP, listele se fac de pe rafturi (ce nu are stoc rămâne lipsă), se culege în
 /// zona de expediere și se încarcă (marfa iese din depozit). La „De rezolvat”: comenzile fără
-/// listă, lipsurile și listele rămase neculese. Pagina Culegere vine cu paginile.
+/// listă, lipsurile și listele rămase neculese. Și pagina Culegere.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
@@ -64,10 +64,35 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task ListsAreMadeFromTheRacksAndWhatIsMissingShows()
     {
+        var before = await PageAsync("/warehouse/picking");
+        Assert.Contains("2 comenzi fără listă de culegere (din ultimele 2 zile)", before, StringComparison.Ordinal);
+        Assert.Contains("data-action=\"prepare\">Fă listele de culegere</button>", before, StringComparison.Ordinal);
+        Assert.Contains("Nicio listă de cules.", before, StringComparison.Ordinal);
+        Assert.Contains("Nimic în zona de expediere.", before, StringComparison.Ordinal);
         Assert.Equal(("info", "2 comenzi fără listă de culegere"), await AttentionAsync("warehouse.pending"));
 
         Assert.Equal("""{"prepared":2}""", (await browser.JsonAsync(HttpMethod.Post, "/api/picks/prepare")).Text);
         Assert.Equal("""{"prepared":0}""", (await browser.JsonAsync(HttpMethod.Post, "/api/picks/prepare")).Text);
+
+        var page = await PageAsync("/warehouse/picking");
+        Assert.Contains("Toate comenzile din ultimele 2 zile au listă de culegere.", page, StringComparison.Ordinal);
+        Assert.Contains($"data-order=\"{first}\"", page, StringComparison.Ordinal);
+        Assert.Contains("lipsă stoc", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-action=\"prepare\"", page, StringComparison.Ordinal);
+        Assert.Contains("<h2>De cules</h2><span class=\"caps ms-auto\">2</span>", page, StringComparison.Ordinal);
+        Assert.Contains(
+            "<li>\n                      <span class=\"mono pick-where\">A-01-1</span>\n                      <span>Tricouri din bumbac</span>\n                      <span class=\"pick-qty\">6 BUC</span>",
+            page,
+            StringComparison.Ordinal);
+        Assert.Contains("<li class=\"is-missing\">\n                      <span class=\"mono pick-where\">lipsă stoc</span>\n                      <span>Prosoape din bumbac</span>", page, StringComparison.Ordinal);
+        // rândurile listei, pentru fereastra „Culeasă” (ca json_encode din PHP: diacriticele escapate)
+        Assert.Contains(
+            "data-lines=\"[{&quot;sku&quot;:&quot;SKU-1&quot;,&quot;name&quot;:&quot;Tricouri din bumbac&quot;,&quot;unit&quot;:&quot;BUC&quot;,&quot;quantity&quot;:6,&quot;location&quot;:&quot;A-01-1&quot;},",
+            page,
+            StringComparison.Ordinal);
+        Assert.Contains("&quot;location&quot;:null}]\"", page, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"mono\">18.11 17:00</td>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-action=\"refill\"", page, StringComparison.Ordinal);
 
         Assert.Equal(
             $$"""[{"order_number":"{{first}}","sku":"SKU-1","location":"A-01-1","quantity":6.000},{"order_number":"{{first}}","sku":"SKU-1","location":"A-02-1","quantity":4.000},{"order_number":"{{first}}","sku":"SKU-2","location":null,"quantity":5.000},{"order_number":"{{second}}","sku":"SKU-1","location":"A-02-1","quantity":4.000}]""",
@@ -97,9 +122,21 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(9, await QuantityAtAsync(Location.DispatchCode));
         Assert.Equal(17, await QuantityAtAsync("A-02-1")); // din 20: 3 culese, 4 încă promise celeilalte comenzi
 
+        var page = await PageAsync("/warehouse/picking");
+        Assert.Contains("incompletă", page, StringComparison.Ordinal);
+        Assert.Contains($"<tr data-pick=\"{id}\" data-order=\"{first}\">\n              <td class=\"mono fw-medium\">{first}</td>", page, StringComparison.Ordinal); // la expediere, fără rândurile listei
+        Assert.Contains("<td class=\"mono\">18.11 17:00</td>\n              <td>Ana Test</td>", page, StringComparison.Ordinal);
+        Assert.Contains("data-action=\"load\">Încărcată</button>", page, StringComparison.Ordinal);
+        Assert.Contains("<h2>La expediere</h2><span class=\"caps ms-auto\">1</span>", page, StringComparison.Ordinal);
+        Assert.Contains("<a href=\"/warehouse/picking\" title=\"Culeasă, așteaptă încărcarea\">9</a>", await PageAsync("/warehouse"), StringComparison.Ordinal);
+
         Assert.Equal("loaded", (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/load")).Body!["pick"]!["status"]!.GetValue<string>());
         await RefusedAsync($"/api/picks/{id}/pick", null);
         Assert.Equal(0, await QuantityAtAsync(Location.DispatchCode));
+        var moves = await PageAsync("/warehouse/moves?date=2026-11-18");
+        Assert.Contains("Culegere", moves, StringComparison.Ordinal);
+        Assert.Contains("<td>Încărcare</td>", moves, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"mono\">Expediere</td>\n            <td class=\"mono\">Încărcată</td>", moves, StringComparison.Ordinal); // marfa iese din depozit
 
         Assert.Equal(
             """[{"action":"pick.done","user_name":"Ana Test"},{"action":"pick.loaded","user_name":"Ana Test"}]""",
@@ -113,6 +150,7 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
     {
         await browser.JsonAsync(HttpMethod.Post, "/api/picks/prepare"); // Prosoape: 5 lipsă
         Assert.Null(await AttentionAsync("warehouse.refill"));
+        Assert.DoesNotContain("Completează lipsurile", await PageAsync("/warehouse/picking"), StringComparison.Ordinal);
 
         var warehouse = app.Services.GetRequiredService<IWarehouseRepository>();
         var at = RomanianClock.At(new DateTime(2026, 11, 18, 16, 30, 0));
@@ -121,6 +159,11 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
 
         Assert.Equal(("warning", $"Lista comenzii {first} se poate completa din stoc"), await AttentionAsync("warehouse.refill"));
         Assert.Null(await AttentionAsync("warehouse.short")); // nu mai e o lipsă fără stoc
+        var page = await PageAsync("/warehouse/picking");
+        Assert.Contains("data-action=\"refill-all\">Completează lipsurile (1)</button>", page, StringComparison.Ordinal);
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Count(page, "data-action=\"refill\""));
+        Assert.Contains($"data-order=\"{first}\"\n                data-lines=", page, StringComparison.Ordinal);
+        Assert.True(page.IndexOf("data-action=\"refill\"", StringComparison.Ordinal) < page.IndexOf($"data-order=\"{second}\"", StringComparison.Ordinal)); // pe lista ei, nu pe a celeilalte
 
         Assert.Equal("""{"refilled":1}""", (await browser.JsonAsync(HttpMethod.Post, "/api/picks/refill")).Text);
         Assert.Null(await AttentionAsync("warehouse.refill"));
@@ -146,6 +189,25 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
 
         // întâi cea culeasă prima, deși lista ei s-a făcut a doua
         Assert.Equal([second, first], (await app.Services.GetRequiredService<IPickRepository>().WithStatusAsync(PickStatus.Picked)).Select(p => p.OrderNumber));
+        var page = await PageAsync("/warehouse/picking");
+        Assert.True(page.IndexOf($"data-order=\"{second}\"", StringComparison.Ordinal) < page.IndexOf($"data-order=\"{first}\"", StringComparison.Ordinal));
+        Assert.Contains("<span class=\"cell-muted\">—</span>", page, StringComparison.Ordinal); // a doua comandă, întreagă
+    }
+
+    [Fact]
+    public async Task OneOrderWithoutAListIsSaidSo()
+    {
+        await database.ExecuteAsync("UPDATE orders SET lines = '[]' WHERE number = @second", new { second });
+
+        Assert.Contains("O comandă fără listă de culegere", await PageAsync("/warehouse/picking"), StringComparison.Ordinal);
+    }
+
+    private async Task<string> PageAsync(string path)
+    {
+        var page = await browser.GetAsync(path);
+        Assert.True(page.StatusCode == HttpStatusCode.OK, $"{path}: {page.StatusCode}");
+
+        return await page.Content.ReadAsStringAsync();
     }
 
     private async Task<(string Severity, string Title)?> AttentionAsync(string key) =>

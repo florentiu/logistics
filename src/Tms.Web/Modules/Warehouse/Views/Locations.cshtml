@@ -1,0 +1,64 @@
+@model Tms.Web.Modules.Warehouse.Http.LocationsPage
+@using Tms.Shared
+@using Tms.Warehouse
+@* Rafturile, pe rânduri: ce e în fiecare, care sunt blocate și ce se potrivește cu căutarea (un clic blochează sau deblochează). *@
+<div class="locations-page" data-module="warehouse">
+  <div class="page-toolbar">
+    <form method="get" action="@Url.Content("~/warehouse/locations")" class="d-flex flex-wrap gap-2" data-ref="filters">
+      <input type="search" name="q" value="@Model.Query" class="form-control form-control-sm" placeholder="Caută locația sau produsul" aria-label="Caută">
+      <button type="submit" class="btn btn-sm btn-outline-secondary">Caută</button>
+    </form>
+    <span class="rack-legend">
+      <span class="rack-key">Liberă</span>
+      <span class="rack-key is-used">Ocupată</span>
+      <span class="rack-key is-blocked">Blocată</span>
+    </span>
+    <span class="ms-auto small text-body-secondary">@(Model.Blocked == 1 ? "O locație blocată" : Model.Blocked + " locații blocate") · un click pe o locație o blochează sau o deblochează</span>
+  </div>
+
+  @foreach (var row in Model.Rows)
+  {
+    <section class="tms-card rack-row">
+      <header class="tms-card-head"><h2>Rândul @row.Name</h2></header>
+      <div class="table-scroll">
+        <div class="rack-grid" style="--columns: @row.ColumnCount">
+          @foreach (var level in row.Levels)
+          {
+            foreach (var location in row.At(level))
+            {
+              if (location is null)
+              {
+                <span class="rack-cell is-none" aria-hidden="true"></span>
+                continue;
+              }
+              var items = Model.In(location);
+              <button type="button" class="@Css.Classes("rack-cell", ("is-used", items.Count > 0), ("is-blocked", location.IsBlocked), ("is-match", Model.Matches(location)))"
+                data-action="location" data-code="@location.Code" data-reason="@(location.BlockedReason ?? "")"
+                title="@Model.TitleOf(location)">
+                <span class="mono rack-code">@location.Code</span>
+                @if (location.IsBlocked)
+                {
+                  <span class="rack-what">Blocată</span>
+                }
+                else if (items.Count > 0)
+                {
+                  <span class="rack-what"><span class="mono">@items[0].ProductCode</span> · @Quantity.Format(items[0].Quantity)@* „+” scris ca atare (encoderul l-ar face &#x2B;); restul sunt cifre *@@Html.Raw(items.Count > 1 ? " +" + (items.Count - 1) : "")</span>
+                }
+                else
+                {
+                  <span class="rack-what">liberă</span>
+                }
+              </button>
+            }
+          }
+        </div>
+      </div>
+    </section>
+  }
+  @if (Model.Rows.Count == 0)
+  {
+    <div class="tms-card p-4 text-center cell-muted">Depozitul nu are încă locații.</div>
+  }
+
+  @await Html.PartialAsync("~/Modules/Warehouse/Views/_Modal.cshtml", (IReadOnlyList<Location>)[])
+</div>

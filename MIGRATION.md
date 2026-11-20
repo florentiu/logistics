@@ -216,7 +216,7 @@ Laravel (`php artisan tenants:migrate`) înainte.
 | `Warehouse/WarehouseModule`, `WarehouseApiController`, `PickingApiController` | `Modules/Warehouse/...`: depozitarea, blocarea locațiilor, listele de culegere (`/api/stock/putaway`, `/api/locations/{code}/...`, `/api/picks/...`) |
 | `StockOnReceipt` (observatorul recepției) | același: la recepție, marfa bună intră în zona de recepție, dacă Depozitul e pornit |
 | `StockSearchSource`, `StockAttention` | aceleași: produsele și locațiile în Ctrl K; lipsuri, liste neculese, marfă uitată în recepție, locații blocate |
-| `tests/Feature/WarehouseTest.php`, `PickingTest.php` | `WarehouseTest`, `PickingTest`: API-ul, stocul, istoricul, căutarea, „De rezolvat”; paginile vin cu ele |
+| `tests/Feature/WarehouseTest.php`, `PickingTest.php` | `WarehouseTest`, `PickingTest`: paginile, API-ul, stocul, istoricul, căutarea, „De rezolvat” (vezi și „Paginile: ce e portat”) |
 | `Loading/LoadingModule`, `LoadingApiController` | `Modules/Loading/...`: `POST /api/loads/load` (o încărcătură pleacă doar când tot e cules) |
 | `tests/Feature/LoadingTest.php` | `LoadingTest`: API-ul, ordinea opririlor și starea încărcăturilor (prin `LoadingService`); pagina vine cu paginile |
 | `Labels/LabelsModule`, `ParcelsController` | `Modules/Labels/...`: `/api/parcels` (coletele planului, câmpurile foii, corecturile); foile de tipărit (`labels/...`) vin cu paginile |
@@ -269,6 +269,8 @@ modul în `Modules/<Modul>/Views/`. JS-ul și SCSS-ul rămân aceleași, cu Vite
 | `Inbound/Http/InboundController` (`inbound`, `inbound/docks`, `inbound/receive/{id}`, `inbound/issues`) și `inbound::*` | `Modules/Inbound/Http/InboundPagesController`, `Modules/Inbound/Views/*.cshtml`; lista și rampele au modelele lor (`ArrivalsPage`, `DocksPage`: fereastra zilei, pozițiile) |
 | `InboundController::day()` (`?date=`, implicit azi) | `Request.DayOrToday(clock)`; o zi care nu există e azi (PHP o muta: 30.02 → 2.03), ca la `Request.Day` |
 | `InboundTest.php` (paginile) | `InboundTest`, plus teste noi pentru listă (stări, filtre, butoane), rampe (fereastra, rampele, pozițiile, culorile), recepție și Neconformități |
+| `Warehouse/Http/WarehouseController` (`warehouse`, `/putaway`, `/picking`, `/locations`, `/moves`) și `warehouse::*` | `Modules/Warehouse/Http/WarehousePagesController`, `Modules/Warehouse/Views/*.cshtml`; modelele paginilor în `WarehousePages.cs` (`StockPage`, `PutawayPage`, `PickingPage`, `LocationsPage` cu `RackRow`, `MovesPage`) |
+| `WarehouseTest.php`, `PickingTest.php` (paginile) | `WarehouseTest`, `PickingTest`, plus teste noi pentru Stoc (totaluri, rafturi, căutare), Depozitare (raftul sugerat, fără raft liber), Locații (rânduri, niveluri, blocate, căutare), Mișcări și Culegere (rândurile listelor, butoanele, lipsurile) |
 
 **Diferențe față de Laravel, la pagini:**
 - Pagina 429 („Prea multe încercări”) e ca celelalte. Laravel n-avea una a lui și arăta pagina
@@ -281,6 +283,11 @@ modul în `Modules/<Modul>/Views/`. JS-ul și SCSS-ul rămân aceleași, cu Vite
   Browserul le deschide la fel.
 - Diacriticele rămân ca atare în HTML (`WebEncoderOptions`), ca în Blade.
 - În adrese, spațiul din căutare e `%20`, nu `+` (`http_build_query`). Browserul le citește la fel.
+- Rândurile listei de cules (`data-lines`, JSON) au cantitățile ca `6`, nu `6.0` (`json_encode`).
+  JavaScript-ul citește același număr.
+- Encoderul HTML din .NET scrie câteva semne ca entități (`+` ca `&#x2B;`, `'` ca `&#x27;`).
+  Browserul le arată la fel. Unde Blade le scria ca atare și textul e sigur (Locații: „+1”),
+  .NET le scrie tot ca atare.
 
 ## Cum se traduce codul
 

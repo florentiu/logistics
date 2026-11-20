@@ -1,0 +1,73 @@
+@model Tms.Web.Modules.Warehouse.Http.StockPage
+@using Tms.Shared
+@* Stocul pe produse: totalul, ce așteaptă în recepție, ce e cules și pe ce rafturi. *@
+<div class="stock-page" data-module="warehouse">
+  <div class="page-toolbar">
+    <form method="get" action="@Url.Content("~/warehouse")" class="d-flex flex-wrap gap-2" data-ref="filters">
+      <input type="search" name="q" value="@Model.Query" class="form-control form-control-sm" placeholder="Caută codul, produsul sau locația" aria-label="Caută">
+      <button type="submit" class="btn btn-sm btn-outline-secondary">Caută</button>
+    </form>
+    <span class="ms-auto small text-body-secondary">@Model.Products.Count din @Model.Total produse</span>
+  </div>
+
+  <div class="tms-card table-scroll">
+    <table class="table align-middle tms-table stock-table">
+      <thead>
+        <tr>
+          <th>Cod</th>
+          <th>Produs</th>
+          <th>UM</th>
+          <th class="num">Total</th>
+          <th class="num">În recepție</th>
+          <th class="num">La expediere</th>
+          <th>Pe rafturi</th>
+        </tr>
+      </thead>
+      <tbody>
+        @foreach (var p in Model.Products)
+        {
+          <tr>
+            <td class="mono fw-medium">@p.Code</td>
+            <td>@p.Name</td>
+            <td>@p.Unit</td>
+            <td class="num fw-medium">@Quantity.Format(p.Total)</td>
+            <td class="num">
+              @if (p.Receiving > 0)
+              {
+                <a href="@Url.Content("~/warehouse/putaway")" class="status-chip is-warning" title="De depozitat"><span class="statusbar-dot" aria-hidden="true"></span>@Quantity.Format(p.Receiving)</a>
+              }
+              else
+              {
+                <span class="cell-muted">—</span>
+              }
+            </td>
+            <td class="num">
+              @if (p.Dispatch > 0)
+              {
+                <a href="@Url.Content("~/warehouse/picking")" title="Culeasă, așteaptă încărcarea">@Quantity.Format(p.Dispatch)</a>
+              }
+              else
+              {
+                <span class="cell-muted">—</span>
+              }
+            </td>
+            <td>
+              <span class="stock-places">
+                @foreach (var (code, quantity) in p.Racks)
+                {
+                  <a class="stock-place" href="@Url.Content("~/warehouse/locations" + QueryString.Create("q", code))"><span class="mono">@code</span> @Quantity.Format(quantity)</a>
+                }
+              </span>
+            </td>
+          </tr>
+        }
+        @if (Model.Products.Count == 0)
+        {
+          <tr><td colspan="7" class="text-center cell-muted py-4">
+            @(Model.Total == 0 ? "Stocul e gol. Marfa intră aici la recepția sosirilor, apoi se depozitează pe rafturi." : "Niciun produs pentru căutarea aleasă.")
+          </td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

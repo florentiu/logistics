@@ -1,0 +1,50 @@
+@model Tms.Web.Modules.Warehouse.Http.MovesPage
+@using Tms.Shared
+@using Tms.Warehouse
+@* Registrul de stoc al zilei: intrările, depozitările, culegerile și încărcările, cele mai noi întâi. *@
+<div class="moves-page" data-module="warehouse">
+  <div class="page-toolbar">
+    <form method="get" action="@Url.Content("~/warehouse/moves")" class="d-flex flex-wrap gap-2" data-ref="filters">
+      <input type="date" name="date" value="@Model.Day" class="form-control form-control-sm" aria-label="Ziua">
+    </form>
+    <span class="ms-auto small text-body-secondary">@(Model.Moves.Count == 1 ? "O mișcare" : Model.Moves.Count + " mișcări")</span>
+  </div>
+
+  <div class="tms-card table-scroll">
+    <table class="table align-middle tms-table moves-table">
+      <thead>
+        <tr>
+          <th>Ora</th>
+          <th>Ce</th>
+          <th>Cod</th>
+          <th>Produs</th>
+          <th class="num">Cantitate</th>
+          <th>De unde</th>
+          <th>Unde</th>
+          <th>Aviz / comandă</th>
+          <th>Cine</th>
+        </tr>
+      </thead>
+      <tbody>
+        @foreach (var m in Model.Moves)
+        {
+          <tr>
+            <td class="mono">@m.At.Format("HH:mm")</td>
+            <td>@m.Kind.Title</td>
+            <td class="mono">@m.ProductCode</td>
+            <td>@m.ProductName</td>
+            <td class="num">@Quantity.Format(m.Quantity) @m.Unit</td>
+            <td class="mono">@(m.From is not null ? Location.TitleOf(m.From) : "—")</td>
+            <td class="mono">@Location.TitleOf(m.To)</td>
+            <td class="mono">@(m.Reference != "" ? m.Reference : "—")</td>
+            <td>@m.UserName</td>
+          </tr>
+        }
+        @if (Model.Moves.Count == 0)
+        {
+          <tr><td colspan="9" class="text-center cell-muted py-4">Nicio mișcare de stoc în ziua aleasă.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
