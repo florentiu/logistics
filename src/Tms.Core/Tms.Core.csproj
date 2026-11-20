@@ -9,4 +9,9 @@
     <RootNamespace>Tms</RootNamespace>
     <AssemblyName>Tms.Core</AssemblyName>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Schema oficială ANAF pentru RO e-Transport v2, cu care se verifică fiecare declarație -->
+    <EmbeddedResource Include="ETransport/Schema/schema_ETR_v2_20230126.xsd" LogicalName="Tms.ETransport.schema_ETR_v2.xsd" />
+  </ItemGroup>
 </Project>

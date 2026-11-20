@@ -29,7 +29,7 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 | 2 | Orders, Routing, History | portat |
 | 3 | Settings, Inbound | portat |
 | 4 | Planning, Warehouse | portat |
-| 5 | Loading, ETransport, Shipping | Loading portat; ETransport și Shipping urmează |
+| 5 | Loading, ETransport, Shipping | Loading și ETransport portate; Shipping urmează |
 | 6 | Labels | — |
 
 | Test PHP | În .NET |
@@ -52,6 +52,9 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 | `tests/Unit/WarehouseServiceTest.php` | `WarehouseServiceTest` |
 | `tests/Unit/PickingServiceTest.php` | `PickingServiceTest` |
 | `tests/Unit/LoadingServiceTest.php` | `LoadingServiceTest` |
+| `tests/Unit/ETransportTest.php` | `ETransportTest` |
+| `tests/Unit/TripDeclarationsTest.php` | `TripDeclarationsTest` |
+| `tests/Characterization/LabelsAndETransportCharacterizationTest.php` | `LabelsAndETransportCharacterizationTest`: `etransport-v1.json` (XML-ul identic, octet cu octet); foile vin cu Labels |
 | `tests/Characterization/OrdersAndRoutingCharacterizationTest.php` | `RoutingCharacterizationTest` (`rutare.json`, cu cache-ul în memorie); căutarea comenzilor și cache-ul din bază vin cu Tms.Web |
 
 Testele noi, fără pereche în PHP, verifică ce în PHP făcea limbajul sau Laravel: `Row`,
@@ -100,6 +103,10 @@ Testele noi, fără pereche în PHP, verifică ce în PHP făcea limbajul sau La
 | o metodă cu numele clasei (`Pick::pick()`) | alt nume: `Pick.Collect(...)`; în serviciu rămâne `PickingService.PickAsync` |
 | `Location::RECEIVING` și `Location::receiving()` | `Location.ReceivingCode` (textul) și `Location.Receiving()` (locația) |
 | chei compuse ca text („A-02-1\|SKU-1”) | tuple: `(Location, Sku)` |
+| `ETransport\ETransport` | `Declarations` (clasa nu poate purta numele namespace-ului) |
+| `DOMDocument` cu `formatOutput` | `LibxmlText.Write`: același text ca libxml (`<x/>`, 2 spații, escaparea atributelor); `XmlWriter` scrie `<x />` |
+| `schemaValidate` (libxml) | `XDocument.Validate` pe schema ANAF (resursă în Tms.Core); „atribut obligatoriu lipsă” e scris ca la libxml, restul mesajelor sunt cele din .NET, cu elementul în față |
+| array-ul `summary()` | `Consignment` (record) + `ToJson()` |
 
 **Nume schimbate.** O clasă nu poate purta numele namespace-ului ei. Din alt namespace,
 `History` ar însemna namespace-ul, nu clasa. Așa că `History\History` devine
