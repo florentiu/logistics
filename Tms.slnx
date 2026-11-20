@@ -1,8 +1,11 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Tms.Core/Tms.Core.csproj" />
+    <Project Path="src/Tms.Web/Tms.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Tms.Core.Tests/Tms.Core.Tests.csproj" />
+    <Project Path="tests/Tms.Testing/Tms.Testing.csproj" />
+    <Project Path="tests/Tms.Web.Tests/Tms.Web.Tests.csproj" />
   </Folder>
 </Solution>

@@ -9,7 +9,7 @@ namespace Tms.Tests.Characterization;
 /// <summary>
 /// Comportamentul planificării, față de ce a fotografiat PHP (tests/Support/golden/). Datele
 /// și ora sunt fixe (18.11.2026, 17:00). În PHP prin baza de date; aici în memorie, cu aceleași
-/// date. Ziua confirmată (zi-confirmata.json) citește tabelele direct, deci vine cu Tms.Web.
+/// date. Ziua confirmată (zi-confirmata.json) citește tabelele direct, deci e în Tms.Web.Tests.
 /// </summary>
 public sealed class PlanningCharacterizationTest
 {

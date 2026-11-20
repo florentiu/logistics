@@ -10,10 +10,17 @@
   <ItemGroup>
     <PackageVersion Include="QRCoder" Version="1.9.0" />
   </ItemGroup>
+  <!-- Aplicația (Tms.Web): PostgreSQL (Npgsql), interogările (Dapper), migrările schemei (DbUp) -->
+  <ItemGroup>
+    <PackageVersion Include="Dapper" Version="2.1.89" />
+    <PackageVersion Include="dbup-postgresql" Version="7.0.1" />
+    <PackageVersion Include="Npgsql" Version="10.0.3" />
+  </ItemGroup>
   <!-- Testele: xUnit v3, ceasul fix (FakeTimeProvider), Mono.Cecil pentru ArchitectureTest -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.0" />
     <PackageVersion Include="Mono.Cecil" Version="0.11.6" />
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.v3.assert" Version="4.0.3" />
   </ItemGroup>
 </Project>

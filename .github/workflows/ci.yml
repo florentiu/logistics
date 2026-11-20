@@ -104,6 +104,25 @@ jobs:
   dotnet:
     name: .NET (compilare și teste)
     runs-on: ubuntu-latest
+
+    # testele aplicației (Tms.Web.Tests) rulează pe PostgreSQL; baza de test o creează ele
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: tms
+          POSTGRES_PASSWORD: tms-local
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tms"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      TMS_TEST_DATABASE: Host=127.0.0.1;Port=5432;Database=tms_dotnet_test;Username=tms;Password=tms-local
+
     steps:
       - uses: actions/checkout@v4
 

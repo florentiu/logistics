@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Tms.Core/Tms.Core.csproj" />
+    <ProjectReference Include="../Tms.Testing/Tms.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>

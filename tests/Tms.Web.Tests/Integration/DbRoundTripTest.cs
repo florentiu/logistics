@@ -1,0 +1,197 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using Tms.Geo;
+using Tms.Inbound;
+using Tms.Loading;
+using Tms.Routing;
+using Tms.Shared;
+using Tms.Tests.Support;
+using Tms.Tests.Support.InMemory;
+using Tms.Warehouse;
+using Tms.Web.Infrastructure;
+using Tms.Web.Modules.Fleet.Infrastructure;
+using Tms.Web.Modules.Inbound.Infrastructure;
+using Tms.Web.Modules.Loading.Infrastructure;
+using Tms.Web.Modules.Orders.Infrastructure;
+using Tms.Web.Modules.Planning.Infrastructure;
+using Tms.Web.Modules.Warehouse.Infrastructure;
+using Tms.Web.Tests.Support;
+
+namespace Tms.Web.Tests.Integration;
+
+/// <summary>
+/// Ce scriu repository-urile se citește înapoi la fel, în ordinea așteptată de nucleu. În PHP
+/// asta o acopereau testele paginilor (tests/Feature). Aici fiecare interogare rulează măcar o
+/// dată pe PostgreSQL, înainte să vină paginile.
+/// </summary>
+[Collection(DatabaseTests.Name)]
+public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
+{
+    private static readonly DateOnly Day = new(2026, 11, 18);
+
+    private static readonly DateTimeOffset Now = RomanianClock.At(TestData.Now);
+
+    public async ValueTask InitializeAsync() => await database.ResetAsync();
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    [Fact]
+    public async Task OrdersAndFleetComeBackAsInTheFixture()
+    {
+        await database.LoadFixtureAsync();
+        var orders = new DbOrderRepository(database.Database);
+
+        var window = await orders.BetweenAsync(new DateTime(2026, 11, 17, 16, 0, 0), new DateTime(2026, 11, 18, 16, 0, 0));
+        Assert.Equal(InMemoryTms.WindowNumbers(), window.Select(o => o.Number));
+        Assert.Equal(window[0].ToJson(Now).ToJsonString(), (await orders.FindAsync(window[0].Number))?.ToJson(Now).ToJsonString());
+        Assert.Null(await orders.FindAsync("CMD-99999"));
+        var many = await orders.FindManyAsync([window[1].Number, window[0].Number, window[1].Number, "CMD-99999"]);
+        Assert.Equal([window[0].Number, window[1].Number], many.Keys.Order()); // fiecare o dată, fără cele care nu există
+
+        var fleet = await new DbFleetRepository(database.Database).AllAsync();
+        Assert.Equal(TestData.Fleet().Select(v => v.GetString("id")), fleet.Select(v => v.Id));
+    }
+
+    [Fact]
+    public async Task SettingsAreOneRowOfJson()
+    {
+        var settings = new DbSettingsRepository(database.Database);
+        Assert.Empty(await settings.LoadAsync());
+
+        await settings.SaveAsync(new JsonObject { ["depot"] = "Brașov", ["maxDetourKm"] = 20 });
+        await settings.SaveAsync(new JsonObject { ["depot"] = "Iași", ["maxDetourKm"] = 25 });
+        Assert.Equal("""{"depot":"Iași","maxDetourKm":25}""", (await settings.LoadAsync()).ToJsonString(new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+        Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*) FROM settings"));
+
+        await database.ExecuteAsync("UPDATE settings SET value = 'nu e JSON' WHERE name = 'planning'");
+        Assert.Empty(await settings.LoadAsync()); // un rând stricat: setările implicite
+
+        await settings.DeleteAsync();
+        Assert.Equal(0, await database.ValueAsync<int>("SELECT count(*) FROM settings"));
+    }
+
+    [Fact]
+    public async Task RoadCacheKeepsWhatTheServerAnswered()
+    {
+        var cache = new DbRoadCache(database.Database);
+        string[] keys = ["a", "b"];
+        await cache.SaveDistancesAsync(keys, [new("b", "a", 12.5, 15), new("a", "b", 12.4, 14)]);
+        await cache.SaveDistancesAsync(keys, [new("a", "b", 10, 11)]); // înlocuiește tot ce era între cheile astea
+
+        Assert.Equal([new RoadDistance("a", "b", 10, 11)], await cache.DistancesAsync(["a", "b", "c"]));
+
+        var route = new RoadRoute([new Point(44.4268, 26.1025), new Point(45.6427, 25.5887)], 171.5, 160);
+        await cache.SaveRouteAsync("drum", route, At("2026-11-18 10:00:00"));
+        await cache.SaveRouteAsync("drum", route with { Km = 170 }, At("2026-11-18 11:00:00"));
+
+        var found = await cache.RouteAsync("drum");
+        Assert.Equal(route.Coords, found!.Coords);
+        Assert.Equal((170.0, 160.0), (found.Km, found.Minutes));
+        Assert.Null(await cache.RouteAsync("alt-drum"));
+    }
+
+    [Fact]
+    public async Task ArrivalsComeBackWithTheirLinesThroughEveryStep()
+    {
+        var arrivals = new DbArrivalRepository(database.Database);
+        var announced = Arrival.Announce(
+            "AVZ-1", "Furnizor SRL", "12345678", At("2026-11-18 09:00:00"), 30, null, null,
+            [new ArrivalLine("P-2", "Produs doi", "buc", 10), new ArrivalLine("P-1", "Produs unu", "kg", 5.5)],
+            At("2026-11-17 15:00:00"));
+
+        var saved = await arrivals.SaveAsync(announced);
+        Assert.Equal(1, saved.Id);
+        Assert.Equal(announced.Lines, saved.Lines);
+        Assert.Equal(announced with { Id = 1, Lines = saved.Lines }, saved);
+
+        var unloading = await arrivals.SaveAsync(saved.CheckIn("b 12 abc", At("2026-11-18 09:05:00")).DockAt(2, At("2026-11-18 09:10:00")));
+        Assert.Equal(unloading, await arrivals.UnloadingAtAsync(2) is { } atDock ? atDock with { Lines = unloading.Lines } : null);
+        Assert.Null(await arrivals.UnloadingAtAsync(1));
+
+        var received = await arrivals.SaveAsync(unloading.Receive(
+            new Dictionary<string, LineCount> { ["P-2"] = new(8, 1), ["P-1"] = new(5.5, 0) },
+            At("2026-11-18 10:00:00")));
+        Assert.Equal([new ArrivalLine("P-2", "Produs doi", "buc", 10, 8, 1), new ArrivalLine("P-1", "Produs unu", "kg", 5.5, 5.5, 0)], received.Lines);
+        Assert.Equal(2, await database.ValueAsync<int>("SELECT count(*) FROM arrival_lines"));
+        Assert.Equal([1], (await arrivals.WithOpenIssuesAsync()).Select(a => a.Id));
+
+        var resolved = await arrivals.SaveAsync(received.Resolve("Diferență acceptată", At("2026-11-18 11:00:00")));
+        Assert.Empty(await arrivals.WithOpenIssuesAsync());
+        Assert.Equal((ArrivalStatus.Received, "B 12 ABC", "Diferență acceptată"), (resolved.Status, resolved.Plate, resolved.Resolution));
+        Assert.Equal(["AVZ-1"], (await arrivals.OfDayAsync(Day)).Select(a => a.Number));
+        Assert.Empty(await arrivals.OfDayAsync(Day.AddDays(1)));
+        Assert.Equal(1, (await arrivals.FindByNumberAsync("AVZ-1"))?.Id);
+    }
+
+    [Fact]
+    public async Task StockFollowsTheMovesAndWhatReachesZeroDisappears()
+    {
+        var warehouse = new DbWarehouseRepository(database.Database);
+        foreach (var location in new[] { Location.Receiving(), Location.Rack("B", 1, 1), Location.Rack("A", 2, 1), Location.Rack("A", 1, 2) })
+        {
+            await warehouse.SaveLocationAsync(location);
+        }
+        await warehouse.SaveLocationAsync(Location.Rack("A", 2, 1).Block("Raft rupt"));
+
+        Assert.Equal(["A-01-2", "A-02-1", "B-01-1", "RECEPTIE"], (await warehouse.LocationsAsync()).Select(l => l.Code));
+        Assert.Equal("Raft rupt", (await warehouse.LocationAsync("A-02-1"))?.BlockedReason);
+
+        StockMove Move(string at, MoveKind kind, double quantity, string? from, string? to) =>
+            new(At($"2026-11-18 {at}"), kind, "SKU-1", "Produs", "buc", quantity, from, to, "AVZ-1", "Ana Test");
+        await warehouse.RecordAsync(Move("10:00:00", MoveKind.Receipt, 10, null, "RECEPTIE"));
+        await warehouse.RecordAsync(Move("10:30:00", MoveKind.Putaway, 3.3335, "RECEPTIE", "A-01-2"));
+        Assert.Equal([("A-01-2", 3.334), ("RECEPTIE", 6.667)], (await warehouse.StockAsync()).Select(i => (i.Location, i.Quantity)));
+
+        await warehouse.RecordAsync(Move("11:00:00", MoveKind.Putaway, 6.667, "RECEPTIE", "B-01-1"));
+        Assert.Empty(await warehouse.StockAtAsync("RECEPTIE")); // ajuns la zero: nu mai e în stoc
+        Assert.Equal([("A-01-2", At("2026-11-18 10:30:00")), ("B-01-1", At("2026-11-18 11:00:00"))], (await warehouse.StockOfAsync("SKU-1")).Select(i => (i.Location, i.Since)));
+
+        Assert.True(await warehouse.HasReceiptAsync("AVZ-1", "SKU-1"));
+        Assert.False(await warehouse.HasReceiptAsync("AVZ-2", "SKU-1"));
+        Assert.Equal([10.0], (await warehouse.ReceiptsBetweenAsync(At("2026-11-18 09:00:00"), At("2026-11-18 10:00:00"))).Select(m => m.Quantity));
+        Assert.Empty(await warehouse.ReceiptsBetweenAsync(At("2026-11-18 10:00:00"), At("2026-11-18 12:00:00")));
+        Assert.Equal(["11:00", "10:30", "10:00"], (await warehouse.MovesOnAsync(Day)).Select(m => m.At.ToString("HH:mm", CultureInfo.InvariantCulture))); // cele mai noi întâi
+        Assert.Empty(await warehouse.MovesOnAsync(Day.AddDays(1)));
+    }
+
+    [Fact]
+    public async Task PicksComeBackWithTheirLinesAndReserveStockWhileOpen()
+    {
+        var picks = new DbPickRepository(database.Database);
+        var at = At("2026-11-18 12:00:00");
+        var open = await picks.SaveAsync(Pick.Prepare("CMD-1", "Client SRL", [new PickLine("SKU-1", "Produs", "buc", 3, "A-01-2"), new PickLine("SKU-2", "Lipsă", "buc", 2, null)], at));
+
+        Assert.Equal((1, PickStatus.Open, 2), (open.Id, open.Status, open.Lines.Count));
+        Assert.Equal(new Dictionary<(string, string), double> { [("A-01-2", "SKU-1")] = 3 }, await picks.ReservedAsync());
+
+        var picked = await picks.SaveAsync(open.Collect(new Dictionary<int, double> { [0] = 2.5 }, "Ion", at.AddHours(1)));
+        Assert.Equal([2.5, 0.0], picked.Lines.Select(l => l.Picked));
+        Assert.Equal((PickStatus.Picked, "Ion", at.AddHours(1)), (picked.Status, picked.Picker, picked.PickedAt));
+        Assert.Empty(await picks.ReservedAsync()); // culeasă: nu mai ține stocul
+        Assert.Equal(2, await database.ValueAsync<int>("SELECT count(*) FROM pick_lines"));
+
+        await picks.SaveAsync(picked.Load(at.AddHours(2)));
+        Assert.Equal([1], (await picks.WithStatusAsync(PickStatus.Loaded)).Select(p => p.Id));
+        Assert.Empty(await picks.WithStatusAsync(PickStatus.Open));
+        Assert.Equal(["CMD-1"], (await picks.ForOrdersAsync(["CMD-1", "CMD-2"])).Keys);
+        Assert.Equal(1, (await picks.ForOrderAsync("CMD-1"))?.Id);
+        Assert.Null(await picks.FindAsync(2));
+    }
+
+    [Fact]
+    public async Task LoadsOfADayAreKeyedByLoad()
+    {
+        var loads = new DbLoadRepository(database.Database);
+        await loads.SaveAsync(new Loaded(Day, "v1", "Mașina B 01 TMS", 4, 9, At("2026-11-18 17:30:00"), "Ana Test"));
+        await loads.SaveAsync(new Loaded(Day, "curier", "Curier", 2, 3, At("2026-11-18 17:45:00"), "Ana Test"));
+        await loads.SaveAsync(new Loaded(Day.AddDays(1), "v1", "Mașina B 01 TMS", 1, 1, At("2026-11-19 17:30:00"), "Ana Test"));
+
+        var found = await loads.OnAsync(Day);
+
+        Assert.Equal(["v1", "curier"], found.Keys);
+        Assert.Equal(new Loaded(Day, "v1", "Mașina B 01 TMS", 4, 9, At("2026-11-18 17:30:00"), "Ana Test"), found["v1"]); // nu cea de a doua zi
+        Assert.Equal(new Loaded(Day, "curier", "Curier", 2, 3, At("2026-11-18 17:45:00"), "Ana Test"), found["curier"]);
+    }
+
+    private static DateTimeOffset At(string local) => RomanianClock.At(DateTime.Parse(local, CultureInfo.InvariantCulture));
+}

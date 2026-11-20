@@ -1,0 +1,135 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using Dapper;
+using Microsoft.Extensions.Logging.Abstractions;
+using Npgsql;
+using Tms.Tests.Support;
+using Tms.Web.Infrastructure;
+
+namespace Tms.Web.Tests.Support;
+
+/// <summary>
+/// Baza PostgreSQL a testelor (<c>tms_dotnet_test</c>, sau cea din <c>TMS_TEST_DATABASE</c>).
+/// La pornire se creează dacă lipsește și se refac tabelele din migrări (Migrator), de la zero.
+/// Înaintea fiecărui test, <see cref="ResetAsync"/> golește tabelele și pornește id-urile de la 1,
+/// ca în referințele PHP.
+/// </summary>
+public sealed class TestDatabase : IAsyncLifetime
+{
+    private const string Local = "Host=127.0.0.1;Port=5434;Database=tms_dotnet_test;Username=tms;Password=tms-local";
+
+    private readonly string connectionString = Environment.GetEnvironmentVariable("TMS_TEST_DATABASE") ?? Local;
+
+    private NpgsqlDataSource? source;
+
+    public Database Database => new(Source);
+
+    private NpgsqlDataSource Source => source ?? throw new InvalidOperationException("Baza de test nu e pornită.");
+
+    public async ValueTask InitializeAsync()
+    {
+        await CreateIfMissingAsync().ConfigureAwait(false);
+        source = NpgsqlDataSource.Create(connectionString);
+        await ExecuteAsync("DROP SCHEMA public CASCADE; CREATE SCHEMA public").ConfigureAwait(false);
+        new Migrator(connectionString, NullLogger<Migrator>.Instance).Run();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (source is not null)
+        {
+            await source.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Toate tabelele goale, cu numerotarea de la 1 (în afară de jurnalul migrărilor).</summary>
+    public async Task ResetAsync()
+    {
+        await using var connection = await Source.OpenConnectionAsync().ConfigureAwait(false);
+        var tables = await connection.QueryAsync<string>(
+            "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'schemaversions'").ConfigureAwait(false);
+        await connection.ExecuteAsync($"TRUNCATE {string.Join(", ", tables.Select(t => $"\"{t}\""))} RESTART IDENTITY CASCADE").ConfigureAwait(false);
+    }
+
+    /// <summary>Datele fixe ale testelor (flota și comenzile, din tests/Support/fixtures), ca în PHP (TmsFixture).</summary>
+    public async Task LoadFixtureAsync()
+    {
+        await InsertJsonAsync("vehicles", "fleet").ConfigureAwait(false);
+        await InsertJsonAsync("orders", "orders").ConfigureAwait(false);
+    }
+
+    /// <summary>Un rând scris direct în tabelă (rânduri vechi sau stricate, pe care aplicația nu le-ar scrie).</summary>
+    public async Task ExecuteAsync(string sql, object? parameters = null)
+    {
+        await using var connection = await Source.OpenConnectionAsync().ConfigureAwait(false);
+        await connection.ExecuteAsync(sql, parameters).ConfigureAwait(false);
+    }
+
+    public async Task<T?> ValueAsync<T>(string sql, object? parameters = null)
+    {
+        await using var connection = await Source.OpenConnectionAsync().ConfigureAwait(false);
+
+        return await connection.ExecuteScalarAsync<T>(sql, parameters).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Rândurile ca JSON, cum le dădea PHP (PDO): orele ca text <c>Y-m-d H:i:s</c>, numerele ca
+    /// numere, NULL ca null. Pentru comparația cu fișierele golden.
+    /// </summary>
+    public async Task<JsonArray> RowsAsync(string sql, object? parameters = null)
+    {
+        await using var connection = await Source.OpenConnectionAsync().ConfigureAwait(false);
+        var rows = await connection.QueryAsync(sql, parameters).ConfigureAwait(false);
+
+        return
+        [
+            .. rows.Select(row => (JsonNode?)new JsonObject(
+                ((IReadOnlyDictionary<string, object?>)row).Select(c => KeyValuePair.Create(c.Key, Value(c.Value))))),
+        ];
+    }
+
+    private static JsonNode? Value(object? value) => value switch
+    {
+        null => null,
+        DateTime time => time.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+        string text => text,
+        long number => number,
+        int number => number,
+        short number => number,
+        double number => number,
+        decimal number => number,
+        bool flag => flag,
+        _ => throw new NotSupportedException($"Tip de coloană neașteptat: {value.GetType().Name}"),
+    };
+
+    // fișierul JSON (o listă de rânduri) pus în tabelă așa cum e; baza face conversiile (text → oră)
+    private async Task InsertJsonAsync(string table, string fixture)
+    {
+        var json = await File.ReadAllTextAsync(Path.Combine(Repository.Root, "tests", "Support", "fixtures", $"{fixture}.json")).ConfigureAwait(false);
+        var columns = JsonNode.Parse(json)!.AsArray().SelectMany(r => r!.AsObject().Select(c => c.Key)).Distinct().Select(c => $"\"{c}\"");
+        var list = string.Join(", ", columns);
+        await ExecuteAsync(
+            $"INSERT INTO {table} ({list}) SELECT {list} FROM json_populate_recordset(NULL::{table}, @json::json) WITH ORDINALITY ORDER BY ordinality",
+            new { json }).ConfigureAwait(false);
+    }
+
+    private async Task CreateIfMissingAsync()
+    {
+        var builder = new NpgsqlConnectionStringBuilder(connectionString);
+        var name = builder.Database ?? throw new InvalidOperationException("Șirul de conexiune nu are o bază de date.");
+        builder.Database = "postgres";
+        await using var connection = new NpgsqlConnection(builder.ConnectionString);
+        await connection.OpenAsync().ConfigureAwait(false);
+        if (await connection.ExecuteScalarAsync<int>("SELECT count(*) FROM pg_database WHERE datname = @name", new { name }).ConfigureAwait(false) == 0)
+        {
+            await connection.ExecuteAsync($"CREATE DATABASE \"{name}\"").ConfigureAwait(false);
+        }
+    }
+}
+
+/// <summary>Testele pe baza de date rulează una după alta, pe aceeași bază.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class DatabaseTests : ICollectionFixture<TestDatabase>
+{
+    public const string Name = "Baza de test";
+}
