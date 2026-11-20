@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 
 namespace Tms.Settings;
 
-/// <summary>Setări salvate ca un singur document JSON (setările firmei, aspectul).</summary>
+/// <summary>Setările firmei, salvate ca un singur document JSON.</summary>
 public interface ISettingsRepository
 {
     /// <summary>Setările salvate; un obiect gol dacă nu s-a salvat nimic.</summary>

@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS passkeys (
 );
 CREATE INDEX IF NOT EXISTS passkeys_user_id_index ON passkeys (user_id);
 
--- ---------- Setările (JSON pe nume: „planning”, „appearance”, „secrets”) ----------
+-- ---------- Setările (JSON pe nume: „planning”, „modules”, „secrets”) ----------
 
 CREATE TABLE IF NOT EXISTS settings (
     name varchar(40) NOT NULL CONSTRAINT settings_pkey PRIMARY KEY,

@@ -38,7 +38,7 @@ public sealed class CompanyModulesTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, gone.Status);
         Assert.Equal("""{"error":"Pagina nu există."}""", gone.Text);
         Assert.Empty((await browser.JsonAsync(HttpMethod.Get, "/api/search?q=cmd-3000")).Body!["groups"]!.AsArray()); // nici în căutare
-        Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Get, "/api/appearance")).Status); // platforma rămâne
+        Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Get, "/api/attention")).Status); // platforma rămâne
 
         Assert.Equal(0, await RunAsync(new Terminal(), "--porneste=orders"));
         Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Get, orders)).Status);

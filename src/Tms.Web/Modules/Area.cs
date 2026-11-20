@@ -36,7 +36,7 @@ public static class AreaExtensions
             Area.Inbound => "Avize, poartă, rampe, recepție",
             Area.Warehouse => "Stoc, depozitare, locații",
             Area.Transport => "Comenzi, plan, curse, expedieri",
-            Area.Administration => "Firma, regulile, aspectul",
+            Area.Administration => "Firma și regulile",
             _ => throw new ArgumentOutOfRangeException(nameof(area), area, null),
         };
 

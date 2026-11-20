@@ -16,7 +16,7 @@ Schema bazei .NET e cea a bazei unei firme din Laravel. Nucleul nu știa oricum 
 
 1. ~~.NET 10 SDK, soluția, CI~~
 2. ~~Nucleul (`core/` → `src/Tms.Core`), strat cu strat, cu testele lui~~
-3. ~~**Platforma** (`src/Tms.Web`): o singură bază de date, autentificare (ASP.NET Identity), secretele, aspectul~~
+3. ~~**Platforma** (`src/Tms.Web`): o singură bază de date, autentificare (ASP.NET Identity), secretele~~
 4. ~~Modulele, pe rând: Comenzi, Planificare (cu Setările), Depozit, Încărcare, Sosiri, Expedieri, Flotă, Etichete, Istoric~~
 5. Paginile: Blade → Razor. JS-ul și SCSS-ul rămân, cu Vite. ← *aici*
 6. Laravel se șterge; testul e2e (`tests/e2e/navigare.mjs`) trece pe .NET
@@ -37,6 +37,18 @@ modul, nici `SyntheticDataTest`, partea lor din `ModulesTest` sau CUI-urile alea
 `ArrivalTest`. Rândul `synthetic` din settings, dacă e într-o bază preluată din Laravel, e
 ignorat: .NET citește rândurile după nume. Totul pleacă la pasul 6 cu Laravel, cu tot cu
 secțiunea „Date sintetice” din README. Testele .NET au datele lor fixe (`tests/Support/fixtures`).
+
+**Fără pagina Aspect (hotărât pe 20.11.2026).** Aplicația are o singură temă, cea standard:
+tokenurile `--tms-*` din `src/styles/_tokens.scss` (gri rece, albastru doar pe acțiuni, după
+SAP Horizon), colțuri drepte, IBM Plex, bara de sus deschisă. Tema, culoarea de accent,
+colțurile, fontul și bara de sus nu se mai aleg. Ce se portase la pasul 3
+(`Appearance/CompanyAppearance`, `Themes`, `/api/appearance`, `AppearanceTest`,
+`AppearanceApiTest`) s-a șters, iar în Administrare a rămas doar Setările. Rândul `appearance`
+din settings, dacă e într-o bază preluată din Laravel, e ignorat. Nici migrarea de date a
+aspectului (`move_sidebar_choice_to_shell`, cu `AppearanceShellMigrationTest`) nu se
+portează. La pasul 5, interfața pierde pagina Aspect (`src/pages/appearance.js`,
+`_appearance.scss`), regulile pentru `data-scheme="dark"` din `_skin.scss` și schimbul lui
+`#tms-theme` și `data-scheme` din `navigator.js`. Paginile Razor nu mai pun tokenuri din server.
 
 ## Nucleul: ce e portat
 
@@ -122,21 +134,13 @@ una după alta.
 | criptarea cu `APP_KEY` (`Crypt`, cookie-urile) | ASP.NET Data Protection: cheile lui stau în `data_protection_keys` (`0002_data_protection_keys.sql`), criptate cu cheia aplicației (`AppKeyXmlEncryptor`, AES-256-GCM) |
 | `app/Infrastructure/DbSecrets.php` | `Infrastructure/Keys/DbSecrets`: același rând din settings („secrets”, `{"data": "..."}`) |
 | `tests/Feature/InnoshipFlowTest.php` (cheia API) | `KeysTest` pentru secrete și chei; cheia API din pagina de Setări vine cu Setările |
-| `app/Appearance/Appearance.php`, `Themes.php` | `Appearance/CompanyAppearance`, `Themes` (clasa nu poate purta numele namespace-ului) |
-| `Api/AppearanceController.php` | `Http/Controllers/Api/AppearanceController` |
 | `permission:setari.schimba` (`RequirePermission`, Gate) | `[Authorize(Permissions.ChangeSettings)]`; 403 cu `{"error": "Doar un administrator poate face asta."}` în API |
 | `json(..., JSON_UNESCAPED_UNICODE \| JSON_UNESCAPED_SLASHES)` | JSON-ul din API cu `UnsafeRelaxedJsonEscaping`: diacriticele și „/” ca atare |
-| `tests/Unit/AppearanceTest.php` | `AppearanceTest` (și tokenurile din `src/styles/_tokens.scss`) |
-| `tests/Feature/AppearanceApiTest.php` | `AppearanceApiTest`: API-ul; tema din pagini (`data-scheme`, `--tms-*`) vine cu paginile |
+| `app/Appearance`, `Api/AppearanceController.php`, testele lor | — (fără pagina Aspect, vezi mai sus) |
 
 **Setările** (`Api/SettingsController.php`, logo-ul) au venit cu modulul Planificare, la pasul 4:
 salvarea lor trece prin `PlanService`, care face planul zilei din nou neconfirmat, iar
 pagina arată și flota.
-
-**Migrarea de date a aspectului** (`move_sidebar_choice_to_shell`: alegerea „sidebar”
-devine „shell”) nu se portează. Ține de trecerea de la bara laterală la bara de sus, în
-Laravel. O instalare .NET nouă nu are „sidebar”, iar o bază preluată din Laravel trebuie
-să aibă întâi toate migrările Laravel rulate. Deci nici `AppearanceShellMigrationTest`.
 
 Pagina de login vine cu celelalte pagini (Razor, pasul 5). Până atunci `POST /login` primește
 formularul, iar la o greșeală se întoarce la `/login` cu erorile, ca în Laravel.
@@ -386,7 +390,7 @@ Directory.Packages.props  versiunile pachetelor NuGet, într-un singur loc
 src/Tms.Core/             nucleul (din core/)
 src/Tms.Web/              aplicația (din app/): Infrastructure/ (baza, migrările, setările;
                           Keys/: cheia aplicației și secretele), Accounts/ (conturile, intrarea,
-                          sesiunea), Appearance/ (temele), Http/Controllers/ (API-ul),
+                          sesiunea), Http/Controllers/ (API-ul),
                           Modules/ (cadrul și modulele: Platform/, Orders/ ...), Search/, Attention/
                           și Modules/<Modul>/Infrastructure/ (repository-urile din bază)
 tests/Tms.Testing/        ce folosesc toate testele: golden, datele fixe, ceasul, nucleul în memorie

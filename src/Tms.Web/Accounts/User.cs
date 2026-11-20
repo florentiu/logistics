@@ -5,7 +5,7 @@ using Tms.Shared;
 namespace Tms.Web.Accounts;
 
 /// <summary>
-/// Un utilizator (tabela users). Rolul: admin (inclusiv Setări și Aspect) sau dispecer.
+/// Un utilizator (tabela users). Rolul: admin (inclusiv Setări) sau dispecer.
 /// Emailul e numele cu care intră în cont, cu litere mici.
 /// </summary>
 /// <remarks>
