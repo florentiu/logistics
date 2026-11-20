@@ -8,7 +8,7 @@ namespace Tms.Web.Modules.Inbound.Http;
 
 /// <summary>
 /// Paginile Sosiri: lista zilei, rampele pe ore, recepția unei sosiri și neconformitățile,
-/// randate pe server (<c>src/pages/inbound.js</c> face pașii prin <see cref="ArrivalsApiController"/>).
+/// randate pe server (<c>Assets/pages/inbound.js</c> face pașii prin <see cref="ArrivalsApiController"/>).
 /// </summary>
 public sealed class InboundPagesController(IArrivalRepository arrivals, InboundService inbound, TimeProvider clock) : Controller
 {

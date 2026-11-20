@@ -5,7 +5,7 @@ using Tms.Web.Modules.Platform;
 namespace Tms.Web.Http.Controllers;
 
 /// <summary>
-/// Pagina Setări (<c>src/pages/settings.js</c>, cu <c>/api/settings</c>). O vede oricine e în cont;
+/// Pagina Setări (<c>Assets/pages/settings.js</c>, cu <c>/api/settings</c>). O vede oricine e în cont;
 /// doar administratorul o poate schimba, ceilalți au formularul oprit.
 /// </summary>
 public sealed class SettingsPageController(IAuthorizationService authorization) : Controller

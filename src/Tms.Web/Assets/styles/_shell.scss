@@ -1,8 +1,8 @@
 @use "config" as *;
 
-// Bara de sus (partials/shell.blade.php) și taburile secțiunii (partials/tabbar.blade.php).
+// Bara de sus (Views/Shared/_Shell.cshtml) și taburile secțiunii (Views/Shared/_TabBar.cshtml).
 //
-// Bara are culorile ei (--tms-shell-*: deschisă sau închisă, din Aspect). Secțiunea
+// Bara are culorile ei (--tms-shell-*, din tema standard: deschisă). Secțiunea
 // curentă și tabul curent au doar linia de accent dedesubt; panoul cu toate paginile
 // și meniul contului sunt panouri obișnuite (suprafața temei), cu contur, fără umbră.
 
@@ -75,7 +75,7 @@
   }
 }
 
-// logo-ul firmei (din Setări), pe fond deschis, ca să se vadă și pe bara închisă
+// logo-ul firmei (din Setări), în caseta lui, pe fond alb
 .shell-logo {
   display: grid;
   place-items: center;
@@ -185,7 +185,7 @@
   }
 }
 
-// Căutarea: arată ca un câmp, deschide fereastra de căutare (src/palette.js)
+// Căutarea: arată ca un câmp, deschide fereastra de căutare (Assets/palette.js)
 .shell-search {
   flex: 0 1 400px;
   min-width: 0;
@@ -454,7 +454,7 @@
   }
 }
 
-// pe ecrane înguste, taburile se derulează pe orizontală (src/shell.js aduce în vedere tabul curent)
+// pe ecrane înguste, taburile se derulează pe orizontală (Assets/shell.js aduce în vedere tabul curent)
 .tabs {
   display: flex;
   min-width: 0;

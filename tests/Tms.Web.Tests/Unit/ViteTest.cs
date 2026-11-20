@@ -1,12 +1,12 @@
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting.Internal;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.FileProviders;
 using Tms.Web.Infrastructure;
 
 namespace Tms.Web.Tests.Unit;
 
 /// <summary>
-/// Interfața în pagini (ca <c>@vite</c> din Laravel): după <c>npm run build</c> din manifest,
-/// cât rulează <c>npm run dev</c> de la serverul Vite.
+/// Interfața în pagini (<c>vite.config.js</c> → <c>wwwroot</c>): după <c>npm run build</c> din
+/// manifest, cât rulează <c>npm run dev</c> de la serverul Vite (fișierul <c>hot</c>).
 /// </summary>
 public sealed class ViteTest : IDisposable
 {
@@ -19,10 +19,10 @@ public sealed class ViteTest : IDisposable
     {
         Manifest("""
             {
-              "src/main.js": {"file": "assets/main-1.js", "isEntry": true, "imports": ["_shared.js"], "css": ["assets/main-1.css"], "dynamicImports": ["src/pages/orders.js"]},
+              "main.js": {"file": "assets/main-1.js", "isEntry": true, "imports": ["_shared.js"], "css": ["assets/main-1.css"], "dynamicImports": ["pages/orders.js"]},
               "_shared.js": {"file": "assets/shared-1.js", "imports": ["_base.js"], "css": ["assets/shared-1.css", "assets/main-1.css"]},
               "_base.js": {"file": "assets/base-1.js", "imports": ["_shared.js"]},
-              "src/pages/orders.js": {"file": "assets/orders-1.js", "isDynamicEntry": true}
+              "pages/orders.js": {"file": "assets/orders-1.js", "isDynamicEntry": true}
             }
             """);
 
@@ -39,10 +39,10 @@ public sealed class ViteTest : IDisposable
     public void ANewBuildIsReadAgain()
     {
         var vite = new Vite(folder);
-        Manifest("""{"src/main.js": {"file": "assets/main-1.js"}}""");
+        Manifest("""{"main.js": {"file": "assets/main-1.js"}}""");
         Assert.Equal("<script type=\"module\" src=\"/build/assets/main-1.js\"></script>", vite.Tags("/"));
 
-        Manifest("""{"src/main.js": {"file": "assets/main-2.js"}}""");
+        Manifest("""{"main.js": {"file": "assets/main-2.js"}}""");
         File.SetLastWriteTimeUtc(Path.Combine(folder, "build", "manifest.json"), DateTime.UtcNow.AddMinutes(1));
         Assert.Equal("<script type=\"module\" src=\"/build/assets/main-2.js\"></script>", vite.Tags("/"));
     }
@@ -50,11 +50,11 @@ public sealed class ViteTest : IDisposable
     [Fact]
     public void WhileTheDevServerRunsThePageLoadsFromIt()
     {
-        Manifest("""{"src/main.js": {"file": "assets/main-1.js"}}"""); // un build vechi nu contează
-        File.WriteAllText(Path.Combine(folder, "hot"), "http://[::1]:5173/\n");
+        Manifest("""{"main.js": {"file": "assets/main-1.js"}}"""); // un build vechi nu contează
+        File.WriteAllText(Path.Combine(folder, "hot"), "http://localhost:5173/\n");
 
         Assert.Equal(
-            "<script type=\"module\" src=\"http://[::1]:5173/@vite/client\"></script><script type=\"module\" src=\"http://[::1]:5173/src/main.js\"></script>",
+            "<script type=\"module\" src=\"http://localhost:5173/@vite/client\"></script><script type=\"module\" src=\"http://localhost:5173/main.js\"></script>",
             new Vite(folder).Tags("/"));
     }
 
@@ -63,20 +63,16 @@ public sealed class ViteTest : IDisposable
     {
         var vite = new Vite(folder);
         Assert.Contains("npm run build", Assert.Throws<InvalidOperationException>(() => vite.Tags("/")).Message, StringComparison.Ordinal);
-        Assert.Null(vite.BuildFiles()); // nici fișiere de servit
 
-        Manifest("""{"src/altceva.js": {"file": "assets/altceva.js"}}""");
-        Assert.Contains("src/main.js", Assert.Throws<InvalidOperationException>(() => vite.Tags("/")).Message, StringComparison.Ordinal);
-        Assert.Equal("/build", vite.BuildFiles()!.RequestPath);
+        Manifest("""{"altceva.js": {"file": "assets/altceva.js"}}""");
+        Assert.Contains("main.js", Assert.Throws<InvalidOperationException>(() => vite.Tags("/")).Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void TheFolderIsRelativeToTheAppAndWwwrootByDefault()
+    public void TheFilesAreInTheWebRootOfTheApp()
     {
-        var app = new HostingEnvironment { ContentRootPath = Path.Combine(folder, "src", "Tms.Web") };
-
-        Assert.Equal(Path.Combine(folder, "public"), Vite.From(Settings("../../public"), app).Public);
-        Assert.Equal(Path.Combine(folder, "src", "Tms.Web", "wwwroot"), Vite.From(Settings(null), app).Public);
+        Assert.Equal(Path.Combine(folder, "www"), Vite.From(new Environment(Path.Combine(folder, "www"), folder)).WebRoot);
+        Assert.Equal(Path.Combine(folder, "wwwroot"), Vite.From(new Environment(null, folder)).WebRoot); // încă fără wwwroot
     }
 
     private void Manifest(string json)
@@ -85,6 +81,18 @@ public sealed class ViteTest : IDisposable
         File.WriteAllText(Path.Combine(folder, "build", "manifest.json"), json);
     }
 
-    private static IConfiguration Settings(string? folder) =>
-        new ConfigurationBuilder().AddInMemoryCollection(folder is null ? [] : new Dictionary<string, string?> { [Vite.Setting] = folder }).Build();
+    private sealed class Environment(string? webRoot, string contentRoot) : IWebHostEnvironment
+    {
+        public string WebRootPath { get; set; } = webRoot!;
+
+        public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
+
+        public string ApplicationName { get; set; } = "Tms.Web";
+
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+
+        public string ContentRootPath { get; set; } = contentRoot;
+
+        public string EnvironmentName { get; set; } = "Testing";
+    }
 }

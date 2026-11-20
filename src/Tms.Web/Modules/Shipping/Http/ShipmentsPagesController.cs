@@ -12,7 +12,7 @@ namespace Tms.Web.Modules.Shipping.Http;
 /// <summary>
 /// Pagina Expedieri: meniul stărilor (cu câte expedieri are fiecare) și lista, cu filtre
 /// (<c>?status=</c>, <c>?q=</c> comandă, client sau AWB, <c>?carrier=</c>) și paginare, randată pe
-/// server (<c>src/pages/shipments.js</c> face pașii prin <see cref="ShipmentsApiController"/>).
+/// server (<c>Assets/pages/shipments.js</c> face pașii prin <see cref="ShipmentsApiController"/>).
 /// </summary>
 public sealed class ShipmentsPagesController(ShippingService shipping, ShipmentSearch search, PlanService planning, Gateways gateways) : Controller
 {

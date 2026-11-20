@@ -1,6 +1,6 @@
 // Bara de status (jos, pe toată lățimea ferestrei, ca în editoare). Ce scrie în ea
 // pun modulele pornite pentru firmă: serverul trece numele lor în data-providers,
-// iar fiecare e un fișier src/status/<nume>.js cu două funcții:
+// iar fiecare e un fișier Assets/status/<nume>.js cu două funcții:
 //
 //   start(update)  pornește ascultarea datelor lui și cheamă update() când se schimbă
 //   items()        elementele de acum: { key, tone, text, title?, href? }

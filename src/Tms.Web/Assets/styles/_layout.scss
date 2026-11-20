@@ -9,7 +9,7 @@
   height: 100dvh;
 }
 
-// Navigarea fără reîncărcare (src/navigator.js): o linie sub taburi cât se încarcă pagina
+// Navigarea fără reîncărcare (Assets/navigator.js): o linie sub taburi cât se încarcă pagina
 .tabbar::after {
   content: "";
   position: absolute;

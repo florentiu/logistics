@@ -4,7 +4,7 @@ namespace Tms.Web.Modules.Fleet.Http;
 
 /// <summary>
 /// Pagina Vehicule: mașinile flotei proprii, cea aleasă încărcată în 3D și opririle ei
-/// (<c>src/pages/vehicles.js</c>, din <c>/api/plan</c>).
+/// (<c>Assets/pages/vehicles.js</c>, din <c>/api/plan</c>).
 /// </summary>
 public sealed class FleetPagesController : Controller
 {

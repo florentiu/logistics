@@ -9,7 +9,7 @@ using Tms.Web.Infrastructure;
 namespace Tms.Web.Modules.Labels.Http;
 
 /// <summary>
-/// Foile colete: pagina în care se aleg și se corectează (<c>src/pages/labels.js</c>, cu
+/// Foile colete: pagina în care se aleg și se corectează (<c>Assets/pages/labels.js</c>, cu
 /// <see cref="ParcelsController"/>) și foile din tiplă, câte una pe colet, gata de printat.
 /// </summary>
 /// <remarks>

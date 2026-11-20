@@ -9,7 +9,7 @@ namespace Tms.Web.Modules.Loading.Http;
 /// <summary>
 /// Pagina Încărcare (în secțiunea Depozit): încărcăturile unui plan confirmat, mașinile apoi
 /// transportatorii (<c>?date=</c>; implicit cel care se încarcă acum, ultimul confirmat).
-/// <c>src/pages/loading.js</c> trimite „Încărcată” prin <see cref="LoadingApiController"/>.
+/// <c>Assets/pages/loading.js</c> trimite „Încărcată” prin <see cref="LoadingApiController"/>.
 /// </summary>
 public sealed class LoadingPagesController(LoadingService loading, IPlanRepository plans) : Controller
 {

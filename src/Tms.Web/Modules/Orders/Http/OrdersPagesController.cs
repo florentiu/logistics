@@ -12,7 +12,7 @@ namespace Tms.Web.Modules.Orders.Http;
 
 /// <summary>
 /// Pagina Comenzi: tabelul cu filtre (ziua, căutarea, zona, transportul) și paginare, randat pe
-/// server (<c>src/pages/orders.js</c> doar trimite filtrele).
+/// server (<c>Assets/pages/orders.js</c> doar trimite filtrele).
 /// </summary>
 public sealed class OrdersPagesController(
     PlanService planning,

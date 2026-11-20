@@ -207,7 +207,7 @@ public sealed partial class LabelsPagesTest(TestDatabase database) : IAsyncLifet
     {
         var (order, _) = await OrderAsync();
         var page = await PageAsync($"/labels/order/{order}");
-        var tokens = await File.ReadAllTextAsync(Path.Combine(Repository.Root, "src", "styles", "_tokens.scss"));
+        var tokens = await File.ReadAllTextAsync(Path.Combine(Repository.Root, "src", "Tms.Web", "Assets", "styles", "_tokens.scss"));
 
         // aceleași valori ca interfața (pagina de tipărit n-o încarcă)
         foreach (Match token in TokenPattern().Matches(Between(page, "/* tema standard", "}")))

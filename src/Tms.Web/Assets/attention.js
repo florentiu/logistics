@@ -1,5 +1,5 @@
-// Excepțiile din bara de sus (partials/shell.blade.php): triunghiul cu numărul celor
-// critice și al celor de azi, și lista lor într-un meniu. Lista o dă src/tms/attention.js;
+// Excepțiile din bara de sus (Views/Shared/_Shell.cshtml): triunghiul cu numărul celor
+// critice și al celor de azi, și lista lor într-un meniu. Lista o dă tms/attention.js;
 // se cere din nou la fiecare deschidere a meniului și la fiecare pagină nouă. Bara vine
 // de la server la fiecare pagină, de aceea elementele se caută din nou la fiecare randare.
 

@@ -1,10 +1,7 @@
-// Tokenurile de design: valorile implicite (tema „Standard”, bara de sus deschisă).
-// Tema aleasă în pagina Aspect le înlocuiește printr-un <style> pus de server
-// (app/Appearance/Themes.php are aceleași nume și aceleași valori implicite).
+// Tokenurile de design: tema standard, singura (culorile SAP Horizon, bara de sus deschisă).
+// Foile de tipărit (Modules/Labels/Views/Print.cshtml) le scriu și ele, cu aceleași valori.
 
 :root {
-  --tms-scheme: light;
-
   --tms-bg: #f5f6f7;
   --tms-surface: #ffffff;
   --tms-surface-2: #eff1f2;

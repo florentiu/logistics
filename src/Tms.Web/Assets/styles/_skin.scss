@@ -1,10 +1,10 @@
 @use "config" as *;
 
-// Bootstrap și Leaflet legate de tokenurile TMS la rulare: culori, colțuri,
-// fonturi din tema aleasă în Aspect. Fără umbre; focusul e un contur.
+// Bootstrap și Leaflet legate de tokenurile TMS: culori, colțuri, fonturi din tema
+// standard (_tokens.scss). Fără umbre; focusul e un contur.
 
 :root {
-  color-scheme: var(--tms-scheme);
+  color-scheme: light;
 
   --#{$prefix}body-bg: #{$bg};
   --#{$prefix}body-color: #{$ink};
@@ -254,11 +254,6 @@ kbd,
   color: $danger;
 }
 
-// săgeata din <select> pe tema închisă
-:root[data-scheme="dark"] .form-select {
-  --#{$prefix}form-select-bg-img: #{escape-svg(url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='#b4b2a9' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/></svg>"))};
-}
-
 // ---------- Tabele ----------
 
 .table {
@@ -364,10 +359,6 @@ kbd,
 
 .btn-close {
   border-radius: $radius;
-}
-
-:root[data-scheme="dark"] .btn-close {
-  filter: invert(1) grayscale(100%) brightness(200%);
 }
 
 // ---------- Harta (Leaflet) ----------

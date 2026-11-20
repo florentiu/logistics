@@ -1,14 +1,14 @@
-// Test în browser pentru navigarea fără reîncărcare (src/navigator.js).
+// Test în browser pentru navigarea fără reîncărcare (src/Tms.Web/Assets/navigator.js).
 //
-//   TMS_URL=http://acme.localhost:8000 TMS_EMAIL=admin@firma.ro TMS_PASSWORD=… npm run test:e2e
+//   TMS_URL=http://localhost:5000 TMS_EMAIL=admin@firma.ro TMS_PASSWORD=… npm run test:e2e
 //
-// Rulează pe o aplicație pornită, cu un administrator al unei firme care are comenzi
-// și flotă. Nu salvează nimic.
+// Rulează pe aplicația pornită (dotnet run --project src/Tms.Web, după npm run build), cu un
+// administrator, pe o bază cu comenzi de azi și flotă. Nu salvează nimic.
 // Folosește Chrome-ul instalat (CHROME_PATH, implicit cel de pe macOS).
 
 import { chromium } from "playwright-core";
 
-const base = (process.env.TMS_URL ?? "http://acme.localhost:8000").replace(/\/$/, "");
+const base = (process.env.TMS_URL ?? "http://localhost:5000").replace(/\/$/, "");
 const email = process.env.TMS_EMAIL;
 const password = process.env.TMS_PASSWORD;
 const chrome = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -84,7 +84,6 @@ try {
     ["Vehicule", "/vehicles", ".viewport canvas", "Transport"],
     ["Foi colete", "/labels", ".labels-chip", "Transport"],
     ["Setări", "/settings", ".settings-grid .tms-card", ""], // Administrare: în meniul contului, nu în bară
-    ["Aspect", "/appearance", ".theme-tile", ""],
     ["Panou principal", "/", ".kpi", ""],
   ];
   for (const [label, url, ready, section] of pages) {
@@ -192,26 +191,6 @@ try {
   }
 
   // ---------- modificări nesalvate ----------
-  await nav("Aspect");
-  await page.waitForSelector(".theme-tile");
-  const saved = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--tms-accent").trim());
-  await page.click('.theme-tile:has-text("Contrast")');
-  await page.waitForFunction(() => document.documentElement.style.getPropertyValue("--tms-accent") !== "");
-  let asked = 0;
-  page.once("dialog", (d) => {
-    asked++;
-    d.dismiss();
-  });
-  await nav("Planificare");
-  await page.waitForTimeout(300);
-  check("Aspect nesalvat: confirmare, „Rămân” rămâne", asked === 1 && (await path()) === "/appearance");
-  page.once("dialog", (d) => d.accept());
-  await nav("Planificare");
-  await page.waitForURL(/\/planning$/);
-  await page.waitForSelector(".board-page .board-col");
-  const accent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--tms-accent").trim());
-  check("după plecare revine tema salvată", accent === saved, `${accent} (salvat: ${saved})`);
-
   await nav("Foi colete");
   await page.waitForSelector('.labels-form [name="notes"]');
   await page.fill('.labels-form [name="notes"]', "Fragil");
@@ -236,11 +215,12 @@ try {
   check("telefon: panoul se închide după alegere", (await samePage()) && (await page.evaluate(() => document.getElementById("switcher").hidden)));
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  // ---------- sesiunea expirată ----------
+  // ---------- sesiunea expirată: la login, cu pagina cerută (după intrare, înapoi la ea) ----------
   await context.clearCookies();
   await nav("Planificare");
-  await page.waitForURL(/\/login$/);
-  check("sesiune expirată → login", (await path()) === "/login");
+  await page.waitForURL((u) => u.pathname === "/login");
+  const back = await page.evaluate(() => new URL(location.href).searchParams.get("ReturnUrl"));
+  check("sesiune expirată → login, cu pagina cerută", (await path()) === "/login" && back === "/planning", back ?? "");
 
   check("fără erori JS", errors.length === 0, errors.slice(0, 3).join(" | "));
 } catch (error) {

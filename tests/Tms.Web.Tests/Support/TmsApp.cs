@@ -36,7 +36,7 @@ public sealed class TmsApp(
     /// <summary>Cheia aplicației în teste (aceeași pentru toate instanțele, ca la o instalare).</summary>
     public const string TestAppKey = "base64:dGVzdGUtdG1zLWNoZWllLWRlLTMyLWRlLW9jdGV0aSE=";
 
-    /// <summary>Scriptul și stilul interfeței din <see cref="Public"/>, ca după <c>npm run build</c>.</summary>
+    /// <summary>Scriptul și stilul interfeței din <see cref="WebRoot"/>, ca după <c>npm run build</c>.</summary>
     public const string MainScript = "assets/main-test.js";
 
     public const string MainStyle = "assets/main-test.css";
@@ -44,8 +44,8 @@ public sealed class TmsApp(
     /// <summary>Fișierele aplicației (logo-ul), într-un folder doar al testului.</summary>
     public string Storage { get; } = Directory.CreateTempSubdirectory("tms-test-").FullName;
 
-    /// <summary>Interfața făcută de Vite (<see cref="Vite"/>), într-un folder doar al testului: manifestul și stilul.</summary>
-    public string Public { get; } = ViteBuild();
+    /// <summary><c>wwwroot</c>-ul aplicației, într-un folder doar al testului: interfața făcută de Vite (<see cref="Vite"/>), doar manifestul și stilul.</summary>
+    public string WebRoot { get; } = ViteBuild();
 
     /// <summary>Ceasul aplicației (și al cookie-urilor); testul îl poate muta.</summary>
     /// <remarks>Pornește la 18.11.2026, 17:00, sau la ora dată (<c>start</c>, ora României); merge doar înainte.</remarks>
@@ -76,7 +76,7 @@ public sealed class TmsApp(
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
-        foreach (var folder in new[] { Storage, Public })
+        foreach (var folder in new[] { Storage, WebRoot })
         {
             if (Directory.Exists(folder))
             {
@@ -87,7 +87,7 @@ public sealed class TmsApp(
 
     private static string ViteBuild()
     {
-        var folder = Directory.CreateTempSubdirectory("tms-public-").FullName;
+        var folder = Directory.CreateTempSubdirectory("tms-wwwroot-").FullName;
         Directory.CreateDirectory(Path.Combine(folder, "build", "assets"));
         File.WriteAllText(
             Path.Combine(folder, "build", "manifest.json"),
@@ -104,7 +104,7 @@ public sealed class TmsApp(
         // serverul de rutare nu răspunde în teste (ca în PHP): planul folosește distanțele estimate
         builder.UseSetting(PlanningModule.OsrmSetting, "http://127.0.0.1:9");
         builder.UseSetting(LogoFiles.StorageSetting, Storage);
-        builder.UseSetting(Vite.Setting, Public);
+        builder.UseWebRoot(WebRoot);
         builder.UseSetting(ErrorPage.DebugSetting, debug ? "true" : "false");
         foreach (var (name, value) in settings ?? new Dictionary<string, string>())
         {

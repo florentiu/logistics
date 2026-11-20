@@ -7,7 +7,7 @@ namespace Tms.Web.Modules.Warehouse.Http;
 
 /// <summary>
 /// Paginile Depozit: stocul pe produse, depozitarea, culegerea, locațiile și mișcările, randate pe
-/// server (<c>src/pages/warehouse.js</c> face pașii prin <see cref="WarehouseApiController"/> și
+/// server (<c>Assets/pages/warehouse.js</c> face pașii prin <see cref="WarehouseApiController"/> și
 /// <see cref="PickingApiController"/>).
 /// </summary>
 public sealed class WarehousePagesController(IWarehouseRepository warehouse, TimeProvider clock) : Controller

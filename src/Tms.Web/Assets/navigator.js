@@ -14,7 +14,7 @@
 
 import { url } from "./tms/format.js";
 
-// Modulul paginii (<div data-module="nume"> → src/pages/nume.js), găsit singur: o
+// Modulul paginii (<div data-module="nume"> → Assets/pages/nume.js), găsit singur: o
 // pagină nouă e doar un fișier nou. Se descarcă doar pe pagina lui (three.js și harta sunt mari).
 const PAGES = import.meta.glob("./pages/*.js");
 const pageModule = (name) => PAGES[`./pages/${name}.js`];
@@ -130,12 +130,11 @@ function swap(doc, scroll) {
   document.title = doc.title;
   content.replaceChildren(...next.childNodes);
 
-  for (const selector of ["#shell", "#tabbar", ".statusbar-right", "#tms-theme"]) {
+  for (const selector of ["#shell", "#tabbar", ".statusbar-right"]) {
     const here = document.querySelector(selector);
     const there = doc.querySelector(selector);
     if (here && there) here.replaceChildren(...there.childNodes);
   }
-  document.documentElement.dataset.scheme = doc.documentElement.dataset.scheme ?? "light";
   const token = doc.querySelector('meta[name="csrf-token"]')?.content;
   if (token) document.querySelector('meta[name="csrf-token"]')?.setAttribute("content", token);
 

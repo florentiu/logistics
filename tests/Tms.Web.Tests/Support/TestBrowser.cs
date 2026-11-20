@@ -81,7 +81,7 @@ public sealed class TestBrowser(TmsApp app) : IDisposable
     }
 
     /// <summary>
-    /// O cerere către API, ca din JavaScript-ul paginilor (<c>http()</c> din src/tms/format.js):
+    /// O cerere către API, ca din JavaScript-ul paginilor (<c>http()</c> din Assets/tms/format.js):
     /// cu tokenul CSRF în antetul X-CSRF-TOKEN și corpul JSON.
     /// </summary>
     public Task<JsonAnswer> JsonAsync(HttpMethod method, string path, JsonNode? body = null) =>

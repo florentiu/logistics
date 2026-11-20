@@ -2,45 +2,36 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Microsoft.Extensions.FileProviders;
 
 namespace Tms.Web.Infrastructure;
 
 /// <summary>
-/// Interfața (JS, SCSS, fonturile), făcută de Vite, în pagini (în Laravel: <c>@vite('src/main.js')</c>).
-/// Cât rulează <c>npm run dev</c>, fișierul <c>hot</c> are adresa serverului Vite, iar paginile
-/// iau scripturile de acolo. Altfel se folosește ce a făcut <c>npm run build</c>: manifestul din
-/// <c>build/manifest.json</c> spune ce fișiere are intrarea, iar ele se servesc din <c>/build</c>.
+/// Interfața (JS, SCSS, fonturile din <c>Assets/</c>), făcută de Vite (<c>vite.config.js</c>), în
+/// pagini. Cât rulează <c>npm run dev</c>, fișierul <c>wwwroot/hot</c> are adresa serverului Vite,
+/// iar paginile iau scripturile de acolo. Altfel se folosește ce a făcut <c>npm run build</c>:
+/// manifestul din <c>wwwroot/build/manifest.json</c> spune ce fișiere are intrarea, iar ele se
+/// servesc din <c>/build</c>, ca orice fișier din <c>wwwroot</c>.
 /// </summary>
-/// <remarks>
-/// Folderul cu <c>hot</c> și <c>build/</c> e <c>Tms:Vite:Public</c> (relativ la aplicație), implicit
-/// <c>wwwroot</c>. Cât mai e Laravel, Vite scrie în <c>public/</c> din rădăcina proiectului, așa că
-/// local setarea e <c>../../public</c>.
-/// </remarks>
-public sealed class Vite(string publicFolder)
+public sealed class Vite(string webRoot)
 {
-    public const string Setting = "Tms:Vite:Public";
-
-    /// <summary>Intrarea interfeței: tot JS-ul și stilurile pornesc de aici.</summary>
-    public const string Entry = "src/main.js";
+    /// <summary>Intrarea interfeței (<c>Assets/main.js</c>): tot JS-ul și stilurile pornesc de aici.</summary>
+    public const string Entry = "main.js";
 
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
     private readonly Lock gate = new();
     private (DateTime WrittenAt, Dictionary<string, Chunk> Chunks)? manifest;
 
-    /// <summary>Folderul din <see cref="Setting"/>, relativ la aplicație; fără setare, <c>wwwroot</c>.</summary>
-    public static Vite From(IConfiguration configuration, IHostEnvironment environment) =>
-        new(Path.GetFullPath(configuration[Setting] is { Length: > 0 } folder ? folder : "wwwroot", environment.ContentRootPath));
+    /// <summary>Din <c>wwwroot</c>-ul aplicației (chiar dacă încă nu există: fără build).</summary>
+    public static Vite From(IWebHostEnvironment environment) =>
+        new(environment.WebRootPath is { Length: > 0 } webRoot ? webRoot : Path.Combine(environment.ContentRootPath, "wwwroot"));
 
-    /// <summary>Folderul cu <c>hot</c> și <c>build/</c>.</summary>
-    public string Public { get; } = publicFolder;
+    /// <summary>Folderul cu <c>hot</c> și <c>build/</c> (<c>wwwroot</c>).</summary>
+    public string WebRoot { get; } = webRoot;
 
-    public string BuildDirectory => Path.Combine(Public, "build");
+    private string HotFile => Path.Combine(WebRoot, "hot");
 
-    private string HotFile => Path.Combine(Public, "hot");
-
-    private string ManifestFile => Path.Combine(BuildDirectory, "manifest.json");
+    private string ManifestFile => Path.Combine(WebRoot, "build", "manifest.json");
 
     /// <summary>
     /// Etichetele din <c>&lt;head&gt;</c>: stilurile și scriptul intrării. <paramref name="root"/>
@@ -78,12 +69,7 @@ public sealed class Vite(string publicFolder)
         return tags.Append(Script(build + entry.File)).ToString();
     }
 
-    /// <summary>Fișierele din <c>build/</c>, la <c>/build</c> (fonturile, scripturile, stilurile); fără build, nimic.</summary>
-    public StaticFileOptions? BuildFiles() => Directory.Exists(BuildDirectory)
-        ? new StaticFileOptions { FileProvider = new PhysicalFileProvider(BuildDirectory), RequestPath = "/build" }
-        : null;
-
-    // ce importă intrarea, fiecare o dată, în ordine (ca modulepreload din Laravel)
+    // ce importă intrarea, fiecare o dată, în ordine (modulepreload)
     private static void Collect(Chunk chunk, Dictionary<string, Chunk> chunks, List<Chunk> found)
     {
         foreach (var name in chunk.Imports)

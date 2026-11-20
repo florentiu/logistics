@@ -1,6 +1,6 @@
 // Formatare, etichete și mici bucăți de HTML folosite pe toate paginile.
 
-// Un token de design al temei (--tms-*), citit din CSS: culorile urmează tema aleasă în Aspect
+// Un token de design al temei (--tms-*, din styles/_tokens.scss), citit din CSS
 export function token(name, fallback = "") {
   return getComputedStyle(document.documentElement).getPropertyValue(`--tms-${name}`).trim() || fallback;
 }

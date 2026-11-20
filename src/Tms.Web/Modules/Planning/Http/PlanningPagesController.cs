@@ -3,8 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Tms.Web.Modules.Planning.Http;
 
 /// <summary>
-/// Paginile Planificare (coloanele și harta planului zilei, <c>src/pages/planning.js</c>) și Curse
-/// (drumul fiecărei mașini, <c>src/pages/trips.js</c>). Conținutul îl desenează JavaScript-ul,
+/// Paginile Planificare (coloanele și harta planului zilei, <c>Assets/pages/planning.js</c>) și Curse
+/// (drumul fiecărei mașini, <c>Assets/pages/trips.js</c>). Conținutul îl desenează JavaScript-ul,
 /// din <c>/api/plan</c>; panoul principal e al modulului (<see cref="PlanningModule.Home"/>).
 /// </summary>
 public sealed class PlanningPagesController : Controller

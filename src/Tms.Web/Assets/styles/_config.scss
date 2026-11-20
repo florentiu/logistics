@@ -3,10 +3,8 @@
 //  Fișierul nu generează CSS, doar variabile, funcții și mixin-uri.
 //  Orice partial îl folosește cu:  @use "config" as *;
 //
-//  Aspectul se schimbă la rulare, fără build: toate culorile, colțurile și
-//  fonturile vin din variabile CSS (--tms-*). Valorile implicite sunt în
-//  _tokens.scss; tema aleasă în pagina Aspect le înlocuiește
-//  (app/Appearance/Themes.php). Bootstrap e legat de ele în _skin.scss.
+//  Toate culorile, colțurile și fonturile vin din variabile CSS (--tms-*), cu
+//  valorile temei standard din _tokens.scss. Bootstrap e legat de ele în _skin.scss.
 //
 //  Bootstrap 5.3 încă folosește @import, de aceea și aici e @import.
 // =============================================================

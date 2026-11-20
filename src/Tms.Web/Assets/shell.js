@@ -1,8 +1,8 @@
-// Bara de sus (partials/shell.blade.php): panoul cu toate paginile, căutarea și
+// Bara de sus (Views/Shared/_Shell.cshtml): panoul cu toate paginile, căutarea și
 // scurtăturile de tastatură. Bara vine de la server la fiecare pagină (navigatorul o
 // înlocuiește), de aceea ascultăm pe document, nu pe butoane.
 //
-//   Ctrl K / ⌘ K, /   căutarea (src/palette.js)
+//   Ctrl K / ⌘ K, /   căutarea (Assets/palette.js)
 //   G apoi o literă   pagina cu scurtătura aceea (data-key pe linkurile din panou)
 //   Esc               închide panoul
 

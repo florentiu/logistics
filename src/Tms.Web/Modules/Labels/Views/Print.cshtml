@@ -2,7 +2,7 @@
 @using Tms.Web.Modules.Labels.Http
 @*
   Foile din tiplă, gata de printat (A6, sau 4 pe o pagină A4). Pagina nu încarcă interfața
-  aplicației: bara de sus ia culorile temei standard (aceleași valori ca src/styles/_tokens.scss),
+  aplicației: bara de sus ia culorile temei standard (aceleași valori ca Assets/styles/_tokens.scss),
   iar foile rămân alb-negru, pentru imprimantă.
 *@
 @{
@@ -19,7 +19,7 @@
     /* A6 se dă în milimetri: cuvântul „A6” nu e recunoscut de toate browserele */
     @@page { size: @(format == "a4" ? "210mm 297mm" : "105mm 148mm"); margin: 0; }
 
-    /* tema standard (src/styles/_tokens.scss) */
+    /* tema standard (Assets/styles/_tokens.scss) */
     :root {
       --tms-bg: #f5f6f7;
       --tms-surface: #ffffff;

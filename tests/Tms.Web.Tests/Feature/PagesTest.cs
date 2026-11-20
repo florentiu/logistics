@@ -214,7 +214,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         {
             var html = await TextAsync(browser, page);
             var bar = html[html.IndexOf("id=\"statusbar\"", StringComparison.Ordinal)..];
-            Assert.Contains("data-providers=\"planning\"", bar); // starea vie o pune src/statusbar.js
+            Assert.Contains("data-providers=\"planning\"", bar); // starea vie o pune Assets/statusbar.js
             Assert.Contains("data-ref=\"live\"", bar);
             Assert.Contains("<span>Se încarcă…</span>", bar);
             Assert.Contains("<span class=\"statusbar-item\">Firma Test SRL</span>", bar);

@@ -49,7 +49,7 @@ public abstract class Module
     public virtual IReadOnlyDictionary<string, Action<AuthorizationPolicyBuilder>> Permissions =>
         new Dictionary<string, Action<AuthorizationPolicyBuilder>>();
 
-    /// <summary>Furnizorii din bara de status (src/status/&lt;nume&gt;.js).</summary>
+    /// <summary>Furnizorii din bara de status (Assets/status/&lt;nume&gt;.js).</summary>
     public virtual IReadOnlyList<string> StatusBar => [];
 
     /// <summary>

@@ -1,8 +1,8 @@
 @model PageFrame
 @*
   Bara de sus: panoul cu toate paginile, sigla (pagina principală), secțiunile (Navigation),
-  căutarea (Ctrl K, src/palette.js) și contul, cu Administrarea. Secțiunea curentă se marchează
-  după adresă. Scurtăturile (G apoi litera, src/shell.js) se citesc din linkurile panoului (data-key).
+  căutarea (Ctrl K, Assets/palette.js) și contul, cu Administrarea. Secțiunea curentă se marchează
+  după adresă. Scurtăturile (G apoi litera, Assets/shell.js) se citesc din linkurile panoului (data-key).
 *@
 @{
     var section = Model.Section;
@@ -51,7 +51,7 @@
     <kbd class="kbd" data-ref="palette-key">Ctrl K</kbd>
   </button>
 
-  @* Ce e de rezolvat acum, din toate modulele (src/attention.js, GET api/attention) *@
+  @* Ce e de rezolvat acum, din toate modulele (Assets/attention.js, GET api/attention) *@
   <div class="dropdown" data-attention>
     <button type="button" class="shell-btn shell-attention" data-bs-toggle="dropdown" aria-expanded="false" aria-label="De rezolvat" title="De rezolvat">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.5M12 17v.6"/></svg>
