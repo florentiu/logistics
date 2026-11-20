@@ -1,0 +1,56 @@
+@model Tms.Web.Modules.Inbound.Http.DocksPage
+@using Tms.Inbound
+@* Rampele zilei, pe ore: o linie pe rampă, cu programările (un clic duce la sosire, în lista zilei). *@
+@{
+    var day = Model.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+}
+<div class="docks-page" data-module="inbound">
+  <div class="page-toolbar">
+    <form method="get" action="@Url.Content("~/inbound/docks")" class="d-flex flex-wrap gap-2" data-ref="filters">
+      <input type="date" name="date" value="@day" class="form-control form-control-sm" aria-label="Ziua">
+    </form>
+    <span class="dock-legend">
+      <span class="dock-key is-scheduled">Programată</span>
+      <span class="dock-key is-late">Întârzie</span>
+      <span class="dock-key is-at_gate">La poartă</span>
+      <span class="dock-key is-unloading">În descărcare</span>
+      <span class="dock-key is-done">Recepționată</span>
+    </span>
+    <span class="ms-auto small text-body-secondary">@Model.Arrivals.Count sosiri · @Model.Start.Format("HH:mm")–@Model.End.Format("HH:mm")</span>
+  </div>
+
+  <div class="tms-card table-scroll">
+    <div class="dock-board" style="--hours: @Model.Hours">
+      <div class="dock-row dock-hours" aria-hidden="true">
+        <div class="dock-name"></div>
+        <div class="dock-lane">
+          @for (var h = 0; h < Model.Hours; h++)
+          {
+            <span style="left: @(Model.HourLeft(h))%">@Model.Start.AddHours(h).Format("HH:mm")</span>
+          }
+        </div>
+      </div>
+      @foreach (var dock in Model.Docks)
+      {
+        <div class="dock-row">
+          <div class="dock-name">@(dock == 0 ? "Fără rampă" : "Rampa " + dock)</div>
+          <div class="dock-lane">
+            @foreach (var a in Model.Lane(dock))
+            {
+              <a class="dock-slot is-@Model.StateOf(a)" href="@Url.Content("~/inbound" + QueryString.Create(new Dictionary<string, string?> { ["date"] = day, ["q"] = a.Number }))"
+                 style="@Model.SlotStyle(a)"
+                 title="@($"{a.Number} · {a.Supplier} · {a.ExpectedAt.Format("HH:mm")}–{a.SlotEnd.Format("HH:mm")} · {a.Status.Title}")">
+                <strong class="mono">@a.Number</strong>
+                <span>@a.Supplier</span>
+              </a>
+            }
+            @if (Model.ShowsNow)
+            {
+              <span class="dock-now" style="left: @(Tms.Shared.Texts.Number(Model.X(Model.Now)))%" aria-hidden="true"></span>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

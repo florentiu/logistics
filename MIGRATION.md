@@ -212,7 +212,7 @@ Laravel (`php artisan tenants:migrate`) înainte.
 | `AuthTest.php` (dispecerul planifică, administratorul schimbă setările) | `PlanApiTest`, `SettingsApiTest` |
 | `InnoshipFlowTest.php` (cheia API în Setări) | `SettingsApiTest.TheApiKeyIsKeptEncryptedAndNeverSentBack`; restul vine cu Expedierile |
 | `Inbound/InboundModule`, `ArrivalsApiController`, `ArrivalSearchSource`, `ArrivalAttention` | `Modules/Inbound/...`: pașii sosirii (`/api/arrivals/{id}/...`), Ctrl K, „De rezolvat” |
-| `tests/Feature/InboundTest.php` | `InboundTest`: API-ul, istoricul, căutarea, „De rezolvat”; paginile vin cu ele |
+| `tests/Feature/InboundTest.php` | `InboundTest`: paginile, API-ul, istoricul, căutarea, „De rezolvat” (vezi și „Paginile: ce e portat”) |
 | `Warehouse/WarehouseModule`, `WarehouseApiController`, `PickingApiController` | `Modules/Warehouse/...`: depozitarea, blocarea locațiilor, listele de culegere (`/api/stock/putaway`, `/api/locations/{code}/...`, `/api/picks/...`) |
 | `StockOnReceipt` (observatorul recepției) | același: la recepție, marfa bună intră în zona de recepție, dacă Depozitul e pornit |
 | `StockSearchSource`, `StockAttention` | aceleași: produsele și locațiile în Ctrl K; lipsuri, liste neculese, marfă uitată în recepție, locații blocate |
@@ -265,6 +265,10 @@ modul în `Modules/<Modul>/Views/`. JS-ul și SCSS-ul rămân aceleași, cu Vite
 | `AppSmokeTest.php` (bara de sus, panoul cu paginile, bara de status), `AuthTest.php` (loginul, Setările dispecerului), `AttentionTest.php` (lista de pe panou), `CompanyModulesTest.php` (meniul) | `PagesTest`; secțiunea Transport se vede pe o pagină de test (`ProbeController`) până vin paginile ei |
 | `ViteTest` | nou: în Laravel, `@vite` era al framework-ului |
 | `pagination/tms.blade.php` | vine cu paginile Comenzi și Expedieri, singurele cu paginare |
+| `@class([...])` din Blade | `Css.Classes("prima", ("alta", condiție), ...)`; orele cu `.Format("HH:mm")` (`Shell/Css.cs`) |
+| `Inbound/Http/InboundController` (`inbound`, `inbound/docks`, `inbound/receive/{id}`, `inbound/issues`) și `inbound::*` | `Modules/Inbound/Http/InboundPagesController`, `Modules/Inbound/Views/*.cshtml`; lista și rampele au modelele lor (`ArrivalsPage`, `DocksPage`: fereastra zilei, pozițiile) |
+| `InboundController::day()` (`?date=`, implicit azi) | `Request.DayOrToday(clock)`; o zi care nu există e azi (PHP o muta: 30.02 → 2.03), ca la `Request.Day` |
+| `InboundTest.php` (paginile) | `InboundTest`, plus teste noi pentru listă (stări, filtre, butoane), rampe (fereastra, rampele, pozițiile, culorile), recepție și Neconformități |
 
 **Diferențe față de Laravel, la pagini:**
 - Pagina 429 („Prea multe încercări”) e ca celelalte. Laravel n-avea una a lui și arăta pagina
@@ -276,6 +280,7 @@ modul în `Modules/<Modul>/Views/`. JS-ul și SCSS-ul rămân aceleași, cu Vite
 - Linkurile sunt relative la aplicație (`/orders`), nu adrese întregi (`http://firma/orders`).
   Browserul le deschide la fel.
 - Diacriticele rămân ca atare în HTML (`WebEncoderOptions`), ca în Blade.
+- În adrese, spațiul din căutare e `%20`, nu `+` (`http_build_query`). Browserul le citește la fel.
 
 ## Cum se traduce codul
 

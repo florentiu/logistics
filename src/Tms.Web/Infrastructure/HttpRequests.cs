@@ -38,8 +38,16 @@ public static class HttpRequests
         /// există, mâine (ca <c>dayParam()</c> din Laravel).
         /// </summary>
         public string Day(TimeProvider clock) =>
-            DateOnly.TryParseExact(request.Query["date"].ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
-                ? day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
-                : DateOnly.FromDateTime(clock.GetLocalNow().DateTime).AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            (request.AskedDay ?? DateOnly.FromDateTime(clock.GetLocalNow().DateTime).AddDays(1)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// Ziua din <c>?date=yyyy-MM-dd</c> (sosirile, rampele); fără ea, sau cu una care nu
+        /// există, azi (ca <c>InboundController::day()</c> din Laravel).
+        /// </summary>
+        public DateOnly DayOrToday(TimeProvider clock) =>
+            request.AskedDay ?? DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+
+        private DateOnly? AskedDay =>
+            DateOnly.TryParseExact(request.Query["date"].ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
     }
 }

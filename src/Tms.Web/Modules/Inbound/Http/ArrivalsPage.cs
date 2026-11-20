@@ -1,0 +1,55 @@
+using System.Globalization;
+using Tms.Inbound;
+
+namespace Tms.Web.Modules.Inbound.Http;
+
+/// <summary>Pagina Sosiri: sosirile zilei după filtre și câte are ziua din fiecare stare.</summary>
+/// <param name="Arrivals">Sosirile zilei, după filtre.</param>
+/// <param name="Total">Câte are ziua, fără filtre.</param>
+/// <param name="Counts">Stare → câte sosiri are ziua.</param>
+/// <param name="Rules">Rampele, toleranța, așteptarea la poartă.</param>
+/// <param name="Now">Acum (ora României).</param>
+/// <param name="Date">Ziua arătată.</param>
+/// <param name="Status">Starea aleasă, sau null (toate).</param>
+/// <param name="Query">Ce s-a căutat, așa cum s-a scris.</param>
+public sealed record ArrivalsPage(
+    IReadOnlyList<Arrival> Arrivals,
+    int Total,
+    IReadOnlyDictionary<ArrivalStatus, int> Counts,
+    InboundRules Rules,
+    DateTimeOffset Now,
+    DateOnly Date,
+    ArrivalStatus? Status,
+    string Query)
+{
+    public string Day => Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    /// <summary>Adresa listei cu altă stare (null: toate), pe aceeași zi și cu aceeași căutare.</summary>
+    public string Link(ArrivalStatus? status) =>
+        "inbound" + QueryString.Create(
+            new[] { ("date", Day), ("status", status?.Value ?? ""), ("q", Query) }
+                .Where(p => p.Item2.Length > 0)
+                .Select(p => KeyValuePair.Create(p.Item1, (string?)p.Item2)));
+
+    /// <summary>
+    /// Ce arată coloana Stare: întârzierea camionului, așteptarea lui la poartă, diferențele
+    /// nelămurite, altfel starea sosirii. Tonul e culoarea (danger, warning, ...).
+    /// </summary>
+    public (string Tone, string Text) StateOf(Arrival arrival)
+    {
+        var late = arrival.MinutesLate(Now);
+        var waiting = arrival.MinutesAtGate(Now);
+        if (late > Rules.GraceMinutes)
+        {
+            return ("danger", $"Întârzie {late} min");
+        }
+        if (waiting >= Rules.GateWaitMinutes)
+        {
+            return ("warning", $"La poartă de {waiting} min");
+        }
+
+        return arrival.HasOpenIssues
+            ? ("danger", $"{arrival.Status.Title} · cu diferențe")
+            : (arrival.Status.Tone, arrival.Status.Title);
+    }
+}
