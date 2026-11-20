@@ -299,7 +299,10 @@ de unde intră marfa, și de Comenzi, pentru care se culege).
   primesc o **listă de culegere** (butonul „Fă listele de culegere”). Se culeg doar
   liniile comenzii cu cod de produs (SKU) din ERP. Lista ia fiecare produs de pe
   rafturi: întâi stocul cel mai vechi, fără rafturile blocate și fără ce e promis deja
-  altor liste. Ce nu ajunge rămâne **lipsă stoc**. „Culeasă” (cu cantitatea luată de pe
+  altor liste. Ce nu ajunge rămâne **lipsă stoc**. Când marfa care lipsea intră între
+  timp, lista se completează din stoc, după aceleași reguli: „Caută în stoc” pe listă sau
+  „Completează lipsurile” pentru toate (cele mai vechi întâi); un raft găsit pentru un
+  produs care se ia deja de acolo se adună la rândul lui. „Culeasă” (cu cantitatea luată de pe
   fiecare raft, implicit tot) mută marfa în zona de expediere. „Încărcată” o scoate din
   depozit, comandă cu comandă; cu modulul Încărcare, se încarcă de obicei pe curse
   (mai jos). Stările listei: De cules → La expediere → Încărcată
@@ -312,7 +315,8 @@ de unde intră marfa, și de Comenzi, pentru care se culege).
 - **Mișcări** (`/warehouse/moves`): registrul de stoc al zilei: intrările din recepție,
   depozitările, culegerile și încărcările, cu avizul sau comanda și cine le-a făcut.
   Stocul se schimbă doar printr-o mișcare, deodată cu registrul.
-- **De rezolvat:** comenzile fără stoc destul, listele neculese de peste 3 ore, marfa
+- **De rezolvat:** listele cu lipsuri care se pot completa acum din stoc, comenzile fără
+  stoc destul (pentru care nu e încă marfă), listele neculese de peste 3 ore, marfa
   care stă în recepție de peste 2 ore, comenzile fără listă de culegere și locațiile
   blocate.
 - Nu sunt încă: mutările între rafturi și inventarul.
@@ -343,7 +347,7 @@ panoul principal. Fiecare rând duce la pagina unde se rezolvă.
 | Gravitate | Ce înseamnă | De unde, azi |
 |---|---|---|
 | Critic | blochează ziua sau un client așteaptă | camioane întârziate, comenzi neplanificate și termenul de confirmare (în ultima oră înainte de termen și după), curse supraîncărcate, expedieri cu probleme |
-| Atenție | de rezolvat azi | camioane care așteaptă la poartă, recepții cu diferențe nelămurite, comenzi fără stoc destul, liste de culegere neculese de peste 3 ore, marfă în recepție de peste 2 ore, comenzi neplanificate (înainte de ultima oră), expedieri fără AWB din zilele trecute, expedieri fără veste de 3 zile, datele firmei lipsă pentru declarațiile e-Transport de azi |
+| Atenție | de rezolvat azi | camioane care așteaptă la poartă, recepții cu diferențe nelămurite, liste de culegere care se pot completa din stoc, comenzi fără stoc destul, liste de culegere neculese de peste 3 ore, marfă în recepție de peste 2 ore, comenzi neplanificate (înainte de ultima oră), expedieri fără AWB din zilele trecute, expedieri fără veste de 3 zile, datele firmei lipsă pentru declarațiile e-Transport de azi |
 | De urmărit | de știut | comenzi fără listă de culegere, expedieri întoarse în ultimele 3 zile, locații blocate |
 
 - `GET /api/attention` dă lista și numărătorile; în pagină o citește
@@ -379,7 +383,7 @@ php artisan tms:date-sintetice acme --pana-la="2026-11-21 12:00"
   camioanele trec prin poartă, rampă, recepție (unele cu diferențe) și pleacă. În
   depozit (patru rânduri de rafturi, două locații blocate), fiecare recepție se pune pe
   rafturi la ora ei. Fiecare comandă cu produse primește lista de culegere și e culeasă
-  în 1–3 ore. Planul confirmat seara se încarcă a doua zi pe curse: mașinile între 06:30
+  în 1–3 ore (înainte, ce lipsea se caută din nou în stoc). Planul confirmat seara se încarcă a doua zi pe curse: mașinile între 06:30
   și 07:30, ce pleacă prin transportatori între 08:00 și 08:45. Fără modulul Încărcare,
   comenzile de dimineață se încarcă seara, celelalte a doua zi dimineață.
   Locațiile și flota se fac doar dacă firma nu are deja. În istoric, acțiunile dispecerului apar pe numele

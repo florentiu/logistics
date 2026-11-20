@@ -6,7 +6,8 @@ import { visit } from "../navigator.js";
 
 // Depozit: paginile vin gata de pe server. Aici: filtrele (ziua) se aplică singure;
 // depozitarea pe un raft, culegerea unei comenzi și blocarea sau deblocarea unei
-// locații trec printr-o fereastră; listele de culegere și încărcarea, direct.
+// locații trec printr-o fereastră; listele de culegere, completarea lipsurilor și
+// încărcarea, direct.
 
 const reload = () => visit(window.location.href);
 
@@ -59,6 +60,22 @@ export function mount(root, page) {
       try {
         const { prepared } = await api("POST", "api/picks/prepare");
         toast(prepared === 1 ? "O listă de culegere făcută." : `${prepared} liste de culegere făcute.`, "success");
+        reload();
+      } catch (error) {
+        toast(error.message, "danger");
+        button.disabled = false;
+      }
+    } else if (button.dataset.action === "refill-all" || button.dataset.action === "refill") {
+      const row = button.closest("[data-pick]");
+      button.disabled = true;
+      try {
+        if (row) {
+          const { pick } = await api("POST", `api/picks/${row.dataset.pick}/refill`);
+          toast(`${row.dataset.order}: ${pick.short ? "completată în parte, mai lipsesc produse." : "completată din stoc."}`, "success");
+        } else {
+          const { refilled } = await api("POST", "api/picks/refill");
+          toast(refilled === 1 ? "O listă completată din stoc." : `${refilled} liste completate din stoc.`, "success");
+        }
         reload();
       } catch (error) {
         toast(error.message, "danger");

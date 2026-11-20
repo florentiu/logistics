@@ -46,6 +46,7 @@ final readonly class Entry
             Action::LocationBlocked   => self::text($d['reason'] ?? null),
             Action::LocationUnblocked => 'Era blocată: ' . self::text($d['reason'] ?? null),
             Action::PickDone          => self::count($d['lines'] ?? 0, 'produs cules', 'produse culese') . (is_array($d['short'] ?? null) && $d['short'] ? ' · lipsă: ' . implode(', ', array_map(self::text(...), $d['short'])) : ''),
+            Action::PickRefilled      => is_array($d['missing'] ?? null) && $d['missing'] ? 'Încă lipsă: ' . implode(', ', array_map(self::text(...), $d['missing'])) : 'Toată din stoc',
             Action::PickLoaded        => self::text($d['client'] ?? null),
             Action::LoadDone          => self::count($d['orders'] ?? 0, 'comandă', 'comenzi') . ', ' . self::count($d['parcels'] ?? 0, 'colet', 'colete') . ' · planul din ' . self::day($d['plan'] ?? null),
         };

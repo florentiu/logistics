@@ -17,8 +17,8 @@ use Tms\Warehouse\WarehouseRepository;
 use Tms\Warehouse\WarehouseService;
 
 /**
- * Ce e de rezolvat în depozit: comenzile care nu au stoc destul, listele de culegere
- * rămase nefăcute, marfa care stă în zona de recepție de prea mult timp (ocupă spațiul
+ * Ce e de rezolvat în depozit: listele cu lipsuri care se pot completa acum din stoc,
+ * comenzile care nu au stoc destul, listele de culegere rămase nefăcute, marfa care stă în zona de recepție de prea mult timp (ocupă spațiul
  * de la rampe și nu se poate culege), comenzile fără listă și locațiile blocate.
  */
 final class StockAttention implements AttentionSource
@@ -43,7 +43,19 @@ final class StockAttention implements AttentionSource
         $items = [];
         $open  = $this->picks->withStatus(PickStatus::Open);
 
-        $short = array_values(array_filter($open, static fn (Pick $p) => $p->isShort()));
+        // lipsurile: cele care se pot completa din stocul intrat între timp sunt de făcut acum
+        $refillable = $this->picking->refillable();
+        if ($refillable !== []) {
+            $items[] = new Attention(
+                'warehouse.refill',
+                Severity::Warning,
+                count($refillable) === 1 ? "Lista comenzii {$refillable[0]->orderNumber} se poate completa din stoc" : count($refillable) . ' liste se pot completa din stoc',
+                'Marfa care lipsea a intrat între timp. Completează lipsurile din pagina Culegere.',
+                'warehouse/picking',
+            );
+        }
+        $completable = array_flip(array_map(static fn (Pick $p) => (int) $p->id, $refillable));
+        $short       = array_values(array_filter($open, static fn (Pick $p) => $p->isShort() && ! isset($completable[(int) $p->id])));
         if ($short !== []) {
             $missing = array_values(array_unique(array_merge(...array_map(static fn (Pick $p) => array_map(static fn (PickLine $l) => $l->name, array_filter($p->lines, static fn (PickLine $l) => $l->isMissing())), $short))));
             $items[] = new Attention(

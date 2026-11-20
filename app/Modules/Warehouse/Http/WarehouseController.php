@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Tms\Shared\Clock;
 use Tms\Warehouse\Location;
+use Tms\Warehouse\Pick;
 use Tms\Warehouse\PickingService;
 use Tms\Warehouse\PickRepository;
 use Tms\Warehouse\PickStatus;
@@ -67,6 +68,7 @@ class WarehouseController extends Controller
             'pending' => $picking->pending(),
             'open'    => $picks->withStatus(PickStatus::Open),
             'picked'  => $picks->withStatus(PickStatus::Picked),
+            'refill'  => array_map(static fn (Pick $p) => (int) $p->id, $picking->refillable()),
         ]);
     }
 

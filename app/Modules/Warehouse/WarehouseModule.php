@@ -62,6 +62,8 @@ final class WarehouseModule extends Module
             Route::post('locations/{code}/block', [WarehouseApiController::class, 'block']);
             Route::post('locations/{code}/unblock', [WarehouseApiController::class, 'unblock']);
             Route::post('picks/prepare', [PickingApiController::class, 'prepare']);
+            Route::post('picks/refill', [PickingApiController::class, 'refillAll']);
+            Route::post('picks/{id}/refill', [PickingApiController::class, 'refill'])->whereNumber('id');
             Route::post('picks/{id}/pick', [PickingApiController::class, 'pick'])->whereNumber('id');
             Route::post('picks/{id}/load', [PickingApiController::class, 'load'])->whereNumber('id');
         });

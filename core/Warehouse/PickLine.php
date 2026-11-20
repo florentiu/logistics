@@ -24,6 +24,12 @@ final readonly class PickLine
         return $this->location === null;
     }
 
+    /** Același rând, cu încă atât de luat (de pe același raft sau tot lipsă). */
+    public function plus(float $quantity): self
+    {
+        return new self($this->sku, $this->name, $this->unit, round($this->quantity + $quantity, 3), $this->location, $this->picked);
+    }
+
     public function withPicked(float $picked): self
     {
         return new self($this->sku, $this->name, $this->unit, $this->quantity, $this->location, $picked);

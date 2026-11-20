@@ -3,6 +3,7 @@
    * @var list<\Tms\Orders\Order>     $pending comenzile recente fără listă de culegere
    * @var list<\Tms\Warehouse\Pick>   $open    listele de cules, cele mai vechi întâi
    * @var list<\Tms\Warehouse\Pick>   $picked  culese, așteaptă încărcarea
+   * @var list<int>                   $refill  listele cu lipsuri care se pot completa acum din stoc
    */
   use Tms\Shared\Quantity;
   use Tms\Warehouse\PickingService;
@@ -19,9 +20,14 @@
         {{ count($pending) === 1 ? 'O comandă' : count($pending) . ' comenzi' }} fără listă de culegere (din ultimele {{ PickingService::HORIZON_DAYS }} zile)
       @endif
     </span>
-    @if ($pending)
-      <button type="button" class="btn btn-sm btn-primary ms-auto" data-action="prepare">Fă listele de culegere</button>
-    @endif
+    <span class="ms-auto d-flex gap-2">
+      @if ($refill)
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="refill-all">Completează lipsurile ({{ count($refill) }})</button>
+      @endif
+      @if ($pending)
+        <button type="button" class="btn btn-sm btn-primary" data-action="prepare">Fă listele de culegere</button>
+      @endif
+    </span>
   </div>
 
   <section class="tms-card picking-section">
@@ -47,7 +53,12 @@
                 </ul>
               </td>
               <td class="mono">{{ $pick->createdAt->format('d.m H:i') }}</td>
-              <td class="text-end"><button type="button" class="btn btn-sm btn-primary" data-action="pick">Culeasă</button></td>
+              <td class="text-end text-nowrap">
+                @if (in_array($pick->id, $refill, true))
+                  <button type="button" class="btn btn-sm btn-outline-secondary" data-action="refill" title="Marfa care lipsea a intrat între timp">Caută în stoc</button>
+                @endif
+                <button type="button" class="btn btn-sm btn-primary" data-action="pick">Culeasă</button>
+              </td>
             </tr>
           @empty
             <tr><td colspan="5" class="text-center cell-muted py-4">Nicio listă de cules. Listele se fac din comenzile cu produse din depozit.</td></tr>

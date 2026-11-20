@@ -80,7 +80,8 @@ final class SyntheticWarehouse implements StartsBeforeSales
     /**
      * Ce fac oamenii din depozit, în ordinea orelor: fiecare recepție se pune pe rafturi
      * (de obicei după 20–120 de minute, uneori după 5–9 ore); fiecare comandă cu produse
-     * primește lista de culegere (după 10–40 de minute), se culege (după 45–180) și se
+     * primește lista de culegere (după 10–40 de minute), se culege (după 45–180; înainte,
+     * lipsurile se caută din nou în stoc) și se
      * încarcă: seara, dacă a venit dimineața, altfel a doua zi dimineață. Cu modulul
      * Încărcare pornit, încărcarea e a lui (pe curse, din planul confirmat), nu pe comandă.
      */
@@ -111,7 +112,16 @@ final class SyntheticWarehouse implements StartsBeforeSales
                 : $received->modify('+1 day')->setTime(8, 0)->modify('+' . $random->getInt(0, 120) . ' minutes');
             $number   = $order->number;
             $steps[]  = [$received->modify('+' . $random->getInt(10, 40) . ' minutes'), 'list', static fn (Container $app) => $app->make(PickingService::class)->prepare($order)];
-            $steps[]  = [$received->modify('+' . $random->getInt(45, 180) . ' minutes'), 'pick', static fn (Container $app) => $app->make(PickingService::class)->pick(self::pickOf($app, $number, PickStatus::Open))];
+            $steps[]  = [$received->modify('+' . $random->getInt(45, 180) . ' minutes'), 'pick', static function (Container $app) use ($number) {
+                $picking = $app->make(PickingService::class);
+                $id      = self::pickOf($app, $number, PickStatus::Open);
+                try {
+                    $picking->refill($id); // înainte de culegere: ce lipsea, poate a intrat între timp
+                } catch (InvalidStockMove) {
+                    // nimic de completat
+                }
+                $picking->pick($id);
+            }];
             if ($byOrder) {
                 $steps[] = [$loaded, 'load', static fn (Container $app) => $app->make(PickingService::class)->load(self::pickOf($app, $number, PickStatus::Picked))];
             }

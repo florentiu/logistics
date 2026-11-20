@@ -12,6 +12,8 @@ use Tms\Warehouse\PickingService;
 
 /**
  * POST /api/picks/prepare                                      listele pentru toate comenzile fără listă
+ * POST /api/picks/refill                                       completează din stoc toate listele cu lipsuri
+ * POST /api/picks/{id}/refill                                  completează din stoc lipsurile unei liste
  * POST /api/picks/{id}/pick   { picked: { poziție: cantitate } }  s-a cules (de pe raft în zona de expediere)
  * POST /api/picks/{id}/load                                    s-a încărcat (marfa iese din depozit)
  */
@@ -20,6 +22,16 @@ class PickingApiController extends Controller
     public function prepare(PickingService $picking): JsonResponse
     {
         return $this->json(['prepared' => $picking->prepareAll()]);
+    }
+
+    public function refillAll(PickingService $picking): JsonResponse
+    {
+        return $this->json(['refilled' => $picking->refillAll()]);
+    }
+
+    public function refill(PickingService $picking, int $id): JsonResponse
+    {
+        return $this->attempt(static fn () => $picking->refill($id));
     }
 
     public function pick(Request $request, PickingService $picking, int $id): JsonResponse

@@ -153,6 +153,43 @@ final class PickingServiceTest extends TestCase
         $this->assertRefused('se încarcă doar după culegere', fn () => $service->load(1));
     }
 
+    public function testMissingGoodsAreLookedForAgainOnceTheyArrive(): void
+    {
+        $service = $this->service();
+        $service->prepare($this->order('CMD-2')); // Prosoape: 4 lipsă
+        $this->assertRefused('Încă nu e stoc liber pentru: Prosoape.', fn () => $service->refill(1));
+        $this->assertSame([], $service->refillable());
+
+        $this->shelve('SKU-2', 3, 'A-02-1', '2026-11-20 11:00');
+        $this->assertSame(['CMD-2'], array_map(static fn ($p) => $p->orderNumber, $service->refillable()));
+        $pick = $service->refill(1);
+        $this->assertSame([['SKU-1', 'A-01-1', 30.0], ['SKU-1', 'A-02-1', 30.0], ['SKU-2', 'A-02-1', 3.0], ['SKU-2', null, 1.0]], self::lines($pick->lines));
+        $this->assertSame([PickStatus::Open, true], [$pick->status, $pick->isShort()]);
+
+        $this->shelve('SKU-2', 5, 'A-01-1', '2026-11-20 11:30');
+        $pick = $service->refill(1);
+        $this->assertSame([['SKU-1', 'A-01-1', 30.0], ['SKU-1', 'A-02-1', 30.0], ['SKU-2', 'A-02-1', 3.0], ['SKU-2', 'A-01-1', 1.0]], self::lines($pick->lines));
+        $this->assertFalse($pick->isShort());
+        $this->assertRefused('Comanda CMD-2 nu are lipsuri.', fn () => $service->refill(1));
+
+        $refills = array_values(array_filter($this->history->all(), static fn (Entry $e) => $e->action === Action::PickRefilled));
+        $this->assertSame(['Încă lipsă: Prosoape', 'Toată din stoc'], array_map(static fn (Entry $e) => $e->description(), $refills));
+    }
+
+    public function testARefillAddsToTheRackAlreadyOnTheListAndOnlyWhileItIsToBePicked(): void
+    {
+        $service = $this->service();
+        $service->prepareAll(); // CMD-4: 20 de pe A-02-1, 20 lipsă
+        $this->shelve('SKU-1', 50, 'A-02-1', '2026-11-20 11:00');
+
+        $this->assertSame(1, $service->refillAll());
+        $this->assertSame([['SKU-1', 'A-02-1', 40.0]], self::lines($this->picks->find(2)?->lines ?? []), 'același raft: un singur rând');
+        $this->assertSame(0, $service->refillAll(), 'nimic de completat');
+
+        $service->pick(1);
+        $this->assertRefused('Comanda CMD-2 e „La expediere”: nu se mai completează.', fn () => $service->refill(1));
+    }
+
     public function testNothingMovesWhenTheShelfNoLongerHasTheGoods(): void
     {
         $service = $this->service();

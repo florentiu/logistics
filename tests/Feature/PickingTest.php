@@ -107,6 +107,34 @@ final class PickingTest extends TenantFeatureTestCase
         $this->assertSame(2, $this->tenant->run(static fn () => DB::table('stock_moves')->where('kind', 'dispatch')->whereNull('to_location')->where('reference', $first)->count()));
     }
 
+    public function testMissingGoodsAreCompletedOnceTheyArrive(): void
+    {
+        [$first] = $this->orders;
+        $this->api('POST', 'api/picks/prepare')->assertOk(); // Prosoape: 5 lipsă
+        $this->assertNull($this->attention('warehouse.refill'));
+        $this->assertStringNotContainsString('Completează lipsurile', $this->get($this->url('warehouse/picking'))->getContent());
+
+        $this->tenant->run(static function () {
+            $at = new DateTimeImmutable('2026-11-18 16:30:00');
+            app(WarehouseRepository::class)->record(new StockMove($at, MoveKind::Receipt, 'SKU-2', 'Prosoape din bumbac', 'BUC', 8, null, Location::RECEIVING, 'AVZ-2', 'Ana Test'));
+            app(WarehouseRepository::class)->record(new StockMove($at, MoveKind::Putaway, 'SKU-2', 'Prosoape din bumbac', 'BUC', 8, Location::RECEIVING, 'A-02-1', 'AVZ-2', 'Ana Test'));
+        });
+        $this->assertSame(['warning', "Lista comenzii {$first} se poate completa din stoc"], $this->attention('warehouse.refill'));
+        $this->assertNull($this->attention('warehouse.short'), 'nu mai e o lipsă fără stoc');
+        $page = $this->get($this->url('warehouse/picking'))->getContent();
+        $this->assertStringContainsString('Completează lipsurile (1)', $page);
+        $this->assertStringContainsString('data-action="refill"', $page);
+
+        $this->api('POST', 'api/picks/refill')->assertOk()->assertJson(['refilled' => 1]);
+        $this->assertNull($this->attention('warehouse.refill'));
+        $this->assertSame([['SKU-2', 'A-02-1', 5.0]], $this->tenant->run(static fn () => DB::table('pick_lines')->join('picks', 'picks.id', '=', 'pick_lines.pick_id')
+            ->where('picks.order_number', $first)->where('sku', 'SKU-2')->get(['sku', 'location', 'quantity'])
+            ->map(static fn ($l) => [$l->sku, $l->location, (float) $l->quantity])->all()));
+        $id = $this->tenant->run(static fn () => DB::table('picks')->where('order_number', $first)->value('id'));
+        $this->api('POST', "api/picks/{$id}/refill")->assertStatus(422)->assertJsonPath('error', "Comanda {$first} nu are lipsuri.");
+        $this->assertTrue($this->tenant->run(static fn () => DB::table('history')->where('action', 'pick.refilled')->where('subject', $first)->where('user_name', 'Ana Test')->exists()));
+    }
+
     public function testDispatchListsTheOrdersInTheOrderTheyWerePicked(): void
     {
         [$first, $second] = $this->orders;

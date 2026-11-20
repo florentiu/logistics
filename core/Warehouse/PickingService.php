@@ -12,9 +12,10 @@ use Tms\Shared\CurrentUser;
 /**
  * Culegerea comenzilor din depozit. Lista unei comenzi ia fiecare produs de pe rafturile
  * unde e (cel mai vechi stoc întâi, fără rafturile blocate și fără ce e promis deja
- * altor liste); ce nu ajunge rămâne „lipsă stoc”. Culegerea mută marfa de pe raft în
- * zona de expediere, încărcarea o scoate din depozit. Totul prin registrul de stoc;
- * culegerea și încărcarea, și în istoric.
+ * altor liste); ce nu ajunge rămâne „lipsă stoc”, până când marfa intră și lista se
+ * completează (refill). Culegerea mută marfa de pe raft în zona de expediere, încărcarea
+ * o scoate din depozit. Totul prin registrul de stoc; culegerea, completarea și
+ * încărcarea, și în istoric.
  */
 final readonly class PickingService
 {
@@ -52,30 +53,73 @@ final readonly class PickingService
         $reserved = $this->picks->reserved();
         $lines    = [];
         foreach ($order->products() as $product) {
-            $need  = $product['quantity'];
-            $stock = $this->warehouse->stockOf($product['sku']);
-            $unit  = $stock[0]->unit ?? '';
-            foreach ($stock as $item) {
-                $location = $this->warehouse->location($item->location);
-                $key      = "{$item->location}|{$item->productCode}";
-                $free     = $item->quantity - ($reserved[$key] ?? 0.0);
-                if ($location === null || ! $location->isRack() || $location->isBlocked() || $free <= self::EPSILON) {
-                    continue;
-                }
-                $take           = min($need, $free);
-                $lines[]        = new PickLine($product['sku'], $product['name'], $unit, round($take, 3), $item->location);
-                $reserved[$key] = ($reserved[$key] ?? 0.0) + $take;
-                $need          -= $take;
-                if ($need <= self::EPSILON) {
-                    break;
-                }
-            }
-            if ($need > self::EPSILON) {
-                $lines[] = new PickLine($product['sku'], $product['name'], $unit, round($need, 3), null); // fără stoc
-            }
+            array_push($lines, ...$this->allocate($product['sku'], $product['name'], '', $product['quantity'], $reserved));
         }
 
         return $this->picks->save(Pick::prepare($order->number, $order->client, $lines, $this->clock->now()));
+    }
+
+    /**
+     * Caută din nou în stoc ce lipsește dintr-o listă de cules (marfa a intrat între
+     * timp): rândurile fără raft primesc rafturi, cât se găsește, după aceleași reguli ca
+     * la listă. Ce rămâne fără stoc rămâne lipsă.
+     */
+    public function refill(int $id): Pick
+    {
+        $pick = $this->get($id);
+        if ($pick->status !== PickStatus::Open) {
+            throw new InvalidStockMove("Comanda {$pick->orderNumber} e „{$pick->status->title()}”: nu se mai completează.");
+        }
+        if (! array_any($pick->lines, static fn (PickLine $l) => $l->isMissing())) {
+            throw new InvalidStockMove("Comanda {$pick->orderNumber} nu are lipsuri.");
+        }
+        $reserved = $this->picks->reserved();
+        $lines    = $this->filled($pick, $reserved);
+        $found    = self::located($lines) - self::located($pick->lines);
+        if ($found <= self::EPSILON) {
+            throw new InvalidStockMove('Încă nu e stoc liber pentru: ' . implode(', ', self::missing($pick->lines)) . '.');
+        }
+
+        $saved = $this->picks->save($pick->refilled($lines));
+        $this->history->record(Action::PickRefilled, $pick->orderNumber, ['missing' => self::missing($saved->lines)]);
+
+        return $saved;
+    }
+
+    /** @return int câte liste cu lipsuri s-au completat (măcar în parte), cele mai vechi întâi */
+    public function refillAll(): int
+    {
+        $refilled = 0;
+        foreach ($this->refillable() as $pick) {
+            try {
+                $this->refill((int) $pick->id);
+                $refilled++;
+            } catch (InvalidStockMove) {
+                // stocul liber s-a dus la o listă mai veche
+            }
+        }
+
+        return $refilled;
+    }
+
+    /**
+     * Listele de cules cu lipsuri pentru care e acum stoc liber (măcar o parte), cele mai
+     * vechi întâi: fiecare ia din ce rămâne după cele dinaintea ei.
+     *
+     * @return list<Pick>
+     */
+    public function refillable(): array
+    {
+        $reserved = $this->picks->reserved();
+        $found    = [];
+        foreach ($this->picks->withStatus(PickStatus::Open) as $pick) {
+            if (array_any($pick->lines, static fn (PickLine $l) => $l->isMissing())
+                && self::located($this->filled($pick, $reserved)) - self::located($pick->lines) > self::EPSILON) {
+                $found[] = $pick;
+            }
+        }
+
+        return $found;
     }
 
     /** @return int câte liste s-au făcut (pentru toate comenzile fără listă) */
@@ -133,6 +177,83 @@ final readonly class PickingService
         $this->history->record(Action::PickLoaded, $pick->orderNumber, ['client' => $pick->client]);
 
         return $saved;
+    }
+
+    /**
+     * De pe ce rafturi se ia o cantitate dintr-un produs: întâi stocul cel mai vechi, fără
+     * rafturile blocate și fără ce e promis deja ($reserved, actualizat aici). Ce nu
+     * ajunge e un rând fără raft (lipsă).
+     *
+     * @param array<string, float> $reserved „cod raft|SKU” → cantitate promisă
+     *
+     * @return list<PickLine>
+     */
+    private function allocate(string $sku, string $name, string $unit, float $need, array &$reserved): array
+    {
+        $stock = $this->warehouse->stockOf($sku);
+        $unit  = $stock[0]->unit ?? $unit;
+        $lines = [];
+        foreach ($stock as $item) {
+            if ($need <= self::EPSILON) {
+                break;
+            }
+            $location = $this->warehouse->location($item->location);
+            $key      = "{$item->location}|{$item->productCode}";
+            $free     = $item->quantity - ($reserved[$key] ?? 0.0);
+            if ($location === null || ! $location->isRack() || $location->isBlocked() || $free <= self::EPSILON) {
+                continue;
+            }
+            $take           = min($need, $free);
+            $lines[]        = new PickLine($sku, $name, $unit, round($take, 3), $item->location);
+            $reserved[$key] = ($reserved[$key] ?? 0.0) + $take;
+            $need          -= $take;
+        }
+        if ($need > self::EPSILON) {
+            $lines[] = new PickLine($sku, $name, $unit, round($need, 3), null); // fără stoc
+        }
+
+        return $lines;
+    }
+
+    /**
+     * Rândurile listei cu lipsurile căutate din nou în stoc. Un raft găsit pentru un produs
+     * care se ia deja de acolo se adună la rândul lui (ca și lipsurile aceluiași produs).
+     *
+     * @param array<string, float> $reserved „cod raft|SKU” → cantitate promisă (actualizat aici)
+     *
+     * @return list<PickLine>
+     */
+    private function filled(Pick $pick, array &$reserved): array
+    {
+        $lines = [];
+        foreach ($pick->lines as $line) {
+            foreach ($line->isMissing() ? $this->allocate($line->sku, $line->name, $line->unit, $line->quantity, $reserved) : [$line] as $new) {
+                $same = array_find_key($lines, static fn (PickLine $l) => $l->sku === $new->sku && $l->location === $new->location);
+                if ($same === null) {
+                    $lines[] = $new;
+                } else {
+                    $lines[$same] = $lines[$same]->plus($new->quantity);
+                }
+            }
+        }
+
+        return $lines;
+    }
+
+    /** @param list<PickLine> $lines */
+    private static function located(array $lines): float
+    {
+        return array_sum(array_map(static fn (PickLine $l) => $l->isMissing() ? 0.0 : $l->quantity, $lines));
+    }
+
+    /**
+     * @param list<PickLine> $lines
+     *
+     * @return list<string> produsele care lipsesc
+     */
+    private static function missing(array $lines): array
+    {
+        return array_values(array_map(static fn (PickLine $l) => $l->name, array_filter($lines, static fn (PickLine $l) => $l->isMissing())));
     }
 
     private function move(MoveKind $kind, PickLine $line, string $from, ?string $to, Pick $pick): void

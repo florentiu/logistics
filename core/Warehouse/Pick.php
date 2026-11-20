@@ -63,6 +63,20 @@ final readonly class Pick
         return new self($this->id, $this->orderNumber, $this->client, PickStatus::Picked, $lines, $this->createdAt, $at, null, $picker);
     }
 
+    /**
+     * Lipsurile căutate din nou în stoc: aceeași listă, cu rândurile noi. Doar cât e de cules.
+     *
+     * @param list<PickLine> $lines
+     */
+    public function refilled(array $lines): self
+    {
+        if ($this->status !== PickStatus::Open) {
+            throw new InvalidStockMove("Comanda {$this->orderNumber} e „{$this->status->title()}”: nu se mai completează.");
+        }
+
+        return new self($this->id, $this->orderNumber, $this->client, $this->status, $lines, $this->createdAt);
+    }
+
     /** Marfa culeasă a plecat cu transportul. */
     public function load(DateTimeImmutable $at): self
     {

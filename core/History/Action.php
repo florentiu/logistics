@@ -23,6 +23,7 @@ enum Action: string
     case LocationBlocked   = 'location.blocked';
     case LocationUnblocked = 'location.unblocked';
     case PickDone          = 'pick.done';
+    case PickRefilled      = 'pick.refilled';
     case PickLoaded        = 'pick.loaded';
     case LoadDone          = 'load.done';
 
@@ -47,6 +48,7 @@ enum Action: string
             self::LocationBlocked   => 'Locație blocată',
             self::LocationUnblocked => 'Locație deblocată',
             self::PickDone          => 'Comandă culeasă',
+            self::PickRefilled      => 'Lipsuri completate',
             self::PickLoaded        => 'Comandă încărcată',
             self::LoadDone          => 'Încărcare',
         };
