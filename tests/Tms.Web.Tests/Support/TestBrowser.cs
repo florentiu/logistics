@@ -84,19 +84,19 @@ public sealed class TestBrowser(TmsApp app) : IDisposable
     /// O cerere către API, ca din JavaScript-ul paginilor (<c>http()</c> din src/tms/format.js):
     /// cu tokenul CSRF în antetul X-CSRF-TOKEN și corpul JSON.
     /// </summary>
-    public async Task<JsonAnswer> JsonAsync(HttpMethod method, string path, JsonNode? body = null)
+    public Task<JsonAnswer> JsonAsync(HttpMethod method, string path, JsonNode? body = null) =>
+        SendAsync(method, path, body is null ? null : new StringContent(body.ToJsonString(), System.Text.Encoding.UTF8, "application/json"));
+
+    /// <summary>Ca <see cref="JsonAsync"/>, cu alt corp (de exemplu un fișier, multipart).</summary>
+    public async Task<JsonAnswer> SendAsync(HttpMethod method, string path, HttpContent? content)
     {
         Forget();
-        using var request = new HttpRequestMessage(method, path);
+        using var request = new HttpRequestMessage(method, path) { Content = content };
         request.Headers.Add("X-Requested-With", "XMLHttpRequest");
         request.Headers.Add(HeaderNames.Accept, "application/json");
         if (method != HttpMethod.Get)
         {
             request.Headers.Add("X-CSRF-TOKEN", Token());
-        }
-        if (body is not null)
-        {
-            request.Content = new StringContent(body.ToJsonString(), System.Text.Encoding.UTF8, "application/json");
         }
         AddCookies(request);
 

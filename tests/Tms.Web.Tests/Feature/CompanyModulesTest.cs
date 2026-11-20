@@ -46,6 +46,27 @@ public sealed class CompanyModulesTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task StoppingPlanningStopsWhatNeedsIt()
+    {
+        using var browser = app.Browser();
+        await browser.LoginAsync("admin@example.com");
+
+        Assert.Equal(0, await RunAsync(new Terminal(), "--opreste=planning"));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.JsonAsync(HttpMethod.Get, "/api/plan")).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.JsonAsync(HttpMethod.Get, "/api/routes?p=26.1,44.4;25.6,45.6")).Status);
+        // căutarea caută doar în modulele pornite: vehiculele (flota are nevoie de planificare) lipsesc, comenzile rămân
+        var plate = Tms.Tests.Support.TestData.Fleet()[0].GetString("plate");
+        Assert.DoesNotContain("Vehicule", (await browser.JsonAsync(HttpMethod.Get, "/api/search?q=" + Uri.EscapeDataString(plate))).Body!["groups"]!.AsArray().Select(g => g!["title"]!.GetValue<string>()));
+        Assert.Equal("Comenzi", (await browser.JsonAsync(HttpMethod.Get, "/api/search?q=cmd-3000")).Body!["groups"]![0]!["title"]!.GetValue<string>());
+        // nici ce e de rezolvat de la planificare
+        Assert.DoesNotContain(
+            (await browser.JsonAsync(HttpMethod.Get, "/api/attention")).Body!["items"]!.AsArray().Select(i => i!["key"]!.GetValue<string>()),
+            k => k.StartsWith("planning.", StringComparison.Ordinal));
+        Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Get, "/api/settings")).Status); // setările sunt ale platformei
+    }
+
+    [Fact]
     public async Task StartingAModuleStartsWhatItNeedsAndStoppingOneStopsWhatNeedsIt()
     {
         // modulele de test din ModulesTest: labels → plan → orders
@@ -85,8 +106,8 @@ public sealed class CompanyModulesTest(TestDatabase database) : IAsyncLifetime
 
         Assert.Equal(
             [
-                "Module necunoscute sau care nu se pot opri: platform. Modulele: orders.",
-                "Module necunoscute sau care nu se pot opri: nimic. Modulele: orders.",
+                "Module necunoscute sau care nu se pot opri: platform. Modulele: orders, planning, fleet, history.",
+                "Module necunoscute sau care nu se pot opri: nimic. Modulele: orders, planning, fleet, history.",
                 "Folosire: tms:module [--porneste=modul] [--opreste=modul] [--toate]",
             ],
             terminal.Errors);

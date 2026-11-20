@@ -10,6 +10,7 @@ using Tms.Web.Accounts;
 using Tms.Web.Appearance;
 using Tms.Web.Infrastructure;
 using Tms.Web.Infrastructure.Keys;
+using Tms.Web.Modules.Planning;
 
 namespace Tms.Web.Tests.Support;
 
@@ -24,6 +25,9 @@ public sealed class TmsApp(string? appKey = TmsApp.TestAppKey) : WebApplicationF
 {
     /// <summary>Cheia aplicației în teste (aceeași pentru toate instanțele, ca la o instalare).</summary>
     public const string TestAppKey = "base64:dGVzdGUtdG1zLWNoZWllLWRlLTMyLWRlLW9jdGV0aSE=";
+
+    /// <summary>Fișierele aplicației (logo-ul), într-un folder doar al testului.</summary>
+    public string Storage { get; } = Directory.CreateTempSubdirectory("tms-test-").FullName;
 
     /// <summary>Ceasul aplicației (și al cookie-urilor); testul îl poate muta.</summary>
     public FakeTimeProvider Clock { get; } = TestClock.At(TestData.Now);
@@ -58,10 +62,22 @@ public sealed class TmsApp(string? appKey = TmsApp.TestAppKey) : WebApplicationF
         return scope.ServiceProvider.GetRequiredService<CompanyAppearance>();
     }
 
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        if (Directory.Exists(Storage))
+        {
+            Directory.Delete(Storage, recursive: true);
+        }
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting($"ConnectionStrings:{DatabaseServices.ConnectionName}", TestDatabase.ConnectionString);
+        // serverul de rutare nu răspunde în teste (ca în PHP): planul folosește distanțele estimate
+        builder.UseSetting(PlanningModule.OsrmSetting, "http://127.0.0.1:9");
+        builder.UseSetting(LogoFiles.StorageSetting, Storage);
         if (appKey is not null)
         {
             builder.UseSetting(AppKey.Setting, appKey);

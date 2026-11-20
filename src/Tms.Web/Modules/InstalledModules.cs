@@ -1,4 +1,7 @@
+using Tms.Web.Modules.Fleet;
+using Tms.Web.Modules.History;
 using Tms.Web.Modules.Orders;
+using Tms.Web.Modules.Planning;
 using Tms.Web.Modules.Platform;
 
 namespace Tms.Web.Modules;
@@ -18,5 +21,8 @@ public static class InstalledModules
     [
         new PlatformModule(),
         new OrdersModule(),
+        new PlanningModule(),
+        new FleetModule(),
+        new HistoryModule(),
     ];
 }

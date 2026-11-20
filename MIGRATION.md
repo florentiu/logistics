@@ -112,7 +112,7 @@ una după alta.
 | `tests/Unit/AppearanceTest.php` | `AppearanceTest` (și tokenurile din `src/styles/_tokens.scss`) |
 | `tests/Feature/AppearanceApiTest.php` | `AppearanceApiTest`: API-ul; tema din pagini (`data-scheme`, `--tms-*`) vine cu paginile |
 
-**Setările** (`Api/SettingsController.php`, logo-ul) vin cu modulul Planificare, la pasul 4:
+**Setările** (`Api/SettingsController.php`, logo-ul) au venit cu modulul Planificare, la pasul 4:
 salvarea lor trece prin `PlanService`, care face planul zilei din nou neconfirmat, iar
 pagina arată și flota.
 
@@ -177,6 +177,20 @@ Laravel (`php artisan tenants:migrate`) înainte.
 | `cautare-comenzi.json` | `OrderSearchCharacterizationTest` |
 | `AppSmokeTest.php` (căutarea, API-ul comenzilor) | `SearchAndOrdersApiTest`; expedierile, vehiculele și drumurile vin cu modulele lor |
 | `tests/Feature/CompanyModulesTest.php` | `CompanyModulesTest`: API-ul, căutarea și comanda; meniul și linkurile vin cu paginile |
+| `Planning/PlanningModule` (legăturile, `PlanController`, `RoutesController`, `PlanAttention`) | `Modules/Planning/...`: `/api/plan`, mutările, confirmarea, `/api/routes`, „De rezolvat” |
+| `Fleet/FleetModule`, `VehicleSearchSource` | `Modules/Fleet/...`: legătura flotei și vehiculele în Ctrl K |
+| `History/HistoryModule` | `Modules/History/HistoryModule`: legătura istoricului (`HistoryLog`) |
+| `Api/SettingsController`, `CompanyLogoController`, `LogoFiles` | `Http/Controllers/...`, `Infrastructure/LogoFiles`: `/api/settings`, logo-ul (`/company-logo`) |
+| `getimagesize` (tipul și mărimea logo-ului) | `ImageProbe`: din primii octeți, fără o bibliotecă de imagini (PNG, JPEG, WebP) |
+| `services.osrm.url` (`ROUTING_OSRM_URL`) | `Tms:Routing:OsrmUrl` (`Tms__Routing__OsrmUrl`); implicit `http://localhost:5050` |
+| clientul HTTP al OSRM (20 s, conectare 2 s) și al integrărilor (30 s, conectare 5 s) | aceiași timpi, cu `IHttpClientFactory` |
+| `storage/app/uploads` (logo-ul) | `{Tms:StoragePath}/uploads`; implicit `storage/` lângă aplicație |
+| `AppSmokeTest.php` (planul, setările, drumurile, vehiculele în căutare) | `PlanApiTest`, `SettingsApiTest`, `SearchAndOrdersApiTest` |
+| `AttentionTest.php` (planul) | `PlanApiTest`; expedierile și e-Transport vin cu modulele lor |
+| `AuthTest.php` (dispecerul planifică, administratorul schimbă setările) | `PlanApiTest`, `SettingsApiTest` |
+| `InnoshipFlowTest.php` (cheia API în Setări) | `SettingsApiTest.TheApiKeyIsKeptEncryptedAndNeverSentBack`; restul vine cu Expedierile |
+
+Încărcarea logo-ului are teste noi (tipul, mărimea, servirea, ștergerea): în PHP nu avea.
 
 `AppSearchTest` e nou: în PHP, ordinea grupurilor și limita pe sursă se vedeau doar cu mai
 multe module pornite. La fel testul „numărul exact primul”: în datele de test niciun număr nu
@@ -184,6 +198,8 @@ e conținut în altul.
 
 **Încă nu:**
 - datele sintetice ale modulelor (`synthetic()`): vin cu `tms:date-sintetice`;
+- expedierile la confirmarea planului (`ShipmentsOnConfirm`, singurul observator al planului):
+  vin cu modulul Expedieri; până atunci, confirmarea nu face expedieri;
 - paginile (pagina Comenzi, cea principală, meniul): la pasul 5;
 - „modulele au tabelele lor” din `ModulesTest`: schema e un singur fișier (`0001_schema.sql`), nu
   câte unul pe modul, deci nu se portează.

@@ -46,6 +46,22 @@ public sealed class SearchAndOrdersApiTest(TestDatabase database) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task SearchFindsVehiclesWhateverTheSpacesAndCase()
+    {
+        using var browser = await AdminAsync();
+        var vehicle = TestData.Fleet()[0];
+        var plate = vehicle.GetString("plate");
+
+        var groups = (await browser.JsonAsync(HttpMethod.Get, "/api/search?q=" + Uri.EscapeDataString(plate.Replace(" ", "", StringComparison.Ordinal).ToLowerInvariant()))).Body!["groups"]!.AsArray();
+        var vehicles = groups.Single(g => g!["title"]!.GetValue<string>() == "Vehicule")!;
+
+        Assert.Equal(plate, vehicles["hits"]![0]!["title"]!.GetValue<string>()); // fără spații și cu litere mici, același număr
+        Assert.Equal("vehicles?v=" + vehicle.GetString("id"), vehicles["hits"]![0]!["url"]!.GetValue<string>());
+        Assert.Equal("Vehicule", groups[0]!["title"]!.GetValue<string>()); // numărul începe cu textul căutat: grupul lui primul
+        Assert.EndsWith(" m³", vehicles["hits"]![0]!["hint"]!.GetValue<string>(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task TheExactNumberComesFirstThenTheNewest()
     {
         // „X-1” e mai veche decât „X-10” și „X-11”, dar e scrisă întreagă
@@ -95,11 +111,17 @@ public sealed class SearchAndOrdersApiTest(TestDatabase database) : IAsyncLifeti
     }
 
     [Fact]
-    public async Task NothingToSolveYet()
+    public async Task AttentionCountsWhatThereIsToSolve()
     {
         using var browser = await AdminAsync();
 
-        Assert.Equal("""{"items":[],"counts":{"critical":0,"warning":0,"info":0}}""", (await browser.JsonAsync(HttpMethod.Get, "/api/attention")).Text);
+        var attention = (await browser.JsonAsync(HttpMethod.Get, "/api/attention")).Body!;
+        var items = attention["items"]!.AsArray();
+        Assert.Equal(["key", "severity", "severityTitle", "title", "detail", "url"], items[0]!.AsObject().Select(p => p.Key));
+        Assert.Equal(
+            ["critical", "warning", "info"],
+            attention["counts"]!.AsObject().Select(p => p.Key));
+        Assert.Equal(items.Count, attention["counts"]!.AsObject().Sum(c => c.Value!.GetValue<int>()));
     }
 
     private async Task<TestBrowser> AdminAsync()

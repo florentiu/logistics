@@ -1,11 +1,14 @@
+using Tms.Settings;
+using Tms.Shared;
 using Tms.Web.Accounts;
 using Tms.Web.Appearance;
+using Tms.Web.Infrastructure;
 
 namespace Tms.Web.Modules.Platform;
 
 /// <summary>
 /// Platforma: ce are orice firmă, oricare i-ar fi modulele. Căutarea și excepțiile din bara de
-/// sus, Setările, Aspectul. Nu poate fi oprită.
+/// sus, Setările, Aspectul, logo-ul firmei și adaptoarele comune (setările, HTTP). Nu poate fi oprită.
 /// </summary>
 public sealed class PlatformModule : Module
 {
@@ -18,7 +21,19 @@ public sealed class PlatformModule : Module
 
     public override bool Optional => false;
 
-    public override void Register(IServiceCollection services) => services.AddTmsAppearance();
+    /// <summary>Clientul HTTP al integrărilor (transportatori, ERP): 30 s pentru răspuns, 5 s pentru conectare (ca în Laravel).</summary>
+    public const string IntegrationsClient = "integrations";
+
+    public override void Register(IServiceCollection services)
+    {
+        services.AddTmsAppearance();
+        services.AddScoped<SettingsStore>();
+        services.AddSingleton<LogoFiles>();
+        services.AddHttpClient(IntegrationsClient, client => client.Timeout = TimeSpan.FromSeconds(30))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(5) });
+        services.AddTransient<IHttpTransport>(provider =>
+            new HttpClientTransport(provider.GetRequiredService<IHttpClientFactory>().CreateClient(IntegrationsClient)));
+    }
 
     public override IReadOnlyList<MenuItem> Menu =>
     [
