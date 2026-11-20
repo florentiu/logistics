@@ -2,8 +2,8 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
-using Tms.Web.Accounts;
 using Tms.Web.Appearance;
+using Tms.Web.Modules.Platform;
 
 namespace Tms.Web.Http.Controllers.Api;
 
@@ -56,7 +56,7 @@ public sealed class AppearanceController(CompanyAppearance appearance) : Control
     }
 
     [HttpPut]
-    [Authorize(Permissions.ChangeSettings)]
+    [Authorize(PlatformModule.ChangeSettings)]
     public async Task<IActionResult> UpdateAsync([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonNode? input, CancellationToken cancellationToken)
     {
         var (settings, errors) = CompanyAppearance.Clean(input as JsonObject ?? []);
@@ -70,7 +70,7 @@ public sealed class AppearanceController(CompanyAppearance appearance) : Control
     }
 
     [HttpDelete]
-    [Authorize(Permissions.ChangeSettings)]
+    [Authorize(PlatformModule.ChangeSettings)]
     public async Task<IActionResult> ResetAsync(CancellationToken cancellationToken)
     {
         await appearance.ResetAsync(cancellationToken);

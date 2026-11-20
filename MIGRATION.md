@@ -152,11 +152,44 @@ copie a bazei demo: datele rămân neatinse). Baza trebuie să aibă rulate toat
 Laravel (`php artisan tenants:migrate`) înainte.
 
 **Rămân pentru Tms.Web**, pentru că țin de aplicație sau de baza de date:
-- `cautare-comenzi.json` (cu `OrderSearch`, în modulul Comenzi);
 - celelalte teste din `tests/Feature`;
-- `ModulesTest` și `NavigationTest`;
-- regula „modulele nu se folosesc între ele” din `ArchitectureTest`;
+- `NavigationTest` (cu paginile);
 - CUI-urile datelor sintetice din `ArrivalTest`.
+
+## Modulele: ce e portat
+
+| PHP | În .NET |
+|---|---|
+| `App\Modules\Module` | `Modules/Module` (proprietăți: `Id`, `Title`, `Requires`, `Menu`, `Search`, `Attention`, `Permissions` ...) |
+| `App\Modules\Modules` | `ModuleCatalog` (lista, verificată la pornire) + `EnabledModules` (ce e pornit, pe cerere, asincron) |
+| `config/modules.php` | `InstalledModules` |
+| `Area`, `MenuItem` | aceleași |
+| `module:id` (`RequireModule`) | `RequireModuleAttribute`, pus singur pe controller-ele din folderul modulului (`ModuleRoutes`) |
+| modulele alese în datele firmei (baza centrală) | rândul „modules” din settings (`ModuleChoice`); fără rând, toate |
+| `php artisan tms:module acme ...` | `dotnet Tms.Web.dll tms:module ...` (fără firmă) |
+| `permissions()` (Gate) | `Permissions`, înregistrate ca politici; `setari.schimba` e a modulului Platformă |
+| `App\Search\Search`, `SearchHit`, `SearchGroup`, `SearchSource` | `Search/AppSearch`, `SearchHit`, `SearchGroup`, `ISearchSource` |
+| `App\Attention\Attention`, `AttentionCenter`, `Severity` | `Attention/AttentionItem`, `AttentionCenter`, `Severity` |
+| `Platform/Http/SearchController`, `AttentionController` | la fel: `GET /api/search`, `GET /api/attention` |
+| `Orders/Http/OrdersApiController`, `OrderSearch`, `OrderSearchSource` | `Modules/Orders/...`: `GET /api/orders`, căutarea, Ctrl K |
+| `tests/Unit/ModulesTest.php` | `ModulesTest` (și scurtăturile din `NavigationTest`) |
+| regula modulelor din `ArchitectureTest.php` | `ModuleArchitectureTest`, pe DLL-ul compilat (Mono.Cecil) |
+| `cautare-comenzi.json` | `OrderSearchCharacterizationTest` |
+| `AppSmokeTest.php` (căutarea, API-ul comenzilor) | `SearchAndOrdersApiTest`; expedierile, vehiculele și drumurile vin cu modulele lor |
+| `tests/Feature/CompanyModulesTest.php` | `CompanyModulesTest`: API-ul, căutarea și comanda; meniul și linkurile vin cu paginile |
+
+`AppSearchTest` e nou: în PHP, ordinea grupurilor și limita pe sursă se vedeau doar cu mai
+multe module pornite. La fel testul „numărul exact primul”: în datele de test niciun număr nu
+e conținut în altul.
+
+**Încă nu:**
+- datele sintetice ale modulelor (`synthetic()`): vin cu `tms:date-sintetice`;
+- paginile (pagina Comenzi, cea principală, meniul): la pasul 5;
+- „modulele au tabelele lor” din `ModulesTest`: schema e un singur fișier (`0001_schema.sql`), nu
+  câte unul pe modul, deci nu se portează.
+
+**O diferență voită:** `/api/orders` refuză o oră care nu există (`2026-02-30 10:00:00`); PHP o
+muta în martie. Ca la data de pe foi.
 
 ## Cum se traduce codul
 
@@ -311,7 +344,8 @@ Directory.Packages.props  versiunile pachetelor NuGet, într-un singur loc
 src/Tms.Core/             nucleul (din core/)
 src/Tms.Web/              aplicația (din app/): Infrastructure/ (baza, migrările, setările;
                           Keys/: cheia aplicației și secretele), Accounts/ (conturile, intrarea,
-                          sesiunea, permisiunile), Appearance/ (temele), Http/Controllers/ (API-ul)
+                          sesiunea), Appearance/ (temele), Http/Controllers/ (API-ul),
+                          Modules/ (cadrul și modulele: Platform/, Orders/ ...), Search/, Attention/
                           și Modules/<Modul>/Infrastructure/ (repository-urile din bază)
 tests/Tms.Testing/        ce folosesc toate testele: golden, datele fixe, ceasul, nucleul în memorie
 tests/Tms.Core.Tests/     testele nucleului (din tests/Unit și tests/Characterization)

@@ -2,9 +2,9 @@ using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Mvc;
 using Tms.Shared;
 using Tms.Web.Accounts;
-using Tms.Web.Appearance;
 using Tms.Web.Infrastructure;
 using Tms.Web.Infrastructure.Keys;
+using Tms.Web.Modules;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,7 +12,7 @@ builder.Services.AddSingleton<TimeProvider>(new RomanianClock());
 builder.Services.AddTmsDatabase();
 builder.Services.AddTmsKeys();
 builder.Services.AddTmsAccounts();
-builder.Services.AddTmsAppearance();
+builder.Services.AddTmsModules();
 // tokenul CSRF: în formulare „_token”, de la JavaScript în antetul X-CSRF-TOKEN (ca în Laravel)
 builder.Services.AddAntiforgery(options =>
 {
@@ -40,6 +40,14 @@ switch (args)
         return;
     case ["key:generate"]: // ca php artisan key:generate --show: cheia se pune apoi în configurare (Tms__AppKey)
         Console.WriteLine(AppKey.Generate());
+
+        return;
+    case [CompanyModulesCommand.Name, .. var options]:
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            Environment.ExitCode = await scope.ServiceProvider.GetRequiredService<CompanyModulesCommand>()
+                .RunAsync(options, new ConsoleTerminal()).ConfigureAwait(false);
+        }
 
         return;
     case [CreateUserCommand.Name, .. var options]:
