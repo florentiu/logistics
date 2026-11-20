@@ -28,7 +28,7 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 | 1 | Geo, Transport, Fleet | portat |
 | 2 | Orders, Routing, History | portat |
 | 3 | Settings, Inbound | portat |
-| 4 | Planning, Warehouse | Planning portat; Warehouse urmează |
+| 4 | Planning, Warehouse | portat |
 | 5 | Loading, ETransport, Shipping | — |
 | 6 | Labels | — |
 
@@ -49,6 +49,8 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 | `tests/Unit/RouteTest.php` | `RouteTest` |
 | `tests/Unit/TransportLookupTest.php` | `TransportLookupTest` |
 | `tests/Unit/PlanIsReadOnlyTest.php` | `PlanIsReadOnlyTest`: fără `set` public (doar `init`, ca la record), fără liste care se pot schimba, nici la rulare |
+| `tests/Unit/WarehouseServiceTest.php` | `WarehouseServiceTest` |
+| `tests/Unit/PickingServiceTest.php` | `PickingServiceTest` |
 | `tests/Characterization/OrdersAndRoutingCharacterizationTest.php` | `RoutingCharacterizationTest` (`rutare.json`, cu cache-ul în memorie); căutarea comenzilor și cache-ul din bază vin cu Tms.Web |
 
 Testele noi, fără pereche în PHP, verifică ce în PHP făcea limbajul sau Laravel: `Row`,
@@ -94,6 +96,9 @@ Testele noi, fără pereche în PHP, verifică ce în PHP făcea limbajul sau La
 | `spl_object_id($assignment)` ca cheie | `Dictionary<Assignment, PlannedOrder>`: cheia e chiar obiectul |
 | `isTarget(mixed $target)` | `IsTargetAsync(JsonNode? target)`: ce a trimis pagina, oricum ar fi |
 | liste primite de la repository-uri, puse în plan | copiate (`[.. list]`): planul nu se poate schimba prin ele |
+| o metodă cu numele clasei (`Pick::pick()`) | alt nume: `Pick.Collect(...)`; în serviciu rămâne `PickingService.PickAsync` |
+| `Location::RECEIVING` și `Location::receiving()` | `Location.ReceivingCode` (textul) și `Location.Receiving()` (locația) |
+| chei compuse ca text („A-02-1\|SKU-1”) | tuple: `(Location, Sku)` |
 
 **Nume schimbate.** O clasă nu poate purta numele namespace-ului ei. Din alt namespace,
 `History` ar însemna namespace-ul, nu clasa. Așa că `History\History` devine
@@ -121,7 +126,8 @@ o are pe aceasta.
 - **Comparațiile se verifică și ele:** după ce un test golden trece, se strică temporar
   codul, ca să se vadă că testul pică. Planurile pică la volumul util al dubei și la
   2-opt. Costul de pornire a unei mașini (50 km) nu schimbă nimic pe datele fixe, deci
-  pe el nu îl verifică niciun plan golden.
+  pe el nu îl verifică niciun plan golden. Culegerea pică (6 teste) dacă ia și de pe
+  rafturile blocate.
 - **Avertismentele sunt erori.** Analizoarele .NET (`latest-recommended`) țin locul PHPStan.
 
 ```sh
