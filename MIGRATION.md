@@ -26,7 +26,7 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 |---|---|---|
 | 0 | Shared | portat |
 | 1 | Geo, Transport, Fleet | portat |
-| 2 | Orders, Routing, History | — |
+| 2 | Orders, Routing, History | portat |
 | 3 | Settings, Inbound | — |
 | 4 | Planning, Warehouse | — |
 | 5 | Loading, ETransport, Shipping | — |
@@ -37,6 +37,13 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 | `tests/Unit/ArchitectureTest.php` | `ArchitectureTest`: nucleul fără framework și straturile (modulele vin cu Tms.Web) |
 | `tests/Unit/TimeZoneTest.php` | `TimeZoneTest` |
 | `tests/Unit/CarriersTest.php` | `CarriersTest`: cheile transportatorilor; restul vine cu Settings și Planning |
+| `tests/Unit/OrderTest.php` | `OrderTest`: totalurile și ora primirii; `MoveTarget` vine cu Planning |
+| `tests/Unit/HistoryTest.php` | `HistoryTest`: ziua și căutarea, plus descrierea fiecărei acțiuni (valori din PHP); mutările, confirmarea și corecturile vin cu Planning și Labels |
+| `tests/Characterization/OrdersAndRoutingCharacterizationTest.php` | `RoutingCharacterizationTest` (`rutare.json`, cu cache-ul în memorie); căutarea comenzilor și cache-ul din bază vin cu Tms.Web |
+
+Testele noi, fără pereche în PHP, verifică ce în PHP făcea limbajul sau Laravel: `Row`,
+`JsonFields`, formatele (`FormatsTest`), clientul HTTP, rutarea cu server (`RoutingTest`)
+și comparația cu fișierele golden (`GoldenTest`).
 
 ## Cum se traduce codul
 
@@ -59,6 +66,22 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 | ora locală din bază | `RomanianClock.At(dateTime)` → `DateTimeOffset` cu decalajul zilei |
 | `LogicException` | `ArgumentException` / `InvalidOperationException` |
 | `number_format`, `sprintf` | aceleași rezultate, verificate cu valori luate din PHP (`FormatsTest`) |
+| `round()` | `Rounding.Round(value, digits)`: jumătatea în sus, pe valoarea zecimală (2,675 → 2,68) |
+| JSON păstrat întocmai (liniile comenzii, detaliile din istoric) | `JsonElement`, care nu se mai schimbă; se citește cu `.Field("qty").ReadDouble()` |
+| ora ca text `Y-m-d H:i:s` (`receivedAt`) | `DateTime` (ora României); în JSON, același text |
+| `Point::of($array)`, `Geometry::key($array)` | `new Point(lat, lng)`, `point.Key` |
+| array-urile rutării (`matrix`, `route`) | `RoadMatrix`, `RoadRoute`, `RoadDistance` |
+| `Routing\HttpClient` + `LaravelHttpClient` | `IHttpTransport` (una singură pentru rutare și integrări) |
+| `LaravelHttpTransport` | `HttpClientTransport`, în nucleu: `HttpClient` e parte din .NET, nu din framework |
+
+**Nume schimbate.** O clasă nu poate purta numele namespace-ului ei. Din alt namespace,
+`History` ar însemna namespace-ul, nu clasa. Așa că `History\History` devine
+`HistoryLog`, iar la fel vor fi `Settings\Settings` și `ETransport\ETransport`.
+`History\Action` devine `HistoryAction`, pentru că `Action` e delegatul din `System`.
+
+**Pentru Tms.Web.** Cache-ul de rutare din bază citește distanțele cu
+`ORDER BY from_key, to_key`. În PHP ordinea venea de la PostgreSQL, iar `rutare.json`
+o are pe aceasta.
 
 În nucleu nu se citește direct `DateTime.Now`, `DateTimeOffset.UtcNow`,
 `TimeProvider.System` sau `Environment.GetEnvironmentVariable`. Ora vine din
@@ -68,7 +91,10 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 
 - **Fișierele golden** (`tests/Support/golden/*.json`) și datele de test
   (`tests/Support/fixtures/*.json`) sunt aceleași pentru PHP și .NET. Ce dă .NET
-  trebuie să fie identic cu ce a fotografiat PHP.
+  trebuie să fie identic cu ce a fotografiat PHP: aceleași chei, în aceeași ordine,
+  aceleași texte și numere. `Golden.AssertMatches` compară valorile, nu textul, deci
+  `207.0` din PHP e egal cu `207` din .NET. Iar `[]`, cum scrie PHP un obiect gol, e
+  egal cu `{}`. Fișierele nu se regenerează din .NET cât durează migrarea.
 - **Testele PHP** se portează unu-la-unu, cu aceleași nume (fără prefixul `test`).
 - **Avertismentele sunt erori.** Analizoarele .NET (`latest-recommended`) țin locul PHPStan.
 

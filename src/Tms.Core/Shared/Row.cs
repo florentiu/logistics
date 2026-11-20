@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 
 namespace Tms.Shared;
 
@@ -40,6 +41,53 @@ public sealed class Row(IReadOnlyDictionary<string, object?> values)
         string text => int.Parse(text, NumberStyles.Integer, CultureInfo.InvariantCulture),
         var value => throw Unexpected(column, value, "un număr întreg"),
     };
+
+    public double GetDouble(string column) => Required(column) switch
+    {
+        double number => number,
+        float number => number,
+        decimal number => (double)number,
+        int number => number,
+        long number => number,
+        short number => number,
+        string text => double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture),
+        var value => throw Unexpected(column, value, "un număr"),
+    };
+
+    /// <summary>O oră din bază (ora României, fără fus): timestamp, sau text „2026-11-18 14:05:00”.</summary>
+    public DateTime GetDateTime(string column) => Required(column) switch
+    {
+        DateTime time => DateTime.SpecifyKind(time, DateTimeKind.Unspecified),
+        string text => DateTime.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.None),
+        var value => throw Unexpected(column, value, "o dată"),
+    };
+
+    /// <summary>
+    /// O coloană JSON (text, jsonb sau deja citită), ca element care nu se mai schimbă; null
+    /// dacă e NULL sau nu e JSON.
+    /// </summary>
+    public JsonElement? GetJsonOrNull(string column)
+    {
+        switch (this[column])
+        {
+            case JsonElement element:
+                return element.Clone();
+            case JsonDocument document:
+                return document.RootElement.Clone();
+            case string text:
+                try
+                {
+                    using var parsed = JsonDocument.Parse(text);
+                    return parsed.RootElement.Clone();
+                }
+                catch (JsonException)
+                {
+                    return null;
+                }
+            default:
+                return null;
+        }
+    }
 
     private object Required(string column) =>
         this[column] ?? throw new KeyNotFoundException($"Rândul nu are o valoare în coloana „{column}”.");

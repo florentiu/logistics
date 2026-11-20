@@ -11,10 +11,6 @@ public enum Method
     Curierat,
 }
 
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "Naming",
-    "CA1708",
-    Justification = "Alarmă falsă: cele două blocuri extension(Method) generează tipuri cu nume care diferă doar prin literă mare.")]
 public static class MethodExtensions
 {
     extension(Method method)

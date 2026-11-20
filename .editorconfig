@@ -27,6 +27,14 @@ dotnet_diagnostic.IDE0005.severity = warning
 # CA1716 (cuvinte rezervate în VB: Shared, To, Get …): nucleul nu e o bibliotecă publică
 # folosită din alte limbaje .NET, iar numele rămân cele din domeniu
 dotnet_diagnostic.CA1716.severity = none
+# CA1708 (nume care diferă doar prin literă mare): tot pentru VB; în plus dă alarme false
+# pe clasele cu mai multe blocuri extension(...) din C# 14
+dotnet_diagnostic.CA1708.severity = none
+
+[tests/**.cs]
+# xUnit1051 (TestContext.Current.CancellationToken în fiecare apel): testele rulează în
+# memorie, în milisecunde; oprirea lor la mijloc nu câștigă nimic
+dotnet_diagnostic.xUnit1051.severity = none
 
 [*.{csproj,props,targets,slnx}]
 indent_size = 2

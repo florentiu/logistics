@@ -1,0 +1,77 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Tms.Shared;
+
+namespace Tms.History;
+
+/// <summary>
+/// O acțiune din istoric: când, cine, ce și pentru ce (comanda, coletul sau ziua). Detaliile
+/// se scriu în momentul acțiunii (de exemplu numărul mașinii), ca istoricul să rămână același
+/// și după ce se schimbă flota sau conturile.
+/// </summary>
+/// <param name="At">Când, pe ora României.</param>
+/// <param name="Actor">Cine.</param>
+/// <param name="Action">Ce.</param>
+/// <param name="Subject">Comanda, coletul sau ziua (yyyy-MM-dd).</param>
+/// <param name="Details">Un obiect JSON cu valorile și textele de atunci.</param>
+public sealed partial record Entry(DateTimeOffset At, Actor Actor, HistoryAction Action, string Subject, JsonElement Details)
+{
+    /// <summary>Ce s-a întâmplat, pe scurt, pentru oameni.</summary>
+    public string Description() => Action switch
+    {
+        HistoryAction.PlanMove => $"{Text("from_label")} → {Text("to_label")}",
+        HistoryAction.PlanMovesCleared => $"Toate mutările zilei, înapoi la propunerea automată ({Count("count", "mutare", "mutări")})",
+        HistoryAction.PlanConfirmed => $"{Count("orders", "comandă", "comenzi")}, {Count("trips", "cursă", "curse")}",
+        HistoryAction.LabelCorrected or HistoryAction.LabelReset => string.Join("; ", Field("fields").Items().Select(Change)),
+        HistoryAction.ShipmentsCreated => $"Din planul confirmat: {Count("count", "expediere", "expedieri")}",
+        HistoryAction.ShipmentBooked => $"{Text("carrier")} · AWB {Text("awb")}",
+        HistoryAction.ShipmentStatus => $"{Text("from")} → {Text("to")}" + (Text("note") != "—" ? $" · {Text("note")}" : ""),
+        HistoryAction.ArrivalCheckedIn => $"{Text("supplier")} · {Text("plate")}",
+        HistoryAction.ArrivalDocked => $"Rampa {Text("dock")} · {Text("plate")}",
+        HistoryAction.ArrivalReceived => $"{Count("lines", "produs", "produse")} · " + (List("issues") is { Count: > 0 } issues ? string.Join("; ", issues) : "fără diferențe"),
+        HistoryAction.ArrivalDeparted => Text("plate"),
+        HistoryAction.ArrivalCancelled => Text("supplier"),
+        HistoryAction.ArrivalResolved => Text("note"),
+        HistoryAction.StockPutaway => $"{Text("name")}: {Text("quantity")} {Text("unit")} → {Text("to")}",
+        HistoryAction.LocationBlocked => Text("reason"),
+        HistoryAction.LocationUnblocked => $"Era blocată: {Text("reason")}",
+        HistoryAction.PickDone => Count("lines", "produs cules", "produse culese") + (List("short") is { Count: > 0 } missing ? $" · lipsă: {string.Join(", ", missing)}" : ""),
+        HistoryAction.PickRefilled => List("missing") is { Count: > 0 } missing ? $"Încă lipsă: {string.Join(", ", missing)}" : "Toată din stoc",
+        HistoryAction.PickLoaded => Text("client"),
+        HistoryAction.LoadDone => $"{Count("orders", "comandă", "comenzi")}, {Count("parcels", "colet", "colete")} · planul din {Day(Field("plan"))}",
+        _ => throw new ArgumentOutOfRangeException(nameof(Action), Action, null),
+    };
+
+    private JsonElement Field(string name) => Details.Field(name);
+
+    private string Text(string name) => Text(Field(name));
+
+    /// <summary>Lista dintr-un câmp, ca texte; nimic dacă nu e o listă.</summary>
+    private List<string> List(string name) => [.. Field(name).Items().Select(Text)];
+
+    private string Count(string name, string one, string many)
+    {
+        var n = Field(name).ReadInt32();
+
+        return $"{n} {(n == 1 ? one : many)}";
+    }
+
+    private static string Change(JsonElement field)
+    {
+        var where = field.Field("level").ReadString() == "comanda" ? " (toată comanda)" : "";
+
+        return $"{Text(field.Field("label"))}: {Text(field.Field("from"))} → {Text(field.Field("to"))}{where}";
+    }
+
+    /// <summary>Ziua planului, pentru oameni: „19.11.2026”.</summary>
+    private static string Day(JsonElement value) =>
+        value.ValueKind == JsonValueKind.String && IsoDay().Match(value.GetString()!) is { Success: true } m
+            ? $"{m.Groups[3].Value}.{m.Groups[2].Value}.{m.Groups[1].Value}"
+            : Text(value);
+
+    /// <summary>Un text, un număr sau true; altfel (lipsă, gol, listă) o liniuță.</summary>
+    private static string Text(JsonElement value) => value.ReadString() is { Length: > 0 } text ? text : "—";
+
+    [GeneratedRegex(@"^(\d{4})-(\d{2})-(\d{2})$")]
+    private static partial Regex IsoDay();
+}

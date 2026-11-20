@@ -17,4 +17,8 @@ public static class TestClock
 
         return clock;
     }
+
+    /// <summary>Mută ceasul la o oră din România (de exemplu peste miezul nopții).</summary>
+    public static void MoveTo(this FakeTimeProvider clock, DateTime local) =>
+        clock.SetUtcNow(RomanianClock.At(local).ToUniversalTime());
 }
