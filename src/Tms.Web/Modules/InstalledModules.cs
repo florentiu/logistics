@@ -1,5 +1,6 @@
 using Tms.Web.Modules.Fleet;
 using Tms.Web.Modules.History;
+using Tms.Web.Modules.Inbound;
 using Tms.Web.Modules.Orders;
 using Tms.Web.Modules.Planning;
 using Tms.Web.Modules.Platform;
@@ -20,6 +21,7 @@ public static class InstalledModules
     public static IReadOnlyList<Module> All() =>
     [
         new PlatformModule(),
+        new InboundModule(),
         new OrdersModule(),
         new PlanningModule(),
         new FleetModule(),

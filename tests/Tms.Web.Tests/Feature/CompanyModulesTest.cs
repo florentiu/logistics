@@ -106,8 +106,8 @@ public sealed class CompanyModulesTest(TestDatabase database) : IAsyncLifetime
 
         Assert.Equal(
             [
-                "Module necunoscute sau care nu se pot opri: platform. Modulele: orders, planning, fleet, history.",
-                "Module necunoscute sau care nu se pot opri: nimic. Modulele: orders, planning, fleet, history.",
+                "Module necunoscute sau care nu se pot opri: platform. Modulele: inbound, orders, planning, fleet, history.",
+                "Module necunoscute sau care nu se pot opri: nimic. Modulele: inbound, orders, planning, fleet, history.",
                 "Folosire: tms:module [--porneste=modul] [--opreste=modul] [--toate]",
             ],
             terminal.Errors);

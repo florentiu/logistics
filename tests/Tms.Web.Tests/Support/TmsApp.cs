@@ -21,7 +21,7 @@ namespace Tms.Web.Tests.Support;
 /// Cheia aplicației e <see cref="TestAppKey"/>, dacă testul nu dă alta (null: fără cheie). Are
 /// în plus <see cref="ProbeController"/>, doar pentru teste.
 /// </summary>
-public sealed class TmsApp(string? appKey = TmsApp.TestAppKey) : WebApplicationFactory<Program>
+public sealed class TmsApp(string? appKey = TmsApp.TestAppKey, DateTime? start = null) : WebApplicationFactory<Program>
 {
     /// <summary>Cheia aplicației în teste (aceeași pentru toate instanțele, ca la o instalare).</summary>
     public const string TestAppKey = "base64:dGVzdGUtdG1zLWNoZWllLWRlLTMyLWRlLW9jdGV0aSE=";
@@ -30,7 +30,8 @@ public sealed class TmsApp(string? appKey = TmsApp.TestAppKey) : WebApplicationF
     public string Storage { get; } = Directory.CreateTempSubdirectory("tms-test-").FullName;
 
     /// <summary>Ceasul aplicației (și al cookie-urilor); testul îl poate muta.</summary>
-    public FakeTimeProvider Clock { get; } = TestClock.At(TestData.Now);
+    /// <remarks>Pornește la 18.11.2026, 17:00, sau la ora dată (<c>start</c>, ora României); merge doar înainte.</remarks>
+    public FakeTimeProvider Clock { get; } = TestClock.At(start ?? TestData.Now);
 
     /// <summary>Parola conturilor de test, ca în PHP.</summary>
     public const string Password = "o-parola-de-test-lunga";

@@ -189,6 +189,8 @@ Laravel (`php artisan tenants:migrate`) înainte.
 | `AttentionTest.php` (planul) | `PlanApiTest`; expedierile și e-Transport vin cu modulele lor |
 | `AuthTest.php` (dispecerul planifică, administratorul schimbă setările) | `PlanApiTest`, `SettingsApiTest` |
 | `InnoshipFlowTest.php` (cheia API în Setări) | `SettingsApiTest.TheApiKeyIsKeptEncryptedAndNeverSentBack`; restul vine cu Expedierile |
+| `Inbound/InboundModule`, `ArrivalsApiController`, `ArrivalSearchSource`, `ArrivalAttention` | `Modules/Inbound/...`: pașii sosirii (`/api/arrivals/{id}/...`), Ctrl K, „De rezolvat” |
+| `tests/Feature/InboundTest.php` | `InboundTest`: API-ul, istoricul, căutarea, „De rezolvat”; paginile vin cu ele |
 
 Încărcarea logo-ului are teste noi (tipul, mărimea, servirea, ștergerea): în PHP nu avea.
 
@@ -200,6 +202,7 @@ e conținut în altul.
 - datele sintetice ale modulelor (`synthetic()`): vin cu `tms:date-sintetice`;
 - expedierile la confirmarea planului (`ShipmentsOnConfirm`, singurul observator al planului):
   vin cu modulul Expedieri; până atunci, confirmarea nu face expedieri;
+- stocul la recepție (`StockOnReceipt`, observatorul recepției): vine cu modulul Depozit;
 - paginile (pagina Comenzi, cea principală, meniul): la pasul 5;
 - „modulele au tabelele lor” din `ModulesTest`: schema e un singur fișier (`0001_schema.sql`), nu
   câte unul pe modul, deci nu se portează.
