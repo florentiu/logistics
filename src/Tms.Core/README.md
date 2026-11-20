@@ -1,0 +1,133 @@
+# Nucleul TMS (`src/Tms.Core`, namespace `Tms.`)
+
+Aici e logica: planificarea, sosirile, depozitul, încărcarea, expedierile, foile pentru
+colete și rutarea. Nucleul e C# simplu și **nu depinde de niciun framework**. Aplicația
+(`src/Tms.Web`, ASP.NET Core) e doar stratul care leagă nucleul de HTTP, de baza de date
+și de fișiere.
+
+**Regula:** în nucleu nu apar ASP.NET, Dapper, Npgsql sau `Tms.Web`, iar „acum” și setările
+vin doar din ce primește (`TimeProvider`, nu `DateTime.Now`; nu `Environment`).
+`ArchitectureTest` (`CoreDoesNotDependOnAnyFramework`,
+`CoreReadsTimeAndSettingsOnlyFromWhatItIsGiven`) pică dacă regula e încălcată. Bibliotecile
+independente de framework sunt în regulă, de exemplu QRCoder pentru codurile QR.
+
+## Straturile
+
+```
+ browser (src/*.js)
+        │  JSON / HTML
+ Tms.Web ────────── controllere (pagini Razor și API): citesc cererea → apelează nucleul → răspuns
+        │           Accounts/ (conturile, intrarea, sesiunea), Shell/ (fereastra paginilor)
+        │           Modules/<Nume>: modulele (comenzi, planificare, foi ...), fiecare cu
+        │             legăturile, controllerele, view-urile, meniul, căutarea și ce e de rezolvat
+        │           Infrastructure/: baza de date, cheile, adresele, Vite
+        ▼
+ Tms.Core ───────── logica; vorbește cu exteriorul doar prin interfețe
+```
+
+În nucleu, namespace-urile stau și ele pe straturi. Fiecare folosește doar ce e sub el,
+deci nu există dependențe circulare:
+
+```
+ 6  Labels       foile pentru colete
+ 5  Loading      încărcarea pe curse: planul confirmat + ce e cules
+ 5  Shipping     expedierile prin transportatori
+ 4  Planning     planul zilei
+ 4  Warehouse    stocul: locații, depozitare, culegere, mișcări
+ 3  Settings     ce a ales firma: program, depozit, praguri, firma
+ 3  Inbound      sosirile de marfă: avize, poartă, rampe, recepție
+ 2  Orders  Routing  History
+ 1  Geo  Transport  Fleet
+ 0  Shared       ceasul, adresele, rândurile din bază, câmpurile JSON
+```
+
+`ArchitectureTest.CoreLayersOnlyLookDown` pică dacă un namespace folosește ceva de pe stratul
+lui sau de mai sus, sau dacă apare un namespace nou fără strat.
+
+## Ce e în nucleu
+
+| Namespace | Ce face |
+|---|---|
+| `Tms.Planning` | `PlanService` (planul de azi: calcul, mutări, confirmare) → `DayPlan` (ziua: fereastra, setările, confirmarea, mâine) → `Plan` (ce a hotărât planificarea) → `PlannedOrder` (comanda gata hotărâtă) și `Trip` (cursa gata făcută). `Planner` (propunerea și costurile), `FleetRoutes` (cursele flotei, regulă cu regulă), `Assignment` (comanda în lucru), `Route` (cursa în lucru, 2-opt), `TransportLookup` (transportul oricărei comenzi și filtrul din pagina Comenzi), `MoveTarget` (mutarea dispecerului), `PlanItem` (un rând al planului confirmat), `IPlanObserver` (cine află de un plan confirmat) |
+| `Tms.Settings` | `CompanySettings` (programul zilei, depozitul, regulile, firma; `WindowFor(zi)`), `PlanningRules` (pragurile din Setări), `Depot`, `Company` (datele firmei, logo-ul, regula CUI-ului), `SettingsForm` (validarea din pagina Setări), `SettingsStore` (citește, salvează, resetează, pune logo-ul), `ISettingsRepository` |
+| `Tms.Transport` | `Method` (neplanificat, flota, curierat), `Carrier` și `Carriers` (transportatorii firmei, din Setări; tot de aici vin coloanele planului), `OrderTransport` (ce știm despre transportul unei comenzi) |
+| `Tms.History` | `HistoryLog` (cine a făcut o acțiune și când; o citește pe zile), `Entry` (o acțiune, cu valorile de atunci și textul ei), `HistoryAction`, `IHistoryRepository`. Scriu în el planificarea, foile, expedierile, sosirile, depozitul și încărcarea |
+| `Tms.Labels` | `ParcelLabels` (foile unei comenzi sau curse), `ParcelLabel` (foaia unui colet), `Recipient`, `Sender`, `TransportBlock`, `Content` (blocurile ei), `LabelFactory`, `LabelTransport`, `UitRequirement` (căsuța „UIT necesar”), `QrSvg`, `LabelCorrections` și `CorrectionForm` (corecturile de mână), `LabelField`, `LabelValue`, `ParcelList` (coletele zilei pe transport), `ParcelCode` (CMD-30337-03) |
+| `Tms.Inbound` | `InboundService` (pașii unei sosiri: poartă, rampă, recepție, plecare, anulare, diferențe lămurite; la recepție anunță `IReceiptObserver`-ii), `Arrival`, `ArrivalLine`, `ArrivalStatus`, `InboundRules`, `IArrivalRepository` |
+| `Tms.Warehouse` | `WarehouseService` (recepția în stoc, depozitarea cu locația sugerată, blocările), `PickingService` (listele de culegere, lipsurile și completarea lor, culegerea, încărcarea), `Pick`, `PickLine`, `PickStatus`, `Location`, `StockItem`, `StockMove`, `MoveKind`, `IWarehouseRepository`, `IPickRepository` |
+| `Tms.Loading` | `LoadingService` (încărcăturile planului confirmat: mașinile, cu ultima oprire întâi, apoi transportatorii; încărcarea doar când tot e cules), `Load`, `LoadOrder`, `LoadStatus`, `Loaded`, `ILoadRepository` |
+| `Tms.Shipping` | `ShippingService` (expedierile din planul confirmat, AWB scris sau generat, etichetă, stări de mână sau de la transportator), `Gateway.ICarrierGateway` și `Gateway.Gateways` (integrările), `Innoship.*` (adaptorul Innoship), `Shipment`, `ShipmentStatus` (mașina de stări, `Next`), `ShipmentEvent`, `IShipmentRepository` |
+| `Tms.Routing` | `DistanceMatrix` (distanțe reale sau estimate), `OsrmRoads` (serverul de rutare, cu cache), `EstimatedRoads` (fără server) |
+| `Tms.Geo` | `Point`, `Locations`: zone, localități, județe |
+| `Tms.Orders` | `Order` (și produsele de cules: liniile cu cod de produs), `Package`, `IOrderRepository` |
+| `Tms.Fleet` | `Vehicle`, `IFleetRepository` |
+| `Tms.Shared` | `RomanianClock`, `Row` și câmpurile JSON (citirea rândurilor), `IUrlGenerator`, `Actor` și `ICurrentUser` (cine face acțiunea), `IHttpTransport` și `HttpClientTransport`, `ISecrets`, `Quantity`, `Numbers`, `Texts`, `Rounding` (scrisul pentru oameni, ca în PHP) |
+
+## Interfețele și implementările lor
+
+| Interfață (nucleu) | În aplicație (`src/Tms.Web`) | În teste (`tests/Tms.Testing/Support/InMemory`) |
+|---|---|---|
+| `IOrderRepository` | `Modules/Orders/Infrastructure/DbOrderRepository` | `InMemoryOrders` |
+| `IFleetRepository` | `Modules/Fleet/Infrastructure/DbFleetRepository` | `InMemoryFleet` |
+| `ISettingsRepository` | `Infrastructure/DbSettingsRepository` | `InMemorySettings` |
+| `IPlanRepository` (mutări, planuri confirmate) | `Modules/Planning/Infrastructure/DbPlanRepository` | `InMemoryPlans` |
+| `IRoadCache` | `Modules/Planning/Infrastructure/DbRoadCache` | `InMemoryRoadCache` |
+| `ILabelOverrideRepository` | `Modules/Labels/Infrastructure/DbLabelOverrideRepository` | `InMemoryLabelOverrides` |
+| `IHistoryRepository` | `Modules/History/Infrastructure/DbHistoryRepository` | `InMemoryHistory` |
+| `IShipmentRepository` | `Modules/Shipping/Infrastructure/DbShipmentRepository` | `InMemoryShipments` |
+| `IArrivalRepository` | `Modules/Inbound/Infrastructure/DbArrivalRepository` | `InMemoryArrivals` |
+| `IWarehouseRepository`, `IPickRepository` | `Modules/Warehouse/Infrastructure/DbWarehouseRepository`, `DbPickRepository` | `InMemoryWarehouse`, `InMemoryPicks` |
+| `ILoadRepository` | `Modules/Loading/Infrastructure/DbLoadRepository` | `InMemoryLoads` |
+| `IRoadNetwork` | `OsrmRoads` din nucleu, cu `HttpClientTransport` și `DbRoadCache` | `EstimatedRoads` |
+| `IUrlGenerator` | `Infrastructure/AppUrls` | în `InMemoryTms` |
+| `IHttpTransport` (integrări: orice metodă, antete, JSON) | `HttpClientTransport` | `FakeHttp` (server simulat) |
+| `ISecrets` (chei API, criptate) | `Infrastructure/Keys/DbSecrets` | — |
+| `ICurrentUser` | `Accounts/CurrentUser` (din cookie; în consolă, „Sistem”) | `FixedUser` |
+| `TimeProvider` | `RomanianClock` | `TestClock.At(...)` (`FakeTimeProvider`) |
+
+Legăturile sunt în modulele care le folosesc: `Register` din
+`src/Tms.Web/Modules/<Nume>/<Nume>Module.cs`, puse în aplicație de `AddTmsModules`.
+
+## Convenții
+
+- **În nucleu se lucrează cu obiecte.** Repository-urile primesc și dau obiecte (`Order`,
+  `Vehicle`, `PlannedOrder`, `OrderTransport` ...), iar momentele ca `DateTimeOffset` cu ora
+  României. Transformarea în rânduri și înapoi o fac implementările din aplicație.
+- **JSON există doar la margini:** `FromRow` (rândul din bază), `FromArray` și `ToJson()` (forma
+  din API, cu cheile în aceeași ordine ca în PHP).
+- **Planul, odată făcut, doar se citește.** Tot ce ajunge din `DayPlan` e imuabil (`record` cu
+  `init`, liste copiate), iar `PlanIsReadOnlyTest` verifică asta. Doar `Assignment` și `Route`
+  se schimbă, în `Planner`, cât se face planul, apoi devin `PlannedOrder` și `Trip`.
+- **Foaia unui colet** e un obiect cu blocuri tipizate. O foaie corectată e o foaie nouă
+  (`label.With(...)`), iar `LabelField` spune ce câmpuri se pot corecta.
+- „Acum” vine din `TimeProvider`, niciodată din `DateTime.Now`. Așa planul unei zile se poate
+  calcula și testa la orice oră.
+- Erorile de domeniu sunt excepții (`DomainException` și subclasele cu sufixul `Exception`).
+  Controllerul le transformă în coduri HTTP.
+- **Adresele sunt în engleză** (`/orders?method=…&date=…`, `/labels/parcel/{nr}/{n}`,
+  `/api/plan/moves`). Textele pentru utilizator sunt în română. Nu apar nume de clienți sau
+  furnizori; tot ce ține de firmă (nume, logo, depozit) vine din Setări.
+
+## Testele
+
+```sh
+dotnet test --project tests/Tms.Core.Tests
+```
+
+- Datele testelor sunt fixe (`tests/Support/fixtures/`, citite prin `TestData`), iar ceasul e
+  oprit la 18.11.2026, 17:00.
+- Testele de caracterizare (`tests/Tms.Core.Tests/Characterization`, și cele din
+  `Tms.Web.Tests` care citesc tabelele) compară cu referințele din `tests/Support/golden/`,
+  făcute de aplicația PHP. Dacă schimbi **intenționat** comportamentul, actualizezi referința
+  (`Golden.AssertMatches` spune calea JSON a diferenței) și verifici diferența în git.
+- Testele pe reguli (`tests/Tms.Core.Tests/Unit`) testează nucleul în memorie, câte un test pe
+  regulă: când schimbi o regulă, testul ei spune pe nume ce s-a stricat. Referințele spun *că*
+  s-a schimbat ceva, testele pe reguli spun *ce*.
+- Testele nu folosesc serverul de rutare (distanțele sunt estimate).
+
+## Ce e încă provizoriu
+
+- Nu știm încă ce produs e în fiecare colet. Pe foaie, câmpul „Conținut” rămâne gol și se scrie
+  de mână sau se completează din aplicație, până vin datele din ERP.
+- Lista paginată din pagina Comenzi și `/api/orders` sunt interogări de afișare, în
+  `src/Tms.Web/Modules/Orders/Infrastructure/OrderSearch`, nu în nucleu.

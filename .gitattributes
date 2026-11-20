@@ -1,11 +1,10 @@
 * text=auto eol=lf
 
-*.blade.php diff=html
+*.cs diff=csharp
+*.cshtml diff=html
 *.css diff=css
+*.scss diff=css
 *.html diff=html
 *.md diff=markdown
-*.php diff=php
 
 /.github export-ignore
-CHANGELOG.md export-ignore
-.styleci.yml export-ignore

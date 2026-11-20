@@ -20,16 +20,19 @@ Schema bazei .NET e cea a bazei unei firme din Laravel. Nucleul nu știa oricum 
 4. ~~Modulele, pe rând: Comenzi, Planificare (cu Setările), Depozit, Încărcare, Sosiri, Expedieri, Flotă, Etichete, Istoric~~
 5. ~~Paginile: Blade → Razor. JS-ul și SCSS-ul rămân, cu Vite.~~
 6. Laravel se șterge; testul e2e (`tests/e2e/navigare.mjs`) trece pe .NET ← *aici*
+   - ~~codul PHP (Laravel, nucleul PHP), testele PHP și joburile lor din CI~~ (21.11.2026)
+   - interfața în `src/Tms.Web`, cu Vite fără pluginul Laravel; resturile paginii Aspect;
+     testul e2e pe .NET; documentul acesta devine README
 
 **Fără e-Transport (hotărât pe 20.11.2026).** Declarațiile RO e-Transport (XML-ul ANAF, schema,
 rezumatul cursei, „De rezolvat” pentru datele firmei) nu se portează. Codul portat deja în nucleu
 (`ETransport`, cu `LibxmlText` și schema XSD) s-a șters, cu testele lui. A rămas doar regula
 „ce partidă cere cod UIT”, pentru căsuța „UIT necesar” de pe foi: `Tms.Labels.UitRequirement`
 (peste 500 kg brut sau 10.000 lei fără TVA), ca foile să rămână identice cu cele din PHP.
-Fișierul golden `etransport-v1.json` rămâne cât rulează testele PHP. Interfața n-are nici ea
+Fișierul golden `etransport-v1.json` s-a șters cu testele PHP. Interfața n-are nici ea
 e-Transport: pagina Curse a pierdut butonul și fereastra (`src/pages/trips.js`, stilurile
 `.etr-*`, adresa `etransport` din `navigator.js`). În Setări, datele firmei sunt „expeditorul
-de pe foile coletelor”. Fereastra mai e doar în Blade-ul Laravel, care se șterge la pasul 6.
+de pe foile coletelor”.
 
 **Fără date sintetice (hotărât pe 20.11.2026).** Comanda `tms:date-sintetice` umplea în Laravel
 o firmă de dezvoltare cu comenzi, sosiri, stoc, planuri și expedieri, cât încă nu erau date din
@@ -37,8 +40,8 @@ ERP. Un produs real nu are date sintetice, deci nu se portează nimic din ele: n
 `app/Synthetic` (`SyntheticData`, `Timeline`, `Catalog`, `Cui`), nici `synthetic()` din fiecare
 modul, nici `SyntheticDataTest`, partea lor din `ModulesTest` sau CUI-urile aleatorii din
 `ArrivalTest`. Rândul `synthetic` din settings, dacă e într-o bază preluată din Laravel, e
-ignorat: .NET citește rândurile după nume. Totul pleacă la pasul 6 cu Laravel, cu tot cu
-secțiunea „Date sintetice” din README. Testele .NET au datele lor fixe (`tests/Support/fixtures`).
+ignorat: .NET citește rândurile după nume. Codul lor a plecat cu Laravel. Testele .NET au
+datele lor fixe (`tests/Support/fixtures`).
 
 **Fără pagina Aspect (hotărât pe 20.11.2026).** Aplicația are o singură temă, cea standard:
 tokenurile `--tms-*` din `src/styles/_tokens.scss` (gri rece, albastru doar pe acțiuni, după
@@ -48,15 +51,16 @@ colțurile, fontul și bara de sus nu se mai aleg. Ce se portase la pasul 3
 `AppearanceApiTest`) s-a șters, iar în Administrare a rămas doar Setările. Rândul `appearance`
 din settings, dacă e într-o bază preluată din Laravel, e ignorat. Nici migrarea de date a
 aspectului (`move_sidebar_choice_to_shell`, cu `AppearanceShellMigrationTest`) nu se
-portează. Paginile Razor nu pun tokenuri din server și nici `data-scheme`. Interfața o folosește
-încă și Laravel, deci își pierde resturile când se șterge Laravel (pasul 6): pagina Aspect
-(`src/pages/appearance.js`, `_appearance.scss`), regulile pentru `data-scheme="dark"` din
-`_skin.scss` și schimbul lui `#tms-theme` și `data-scheme` din `navigator.js`.
+portează. Paginile Razor nu pun tokenuri din server și nici `data-scheme`. Interfața își pierde
+resturile când se mută în `src/Tms.Web` (pasul 6): pagina Aspect (`src/pages/appearance.js`,
+`_appearance.scss`), regulile pentru `data-scheme="dark"` din `_skin.scss` și schimbul lui
+`#tms-theme` și `data-scheme` din `navigator.js`.
 
 ## Nucleul: ce e portat
 
-Straturile sunt cele din `core/README.md`, cu o singură diferență: `Shared` stă singur
-dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ului
+Straturile sunt cele din nucleul PHP (`core/README.md`, acum
+[`src/Tms.Core/README.md`](src/Tms.Core/README.md)), cu o singură diferență: `Shared` stă
+singur dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ului
 (`JsonFields`), pe care le folosesc toate celelalte.
 
 | Strat | Namespace | Stare |
@@ -175,10 +179,8 @@ IDENTITY`, nu cu o secvență separată. Tabelele doar pentru Laravel (`migratio
 plus e `data_protection_keys` (`0002`), pentru cheile de criptare (vezi „Cheile”). Toate
 comenzile sunt `IF NOT EXISTS`, deci .NET preia și o bază făcută de Laravel (încercat pe o
 copie a bazei demo: datele rămân neatinse). Baza trebuie să aibă rulate toate migrările
-Laravel (`php artisan tenants:migrate`) înainte.
-
-**Rămân pentru Tms.Web**, pentru că țin de aplicație sau de baza de date: celelalte teste din
-`tests/Feature`.
+Laravel înainte (`php artisan tenants:migrate`, dintr-o versiune dinainte de 21.11.2026: Laravel
+nu mai e în repository).
 
 ## Modulele: ce e portat
 
@@ -381,7 +383,7 @@ trimite oricum o dată din calendar.
 backslash în fața lui `%` și `_` (`addcslashes`), dar îi spunea bazei că escape-ul e `!`
 (`ESCAPE '!'`). Așa că o căutare cu `%`, `_` sau `!` căuta de fapt și un backslash, deci nu
 găsea nimic. .NET le escapează cu `!`, deci „CMD_1” găsește „CMD_1”, ca în istoricul din
-memorie. Testul PHP („%” nu găsește nimic) trece la fel. Ar trebui reparat și în PHP.
+memorie. Testul PHP („%” nu găsește nimic) trece la fel.
 
 **Numărătoarea expedierilor** (`CountsAsync`) are doar stările cunoscute: cheia e
 `ShipmentStatus`. În PHP avea și stările necunoscute („stare-veche”), dar `ShippingService`
@@ -398,12 +400,12 @@ le arăta oricum doar pe cele cunoscute. Pagina vede aceleași numere.
 
 ## Cum se verifică
 
-- **Fișierele golden** (`tests/Support/golden/*.json`) și datele de test
-  (`tests/Support/fixtures/*.json`) sunt aceleași pentru PHP și .NET. Ce dă .NET
-  trebuie să fie identic cu ce a fotografiat PHP: aceleași chei, în aceeași ordine,
-  aceleași texte și numere. `Golden.AssertMatches` compară valorile, nu textul, deci
-  `207.0` din PHP e egal cu `207` din .NET. Iar `[]`, cum scrie PHP un obiect gol, e
-  egal cu `{}`. Fișierele nu se regenerează din .NET cât durează migrarea.
+- **Fișierele golden** (`tests/Support/golden/*.json`) le-a făcut aplicația PHP, pe datele de
+  test (`tests/Support/fixtures/*.json`). Ce dă .NET trebuie să fie identic: aceleași chei, în
+  aceeași ordine, aceleași texte și numere. `Golden.AssertMatches` compară valorile, nu textul,
+  deci `207.0` din PHP e egal cu `207` din .NET. Iar `[]`, cum scrie PHP un obiect gol, e egal
+  cu `{}`. De acum le citește doar .NET: o schimbare voită de comportament se face în fișier,
+  de mână, și se verifică diferența în git.
 - **Testele PHP** se portează unu-la-unu, cu aceleași nume (fără prefixul `test`).
 - **Comparațiile se verifică și ele:** după ce un test golden trece, se strică temporar
   codul, ca să se vadă că testul pică. Planurile pică la volumul util al dubei și la
@@ -437,7 +439,6 @@ dotnet build          # compilează tot, cu analizoarele
 dotnet test           # testele .NET (Microsoft.Testing.Platform, xUnit v3); cele ale
                       # aplicației cer PostgreSQL-ul din docker-compose (127.0.0.1:5434)
                       # sau altul, în TMS_TEST_DATABASE
-php artisan test      # testele PHP, până la final
 
 # aplicația, local (baza „tms” trebuie să existe: createdb -h 127.0.0.1 -p 5434 -U tms tms)
 npm run build         # interfața, o dată (sau npm run dev, cât lucrezi la ea)
@@ -459,7 +460,7 @@ Tms.slnx                  soluția
 global.json               SDK-ul .NET (10.0.4xx) și motorul de teste
 Directory.Build.props     setările comune: net10.0, nullable, avertismente = erori
 Directory.Packages.props  versiunile pachetelor NuGet, într-un singur loc
-src/Tms.Core/             nucleul (din core/)
+src/Tms.Core/             nucleul (din core/; straturile și convențiile în README.md)
 src/Tms.Web/              aplicația (din app/): Infrastructure/ (baza, migrările, setările;
                           Keys/: cheia aplicației și secretele), Accounts/ (conturile, intrarea,
                           sesiunea), Http/Controllers/ (API-ul, paginile platformei, erorile),
@@ -470,10 +471,13 @@ src/Tms.Web/              aplicația (din app/): Infrastructure/ (baza, migrări
                           Modules/<Modul>/Views/ (paginile modulului)
 tests/Tms.Testing/        ce folosesc toate testele: golden, datele fixe, ceasul, nucleul în memorie
 tests/Tms.Core.Tests/     testele nucleului (din tests/Unit și tests/Characterization)
-tests/Tms.Web.Tests/      testele aplicației, pe PostgreSQL (din tests/Integration și, mai târziu, tests/Feature)
+tests/Tms.Web.Tests/      testele aplicației, pe PostgreSQL (din tests/Integration și tests/Feature)
+tests/Support/            datele fixe (fixtures/) și referințele (golden/), făcute de PHP
+tests/e2e/                testul în browser (navigarea fără reîncărcare)
 ```
 
-Interfața (`src/*.js`, `src/styles`) stă în `src/` lângă proiectele .NET cât o folosesc și
-Laravel, și .NET. Se mută în `src/Tms.Web` când se șterge Laravel (pasul 6); atunci Vite scrie în
-`src/Tms.Web/wwwroot`, fără `laravel-vite-plugin`, iar `Tms:Vite:Public` din
+Interfața (`src/*.js`, `src/styles`) stă încă în `src/`, lângă proiectele .NET, iar Vite o
+construiește cu `laravel-vite-plugin` în `public/build` (de acolo o ia .NET, prin
+`Tms:Vite:Public`). Urmează să se mute în `src/Tms.Web`: atunci Vite scrie în
+`src/Tms.Web/wwwroot`, fără pluginul Laravel, iar `Tms:Vite:Public` din
 `appsettings.Development.json` dispare.

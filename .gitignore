@@ -1,22 +1,8 @@
-# Laravel
-/vendor/
+# Interfața (Vite)
 /node_modules/
 /public/build/
 /public/hot
-/public/storage
-/storage/*.key
-/storage/pail
-/bootstrap/cache/*.php
-/.phpunit.cache
-.phpunit.result.cache
-.env
-.env.backup
-.env.production
-/auth.json
-Homestead.json
-Homestead.yaml
 npm-debug.log
-yarn-error.log
 
 # .NET
 bin/
@@ -24,10 +10,14 @@ obj/
 TestResults/
 *.user
 
-# Date locale
-/database/*.sqlite
+# Date locale: fișierele aplicației (logo-ul), rutarea, baza
+/src/Tms.Web/storage/
 /docker/osrm/data/
 /docker/postgres/data/
+
+# Secrete locale
+.env
+.env.*
 
 # Editoare și sistem
 .DS_Store
@@ -38,6 +28,4 @@ Thumbs.db
 *.iml
 .fleet/
 .zed/
-.env.*
-!.env.example
 /build/
