@@ -41,10 +41,10 @@ jobs:
       TMS_TEST_DATABASE: Host=127.0.0.1;Port=5432;Database=tms_dotnet_test;Username=tms;Password=tms-local
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # versiunea SDK-ului vine din global.json
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -59,9 +59,9 @@ jobs:
     name: Interfața (build)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
