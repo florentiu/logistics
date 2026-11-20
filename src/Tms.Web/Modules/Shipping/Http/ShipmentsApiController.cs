@@ -1,0 +1,136 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Tms.Shared;
+using Tms.Shipping;
+using Tms.Shipping.Gateway;
+
+namespace Tms.Web.Modules.Shipping.Http;
+
+/// <summary>
+/// <code>
+/// PUT  /api/shipments/{id}/awb        {awb}            AWB scris de mână (De expediat → AWB generat)
+/// POST /api/shipments/{id}/generate                    AWB generat de integrarea transportatorului
+/// POST /api/shipments/{id}/status     {status, note}   altă stare, dacă drumul e permis
+/// GET  /api/shipments/{id}/events                      pașii expedierii
+/// POST /api/shipments/track                            întreabă transportatorii unde au ajuns coletele
+/// GET  /api/shipments/webhooks                         adresele de webhook ale firmei (doar admin)
+/// GET  /shipments/{id}/label                           eticheta PDF, de la transportator
+/// </code>
+/// </summary>
+public sealed class ShipmentsApiController(ShippingService shipping, ISecrets secrets, IUrlGenerator urls) : Controller
+{
+    /// <summary>Numele secretului cu tokenul webhook-ului Innoship.</summary>
+    public const string WebhookSecret = "webhook.innoship";
+
+    [HttpPut("api/shipments/{id:int}/awb")]
+    public Task<IActionResult> AwbAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonNode? body, CancellationToken cancellationToken) =>
+        AttemptAsync(() => shipping.BookAsync(id, body?["awb"].ReadString() ?? "", cancellationToken));
+
+    [HttpPost("api/shipments/{id:int}/generate")]
+    public Task<IActionResult> GenerateAsync(int id, CancellationToken cancellationToken) =>
+        AttemptAsync(() => shipping.GenerateAsync(id, cancellationToken));
+
+    [HttpPost("api/shipments/{id:int}/status")]
+    public async Task<IActionResult> StatusAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonNode? body, CancellationToken cancellationToken)
+    {
+        if (ShipmentStatus.TryFrom(body?["status"].ReadString() ?? "") is not { } status)
+        {
+            return Refused("Stare necunoscută.");
+        }
+
+        return await AttemptAsync(() => shipping.ChangeStatusAsync(id, status, body?["note"].ReadString() ?? "", cancellationToken: cancellationToken));
+    }
+
+    [HttpGet("api/shipments/{id:int}/events")]
+    public async Task<IActionResult> EventsAsync(int id, CancellationToken cancellationToken) =>
+        Json(new JsonObject
+        {
+            ["events"] = new JsonArray([
+                .. (await shipping.EventsAsync(id, cancellationToken)).Select(e => (JsonNode?)new JsonObject
+                {
+                    ["at"] = e.At.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+                    ["status"] = e.Status.Title,
+                    ["note"] = e.Note,
+                    ["source"] = e.Source.Value,
+                }),
+            ]),
+        });
+
+    [HttpPost("api/shipments/track")]
+    public async Task<IActionResult> TrackAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Json(new JsonObject { ["changed"] = await shipping.TrackAsync(cancellationToken) });
+        }
+        catch (GatewayException exception)
+        {
+            return Refused(exception.Message);
+        }
+    }
+
+    [HttpGet("shipments/{id:int}/label")]
+    public async Task<IActionResult> LabelAsync(int id, CancellationToken cancellationToken)
+    {
+        LabelFile file;
+        try
+        {
+            file = await shipping.LabelAsync(id, cancellationToken);
+        }
+        catch (Exception exception) when (exception is InvalidTransitionException or GatewayException)
+        {
+            return StatusCode(StatusCodes.Status422UnprocessableEntity, exception.Message);
+        }
+
+        Response.Headers.ContentDisposition = $"inline; filename=\"{file.FileName}\"";
+
+        return File(file.Content.ToArray(), file.ContentType);
+    }
+
+    /// <summary>Adresa pe care Innoship trimite stările; tokenul firmei se face la prima cerere.</summary>
+    [HttpGet("api/shipments/webhooks")]
+    [Authorize(Platform.PlatformModule.ChangeSettings)]
+    public async Task<IActionResult> WebhooksAsync(CancellationToken cancellationToken)
+    {
+        var token = await secrets.GetAsync(WebhookSecret, cancellationToken);
+        if (token is null)
+        {
+            token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
+            await secrets.SetAsync(WebhookSecret, token, cancellationToken);
+        }
+
+        return Json(new JsonObject { ["innoship"] = urls.To($"webhooks/innoship/{token}").AbsoluteUri });
+    }
+
+    private async Task<IActionResult> AttemptAsync(Func<Task<Shipment>> action)
+    {
+        Shipment shipment;
+        try
+        {
+            shipment = await action();
+        }
+        catch (Exception exception) when (exception is InvalidTransitionException or GatewayException)
+        {
+            return Refused(exception.Message);
+        }
+
+        return Json(new JsonObject
+        {
+            ["shipment"] = new JsonObject
+            {
+                ["id"] = shipment.Id,
+                ["order"] = shipment.OrderNumber,
+                ["status"] = shipment.Status.Value,
+                ["awb"] = shipment.Awb,
+                ["trackingUrl"] = shipment.TrackingUrl,
+            },
+        });
+    }
+
+    private static JsonResult Refused(string error) =>
+        new(new { error }) { StatusCode = StatusCodes.Status422UnprocessableEntity };
+}

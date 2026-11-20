@@ -72,8 +72,8 @@ public sealed class PlanApiTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, confirmed.Status);
         Assert.Equal("2026-11-18 17:00:00", confirmed.Body!["confirmedAt"]!.GetValue<string>()[..19].Replace('T', ' '));
         Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*) FROM plans WHERE plan_date = '2026-11-18'"));
-        Assert.Equal("plan.confirmed", await database.ValueAsync<string>("SELECT action FROM history ORDER BY id DESC LIMIT 1")); // în istoric, cu dispecerul
-        Assert.Equal("Ana Test", await database.ValueAsync<string>("SELECT user_name FROM history ORDER BY id DESC LIMIT 1"));
+        // în istoric, pe numele dispecerului (după ea, Expedierile își trec și ele expedierile create)
+        Assert.Equal("Ana Test", await database.ValueAsync<string>("SELECT user_name FROM history WHERE action = 'plan.confirmed' AND subject = '2026-11-18'"));
     }
 
     [Fact]

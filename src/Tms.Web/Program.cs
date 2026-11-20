@@ -50,6 +50,14 @@ switch (args)
         }
 
         return;
+    case [Tms.Web.Modules.Shipping.Infrastructure.TrackShipmentsCommand.Name]:
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            Environment.ExitCode = await scope.ServiceProvider.GetRequiredService<Tms.Web.Modules.Shipping.Infrastructure.TrackShipmentsCommand>()
+                .RunAsync(new ConsoleTerminal()).ConfigureAwait(false);
+        }
+
+        return;
     case [CreateUserCommand.Name, .. var options]:
         await using (var scope = app.Services.CreateAsyncScope())
         {

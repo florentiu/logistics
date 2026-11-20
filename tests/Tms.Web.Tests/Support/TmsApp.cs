@@ -5,12 +5,14 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
+using Tms.Shared;
 using Tms.Tests.Support;
 using Tms.Web.Accounts;
 using Tms.Web.Appearance;
 using Tms.Web.Infrastructure;
 using Tms.Web.Infrastructure.Keys;
 using Tms.Web.Modules.Planning;
+using Tms.Web.Modules.Shipping.Infrastructure;
 
 namespace Tms.Web.Tests.Support;
 
@@ -21,7 +23,7 @@ namespace Tms.Web.Tests.Support;
 /// Cheia aplicației e <see cref="TestAppKey"/>, dacă testul nu dă alta (null: fără cheie). Are
 /// în plus <see cref="ProbeController"/>, doar pentru teste.
 /// </summary>
-public sealed class TmsApp(string? appKey = TmsApp.TestAppKey, DateTime? start = null) : WebApplicationFactory<Program>
+public sealed class TmsApp(string? appKey = TmsApp.TestAppKey, DateTime? start = null, FakeHttp? http = null, int trackEveryMinutes = 0) : WebApplicationFactory<Program>
 {
     /// <summary>Cheia aplicației în teste (aceeași pentru toate instanțele, ca la o instalare).</summary>
     public const string TestAppKey = "base64:dGVzdGUtdG1zLWNoZWllLWRlLTMyLWRlLW9jdGV0aSE=";
@@ -79,6 +81,8 @@ public sealed class TmsApp(string? appKey = TmsApp.TestAppKey, DateTime? start =
         // serverul de rutare nu răspunde în teste (ca în PHP): planul folosește distanțele estimate
         builder.UseSetting(PlanningModule.OsrmSetting, "http://127.0.0.1:9");
         builder.UseSetting(LogoFiles.StorageSetting, Storage);
+        // urmărirea periodică a expedierilor: oprită, dacă testul nu o cere
+        builder.UseSetting(ShipmentTracking.Setting, trackEveryMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (appKey is not null)
         {
             builder.UseSetting(AppKey.Setting, appKey);
@@ -86,6 +90,10 @@ public sealed class TmsApp(string? appKey = TmsApp.TestAppKey, DateTime? start =
         builder.ConfigureTestServices(services =>
         {
             services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock));
+            if (http is not null)
+            {
+                services.Replace(ServiceDescriptor.Singleton<IHttpTransport>(http)); // integrările (Innoship), simulate
+            }
             services.AddControllers().AddApplicationPart(typeof(ProbeController).Assembly);
         });
     }

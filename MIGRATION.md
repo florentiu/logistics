@@ -17,7 +17,7 @@ Schema bazei .NET e cea a bazei unei firme din Laravel. Nucleul nu știa oricum 
 1. ~~.NET 10 SDK, soluția, CI~~
 2. ~~Nucleul (`core/` → `src/Tms.Core`), strat cu strat, cu testele lui~~
 3. ~~**Platforma** (`src/Tms.Web`): o singură bază de date, autentificare (ASP.NET Identity), secretele, aspectul~~
-4. Modulele, pe rând: Comenzi, Planificare (cu Setările), Depozit, Încărcare, Sosiri, Expedieri, e-Transport, Flotă, Etichete, Istoric ← *aici*
+4. Modulele, pe rând: Comenzi, Planificare (cu Setările), Depozit, Încărcare, Sosiri, Expedieri, Flotă, Etichete, Istoric ← *aici*. **e-Transport nu se portează** (hotărât pe 20.11.2026).
 5. Paginile: Blade → Razor. JS-ul și SCSS-ul rămân, cu Vite.
 6. Laravel se șterge; testul e2e (`tests/e2e/navigare.mjs`) trece pe .NET
 
@@ -201,6 +201,12 @@ Laravel (`php artisan tenants:migrate`) înainte.
 | `LaravelUrlGenerator` (`url()`) | `AppUrls`: din cererea curentă; fără cerere, din `Tms:Url` (ca `APP_URL`) |
 | `Controller::dayParam()` (`?date=`, implicit mâine) | `Request.Day(clock)`; o zi care nu există e ca lipsă (mâine) |
 | `AppSmokeTest.php` (foile, partea de API), `HistoryPageTest.php` (partea de API) | `ParcelsApiTest`; foile de tipărit și pagina Istoric vin cu paginile |
+| `Shipping/ShippingModule` (`ShipmentsApiController`, `InnoshipWebhookController`) | `Modules/Shipping/...`: AWB, generare, stări, pași, urmărire, eticheta PDF, adresa webhook-ului (doar admin), `POST /webhooks/innoship/{token}` (fără cont și fără CSRF) |
+| `ShipmentsOnConfirm` (observatorul planului), `ShipmentSearch`, `ShipmentSearchSource`, `ShipmentAttention` | aceleași: expedierile la confirmare (dacă modulul e pornit), Ctrl K, „De rezolvat” |
+| `services.innoship.api_url`, `query_url` | `Tms:Innoship:ApiUrl`, `Tms:Innoship:QueryUrl` (implicit cele de producție) |
+| `php artisan tms:urmarire [firma]` | `dotnet Tms.Web.dll tms:urmarire` (fără firmă) |
+| `Schedule::command('tms:urmarire')->everyFifteenMinutes()->withoutOverlapping()` | `ShipmentTracking`, în aplicație: la 15 minute, una după alta; `Tms:Shipping:TrackEveryMinutes` = 0 o oprește (de exemplu pe a doua instanță) |
+| `tests/Feature/ShipmentsTest.php`, `InnoshipFlowTest.php` | `ShipmentsTest`, `InnoshipFlowTest`: API-ul, Innoship simulat (`FakeHttp`), webhook-ul, comanda și urmărirea periodică; pagina vine cu paginile |
 
 Încărcarea logo-ului are teste noi (tipul, mărimea, servirea, ștergerea): în PHP nu avea.
 
@@ -210,8 +216,6 @@ e conținut în altul.
 
 **Încă nu:**
 - datele sintetice ale modulelor (`synthetic()`): vin cu `tms:date-sintetice`;
-- expedierile la confirmarea planului (`ShipmentsOnConfirm`, singurul observator al planului):
-  vin cu modulul Expedieri; până atunci, confirmarea nu face expedieri;
 - paginile (pagina Comenzi, cea principală, meniul): la pasul 5;
 - „modulele au tabelele lor” din `ModulesTest`: schema e un singur fișier (`0001_schema.sql`), nu
   câte unul pe modul, deci nu se portează.

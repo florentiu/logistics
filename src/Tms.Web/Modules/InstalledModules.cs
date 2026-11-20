@@ -6,6 +6,7 @@ using Tms.Web.Modules.Loading;
 using Tms.Web.Modules.Orders;
 using Tms.Web.Modules.Planning;
 using Tms.Web.Modules.Platform;
+using Tms.Web.Modules.Shipping;
 using Tms.Web.Modules.Warehouse;
 
 namespace Tms.Web.Modules;
@@ -17,7 +18,7 @@ namespace Tms.Web.Modules;
 /// </summary>
 /// <remarks>
 /// Ordinea din Laravel: platform, inbound, warehouse, orders, planning, fleet, labels,
-/// etransport, shipping, loading, history. Modulele se adaugă pe rând, pe măsură ce se portează.
+/// etransport, shipping, loading, history. e-Transport nu se portează (hotărât pe 20.11.2026).
 /// </remarks>
 public static class InstalledModules
 {
@@ -30,6 +31,7 @@ public static class InstalledModules
         new PlanningModule(),
         new FleetModule(),
         new LabelsModule(),
+        new ShippingModule(),
         new LoadingModule(),
         new HistoryModule(),
     ];

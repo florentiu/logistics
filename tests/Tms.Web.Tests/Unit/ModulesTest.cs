@@ -85,7 +85,7 @@ public sealed class ModulesTest
     public void TheRealModulesAreListedInTheLaravelOrder()
     {
         // pe măsură ce se portează, în ordinea din config/modules.php
-        Assert.Equal(["platform", "inbound", "warehouse", "orders", "planning", "fleet", "labels", "loading", "history"], new ModuleCatalog(InstalledModules.All()).All.Select(m => m.Id));
+        Assert.Equal(["platform", "inbound", "warehouse", "orders", "planning", "fleet", "labels", "shipping", "loading", "history"], new ModuleCatalog(InstalledModules.All()).All.Select(m => m.Id));
     }
 
     [Fact]
