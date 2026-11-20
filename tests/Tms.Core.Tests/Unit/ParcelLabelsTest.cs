@@ -7,7 +7,7 @@ namespace Tms.Tests.Unit;
 /// <summary>
 /// Foile pentru colete din nucleu. (În PHP, SameTripLabelsAsThroughTheDatabase compara foile din
 /// memorie cu cele din bază; în .NET nucleul se testează tot în memorie, deci verificarea aceea
-/// e <c>LabelsAndETransportCharacterizationTest.LabelsForTrip</c>.)
+/// e <c>LabelsCharacterizationTest.LabelsForTrip</c>.)
 /// </summary>
 public sealed class ParcelLabelsTest
 {

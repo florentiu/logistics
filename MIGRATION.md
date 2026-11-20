@@ -17,7 +17,15 @@ Schema bazei .NET e cea a bazei unei firme din Laravel. Nucleul nu știa oricum 
 1. ~~.NET 10 SDK, soluția, CI~~
 2. ~~Nucleul (`core/` → `src/Tms.Core`), strat cu strat, cu testele lui~~
 3. ~~**Platforma** (`src/Tms.Web`): o singură bază de date, autentificare (ASP.NET Identity), secretele, aspectul~~
-4. Modulele, pe rând: Comenzi, Planificare (cu Setările), Depozit, Încărcare, Sosiri, Expedieri, Flotă, Etichete, Istoric ← *aici*. **e-Transport nu se portează** (hotărât pe 20.11.2026).
+4. Modulele, pe rând: Comenzi, Planificare (cu Setările), Depozit, Încărcare, Sosiri, Expedieri, Flotă, Etichete, Istoric ← *aici*
+
+**Fără e-Transport (hotărât pe 20.11.2026).** Declarațiile RO e-Transport (XML-ul ANAF, schema,
+rezumatul cursei, „De rezolvat” pentru datele firmei) nu se portează. Codul portat deja în nucleu
+(`ETransport`, cu `LibxmlText` și schema XSD) s-a șters, cu testele lui. A rămas doar regula
+„ce partidă cere cod UIT”, pentru căsuța „UIT necesar” de pe foi: `Tms.Labels.UitRequirement`
+(peste 500 kg brut sau 10.000 lei fără TVA), ca foile să rămână identice cu cele din PHP.
+Fișierul golden `etransport-v1.json` rămâne cât rulează testele PHP. La pasul 5, pagina Curse
+(`src/pages/trips.js`) pierde butonul e-Transport.
 5. Paginile: Blade → Razor. JS-ul și SCSS-ul rămân, cu Vite.
 6. Laravel se șterge; testul e2e (`tests/e2e/navigare.mjs`) trece pe .NET
 
@@ -34,7 +42,7 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 | 2 | Orders, Routing, History | portat |
 | 3 | Settings, Inbound | portat |
 | 4 | Planning, Warehouse | portat |
-| 5 | Loading, ETransport, Shipping | portat |
+| 5 | Loading, Shipping | portat (ETransport: șters, vezi mai sus) |
 | 6 | Labels | portat |
 
 | Test PHP | În .NET |
@@ -57,15 +65,15 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 | `tests/Unit/WarehouseServiceTest.php` | `WarehouseServiceTest` |
 | `tests/Unit/PickingServiceTest.php` | `PickingServiceTest` |
 | `tests/Unit/LoadingServiceTest.php` | `LoadingServiceTest` |
-| `tests/Unit/ETransportTest.php` | `ETransportTest` |
-| `tests/Unit/TripDeclarationsTest.php` | `TripDeclarationsTest` |
+| `tests/Unit/ETransportTest.php` | `UitRequirementTest` (doar pragul UIT); restul s-a șters cu e-Transport |
+| `tests/Unit/TripDeclarationsTest.php` | — (e-Transport nu se portează) |
 | `tests/Unit/ShippingTest.php` | `ShippingTest` |
 | `tests/Unit/ShippingIntegrationTest.php` | `ShippingIntegrationTest` |
 | `tests/Unit/InnoshipTest.php` | `InnoshipTest` |
 | `tests/Unit/LabelBlocksTest.php` | `LabelBlocksTest` |
 | `tests/Unit/ParcelLabelTest.php` | `ParcelLabelTest` |
-| `tests/Unit/ParcelLabelsTest.php` | `ParcelLabelsTest`; „aceleași foi ca prin bază” e `LabelsAndETransportCharacterizationTest.LabelsForTrip` |
-| `tests/Characterization/LabelsAndETransportCharacterizationTest.php` | `LabelsAndETransportCharacterizationTest`: `foi-comenzi.json`, `foi-cursa-v1.json`, `corecturi-foi.json` (cu amprenta fiecărui cod QR) și `etransport-v1.json` (XML-ul identic, octet cu octet) |
+| `tests/Unit/ParcelLabelsTest.php` | `ParcelLabelsTest`; „aceleași foi ca prin bază” e `LabelsCharacterizationTest.LabelsForTrip` |
+| `tests/Characterization/LabelsAndETransportCharacterizationTest.php` | `LabelsCharacterizationTest`: `foi-comenzi.json`, `foi-cursa-v1.json`, `corecturi-foi.json` (cu amprenta fiecărui cod QR); `etransport-v1.json` nu (e-Transport nu se portează) |
 | `tests/Characterization/OrdersAndRoutingCharacterizationTest.php` | `RoutingCharacterizationTest` (`rutare.json`, cu cache-ul în memorie); căutarea comenzilor vine cu modulul Comenzi |
 
 Testele noi, fără pereche în PHP, verifică ce în PHP făcea limbajul sau Laravel: `Row`,
@@ -186,7 +194,7 @@ Laravel (`php artisan tenants:migrate`) înainte.
 | clientul HTTP al OSRM (20 s, conectare 2 s) și al integrărilor (30 s, conectare 5 s) | aceiași timpi, cu `IHttpClientFactory` |
 | `storage/app/uploads` (logo-ul) | `{Tms:StoragePath}/uploads`; implicit `storage/` lângă aplicație |
 | `AppSmokeTest.php` (planul, setările, drumurile, vehiculele în căutare) | `PlanApiTest`, `SettingsApiTest`, `SearchAndOrdersApiTest` |
-| `AttentionTest.php` (planul) | `PlanApiTest`; expedierile și e-Transport vin cu modulele lor |
+| `AttentionTest.php` (planul) | `PlanApiTest`; expedierile în `ShipmentsTest`; e-Transport nu se portează |
 | `AuthTest.php` (dispecerul planifică, administratorul schimbă setările) | `PlanApiTest`, `SettingsApiTest` |
 | `InnoshipFlowTest.php` (cheia API în Setări) | `SettingsApiTest.TheApiKeyIsKeptEncryptedAndNeverSentBack`; restul vine cu Expedierile |
 | `Inbound/InboundModule`, `ArrivalsApiController`, `ArrivalSearchSource`, `ArrivalAttention` | `Modules/Inbound/...`: pașii sosirii (`/api/arrivals/{id}/...`), Ctrl K, „De rezolvat” |
@@ -265,10 +273,6 @@ muta în martie. Ca la data de pe foi.
 | o metodă cu numele clasei (`Pick::pick()`) | alt nume: `Pick.Collect(...)`; în serviciu rămâne `PickingService.PickAsync` |
 | `Location::RECEIVING` și `Location::receiving()` | `Location.ReceivingCode` (textul) și `Location.Receiving()` (locația) |
 | chei compuse ca text („A-02-1\|SKU-1”) | tuple: `(Location, Sku)` |
-| `ETransport\ETransport` | `Declarations` (clasa nu poate purta numele namespace-ului) |
-| `DOMDocument` cu `formatOutput` | `LibxmlText.Write`: același text ca libxml (`<x/>`, 2 spații, escaparea atributelor); `XmlWriter` scrie `<x />` |
-| `schemaValidate` (libxml) | `XDocument.Validate` pe schema ANAF (resursă în Tms.Core); „atribut obligatoriu lipsă” e scris ca la libxml, restul mesajelor sunt cele din .NET, cu elementul în față |
-| array-ul `summary()` | `Consignment` (record) + `ToJson()` |
 | corpul unui răspuns HTTP (string în PHP, adică octeți) | `HttpResponse.Content` (octeți: eticheta PDF rămâne întreagă); `Body` e textul, pentru JSON |
 | `Gateways`: cheie → `fn (Carrier) => adaptor` | cheie → `(Carrier, CancellationToken) => ValueTask<ICarrierGateway>`: adaptorul își citește cheia API din `ISecrets`, asincron |
 | `ShipmentEvent::MANUAL`, `PLAN`, `CARRIER` | `ShipmentEventSource` (enum, cu `Value` ca în bază) |
@@ -308,8 +312,7 @@ le arăta oricum doar pe cele cunoscute. Pagina vede aceleași numere.
 
 **Nume schimbate.** O clasă nu poate purta numele namespace-ului ei. Din alt namespace,
 `History` ar însemna namespace-ul, nu clasa. Așa că `History\History` devine
-`HistoryLog`, `Settings\Settings` devine `CompanySettings`, iar la fel va fi
-`ETransport\ETransport`.
+`HistoryLog`, iar `Settings\Settings` devine `CompanySettings`.
 `History\Action` devine `HistoryAction`, pentru că `Action` e delegatul din `System`.
 
 În nucleu nu se citește direct `DateTime.Now`, `DateTimeOffset.UtcNow`,

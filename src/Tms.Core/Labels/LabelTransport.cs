@@ -1,4 +1,3 @@
-using Tms.ETransport;
 using Tms.Orders;
 using Tms.Planning;
 using Tms.Transport;
@@ -30,5 +29,5 @@ public sealed record LabelTransport(OrderTransport Transport, int? Stop = null, 
         Destination: Trip?.Destination,
         Stop: Stop is { } stop ? stop : null,
         Stops: Trip?.Stops.Count,
-        UitRequired: Transport.Method == Method.Flota && Declarations.IsRequired(order));
+        UitRequired: Transport.Method == Method.Flota && UitRequirement.IsRequired(order));
 }

@@ -7,7 +7,7 @@ namespace Tms.Web.Modules;
 /// Modulele firmei: le arată, le pornește sau le oprește. O instalare nouă are toate modulele.
 /// <code>
 /// dotnet Tms.Web.dll tms:module
-/// dotnet Tms.Web.dll tms:module --opreste=history --opreste=etransport
+/// dotnet Tms.Web.dll tms:module --opreste=history --opreste=labels
 /// dotnet Tms.Web.dll tms:module --porneste=labels   (pornește și ce îi trebuie)
 /// dotnet Tms.Web.dll tms:module --toate
 /// </code>

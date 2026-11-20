@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using Tms.ETransport;
 using Tms.Labels;
 using Tms.Planning;
 using Tms.Settings;
@@ -9,11 +8,11 @@ using Tms.Tests.Support.InMemory;
 namespace Tms.Tests.Characterization;
 
 /// <summary>
-/// Foile pentru colete și declarațiile e-Transport, față de ce a fotografiat PHP. Planul e cel
+/// Foile pentru colete, față de ce a fotografiat PHP. Planul e cel
 /// cu mutările din fixture, iar firma are toate datele. Codurile QR se compară după amprentă:
 /// SVG-ul trebuie să fie identic.
 /// </summary>
-public sealed class LabelsAndETransportCharacterizationTest : IAsyncLifetime
+public sealed class LabelsCharacterizationTest : IAsyncLifetime
 {
     private const string Date = "2026-11-19";
 
@@ -81,35 +80,6 @@ public sealed class LabelsAndETransportCharacterizationTest : IAsyncLifetime
             ["afterReset"] = Strings(await labels.EditedKeysAsync()),
             ["fields"] = new JsonObject(Enum.GetValues<LabelField>().Select(f =>
                 KeyValuePair.Create(f.Value, (JsonNode?)new JsonArray(f.Level.Value, f.Label)))),
-        });
-    }
-
-    [Fact]
-    public void ETransportForTrip()
-    {
-        var trip = day.Plan.Trip("v1")!;
-        var declarations = new Declarations(day.Settings.Company, day.Settings.Depot);
-        var transportDay = new DateOnly(2026, 11, 19);
-
-        var consignments = new JsonArray();
-        foreach (var stop in trip.Stops)
-        {
-            var xml = declarations.Xml(stop.Order, trip.Vehicle, transportDay);
-            var consignment = Declarations.Summary(stop.Order, stop.Stop).ToJson();
-            consignment["errors"] = Strings(Declarations.Validate(xml));
-            consignment["file"] = Declarations.FileName(stop.Order, stop.Stop, trip.Vehicle, transportDay);
-            consignment["xml"] = xml;
-            consignments.Add(consignment);
-        }
-        var empty = new Declarations(new Company(), Depot.Locate("București"));
-
-        Golden.AssertMatches("etransport-v1", new JsonObject
-        {
-            ["missingCompany"] = Strings(declarations.MissingCompanyData()),
-            ["missingEmpty"] = Strings(empty.MissingCompanyData()),
-            ["invalidXml"] = Strings(Declarations.Validate(empty.Xml(trip.Stops[0].Order, trip.Vehicle, transportDay))),
-            ["plate"] = Declarations.Plate("B 01 TMS"),
-            ["declarations"] = consignments,
         });
     }
 

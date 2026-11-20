@@ -56,9 +56,8 @@ public sealed class ArchitectureTest
         ["Planning"] = 4,   // planul zilei
         ["Warehouse"] = 4,  // stocul: locații, depozitare, culegere, mișcări
         ["Loading"] = 5,    // încărcarea pe curse: planul confirmat + ce e cules în depozit
-        ["ETransport"] = 5, // declarațiile pentru cursele din plan
         ["Shipping"] = 5,   // expedierile prin transportatori, din planul confirmat
-        ["Labels"] = 6,     // foile pentru colete (folosesc și e-Transport)
+        ["Labels"] = 6,     // foile pentru colete
     };
 
     [Fact]
