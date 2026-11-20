@@ -9,7 +9,7 @@ namespace Tms.Tests.Characterization;
 
 /// <summary>
 /// Rutarea (cache-ul de distanțe și drumuri), față de ce a fotografiat PHP în rutare.json.
-/// Serverul de rutare nu răspunde în teste. În PHP cache-ul era baza firmei; aici e în
+/// Serverul de rutare nu răspunde în teste. În PHP cache-ul era în baza de date; aici e în
 /// memorie, iar baza vine cu testele aplicației (Tms.Web).
 /// </summary>
 public sealed class RoutingCharacterizationTest

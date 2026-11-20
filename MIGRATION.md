@@ -7,11 +7,16 @@ departamente IT obișnuite cu tehnologia Microsoft.
 **Regula migrării:** .NET face exact ce face PHP. Cât durează migrarea nu apar funcții
 noi. La final, Laravel se șterge complet și documentul acesta intră în README.
 
+**Fără multi-tenant (hotărât pe 20.11.2026).** Platforma e un produs: o instalare e a unei
+singure firme și are o singură bază de date. Partea multi-firmă din Laravel nu se portează:
+stancl/tenancy, baza centrală (`tenants`, `domains`) și alegerea firmei după subdomeniu.
+Schema bazei .NET e cea a bazei unei firme din Laravel. Nucleul nu știa oricum de firme.
+
 ## Ordinea
 
 1. ~~.NET 10 SDK, soluția, CI~~
 2. ~~Nucleul (`core/` → `src/Tms.Core`), strat cu strat, cu testele lui~~
-3. **Platforma** (`src/Tms.Web`): firme cu baza lor (Finbuckle), autentificare (ASP.NET Identity), setări, aspect ← *aici*
+3. **Platforma** (`src/Tms.Web`): o singură bază de date, autentificare (ASP.NET Identity), setări, aspect ← *aici*
 4. Modulele, pe rând: Comenzi, Planificare, Depozit, Încărcare, Sosiri, Expedieri, e-Transport, Flotă, Etichete, Istoric
 5. Paginile: Blade → Razor. JS-ul și SCSS-ul rămân, cu Vite.
 6. Laravel se șterge; testul e2e (`tests/e2e/navigare.mjs`) trece pe .NET

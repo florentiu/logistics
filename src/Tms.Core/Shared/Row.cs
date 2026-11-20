@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace Tms.Shared;
 
 /// <summary>
-/// Un rând din baza firmei, coloană → valoare (cum îl dă Dapper), sau un rând din datele
+/// Un rând din baza de date, coloană → valoare (cum îl dă Dapper), sau un rând din datele
 /// de test. Domeniul îl citește în <c>FromRow</c> și îl transformă în obiecte; mai departe
 /// nu circulă rânduri, doar obiecte.
 /// </summary>

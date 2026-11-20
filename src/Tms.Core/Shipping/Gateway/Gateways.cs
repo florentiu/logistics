@@ -9,7 +9,7 @@ namespace Tms.Shipping.Gateway;
 /// </summary>
 /// <param name="factories">
 /// Cheia integrării → adaptorul pentru un transportator. Asincron, pentru că adaptorul își
-/// citește cheia API (secretă) din baza firmei.
+/// citește cheia API (secretă) din baza de date.
 /// </param>
 public sealed class Gateways(IReadOnlyDictionary<string, Func<Carrier, CancellationToken, ValueTask<ICarrierGateway>>>? factories = null)
 {
