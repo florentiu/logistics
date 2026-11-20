@@ -17,7 +17,7 @@ public sealed class RouteTest
         var at = NewRoute().InsertionOf(brasov);
 
         Assert.Equal(0, at.Position);
-        Assert.Equal(2 * DistanceMatrix.EstimateKm(Depot, brasov.Point), at.ExtraKm, 9);
+        Assert.Equal(2 * DistanceMatrix.EstimateKm(DepotPoint, brasov.Point), at.ExtraKm, 9);
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public sealed class RouteTest
     [Fact]
     public void OnlyEightyFivePercentOfTheVolumeIsUsable()
     {
-        var route = new Route(new Vehicle("v1", "B 01 TST", "Dubă", 100, 100, 100), Depot, new DistanceMatrix()); // 1 m³
+        var route = new Route(new Vehicle("v1", "B 01 TST", "Dubă", 100, 100, 100), DepotPoint, new DistanceMatrix()); // 1 m³
 
         Assert.True(route.Fits(Order("A", "Brașov", package: new Package(100, 100, 85, 10))));
         Assert.False(route.Fits(Order("B", "Brașov", package: new Package(100, 100, 86, 10))));
@@ -67,7 +67,7 @@ public sealed class RouteTest
         Assert.Equal(4, route.Stops.Count);
     }
 
-    private static Route NewRoute() => new(new Vehicle("v1", "B 01 TST", "Dubă", 430, 175, 190), Depot, new DistanceMatrix());
+    private static Route NewRoute() => new(new Vehicle("v1", "B 01 TST", "Dubă", 430, 175, 190), DepotPoint, new DistanceMatrix());
 
     private static Assignment Stop(Order order) => new(order, 0, false, false, null, Method.Flota, null, "");
 }

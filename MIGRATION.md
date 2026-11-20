@@ -10,8 +10,8 @@ noi. La final, Laravel se șterge complet și documentul acesta intră în READM
 ## Ordinea
 
 1. ~~.NET 10 SDK, soluția, CI~~
-2. **Nucleul** (`core/` → `src/Tms.Core`), strat cu strat, cu testele lui ← *aici*
-3. Platforma (`src/Tms.Web`): firme cu baza lor (Finbuckle), autentificare (ASP.NET Identity), setări, aspect
+2. ~~Nucleul (`core/` → `src/Tms.Core`), strat cu strat, cu testele lui~~
+3. **Platforma** (`src/Tms.Web`): firme cu baza lor (Finbuckle), autentificare (ASP.NET Identity), setări, aspect ← *aici*
 4. Modulele, pe rând: Comenzi, Planificare, Depozit, Încărcare, Sosiri, Expedieri, e-Transport, Flotă, Etichete, Istoric
 5. Paginile: Blade → Razor. JS-ul și SCSS-ul rămân, cu Vite.
 6. Laravel se șterge; testul e2e (`tests/e2e/navigare.mjs`) trece pe .NET
@@ -30,7 +30,7 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 | 3 | Settings, Inbound | portat |
 | 4 | Planning, Warehouse | portat |
 | 5 | Loading, ETransport, Shipping | portat |
-| 6 | Labels | — |
+| 6 | Labels | portat |
 
 | Test PHP | În .NET |
 |---|---|
@@ -43,7 +43,7 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 | `tests/Unit/InboundServiceTest.php` | `InboundServiceTest` |
 | `tests/Characterization/PlanningCharacterizationTest.php` | `PlanningCharacterizationTest`: `plan-cu-mutari.json`, `plan-fara-mutari.json`, `tinte-mutari.json`, `localitati.json`, `setari.json`, în memorie; `zi-confirmata.json` citește tabelele, deci vine cu Tms.Web |
 | `tests/Unit/OrderTest.php` | `OrderTest` |
-| `tests/Unit/HistoryTest.php` | `HistoryTest`: mutările, confirmarea, ziua și căutarea, plus descrierea fiecărei acțiuni (valori din PHP); corecturile vin cu Labels |
+| `tests/Unit/HistoryTest.php` | `HistoryTest`, plus descrierea fiecărei acțiuni (valori din PHP) |
 | `tests/Unit/PlanServiceTest.php` | `PlanServiceTest`; „același plan ca prin bază” e `PlanningCharacterizationTest.PlanWithMoves`, pentru că în .NET nucleul se testează tot în memorie |
 | `tests/Unit/PlannerTest.php` | `PlannerTest` |
 | `tests/Unit/RouteTest.php` | `RouteTest` |
@@ -57,12 +57,23 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 | `tests/Unit/ShippingTest.php` | `ShippingTest` |
 | `tests/Unit/ShippingIntegrationTest.php` | `ShippingIntegrationTest` |
 | `tests/Unit/InnoshipTest.php` | `InnoshipTest` |
-| `tests/Characterization/LabelsAndETransportCharacterizationTest.php` | `LabelsAndETransportCharacterizationTest`: `etransport-v1.json` (XML-ul identic, octet cu octet); foile vin cu Labels |
+| `tests/Unit/LabelBlocksTest.php` | `LabelBlocksTest` |
+| `tests/Unit/ParcelLabelTest.php` | `ParcelLabelTest` |
+| `tests/Unit/ParcelLabelsTest.php` | `ParcelLabelsTest`; „aceleași foi ca prin bază” e `LabelsAndETransportCharacterizationTest.LabelsForTrip` |
+| `tests/Characterization/LabelsAndETransportCharacterizationTest.php` | `LabelsAndETransportCharacterizationTest`: `foi-comenzi.json`, `foi-cursa-v1.json`, `corecturi-foi.json` (cu amprenta fiecărui cod QR) și `etransport-v1.json` (XML-ul identic, octet cu octet) |
 | `tests/Characterization/OrdersAndRoutingCharacterizationTest.php` | `RoutingCharacterizationTest` (`rutare.json`, cu cache-ul în memorie); căutarea comenzilor și cache-ul din bază vin cu Tms.Web |
 
 Testele noi, fără pereche în PHP, verifică ce în PHP făcea limbajul sau Laravel: `Row`,
 `JsonFields`, formatele (`FormatsTest`), clientul HTTP, rutarea cu server (`RoutingTest`)
 și comparația cu fișierele golden (`GoldenTest`).
+
+**Rămân pentru Tms.Web**, pentru că țin de aplicație sau de baza de date:
+- `zi-confirmata.json` și `cautare-comenzi.json`;
+- `tests/Integration` (repository-urile din bază, migrarea aspectului);
+- toate testele din `tests/Feature`;
+- `AppearanceTest`, `ModulesTest` și `NavigationTest`;
+- regula „modulele nu se folosesc între ele” din `ArchitectureTest`;
+- CUI-urile datelor sintetice din `ArrivalTest`.
 
 ## Cum se traduce codul
 
@@ -115,6 +126,17 @@ Testele noi, fără pereche în PHP, verifică ce în PHP făcea limbajul sau La
 | `ShipmentEvent::MANUAL`, `PLAN`, `CARRIER` | `ShipmentEventSource` (enum, cu `Value` ca în bază) |
 | coletele cererii ca array-uri `l, w, h, kg` | `Package` |
 | `InnoshipConfig` cu adrese text | `Uri`; fără adresă, cele de producție |
+| trait-ul `Correctable` (`withValue` după numele proprietății) | `ParcelLabel.Set`: câte un `with` pentru fiecare `LabelField`, verificat de compilator |
+| câmpuri `int\|float\|string` pe foaie (greutatea, oprirea) | `LabelValue`: număr din comandă, text scris de mână, la fel în JSON |
+| `QrSvg` (chillerlan/php-qrcode) | `QrSvg.Render` cu QRCoder: tot textul într-un segment de octeți (`forceUtf8`), deci aceeași matrice și același SVG, octet cu octet |
+
+**De știut în C# 14:** în proprietățile din blocurile `extension(...)`, parametrul nu se
+poate numi `field`. Acolo `field` e cuvântul pentru câmpul din spatele proprietății, iar
+compilatorul refuză blocul.
+
+**O diferență voită:** data de pe foaie (`LabelField.Date`) trebuie să fie o zi care există.
+PHP accepta „2026-02-30” și o muta în 2 martie; .NET o refuză („Alege o dată.”). Pagina
+trimite oricum o dată din calendar.
 
 **Nume schimbate.** O clasă nu poate purta numele namespace-ului ei. Din alt namespace,
 `History` ar însemna namespace-ul, nu clasa. Așa că `History\History` devine

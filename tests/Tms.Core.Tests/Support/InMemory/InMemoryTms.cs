@@ -1,4 +1,5 @@
 using Tms.History;
+using Tms.Labels;
 using Tms.Planning;
 using Tms.Routing;
 using Tms.Settings;
@@ -32,6 +33,11 @@ public sealed class InMemoryTms
     /// <summary>Integrările transportatorilor (implicit niciuna: AWB de mână).</summary>
     public Gateways Gateways { get; set; } = new();
 
+    public InMemoryLabelOverrides Overrides { get; } = new();
+
+    /// <summary>Adresele aplicației, ca în teste: http://example.com/…</summary>
+    public static IUrlGenerator Urls { get; } = new ExampleUrls();
+
     /// <param name="clock">Implicit oprit la 18.11.2026, 17:00.</param>
     public PlanService Service(TimeProvider? clock = null)
     {
@@ -52,8 +58,22 @@ public sealed class InMemoryTms
     public ShippingService Shipping(TimeProvider clock) =>
         new(Shipments, HistoryOn(clock), clock, Gateways, Orders, new SettingsStore(Settings, clock));
 
+    /// <summary>Foile coletelor, pe planul serviciului dat, cu corecturile din <see cref="Overrides"/>.</summary>
+    public ParcelLabels Labels(PlanService planning) =>
+        new(planning, Orders, new LabelFactory(Urls), Corrections(), new TransportLookup(Plans), HistoryOn(TestClock.At(TestData.Now)));
+
+    /// <summary>Lista coletelor, cu aceleași corecturi ca foile din <see cref="Labels"/>.</summary>
+    public ParcelList ParcelList(PlanService planning) => new(planning, Corrections());
+
+    public LabelCorrections Corrections() => new(Overrides, TestClock.At(TestData.Now));
+
     /// <summary>Istoricul, scris de <see cref="User"/> după ceasul dat.</summary>
     public HistoryLog HistoryOn(TimeProvider clock) => new(History, clock, new FixedUser(User));
+
+    private sealed class ExampleUrls : IUrlGenerator
+    {
+        public Uri To(string path) => new($"http://example.com/{path}");
+    }
 
     /// <summary>Numerele comenzilor din planul zilei fixe, în ordinea primirii.</summary>
     public static IReadOnlyList<string> WindowNumbers() =>

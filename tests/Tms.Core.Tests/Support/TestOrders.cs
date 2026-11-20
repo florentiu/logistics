@@ -26,5 +26,6 @@ public static class TestOrders
             packages: Enumerable.Repeat(package ?? new Package(60, 40, 40, 7), boxes));
     }
 
-    public static Point Depot => Locations.City("București")!.Point;
+    /// <summary>Depozitul testelor (București), ca punct.</summary>
+    public static Point DepotPoint => Locations.City("București")!.Point;
 }

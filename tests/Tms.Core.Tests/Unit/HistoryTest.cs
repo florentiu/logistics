@@ -72,6 +72,34 @@ public sealed class HistoryTest
     }
 
     [Fact]
+    public async Task CorrectionsKeepEachChangedFieldBeforeAndAfter()
+    {
+        var tms = new InMemoryTms();
+        var service = tms.Service();
+        var labels = tms.Labels(service);
+        var order = (await service.PlanAsync()).Plan.Orders.First(o => o.Order.Parcels >= 2).Order;
+        var correction = new Dictionary<string, string> { ["recipient.name"] = "Client Corectat", ["notes"] = "Fragil" };
+
+        await labels.SaveAsync(order.Number, 2, "2026-11-19", correction);
+        await labels.SaveAsync(order.Number, 2, "2026-11-19", correction); // la fel: nimic nou
+        await labels.ResetAsync(order.Number, 2, "2026-11-19");
+        await labels.ResetAsync(order.Number, 2, "2026-11-19"); // nu mai e nimic de șters
+
+        Assert.Equal(2, tms.History.All.Count);
+        var (corrected, reset) = (tms.History.All[0], tms.History.All[1]);
+
+        Assert.Equal((HistoryAction.LabelCorrected, $"{order.Number}-02"), (corrected.Action, corrected.Subject));
+        JsonAssert.Equal(new JsonArray(
+            new JsonObject { ["field"] = "recipient.name", ["label"] = "Destinatar", ["level"] = "comanda", ["from"] = order.Client, ["to"] = "Client Corectat" },
+            new JsonObject { ["field"] = "notes", ["label"] = "Observații", ["level"] = "colet", ["from"] = "", ["to"] = "Fragil" }),
+            JsonNode.Parse(corrected.Details.Field("fields").GetRawText()));
+        Assert.Equal($"Destinatar: {order.Client} → Client Corectat (toată comanda); Observații: — → Fragil", corrected.Description());
+
+        Assert.Equal(HistoryAction.LabelReset, reset.Action);
+        Assert.Equal($"Destinatar: Client Corectat → {order.Client} (toată comanda); Observații: Fragil → —", reset.Description());
+    }
+
+    [Fact]
     public async Task ADayShowsItsOwnActionsNewestFirstAndCanBeSearched()
     {
         var clock = TestClock.At(new DateTime(2026, 11, 18, 23, 59, 59));

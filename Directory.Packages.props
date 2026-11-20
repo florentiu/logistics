@@ -6,6 +6,10 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
+  <!-- Nucleul: doar biblioteci independente de framework (vezi ArchitectureTest) -->
+  <ItemGroup>
+    <PackageVersion Include="QRCoder" Version="1.9.0" />
+  </ItemGroup>
   <!-- Testele: xUnit v3, ceasul fix (FakeTimeProvider), Mono.Cecil pentru ArchitectureTest -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.0" />

@@ -16,7 +16,10 @@ public sealed class ArchitectureTest
     private static readonly Assembly Core = typeof(Actor).Assembly;
 
     /// <summary>Biblioteci independente de framework pe care nucleul le poate folosi.</summary>
-    private static readonly string[] IndependentLibraries = [];
+    private static readonly string[] IndependentLibraries =
+    [
+        "QRCoder", // codurile QR de pe foile coletelor (chillerlan/php-qrcode în PHP)
+    ];
 
     /// <summary>Ce nu se citește direct în nucleu și de unde vine în schimb.</summary>
     private static readonly (string Type, string Member, string Instead)[] ForbiddenCalls =

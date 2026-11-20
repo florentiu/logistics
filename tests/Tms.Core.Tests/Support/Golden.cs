@@ -26,6 +26,31 @@ public static class Golden
         }
     }
 
+    /// <summary>
+    /// Foile ca în referință. Codurile QR sunt SVG-uri lungi, așa că se păstrează doar amprenta lor
+    /// (SHA-1), pusă prima, ca în PHP.
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Security",
+        "CA5350",
+        Justification = "SHA-1 e doar amprenta din fișierele de referință făcute de PHP, nu o semnătură.")]
+    public static JsonArray WithoutQr(IEnumerable<Tms.Labels.ParcelLabel> labels) =>
+    [
+        .. labels.Select(label =>
+        {
+            var json = label.ToJson();
+            var sheet = new JsonObject { ["qr"] = Convert.ToHexStringLower(System.Security.Cryptography.SHA1.HashData(System.Text.Encoding.UTF8.GetBytes(label.Qr))) };
+            foreach (var key in json.Select(p => p.Key).Where(k => k != "qr").ToList())
+            {
+                var value = json[key];
+                json.Remove(key);
+                sheet[key] = value;
+            }
+
+            return (JsonNode?)sheet;
+        }),
+    ];
+
     /// <summary>Unde diferă (calea și cele două valori), sau null dacă sunt la fel.</summary>
     public static string? Difference(JsonNode? expected, JsonNode? actual, string path = "$") => (expected, actual) switch
     {

@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 
 namespace Tms.Shared;
 
@@ -16,7 +15,7 @@ namespace Tms.Shared;
 /// Ca în aplicația PHP: un text e număr doar dacă arată ca unul („9.5”, „ 20”, „1e3”; nu
 /// „9,5”, „NaN” sau „Infinity”), iar textul unui număr e 18 → „18”, 2.0 → „2”, 2.5 → „2.5”.
 /// </remarks>
-public static partial class JsonFields
+public static class JsonFields
 {
     extension(JsonNode? node)
     {
@@ -49,7 +48,7 @@ public static partial class JsonFields
         public bool IsNumeric => node is JsonValue value && value.GetValueKind() switch
         {
             JsonValueKind.Number => true,
-            JsonValueKind.String => NumericText().IsMatch(value.GetValue<string>()),
+            JsonValueKind.String => Texts.IsNumeric(value.GetValue<string>()),
             _ => false,
         };
     }
@@ -88,14 +87,14 @@ public static partial class JsonFields
     private static decimal ReadDecimal(JsonValueKind kind, Func<string> raw, Func<string?> text, decimal fallback) => kind switch
     {
         JsonValueKind.Number => ParseDecimal(raw(), fallback),
-        JsonValueKind.String when NumericText().IsMatch(text() ?? "") => ParseDecimal(text()!.Trim(), fallback),
+        JsonValueKind.String when Texts.IsNumeric(text() ?? "") => ParseDecimal(text()!.Trim(), fallback),
         _ => fallback,
     };
 
     private static double ReadDouble(JsonValueKind kind, Func<string> raw, Func<string?> text, double fallback) => kind switch
     {
         JsonValueKind.Number => double.Parse(raw(), NumberStyles.Float, CultureInfo.InvariantCulture),
-        JsonValueKind.String when NumericText().IsMatch(text() ?? "") => double.Parse(text()!.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture),
+        JsonValueKind.String when Texts.IsNumeric(text() ?? "") => double.Parse(text()!.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture),
         _ => fallback,
     };
 
@@ -113,8 +112,4 @@ public static partial class JsonFields
 
     private static long? ToInteger(decimal number, long min, long max) =>
         number == decimal.MinValue || number < min || number > max ? null : (long)decimal.Truncate(number);
-
-    /// <summary>Un text care e număr (is_numeric din PHP): spații la capete, semn, zecimale, exponent.</summary>
-    [GeneratedRegex(@"^[ \t\n\r\v\f]*[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?[ \t\n\r\v\f]*$")]
-    private static partial Regex NumericText();
 }
