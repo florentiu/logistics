@@ -4,6 +4,7 @@ using Tms.Web.Modules.Inbound;
 using Tms.Web.Modules.Orders;
 using Tms.Web.Modules.Planning;
 using Tms.Web.Modules.Platform;
+using Tms.Web.Modules.Warehouse;
 
 namespace Tms.Web.Modules;
 
@@ -22,6 +23,7 @@ public static class InstalledModules
     [
         new PlatformModule(),
         new InboundModule(),
+        new WarehouseModule(),
         new OrdersModule(),
         new PlanningModule(),
         new FleetModule(),

@@ -41,7 +41,7 @@ public sealed class ModuleArchitectureTest
         using var assembly = AssemblyDefinition.ReadAssembly(typeof(Module).Assembly.Location);
         var installed = assembly.MainModule.Types.Single(t => t.Name == nameof(InstalledModules));
 
-        Assert.Equal(["Fleet", "History", "Inbound", "Orders", "Planning", "Platform"], Used(installed).Select(ModuleOf).OfType<string>().Distinct().Order());
+        Assert.Equal(["Fleet", "History", "Inbound", "Orders", "Planning", "Platform", "Warehouse"], Used(installed).Select(ModuleOf).OfType<string>().Distinct().Order());
     }
 
     // modulul unui tip: Tms.Web.Modules.Orders.Http.X → Orders; cadrul (Tms.Web.Modules.X) și restul → null

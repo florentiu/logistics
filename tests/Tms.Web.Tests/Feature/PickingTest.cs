@@ -1,0 +1,166 @@
+using System.Net;
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
+using Tms.Shared;
+using Tms.Warehouse;
+using Tms.Web.Tests.Support;
+
+namespace Tms.Web.Tests.Feature;
+
+/// <summary>
+/// Culegerea, prin HTTP (din <c>tests/Feature/PickingTest.php</c>): două comenzi fixe primesc
+/// produse din ERP, listele se fac de pe rafturi (ce nu are stoc rămâne lipsă), se culege în
+/// zona de expediere și se încarcă (marfa iese din depozit). La „De rezolvat”: comenzile fără
+/// listă, lipsurile și listele rămase neculese. Pagina Culegere vine cu paginile.
+/// </summary>
+[Collection(DatabaseTests.Name)]
+public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
+{
+    private readonly TmsApp app = new();
+
+    private TestBrowser browser = null!;
+
+    // cele mai noi două comenzi fixe: prima are trei rânduri (unul fără cod), a doua unul
+    private string first = "";
+    private string second = "";
+
+    public async ValueTask InitializeAsync()
+    {
+        await database.ResetAsync();
+        await database.LoadFixtureAsync();
+        await app.AddUsersAsync();
+
+        var warehouse = app.Services.GetRequiredService<IWarehouseRepository>();
+        foreach (var location in new[] { Location.Receiving(), Location.Dispatch(), Location.Rack("A", 1, 1), Location.Rack("A", 2, 1) })
+        {
+            await warehouse.SaveLocationAsync(location);
+        }
+        foreach (var (quantity, rack, hour) in new[] { (6.0, "A-01-1", 10), (20.0, "A-02-1", 11) })
+        {
+            var at = RomanianClock.At(new DateTime(2026, 11, 17, hour, 0, 0));
+            await warehouse.RecordAsync(new StockMove(at, MoveKind.Receipt, "SKU-1", "Tricouri din bumbac", "BUC", quantity, null, Location.ReceivingCode, "AVZ-1", "Ana Test"));
+            await warehouse.RecordAsync(new StockMove(at, MoveKind.Putaway, "SKU-1", "Tricouri din bumbac", "BUC", quantity, Location.ReceivingCode, rack, "AVZ-1", "Ana Test"));
+        }
+
+        var newest = (await database.RowsAsync("SELECT number FROM orders ORDER BY received_at DESC LIMIT 2")).Select(r => r!["number"]!.GetValue<string>()).ToList();
+        (second, first) = (newest[0], newest[1]);
+        await database.ExecuteAsync("UPDATE orders SET lines = @lines WHERE number = @number", new
+        {
+            number = first,
+            lines = """[{"sku":"SKU-1","name":"Tricouri din bumbac","qty":10},{"sku":"SKU-2","name":"Prosoape din bumbac","qty":5},{"name":"Transport","qty":1}]""",
+        });
+        await database.ExecuteAsync("UPDATE orders SET lines = @lines WHERE number = @number", new { number = second, lines = """[{"sku":"SKU-1","name":"Tricouri din bumbac","qty":4}]""" });
+
+        browser = app.Browser();
+        await browser.LoginAsync("dispecer@example.com", remember: true); // ceasul se mută ore întregi
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        browser.Dispose();
+        await app.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task ListsAreMadeFromTheRacksAndWhatIsMissingShows()
+    {
+        Assert.Equal(("info", "2 comenzi fără listă de culegere"), await AttentionAsync("warehouse.pending"));
+
+        Assert.Equal("""{"prepared":2}""", (await browser.JsonAsync(HttpMethod.Post, "/api/picks/prepare")).Text);
+        Assert.Equal("""{"prepared":0}""", (await browser.JsonAsync(HttpMethod.Post, "/api/picks/prepare")).Text);
+
+        Assert.Equal(
+            $$"""[{"order_number":"{{first}}","sku":"SKU-1","location":"A-01-1","quantity":6.000},{"order_number":"{{first}}","sku":"SKU-1","location":"A-02-1","quantity":4.000},{"order_number":"{{first}}","sku":"SKU-2","location":null,"quantity":5.000},{"order_number":"{{second}}","sku":"SKU-1","location":"A-02-1","quantity":4.000}]""",
+            (await database.RowsAsync("SELECT order_number, sku, location, quantity FROM pick_lines JOIN picks ON picks.id = pick_lines.pick_id ORDER BY picks.id, position")).ToJsonString());
+
+        Assert.Null(await AttentionAsync("warehouse.pending"));
+        Assert.Equal(("warning", $"Comanda {first} nu are stoc destul"), await AttentionAsync("warehouse.short"));
+        Assert.Null(await AttentionAsync("warehouse.picking")); // abia făcute
+
+        app.Clock.Advance(TimeSpan.FromHours(3)); // 20:00
+        Assert.Equal(("warning", "2 comenzi neculese"), await AttentionAsync("warehouse.picking"));
+    }
+
+    [Fact]
+    public async Task PickedGoodsWaitAtDispatchAndLeaveTheWarehouseWhenLoaded()
+    {
+        await browser.JsonAsync(HttpMethod.Post, "/api/picks/prepare");
+        var id = await database.ValueAsync<int>("SELECT id FROM picks WHERE order_number = @first", new { first });
+
+        Assert.Equal($"Comanda {first} e „De cules”: se încarcă doar după culegere.", await RefusedAsync($"/api/picks/{id}/load", null));
+        Assert.Equal("Scrie cantitățile ca numere.", await RefusedAsync($"/api/picks/{id}/pick", new JsonObject { ["picked"] = new JsonObject { ["0"] = "șase" } }));
+        await RefusedAsync($"/api/picks/{id}/pick", new JsonObject { ["picked"] = new JsonObject { ["1"] = 9 } }); // mai mult decât e pe listă
+        Assert.Equal(
+            $$$"""{"pick":{"id":{{{id}}},"order":"{{{first}}}","status":"picked","short":true}}""",
+            (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/pick", new JsonObject { ["picked"] = new JsonObject { ["1"] = 3 } })).Text);
+
+        Assert.Equal(9, await QuantityAtAsync(Location.DispatchCode));
+        Assert.Equal(17, await QuantityAtAsync("A-02-1")); // din 20: 3 culese, 4 încă promise celeilalte comenzi
+
+        Assert.Equal("loaded", (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/load")).Body!["pick"]!["status"]!.GetValue<string>());
+        await RefusedAsync($"/api/picks/{id}/pick", null);
+        Assert.Equal(0, await QuantityAtAsync(Location.DispatchCode));
+
+        Assert.Equal(
+            """[{"action":"pick.done","user_name":"Ana Test"},{"action":"pick.loaded","user_name":"Ana Test"}]""",
+            (await database.RowsAsync("SELECT action, user_name FROM history WHERE subject = @first ORDER BY id", new { first })).ToJsonString());
+        Assert.Equal(2, await database.ValueAsync<int>("SELECT count(*) FROM stock_moves WHERE kind = 'dispatch' AND to_location IS NULL AND reference = @first", new { first }));
+        Assert.Equal(2, await database.ValueAsync<int>("SELECT count(*) FROM stock_moves WHERE kind = 'pick' AND reference = @first", new { first }));
+    }
+
+    [Fact]
+    public async Task MissingGoodsAreCompletedOnceTheyArrive()
+    {
+        await browser.JsonAsync(HttpMethod.Post, "/api/picks/prepare"); // Prosoape: 5 lipsă
+        Assert.Null(await AttentionAsync("warehouse.refill"));
+
+        var warehouse = app.Services.GetRequiredService<IWarehouseRepository>();
+        var at = RomanianClock.At(new DateTime(2026, 11, 18, 16, 30, 0));
+        await warehouse.RecordAsync(new StockMove(at, MoveKind.Receipt, "SKU-2", "Prosoape din bumbac", "BUC", 8, null, Location.ReceivingCode, "AVZ-2", "Ana Test"));
+        await warehouse.RecordAsync(new StockMove(at, MoveKind.Putaway, "SKU-2", "Prosoape din bumbac", "BUC", 8, Location.ReceivingCode, "A-02-1", "AVZ-2", "Ana Test"));
+
+        Assert.Equal(("warning", $"Lista comenzii {first} se poate completa din stoc"), await AttentionAsync("warehouse.refill"));
+        Assert.Null(await AttentionAsync("warehouse.short")); // nu mai e o lipsă fără stoc
+
+        Assert.Equal("""{"refilled":1}""", (await browser.JsonAsync(HttpMethod.Post, "/api/picks/refill")).Text);
+        Assert.Null(await AttentionAsync("warehouse.refill"));
+        Assert.Equal(
+            """[{"sku":"SKU-2","location":"A-02-1","quantity":5.000}]""",
+            (await database.RowsAsync("SELECT sku, location, quantity FROM pick_lines JOIN picks ON picks.id = pick_lines.pick_id WHERE order_number = @first AND sku = 'SKU-2'", new { first })).ToJsonString());
+
+        var id = await database.ValueAsync<int>("SELECT id FROM picks WHERE order_number = @first", new { first });
+        Assert.Equal($"Comanda {first} nu are lipsuri.", await RefusedAsync($"/api/picks/{id}/refill", null));
+        Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*) FROM history WHERE action = 'pick.refilled' AND subject = @first AND user_name = 'Ana Test'", new { first }));
+    }
+
+    [Fact]
+    public async Task DispatchListsTheOrdersInTheOrderTheyWerePicked()
+    {
+        await browser.JsonAsync(HttpMethod.Post, "/api/picks/prepare");
+        var ids = (await database.RowsAsync("SELECT id, order_number FROM picks")).ToDictionary(r => r!["order_number"]!.GetValue<string>(), r => r!["id"]!.GetValue<long>());
+
+        app.Clock.Advance(TimeSpan.FromMinutes(20)); // 17:20
+        Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{ids[second]}/pick")).Status);
+        app.Clock.Advance(TimeSpan.FromMinutes(20)); // 17:40
+        Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{ids[first]}/pick")).Status);
+
+        // întâi cea culeasă prima, deși lista ei s-a făcut a doua
+        Assert.Equal([second, first], (await app.Services.GetRequiredService<IPickRepository>().WithStatusAsync(PickStatus.Picked)).Select(p => p.OrderNumber));
+    }
+
+    private async Task<(string Severity, string Title)?> AttentionAsync(string key) =>
+        (await browser.JsonAsync(HttpMethod.Get, "/api/attention")).Body!["items"]!.AsArray().FirstOrDefault(i => i!["key"]!.GetValue<string>() == key) is { } item
+            ? (item["severity"]!.GetValue<string>(), item["title"]!.GetValue<string>())
+            : null;
+
+    private async Task<string> RefusedAsync(string path, JsonNode? body)
+    {
+        var answer = await browser.JsonAsync(HttpMethod.Post, path, body);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, answer.Status);
+
+        return answer.Body!["error"]!.GetValue<string>();
+    }
+
+    private Task<double> QuantityAtAsync(string location) =>
+        database.ValueAsync<double>("SELECT COALESCE(SUM(quantity), 0)::float8 FROM stock WHERE location = @location", new { location });
+}
