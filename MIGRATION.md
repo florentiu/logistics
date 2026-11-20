@@ -29,7 +29,7 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 | 2 | Orders, Routing, History | portat |
 | 3 | Settings, Inbound | portat |
 | 4 | Planning, Warehouse | portat |
-| 5 | Loading, ETransport, Shipping | — |
+| 5 | Loading, ETransport, Shipping | Loading portat; ETransport și Shipping urmează |
 | 6 | Labels | — |
 
 | Test PHP | În .NET |
@@ -51,6 +51,7 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 | `tests/Unit/PlanIsReadOnlyTest.php` | `PlanIsReadOnlyTest`: fără `set` public (doar `init`, ca la record), fără liste care se pot schimba, nici la rulare |
 | `tests/Unit/WarehouseServiceTest.php` | `WarehouseServiceTest` |
 | `tests/Unit/PickingServiceTest.php` | `PickingServiceTest` |
+| `tests/Unit/LoadingServiceTest.php` | `LoadingServiceTest` |
 | `tests/Characterization/OrdersAndRoutingCharacterizationTest.php` | `RoutingCharacterizationTest` (`rutare.json`, cu cache-ul în memorie); căutarea comenzilor și cache-ul din bază vin cu Tms.Web |
 
 Testele noi, fără pereche în PHP, verifică ce în PHP făcea limbajul sau Laravel: `Row`,
@@ -125,9 +126,21 @@ o are pe aceasta.
 - **Testele PHP** se portează unu-la-unu, cu aceleași nume (fără prefixul `test`).
 - **Comparațiile se verifică și ele:** după ce un test golden trece, se strică temporar
   codul, ca să se vadă că testul pică. Planurile pică la volumul util al dubei și la
-  2-opt. Costul de pornire a unei mașini (50 km) nu schimbă nimic pe datele fixe, deci
-  pe el nu îl verifică niciun plan golden. Culegerea pică (6 teste) dacă ia și de pe
-  rafturile blocate.
+  2-opt. Culegerea pică (6 teste) dacă ia și de pe rafturile blocate. Costul de pornire
+  a unei mașini (50 km) nu se poate verifica (vezi mai jos).
+
+## De hotărât după migrare
+
+Aici sunt lucruri găsite la portare care par greșite sau inutile în PHP. Nu se schimbă
+acum, pentru că .NET face exact ce face PHP. Se hotărăsc după ce Laravel e șters.
+
+- **Costul de pornire a unei mașini (`FleetRoutes.StartKm`, 50 km) nu schimbă nicio
+  decizie.** O comandă mare intră pe o cursă pornită cu un ocol de cel mult depozit → comandă
+  → depozit, adică exact cât ar face o mașină nouă. Asta pentru că cel mai scurt drum între
+  două opriri nu e mai lung decât ocolul prin depozit. Deci cursa pornită e mereu cel puțin
+  la fel de ieftină, oricât ar costa pornirea (≥ 0). Iar dacă ocolul trece de
+  `MaxDetourBigKm`, cursa e exclusă oricum. Probabil intenția era alta (de exemplu: „pornește
+  o mașină nouă dacă ocolul e mare”).
 - **Avertismentele sunt erori.** Analizoarele .NET (`latest-recommended`) țin locul PHPStan.
 
 ```sh
