@@ -4,10 +4,10 @@ using Tms.Shared;
 
 namespace Tms.Settings;
 
-/// <summary>Firma care folosește platforma, din Setări: apare pe foi, în e-Transport și în meniu.</summary>
+/// <summary>Firma care folosește platforma, din Setări: apare pe foi (expeditorul) și în meniu.</summary>
 /// <param name="Name">Denumirea.</param>
 /// <param name="Cui">CUI-ul, fără „RO”.</param>
-/// <param name="Street">Strada depozitului (locul de plecare din e-Transport).</param>
+/// <param name="Street">Strada depozitului (adresa expeditorului, pe foi).</param>
 /// <param name="Number">Numărul.</param>
 /// <param name="PostalCode">Codul poștal.</param>
 /// <param name="LogoFile">Logo-ul încărcat din Setări (pus pe dube); gol = fără logo.</param>

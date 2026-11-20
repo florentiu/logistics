@@ -13,7 +13,7 @@ using Tms.Transport;
 namespace Tms.Tests.Unit;
 
 /// <summary>
-/// Planul, odată făcut, doar se citește: cine îl primește (foile, e-Transport, API-ul) nu
+/// Planul, odată făcut, doar se citește: cine îl primește (foile, API-ul) nu
 /// poate muta o comandă sau schimba o cursă. Se schimbă doar în Planner, prin Assignment și Route.
 /// </summary>
 public sealed class PlanIsReadOnlyTest

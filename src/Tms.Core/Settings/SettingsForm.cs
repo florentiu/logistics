@@ -101,7 +101,7 @@ public sealed partial class SettingsForm
         }
     }
 
-    /// <summary>Datele firmei (pentru e-Transport); câmpurile goale se pot completa mai târziu.</summary>
+    /// <summary>Datele firmei (expeditorul de pe foi); câmpurile goale se pot completa mai târziu.</summary>
     private void CheckCompany(Company current)
     {
         var sent = input["company"] as JsonObject ?? [];

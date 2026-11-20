@@ -163,11 +163,11 @@ export async function mount(form, page) {
       </section>
 
       <section class="tms-card">
-        <header class="tms-card-head"><h2>Firma</h2><span class="small text-body-secondary">logo pe dube, date pentru RO e-Transport</span></header>
+        <header class="tms-card-head"><h2>Firma</h2><span class="small text-body-secondary">logo pe dube, expeditorul de pe foile coletelor</span></header>
         <div class="tms-card-body border-bottom logo-field" data-ref="logo">${logoBlock(s.company)}</div>
         <div class="tms-card-body settings-fields">
           ${field("company.name", "Denumirea firmei", `<input type="text" class="form-control" id="f-company.name" name="company.name" value="${esc(s.company.name)}" required>`)}
-          ${field("company.cui", "CUI (fără RO)", `<input type="text" class="form-control" id="f-company.cui" name="company.cui" value="${esc(s.company.cui)}" inputmode="numeric" placeholder="ex. 12345678">`, "Declarantul și organizatorul transportului.")}
+          ${field("company.cui", "CUI (fără RO)", `<input type="text" class="form-control" id="f-company.cui" name="company.cui" value="${esc(s.company.cui)}" inputmode="numeric" placeholder="ex. 12345678">`, "Apare la expeditor, pe foile coletelor.")}
           ${field("company.street", "Strada depozitului", `<input type="text" class="form-control" id="f-company.street" name="company.street" value="${esc(s.company.street)}" placeholder="ex. Str. Principală">`, `Locul de plecare: ${esc(s.depot)}.`)}
           ${field("company.number", "Număr", `<input type="text" class="form-control" id="f-company.number" name="company.number" value="${esc(s.company.number)}">`)}
           ${field("company.postalCode", "Cod poștal", `<input type="text" class="form-control" id="f-company.postalCode" name="company.postalCode" value="${esc(s.company.postalCode)}" inputmode="numeric">`)}

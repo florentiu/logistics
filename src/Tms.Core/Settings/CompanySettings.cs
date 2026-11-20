@@ -33,7 +33,7 @@ public sealed record CompanySettings(string Cutoff, string PlanningEnd, Depot De
         ["carriers"] = new JsonArray(
             new JsonObject { ["id"] = "platforma", ["name"] = "Platformă curierat", ["perParcel"] = 18, ["integration"] = "manual", ["color"] = 1 },
             new JsonObject { ["id"] = "curier", ["name"] = "Curier", ["perParcel"] = 16, ["integration"] = "manual", ["color"] = 2 }),
-        // Firma care declară în RO e-Transport și adresa depozitului (locul de plecare)
+        // Firma (expeditorul de pe foi) și adresa depozitului (locul de plecare)
         ["company"] = new Company().ToJson(),
         ["smallByZone"] = new JsonObject
         {

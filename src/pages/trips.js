@@ -1,8 +1,7 @@
-import { Modal } from "bootstrap";
 import { getPlan, moveOrder, ready, subscribe } from "../tms/store.js";
 import { assignPopup, createRoutesMap } from "../tms/routes-map.js";
 import { toast } from "../tms/toast.js";
-import { count, esc, hasModule, http, km, lei, m3, carrierIds, methodBadge, methodDot, methodOf, METHODS, num, progress, url } from "../tms/format.js";
+import { count, esc, hasModule, km, lei, m3, carrierIds, methodBadge, methodDot, methodOf, METHODS, num, progress, url } from "../tms/format.js";
 
 // Curse: harta cu drumul fiecărei mașini din flotă și unde trebuie să ajungă toate coletele.
 
@@ -78,7 +77,6 @@ export async function mount(root, page) {
             .join("")}
         </ol>
         <div class="trip-actions">
-          ${hasModule("etransport") ? `<button type="button" class="btn btn-sm btn-primary" data-etransport="${v.id}">e-Transport</button>` : ""}
           ${hasModule("labels") ? `<a class="btn btn-sm btn-outline-secondary" href="${url(`labels?trip=${v.id}`)}">Foi colete</a>` : ""}
           ${hasModule("fleet") ? `<a class="trip-link" href="${url("vehicles")}?v=${v.id}">Încărcare 3D</a>` : ""}
         </div>
@@ -107,112 +105,7 @@ export async function mount(root, page) {
     els.trips.innerHTML = plan.vehicles.map((v) => tripCard(v, plan)).join("");
   }
 
-  // ---------- e-Transport ----------
-
-  const modalEl = document.getElementById("etransport-modal");
-  const modal = new Modal(modalEl);
-  const etr = {
-    title: modalEl.querySelector("#etransport-title"),
-    body: modalEl.querySelector('[data-ref="etr-body"]'),
-    footer: modalEl.querySelector('[data-ref="etr-footer"]'),
-    vehicle: null,
-    date: null,
-  };
-  const tomorrow = () => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  };
-
-  async function openETransport(vehicleId) {
-    etr.vehicle = vehicleId;
-    etr.date ??= tomorrow();
-    modal.show();
-    await loadETransport();
-  }
-
-  async function loadETransport() {
-    etr.body.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Se încarcă…</span></div></div>';
-    etr.footer.innerHTML = "";
-
-    let data;
-    try {
-      const response = await http(`etransport/${etr.vehicle}/summary?date=${etr.date}`, { headers: { Accept: "application/json" } });
-      data = await response.json();
-      if (!response.ok) throw new Error(data.error ?? "Eroare de la server.");
-    } catch (error) {
-      etr.body.innerHTML = `<div class="alert alert-danger mb-0">${esc(error.message)}</div>`;
-      return;
-    }
-
-    const base = `etransport/${data.vehicle.id}`;
-    const blocked = data.missingCompany.length > 0;
-    const required = data.consignments.filter((c) => c.required).length;
-    etr.title.textContent = `e-Transport · ${data.vehicle.plate} → ${data.vehicle.destination}`;
-
-    etr.body.innerHTML = `
-      <div class="etr-intro">
-        <label class="etr-date">Data transportului
-          <input type="date" class="form-control form-control-sm" value="${data.date}" data-ref="etr-date">
-        </label>
-        <p class="small text-body-secondary mb-0">
-          Câte o declarație pentru fiecare livrare (partidă), adică ${count(data.consignments.length, "declarație", "declarații")} și tot atâtea coduri UIT.
-          Obligatoriu peste ${num(data.limits.kg)} kg brut sau ${num(data.limits.lei)} lei fără TVA pe livrare.
-          UIT-ul se cere cu cel mult 3 zile înainte de plecare, e valabil 5 zile și se dă șoferului.
-        </p>
-      </div>
-      ${blocked ? `<div class="alert alert-warning small">Ca să generez declarațiile, completează în <a href="${url("settings")}">Setări</a>: ${esc(data.missingCompany.join(", "))}.</div>` : ""}
-      ${data.planConfirmed ? "" : '<div class="alert alert-secondary small py-2">Planul de azi nu e confirmat încă. Declară după confirmare, ca să nu se mai schimbe cursa.</div>'}
-      <div class="table-scroll">
-        <table class="table tms-table align-middle etr-table">
-          <thead>
-            <tr>
-              <th>Oprire</th><th>Client</th><th>Livrare</th><th class="num">Linii</th><th class="num">Brut</th><th class="num">Valoare</th><th>Declarare</th><th></th>
-            </tr>
-          </thead>
-          <tbody>
-            ${data.consignments
-              .map(
-                (c) => `
-                  <tr>
-                    <td><span class="trip-stop-num" style="--trip-color:${map.colorOf(data.vehicle.id)}">${c.stop}</span></td>
-                    <td><div class="fw-semibold">${esc(c.client)}</div><div class="cell-muted">${esc(c.id)} · CUI ${esc(c.clientCui ?? "—")}</div></td>
-                    <td>${esc(c.address)}</td>
-                    <td class="num">${c.lines}</td>
-                    <td class="num">${num(c.grossKg)} kg</td>
-                    <td class="num">${num(c.valueLei)} lei</td>
-                    <td>${c.required ? '<span class="badge bg-danger-subtle text-danger-emphasis">Obligatoriu</span>' : '<span class="badge bg-secondary-subtle text-secondary-emphasis">Sub prag</span>'}</td>
-                    <td class="text-end">
-                      ${c.valid
-                        ? `<a class="btn btn-sm btn-outline-secondary" href="${url(`${base}/xml/${c.id}?date=${data.date}`)}" download>XML</a>`
-                        : blocked
-                          ? '<span class="cell-muted">—</span>'
-                          : `<span class="text-danger small" title="${esc(c.errors.join("\n"))}">Date lipsă</span>`}
-                    </td>
-                  </tr>`,
-              )
-              .join("")}
-          </tbody>
-        </table>
-      </div>`;
-
-    etr.footer.innerHTML = `
-      <span class="me-auto small text-body-secondary">${count(data.consignments.length, "declarație", "declarații")} · ${count(required, "obligatorie", "obligatorii")} · verificate pe schema ANAF v2</span>
-      <a class="btn btn-outline-primary${blocked || !required ? " disabled" : ""}" href="${url(`${base}/zip?only=required&date=${data.date}`)}" download>Descarcă obligatoriile (ZIP)</a>
-      <a class="btn btn-primary${blocked ? " disabled" : ""}" href="${url(`${base}/zip?date=${data.date}`)}" download>Descarcă toate (ZIP)</a>`;
-
-    etr.body.querySelector('[data-ref="etr-date"]').addEventListener("change", (e) => {
-      etr.date = e.target.value || tomorrow();
-      loadETransport();
-    });
-  }
-
   els.trips.addEventListener("click", (e) => {
-    const etrButton = e.target.closest("[data-etransport]");
-    if (etrButton) {
-      openETransport(etrButton.dataset.etransport);
-      return;
-    }
     if (e.target.closest("a")) return;
     const card = e.target.closest("[data-vehicle]");
     if (!card) return;

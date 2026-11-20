@@ -5,7 +5,7 @@ namespace Tms.Geo;
 
 /// <summary>
 /// Datele de referință: zonele de livrare, localitățile (cu coordonate) și județele.
-/// Le folosesc planificarea, setările, foile pentru colete și e-Transport.
+/// Le folosesc planificarea, setările și foile pentru colete.
 /// </summary>
 public static class Locations
 {

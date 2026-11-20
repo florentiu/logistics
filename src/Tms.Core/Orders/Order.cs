@@ -28,7 +28,7 @@ public sealed record Order
     /// <param name="packages">Coletele.</param>
     /// <param name="lines">
     /// Liniile de marfă, cum vin din ERP: sku (codul produsului, pentru culegere), cn, name,
-    /// qty, unit, netKg, grossKg, valueLei (e-Transport). Se păstrează întocmai.
+    /// qty, unit, netKg, grossKg, valueLei (pragul UIT de pe foi). Se păstrează întocmai.
     /// </param>
     /// <param name="phone">Telefonul de contact al livrării (din ERP; îl cer curierii).</param>
     /// <param name="email">E-mailul de contact.</param>

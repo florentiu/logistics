@@ -10,11 +10,10 @@ namespace Tms.Web.Tests.Feature;
 
 /// <summary>
 /// Fereastra paginilor (bara de sus, taburile, panoul cu toate paginile, bara de status), pagina
-/// principală, Setările, loginul și paginile de eroare, prin HTTP. Din <c>AppSmokeTest.php</c>
-/// (bara de sus, panoul, bara de status), <c>AuthTest.php</c> (cine vede ce),
-/// <c>AttentionTest.php</c> (lista de pe panou) și <c>CompanyModulesTest.php</c> (meniul). Paginile
-/// modulelor vin cu ele; până atunci, secțiunea Transport se vede pe o pagină de test
-/// (<see cref="ProbeController"/>).
+/// principală, Setările, Planificarea, Cursele, Vehiculele, loginul și paginile de eroare, prin
+/// HTTP. Din <c>AppSmokeTest.php</c> (paginile, bara de sus, panoul, bara de status),
+/// <c>AuthTest.php</c> (cine vede ce), <c>AttentionTest.php</c> (lista de pe panou) și
+/// <c>CompanyModulesTest.php</c> (meniul). Celelalte pagini ale modulelor au testele lor.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
@@ -96,7 +95,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
     {
         using var browser = await LoginAsync("admin@example.com");
 
-        var page = await TextAsync(browser, "/orders/test");
+        var page = await TextAsync(browser, "/planning");
         var bar = Between(page, "id=\"shell\"", "id=\"switcher\"");
         var tabs = Between(page, "id=\"tabbar\"", "id=\"content\"");
         Assert.Contains("href=\"/orders\" class=\"shell-section\" aria-current=\"true\">Transport</a>", bar); // secțiunea curentă
@@ -108,13 +107,13 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("<strong>Șef Test</strong><span>Administrator</span>", bar);
         Assert.Contains("<span>admin@example.com · Administrator</span>", bar);
         Assert.Contains("<span class=\"avatar\" aria-hidden=\"true\">ȘT</span>", bar);
-        foreach (var sibling in new[] { "planning", "trips", "shipments", "labels", "vehicles", "history" })
+        foreach (var sibling in new[] { "orders", "trips", "shipments", "labels", "vehicles", "history" })
         {
             Assert.Contains($"href=\"/{sibling}\" class=\"tab\" data-label=", tabs);
         }
-        Assert.Contains("href=\"/orders\" class=\"tab\" data-label=\"Comenzi\" aria-current=\"page\" title=\"Comenzi · G C\">Comenzi</a>", tabs); // pagina de deasupra adresei
-        Assert.Contains("<h1 class=\"visually-hidden\">Probă</h1>", tabs);
-        Assert.Contains("<title>Probă · TMS</title>", page);
+        Assert.Contains("href=\"/planning\" class=\"tab\" data-label=\"Planificare\" aria-current=\"page\" title=\"Planificare · G P\">Planificare</a>", tabs);
+        Assert.Contains("<h1 class=\"visually-hidden\">Planificare</h1>", tabs);
+        Assert.Contains("<title>Planificare · TMS</title>", page);
 
         // Administrarea are taburile ei
         var settings = await TextAsync(browser, "/settings");
@@ -129,6 +128,53 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("<h1 class=\"tabbar-title\">Panou principal</h1>", home);
         Assert.DoesNotContain("aria-current=\"true\"", Between(home, "id=\"shell\"", "id=\"switcher\""));
         Assert.Contains("<span>Panou principal</span>\n", Between(home, "class=\"shell-picker\"", "class=\"shell-search\""));
+    }
+
+    [Fact]
+    public async Task PagesRender()
+    {
+        using var browser = await LoginAsync("admin@example.com");
+
+        // paginile portate până acum (din AppSmokeTest.testPagesRender); lista crește cu ele
+        foreach (var path in new[]
+        {
+            "/", "/inbound", "/inbound/docks", "/inbound/issues", "/warehouse", "/warehouse/putaway", "/warehouse/picking",
+            "/warehouse/locations", "/warehouse/moves", "/orders", "/orders?method=flota&q=SRL", "/planning", "/trips", "/vehicles", "/settings",
+        })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync(path)).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task ThePlanningPagesAreDrawnByTheirScripts()
+    {
+        using var browser = await LoginAsync("dispecer@example.com");
+
+        var planning = await TextAsync(browser, "/planning");
+        Assert.Contains("<div class=\"board-page\" data-module=\"planning\">", planning);
+        Assert.Contains("data-action=\"confirm\" data-ref=\"confirm\">Confirmă planul</button>", planning);
+        Assert.Contains("<div class=\"board-map\" data-ref=\"map\" hidden></div>", planning);
+
+        var trips = await TextAsync(browser, "/trips");
+        Assert.Contains("<div class=\"trips-page\" data-module=\"trips\">", trips);
+        Assert.Contains("<div class=\"trips-map\" data-ref=\"map\"></div>", trips);
+        Assert.DoesNotContain("etransport", trips, StringComparison.OrdinalIgnoreCase); // fără e-Transport
+
+        var vehicles = await TextAsync(browser, "/vehicles");
+        Assert.Contains("<div class=\"planner\" data-module=\"vehicles\">", vehicles);
+        Assert.Contains("din <a href=\"/planning\">Planificare</a>.", vehicles);
+        Assert.Contains("<title>Vehicule · TMS</title>", vehicles);
+
+        // fără Flotă, fără Vehicule; fără Planificare, nici Planificare, nici Curse (nici Flotă, care are nevoie de ea)
+        await ChooseAsync(["inbound", "warehouse", "orders", "planning"]);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/vehicles")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/trips")).StatusCode);
+        await ChooseAsync(["inbound", "warehouse", "orders", "fleet"]);
+        foreach (var path in new[] { "/planning", "/trips", "/vehicles" })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync(path)).StatusCode);
+        }
     }
 
     [Fact]
@@ -164,7 +210,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         await CompanyAsync(new Company(Name: "Firma Test SRL"));
         using var browser = await LoginAsync("admin@example.com");
 
-        foreach (var page in new[] { "/", "/settings" })
+        foreach (var page in new[] { "/", "/orders", "/planning", "/trips", "/vehicles", "/settings" })
         {
             var html = await TextAsync(browser, page);
             var bar = html[html.IndexOf("id=\"statusbar\"", StringComparison.Ordinal)..];
@@ -173,6 +219,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
             Assert.Contains("<span>Se încarcă…</span>", bar);
             Assert.Contains("<span class=\"statusbar-item\">Firma Test SRL</span>", bar);
             Assert.Contains("<span class=\"statusbar-item\">TMS 0.1</span>", bar);
+            Assert.DoesNotContain("data-ref=\"phase\"", html); // etapa zilei nu mai e dublată în pagini
         }
 
         // în bara de sus, firma fără logo: semnul și numele

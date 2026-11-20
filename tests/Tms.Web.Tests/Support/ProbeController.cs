@@ -8,8 +8,7 @@ namespace Tms.Web.Tests.Support;
 /// <summary>
 /// Pagini doar pentru teste, care cer autentificare ca toate paginile aplicației: cine e
 /// autentificat și cu ce rol (<see cref="CurrentUser"/>, citit din bază la fiecare cerere), una
-/// care se strică (pagina „Ceva n-a mers”), una doar pentru administrator (pagina 403) și una
-/// sub Comenzi, cu fereastra aplicației (secțiunea Transport, până vin paginile ei).
+/// care se strică (pagina „Ceva n-a mers”) și una doar pentru administrator (pagina 403).
 /// </summary>
 [Route("test")]
 public sealed class ProbeController(CurrentUser current) : Controller
@@ -24,12 +23,4 @@ public sealed class ProbeController(CurrentUser current) : Controller
     [HttpGet("admin")]
     [Authorize(PlatformModule.ChangeSettings)]
     public IActionResult AdminOnly() => Content("doar administratorul");
-
-    [HttpGet("/orders/test")]
-    public IActionResult InTransport()
-    {
-        ViewData["Title"] = "Probă";
-
-        return View("~/Views/Settings/Index.cshtml", false);
-    }
 }

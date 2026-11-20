@@ -20,7 +20,7 @@ const PAGES = import.meta.glob("./pages/*.js");
 const pageModule = (name) => PAGES[`./pages/${name}.js`];
 
 // Adrese care nu sunt pagini cu layout: API, foi de print, descărcări, autentificare
-const OUTSIDE = /^(api|labels\/(order|trip|parcel)|etransport|company-logo|login|logout)(\/|$)/;
+const OUTSIDE = /^(api|labels\/(order|trip|parcel)|company-logo|login|logout)(\/|$)/;
 
 const SHOW_PROGRESS_AFTER_MS = 120;
 

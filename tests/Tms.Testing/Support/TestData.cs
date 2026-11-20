@@ -21,7 +21,7 @@ public static class TestData
     /// <param name="phone">Telefonul de contact pus pe toate (vine din ERP), sau fără telefon.</param>
     public static IReadOnlyList<Row> Orders(string? phone = null) => Read("orders", phone is null ? null : new() { ["phone"] = phone });
 
-    /// <summary>Firma de test, cu toate datele pentru e-Transport.</summary>
+    /// <summary>Firma de test, cu toate datele (expeditorul de pe foi).</summary>
     public static Company Company() =>
         new(Name: "Firma Test SRL", Cui: "12345678", Street: "Str. Depozitului", Number: "7", PostalCode: "010101");
 

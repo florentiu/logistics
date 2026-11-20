@@ -26,8 +26,10 @@ rezumatul cursei, „De rezolvat” pentru datele firmei) nu se portează. Codul
 (`ETransport`, cu `LibxmlText` și schema XSD) s-a șters, cu testele lui. A rămas doar regula
 „ce partidă cere cod UIT”, pentru căsuța „UIT necesar” de pe foi: `Tms.Labels.UitRequirement`
 (peste 500 kg brut sau 10.000 lei fără TVA), ca foile să rămână identice cu cele din PHP.
-Fișierul golden `etransport-v1.json` rămâne cât rulează testele PHP. La pasul 5, pagina Curse
-(`src/pages/trips.js`) pierde butonul e-Transport.
+Fișierul golden `etransport-v1.json` rămâne cât rulează testele PHP. Interfața n-are nici ea
+e-Transport: pagina Curse a pierdut butonul și fereastra (`src/pages/trips.js`, stilurile
+`.etr-*`, adresa `etransport` din `navigator.js`). În Setări, datele firmei sunt „expeditorul
+de pe foile coletelor”. Fereastra mai e doar în Blade-ul Laravel, care se șterge la pasul 6.
 
 **Fără date sintetice (hotărât pe 20.11.2026).** Comanda `tms:date-sintetice` umplea în Laravel
 o firmă de dezvoltare cu comenzi, sosiri, stoc, planuri și expedieri, cât încă nu erau date din
@@ -262,7 +264,8 @@ modul în `Modules/<Modul>/Views/`. JS-ul și SCSS-ul rămân aceleași, cu Vite
 | `APP_DEBUG` | `Tms:Debug` (`Tms__Debug`): local pornit, la o instalare oprit |
 | `config('app.version')` (`APP_VERSION`) | `Tms:Version` (`Tms__Version`), implicit „0.1” |
 | `tests/Unit/NavigationTest.php` | `NavigationTest`; scurtăturile sunt în `ModulesTest` |
-| `AppSmokeTest.php` (bara de sus, panoul cu paginile, bara de status), `AuthTest.php` (loginul, Setările dispecerului), `AttentionTest.php` (lista de pe panou), `CompanyModulesTest.php` (meniul) | `PagesTest`; secțiunea Transport se vede pe o pagină de test (`ProbeController`) până vin paginile ei |
+| `AppSmokeTest.php` (bara de sus, panoul cu paginile, bara de status), `AuthTest.php` (loginul, Setările dispecerului), `AttentionTest.php` (lista de pe panou), `CompanyModulesTest.php` (meniul) | `PagesTest` (și paginile care se deschid, din `testPagesRender`; lista crește cu paginile portate) |
+| `Planning`: `Route::view('planning')`, `Route::view('trips')`; `Fleet`: `Route::view('vehicles')` | `PlanningPagesController`, `FleetPagesController` și view-urile lor (statice: le desenează JS-ul din `/api/plan`); Curse fără fereastra e-Transport |
 | `ViteTest` | nou: în Laravel, `@vite` era al framework-ului |
 | `paginate()->withQueryString()`, `onEachSide(2)`, `pagination/tms.blade.php` | `Shell/Pager` (paginile, „...”, adresele cu filtrele păstrate, `?page=`) și `Views/Shared/_Pagination.cshtml`; teste în `PagerTest` |
 | `number_format($n, $d, ',', '.')` | `Tms.Shared.Numbers.Format(n, d)` (și în căutarea vehiculelor, unde era scris pe loc) |
