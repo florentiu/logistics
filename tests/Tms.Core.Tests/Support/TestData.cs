@@ -18,17 +18,30 @@ public static class TestData
     public static IReadOnlyList<Row> Fleet() => Read("fleet");
 
     /// <summary>Rândurile tabelei orders, în ordinea primirii.</summary>
-    public static IReadOnlyList<Row> Orders() => Read("orders");
+    /// <param name="phone">Telefonul de contact pus pe toate (vine din ERP), sau fără telefon.</param>
+    public static IReadOnlyList<Row> Orders(string? phone = null) => Read("orders", phone is null ? null : new() { ["phone"] = phone });
 
     /// <summary>Firma de test, cu toate datele pentru e-Transport.</summary>
     public static Company Company() =>
         new(Name: "Firma Test SRL", Cui: "12345678", Street: "Str. Depozitului", Number: "7", PostalCode: "010101");
 
-    private static List<Row> Read(string name)
+    private static List<Row> Read(string name, Dictionary<string, object?>? extra = null)
     {
         using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(Repository.Root, "tests", "Support", "fixtures", $"{name}.json")));
 
-        return [.. document.RootElement.EnumerateArray().Select(row => new Row(row.EnumerateObject().ToDictionary(c => c.Name, c => Value(c.Value))))];
+        return
+        [
+            .. document.RootElement.EnumerateArray().Select(row =>
+            {
+                var columns = row.EnumerateObject().ToDictionary(c => c.Name, c => Value(c.Value));
+                foreach (var (column, value) in extra ?? [])
+                {
+                    columns[column] = value;
+                }
+
+                return new Row(columns);
+            }),
+        ];
     }
 
     /// <summary>O valoare ca din bază: text, număr întreg sau cu zecimale, bool, NULL; JSON-ul rămâne JSON.</summary>

@@ -3,6 +3,8 @@ using Tms.Planning;
 using Tms.Routing;
 using Tms.Settings;
 using Tms.Shared;
+using Tms.Shipping;
+using Tms.Shipping.Gateway;
 
 namespace Tms.Tests.Support.InMemory;
 
@@ -10,19 +12,25 @@ namespace Tms.Tests.Support.InMemory;
 /// Nucleul construit doar cu implementări în memorie (fără bază de date și fără framework),
 /// pe datele fixe din <see cref="TestData"/>, la 18.11.2026, 17:00. Acțiunile le face mereu
 /// același dispecer (<see cref="User"/>), iar istoricul e în <see cref="History"/>. Același
-/// obiect dă aceleași comenzi, planuri, setări și istoric pentru tot testul.
+/// obiect dă aceleași comenzi, planuri, setări, expedieri și istoric pentru tot testul.
 /// </summary>
 public sealed class InMemoryTms
 {
     public static Actor User { get; } = new(7, "Ana Test");
 
-    public InMemoryOrders Orders { get; } = new(TestData.Orders());
+    /// <summary>Comenzile; un test le poate înlocui înainte să folosească serviciile (de exemplu cu telefon).</summary>
+    public InMemoryOrders Orders { get; set; } = new(TestData.Orders());
 
     public InMemoryPlans Plans { get; } = new();
 
     public InMemoryHistory History { get; } = new();
 
     public InMemorySettings Settings { get; } = new();
+
+    public InMemoryShipments Shipments { get; } = new();
+
+    /// <summary>Integrările transportatorilor (implicit niciuna: AWB de mână).</summary>
+    public Gateways Gateways { get; set; } = new();
 
     /// <param name="clock">Implicit oprit la 18.11.2026, 17:00.</param>
     public PlanService Service(TimeProvider? clock = null)
@@ -36,8 +44,13 @@ public sealed class InMemoryTms
             Plans,
             new EstimatedRoads(),
             clock,
-            HistoryOn(clock));
+            HistoryOn(clock),
+            [Shipping(clock)]); // la confirmare: expedierile (ca modulul Expedieri)
     }
+
+    /// <summary>Expedierile, în <see cref="Shipments"/> (aceleași pentru toată durata testului).</summary>
+    public ShippingService Shipping(TimeProvider clock) =>
+        new(Shipments, HistoryOn(clock), clock, Gateways, Orders, new SettingsStore(Settings, clock));
 
     /// <summary>Istoricul, scris de <see cref="User"/> după ceasul dat.</summary>
     public HistoryLog HistoryOn(TimeProvider clock) => new(History, clock, new FixedUser(User));

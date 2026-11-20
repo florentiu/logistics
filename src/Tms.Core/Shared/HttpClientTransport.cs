@@ -31,9 +31,9 @@ public sealed class HttpClientTransport(HttpClient client) : IHttpTransport
         try
         {
             using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
-            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            var content = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
 
-            return new HttpResponse((int)response.StatusCode, body, response.Content.Headers.ContentType?.ToString() ?? "");
+            return new HttpResponse((int)response.StatusCode, content, response.Content.Headers.ContentType?.ToString() ?? "");
         }
         catch (HttpRequestException)
         {

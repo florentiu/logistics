@@ -37,10 +37,23 @@ public sealed class HttpClientTransportTest
         var unreachable = Transport(_ => throw new HttpRequestException("Connection refused"));
         var slow = Transport(_ => throw new TaskCanceledException("Timeout"));
 
-        Assert.Equal(new HttpResponse(0), await unreachable.SendAsync("GET", new Uri("http://osrm.test/table")));
-        Assert.Equal(new HttpResponse(0), await slow.SendAsync("GET", new Uri("http://osrm.test/table")));
+        Assert.Equal((0, ""), Answer(await unreachable.SendAsync("GET", new Uri("http://osrm.test/table"))));
+        Assert.Equal((0, ""), Answer(await slow.SendAsync("GET", new Uri("http://osrm.test/table"))));
         Assert.Null(new HttpResponse(200, "nu e JSON").Json());
     }
+
+    [Fact]
+    public async Task ABinaryBodyArrivesUnchanged()
+    {
+        byte[] pdf = [0x25, 0x50, 0x44, 0x46, 0xFF, 0xFE, 0x00, 0x80]; // „%PDF” și octeți care nu sunt UTF-8
+        var transport = Transport(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(pdf) }));
+
+        var response = await transport.SendAsync("GET", new Uri("https://api.test/label"));
+
+        Assert.Equal(pdf, response.Content.ToArray());
+    }
+
+    private static (int Status, string Body) Answer(HttpResponse response) => (response.Status, response.Body);
 
     private static HttpClientTransport Transport(Func<HttpRequestMessage, Task<HttpResponseMessage>> server) =>
         new(new HttpClient(new StubHandler(server)));

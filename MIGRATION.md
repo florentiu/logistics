@@ -29,7 +29,7 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 | 2 | Orders, Routing, History | portat |
 | 3 | Settings, Inbound | portat |
 | 4 | Planning, Warehouse | portat |
-| 5 | Loading, ETransport, Shipping | Loading și ETransport portate; Shipping urmează |
+| 5 | Loading, ETransport, Shipping | portat |
 | 6 | Labels | — |
 
 | Test PHP | În .NET |
@@ -43,7 +43,7 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 | `tests/Unit/InboundServiceTest.php` | `InboundServiceTest` |
 | `tests/Characterization/PlanningCharacterizationTest.php` | `PlanningCharacterizationTest`: `plan-cu-mutari.json`, `plan-fara-mutari.json`, `tinte-mutari.json`, `localitati.json`, `setari.json`, în memorie; `zi-confirmata.json` citește tabelele, deci vine cu Tms.Web |
 | `tests/Unit/OrderTest.php` | `OrderTest` |
-| `tests/Unit/HistoryTest.php` | `HistoryTest`: mutările, ziua și căutarea, plus descrierea fiecărei acțiuni (valori din PHP); confirmarea vine cu Shipping (are nevoie de expedieri), corecturile cu Labels |
+| `tests/Unit/HistoryTest.php` | `HistoryTest`: mutările, confirmarea, ziua și căutarea, plus descrierea fiecărei acțiuni (valori din PHP); corecturile vin cu Labels |
 | `tests/Unit/PlanServiceTest.php` | `PlanServiceTest`; „același plan ca prin bază” e `PlanningCharacterizationTest.PlanWithMoves`, pentru că în .NET nucleul se testează tot în memorie |
 | `tests/Unit/PlannerTest.php` | `PlannerTest` |
 | `tests/Unit/RouteTest.php` | `RouteTest` |
@@ -54,6 +54,9 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 | `tests/Unit/LoadingServiceTest.php` | `LoadingServiceTest` |
 | `tests/Unit/ETransportTest.php` | `ETransportTest` |
 | `tests/Unit/TripDeclarationsTest.php` | `TripDeclarationsTest` |
+| `tests/Unit/ShippingTest.php` | `ShippingTest` |
+| `tests/Unit/ShippingIntegrationTest.php` | `ShippingIntegrationTest` |
+| `tests/Unit/InnoshipTest.php` | `InnoshipTest` |
 | `tests/Characterization/LabelsAndETransportCharacterizationTest.php` | `LabelsAndETransportCharacterizationTest`: `etransport-v1.json` (XML-ul identic, octet cu octet); foile vin cu Labels |
 | `tests/Characterization/OrdersAndRoutingCharacterizationTest.php` | `RoutingCharacterizationTest` (`rutare.json`, cu cache-ul în memorie); căutarea comenzilor și cache-ul din bază vin cu Tms.Web |
 
@@ -107,6 +110,11 @@ Testele noi, fără pereche în PHP, verifică ce în PHP făcea limbajul sau La
 | `DOMDocument` cu `formatOutput` | `LibxmlText.Write`: același text ca libxml (`<x/>`, 2 spații, escaparea atributelor); `XmlWriter` scrie `<x />` |
 | `schemaValidate` (libxml) | `XDocument.Validate` pe schema ANAF (resursă în Tms.Core); „atribut obligatoriu lipsă” e scris ca la libxml, restul mesajelor sunt cele din .NET, cu elementul în față |
 | array-ul `summary()` | `Consignment` (record) + `ToJson()` |
+| corpul unui răspuns HTTP (string în PHP, adică octeți) | `HttpResponse.Content` (octeți: eticheta PDF rămâne întreagă); `Body` e textul, pentru JSON |
+| `Gateways`: cheie → `fn (Carrier) => adaptor` | cheie → `(Carrier, CancellationToken) => ValueTask<ICarrierGateway>`: adaptorul își citește cheia API din `ISecrets`, asincron |
+| `ShipmentEvent::MANUAL`, `PLAN`, `CARRIER` | `ShipmentEventSource` (enum, cu `Value` ca în bază) |
+| coletele cererii ca array-uri `l, w, h, kg` | `Package` |
+| `InnoshipConfig` cu adrese text | `Uri`; fără adresă, cele de producție |
 
 **Nume schimbate.** O clasă nu poate purta numele namespace-ului ei. Din alt namespace,
 `History` ar însemna namespace-ul, nu clasa. Așa că `History\History` devine

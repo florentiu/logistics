@@ -42,6 +42,36 @@ public sealed class HistoryTest
     }
 
     [Fact]
+    public async Task ConfirmingAndClearingAreKeptForTheDay()
+    {
+        var tms = new InMemoryTms();
+        var service = tms.Service();
+        var open = (await service.PlanAsync()).Plan.Numbers(Method.Neplanificat);
+
+        await service.ClearMovesAsync(); // nu era nicio mutare: nimic de ținut minte
+        await Assert.ThrowsAsync<DomainException>(() => service.ConfirmAsync()); // confirmarea refuzată nu rămâne în istoric
+        Assert.Empty(tms.History.All);
+
+        await service.MoveAsync(open, MoveTarget.ToCarrier("curier"));
+        var day = await service.ConfirmAsync();
+        await service.ClearMovesAsync();
+
+        var (confirmed, shipments, cleared) = (tms.History.All[open.Count], tms.History.All[open.Count + 1], tms.History.All[open.Count + 2]);
+        var trips = day.Plan.Trips.Count(t => !t.IsEmpty);
+        var couriers = day.Plan.Orders.Count(o => o.Is(Method.Curierat));
+
+        Assert.Equal((HistoryAction.PlanConfirmed, "2026-11-18"), (confirmed.Action, confirmed.Subject));
+        JsonAssert.Equal(new JsonObject { ["orders"] = day.Plan.Orders.Count, ["trips"] = trips }, JsonNode.Parse(confirmed.Details.GetRawText()));
+        Assert.Equal($"{day.Plan.Orders.Count} comenzi, {trips} curse", confirmed.Description());
+
+        // la confirmare, modulul Expedieri (observator) face câte o expediere pe comandă trimisă prin curierat
+        Assert.Equal((HistoryAction.ShipmentsCreated, "2026-11-18"), (shipments.Action, shipments.Subject));
+        JsonAssert.Equal(new JsonObject { ["count"] = couriers }, JsonNode.Parse(shipments.Details.GetRawText()));
+        Assert.Equal(HistoryAction.PlanMovesCleared, cleared.Action);
+        JsonAssert.Equal(new JsonObject { ["count"] = open.Count }, JsonNode.Parse(cleared.Details.GetRawText()));
+    }
+
+    [Fact]
     public async Task ADayShowsItsOwnActionsNewestFirstAndCanBeSearched()
     {
         var clock = TestClock.At(new DateTime(2026, 11, 18, 23, 59, 59));

@@ -1,0 +1,129 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json.Nodes;
+using Tms.Orders;
+using Tms.Shared;
+using Tms.Shipping;
+using Tms.Shipping.Gateway;
+using Tms.Shipping.Innoship;
+using Tms.Tests.Support;
+using S = Tms.Shipping.ShipmentStatus;
+
+namespace Tms.Tests.Unit;
+
+/// <summary>
+/// Adaptorul Innoship pe un server simulat: cererile au forma din documentația lor (adrese,
+/// antete, corp), răspunsurile devin AWB, etichetă și stări, iar erorile lor ajung ca mesaje
+/// pentru oameni.
+/// </summary>
+public sealed class InnoshipTest
+{
+    private FakeHttp http = new();
+
+    [Fact]
+    public async Task BookingSendsTheOrderAsInnoshipExpectsAndReadsTheAwb()
+    {
+        http.On("POST", "/api/Order", 201, JsonNode.Parse("""{"courierShipmentId": "1234567890", "courier": 3, "trackPageUrl": "https://track.example/1234567890"}"""));
+
+        var booking = await Gateway(courierId: null).BookAsync(Request());
+
+        Assert.Equal(("1234567890", "https://track.example/1234567890", "3"), (booking.Awb, booking.TrackingUrl, booking.ExternalRef));
+        var sent = http.Requests[0];
+        Assert.Equal(("POST", "https://api.test/api/Order"), (sent.Method, sent.Url));
+        Assert.Equal(new Dictionary<string, string> { ["X-Api-Key"] = "cheie-test", ["api-version"] = "1.0", ["Accept"] = "application/json" }, sent.Headers);
+        var json = sent.Json!.AsObject();
+        Assert.False(json.ContainsKey("courierId")); // fără curier: alege Innoship
+        Assert.Equal(
+            (1, "2026-11-18", "DEP-1", "CMD-1", "Sender"),
+            (json["serviceId"].ReadInt32(), json["shipmentDate"].ReadString(), json["externalClientLocation"].ReadString(), json["externalOrderId"].ReadString(), json["payment"].ReadString()));
+        var to = json["addressTo"]!;
+        Assert.Equal(
+            ("Client SRL", "Constanța", "CT", "Str. Mării 3", "0722000000", "RO"),
+            (to["name"].ReadString(), to["localityName"].ReadString(), to["countyName"].ReadString(), to["addressText"].ReadString(), to["phone"].ReadString(), to["country"].ReadString()));
+        var content = json["content"]!;
+        Assert.Equal((2, 13.5, "Încălțăminte"), (content["parcelsCount"].ReadInt32(), content["totalWeight"].ReadDouble(), content["contents"].ReadString()));
+        JsonAssert.Equal("""{"sequenceNo": 2, "size": {"width": 30, "height": 20, "length": 40}, "weight": 4.5, "type": "Parcel", "reference1": "CMD-1-02"}""", content["parcels"]![1]);
+
+        await Gateway(courierId: 7).BookAsync(Request());
+        Assert.Equal(7, http.Requests[1].Json!["courierId"].ReadInt32()); // curierul ales în Setări
+    }
+
+    [Fact]
+    public async Task InnoshipErrorsBecomeClearMessages()
+    {
+        await BookingFails(401, JsonNode.Parse("""{"message": "Unauthorized"}"""), "cheia API nu e acceptată");
+        await BookingFails(400, JsonNode.Parse("""{"errors": {"addressTo.phone": ["Phone is required"]}}"""), "Innoship nu a generat AWB-ul: Phone is required");
+        await BookingFails(500, "oops", "eroare 500");
+        await BookingFails(201, JsonNode.Parse("""{"courier": 3}"""), "nu a trimis AWB-ul");
+
+        http = new FakeHttp(); // nimic pus: serverul nu răspunde
+        var silent = await Assert.ThrowsAsync<GatewayException>(() => Gateway().BookAsync(Request()));
+        Assert.Contains("serverul nu răspunde", silent.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task LabelCancelAndTrackingUseTheCourierChosenAtBooking()
+    {
+        var booked = Shipment().Book("1234567890", RomanianClock.At(new DateTime(2026, 11, 18, 19, 0, 0))).Linked("https://track.example", "3");
+        http.On("GET", "/api/Label/by-courier/3/awb/1234567890", 200, "%PDF-1.4 eticheta", "application/pdf")
+            .On("DELETE", "/api/Order/3/awb/1234567890", 200, JsonNode.Parse("""{"success": true}"""))
+            .On("POST", "/api/Track/by-awb/with-return", 200, JsonNode.Parse("""
+                [
+                    {"shipmentAwb": "1234567890", "currentStatusId": 30, "currentStatus": "Out for Delivery", "history": [{"eventDate": "2026-11-19T08:15:00Z"}]},
+                    {"shipmentAwb": "555", "currentStatusId": 90, "currentStatus": "Custom"}
+                ]
+                """)); // al doilea nu spune nimic despre colet
+        var gateway = Gateway();
+
+        var label = await gateway.LabelAsync(booked);
+        Assert.Equal(("%PDF-1.4 eticheta", "application/pdf", "awb-1234567890.pdf"), (Encoding.UTF8.GetString(label.Content.Span), label.ContentType, label.FileName));
+        Assert.Contains("format=A6", http.Requests[0].Url, StringComparison.Ordinal);
+
+        await gateway.CancelAsync(booked);
+        Assert.Equal("DELETE", http.Requests[1].Method);
+
+        var updates = await gateway.TrackAsync([booked]);
+        Assert.Equal("https://query.test/api/Track/by-awb/with-return", http.Requests[2].Url);
+        JsonAssert.Equal("""{"courier": 3, "awbList": ["1234567890"]}""", http.Requests[2].Json);
+        var update = Assert.Single(updates);
+        Assert.Equal(
+            ("1234567890", S.OutForDelivery, "Out for Delivery", "2026-11-19 10:15"), // 08:15 UTC = 10:15, ora României
+            (update.Awb, update.Status, update.Note, update.At?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)));
+
+        http.On("DELETE", "/api/Order/3/awb/1234567890", 200, JsonNode.Parse("""{"success": false, "message": "Already picked up"}"""));
+        var refused = await Assert.ThrowsAsync<GatewayException>(() => gateway.CancelAsync(booked));
+        Assert.Contains("Already picked up", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(1, S.Booked)]
+    [InlineData(3, S.HandedOver)]
+    [InlineData(20, S.InTransit)]
+    [InlineData(36, S.Issue)] // Not Home
+    [InlineData(100, S.Delivered)]
+    [InlineData(104, S.Returned)]
+    [InlineData(107, S.Cancelled)]
+    [InlineData(109, null)]   // Tracking expired
+    [InlineData(999, null)]
+    public void InnoshipStatusesMapOntoOurs(int code, S? status) => Assert.Equal(status, InnoshipStatus.ToStatus(code));
+
+    private async Task BookingFails(int status, object? body, string message)
+    {
+        http.On("POST", "/api/Order", status, body);
+        var refused = await Assert.ThrowsAsync<GatewayException>(() => Gateway().BookAsync(Request()));
+        Assert.Contains(message, refused.Message, StringComparison.Ordinal);
+    }
+
+    private InnoshipGateway Gateway(int? courierId = null) =>
+        new(http, new InnoshipConfig("cheie-test", "DEP-1", courierId, 1, new Uri("https://api.test"), new Uri("https://query.test")));
+
+    private static Shipment Shipment() =>
+        Tms.Shipping.Shipment.Ready("CMD-1", new DateOnly(2026, 11, 18), "innoship", 2, RomanianClock.At(new DateTime(2026, 11, 18, 19, 0, 0)));
+
+    private static ShipmentRequest Request() => new(
+        Shipment(),
+        new Address("Firma Mea SRL", "Firma Mea SRL", "Str. Depozitului 1", "București", "B"),
+        new Address("Client SRL", "Client SRL", "Str. Mării 3", "Constanța", "CT", "900001", "0722000000"),
+        [new Package(40, 30, 30, 9), new Package(40, 30, 20, 4.5)],
+        "Încălțăminte");
+}
