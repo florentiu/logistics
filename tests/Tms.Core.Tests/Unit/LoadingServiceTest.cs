@@ -142,7 +142,7 @@ public sealed class LoadingServiceTest : IAsyncLifetime
         return new LoadingService(plans, orders, picks, Picking(), fleet, settings, loads, HistoryLog(), clock, User());
     }
 
-    private PickingService Picking() => new(warehouse, picks, orders, HistoryLog(), clock, User());
+    private PickingService Picking() => new(warehouse, picks, orders, new InMemoryUnitOfWork(), HistoryLog(), clock, User());
 
     private HistoryLog HistoryLog() => new(history, clock, User());
 

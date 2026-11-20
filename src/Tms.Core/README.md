@@ -61,7 +61,7 @@ lui sau de mai sus, sau dacă apare un namespace nou fără strat.
 | `Tms.Geo` | `Point`, `Locations`: zone, localități, județe |
 | `Tms.Orders` | `Order` (și produsele de cules: liniile cu cod de produs), `Package`, `IOrderRepository` |
 | `Tms.Fleet` | `Vehicle`, `IFleetRepository` |
-| `Tms.Shared` | `RomanianClock`, `Row` și câmpurile JSON (citirea rândurilor), `IUrlGenerator`, `Actor` și `ICurrentUser` (cine face acțiunea), `IHttpTransport` și `HttpClientTransport`, `ISecrets`, `Quantity`, `Numbers`, `Texts`, `Rounding` (scrisul pentru oameni, ca în PHP) |
+| `Tms.Shared` | `RomanianClock`, `Row` și câmpurile JSON (citirea rândurilor), `IUnitOfWork` (un caz de utilizare: tot sau nimic), `IUrlGenerator`, `Actor` și `ICurrentUser` (cine face acțiunea), `IHttpTransport` și `HttpClientTransport`, `ISecrets`, `Quantity`, `Numbers`, `Texts`, `Rounding` (scrisul pentru oameni, ca în PHP) |
 
 ## Interfețele și implementările lor
 
@@ -79,6 +79,7 @@ lui sau de mai sus, sau dacă apare un namespace nou fără strat.
 | `IWarehouseRepository`, `IPickRepository` | `Modules/Warehouse/Infrastructure/DbWarehouseRepository`, `DbPickRepository` | `InMemoryWarehouse`, `InMemoryPicks` |
 | `ILoadRepository` | `Modules/Loading/Infrastructure/DbLoadRepository` | `InMemoryLoads` |
 | `IRoadNetwork` | `OsrmRoads` din nucleu, cu `HttpClientTransport` și `DbRoadCache` | `EstimatedRoads` |
+| `IUnitOfWork` | `Infrastructure/Database` (o tranzacție PostgreSQL; o unitate în alta e un savepoint) | `InMemoryUnitOfWork` (pașii rulează pe loc) |
 | `IUrlGenerator` | `Infrastructure/AppUrls` | în `InMemoryTms` |
 | `IHttpTransport` (integrări: orice metodă, antete, JSON) | `HttpClientTransport` | `FakeHttp` (server simulat) |
 | `ISecrets` (chei API, criptate) | `Infrastructure/Keys/DbSecrets` | — |
@@ -102,6 +103,13 @@ Legăturile sunt în modulele care le folosesc: `Register` din
   (`label.With(...)`), iar `LabelField` spune ce câmpuri se pot corecta.
 - „Acum” vine din `TimeProvider`, niciodată din `DateTime.Now`. Așa planul unei zile se poate
   calcula și testa la orice oră.
+- **Un caz de utilizare care scrie se salvează tot sau deloc.** Serviciul își pune pașii în
+  `IUnitOfWork.RunAsync` (o culegere: mișcările de stoc, lista și istoricul). Granița o pune
+  serviciul, nu controllerul și nici repository-ul: el știe ce înseamnă cazul de utilizare.
+  Repository-urile nu știu de unitate, iar observatorii (`IReceiptObserver`) rulează în
+  unitatea celui care îi anunță. Un pas pe mai multe obiecte deodată („toate listele”) e câte
+  o unitate pe obiect, ca unul care nu se poate face să nu le oprească pe celelalte.
+  `UnitOfWorkTest` și `AllOrNothingTest` (în `Tms.Web.Tests`) o verifică pe PostgreSQL.
 - Erorile de domeniu sunt excepții (`DomainException` și subclasele cu sufixul `Exception`).
   Controllerul le transformă în coduri HTTP.
 - **Adresele sunt în engleză** (`/orders?method=…&date=…`, `/labels/parcel/{nr}/{n}`,
@@ -131,3 +139,6 @@ dotnet test --project tests/Tms.Core.Tests
   de mână sau se completează din aplicație, până vin datele din ERP.
 - Lista paginată din pagina Comenzi și `/api/orders` sunt interogări de afișare, în
   `src/Tms.Web/Modules/Orders/Infrastructure/OrderSearch`, nu în nucleu.
+- Unitatea de lucru e pusă în Depozit (`WarehouseService`, `PickingService`) și în Sosiri
+  (`InboundService`). Planificarea, expedierile, încărcarea și foile încă scriu pas cu pas:
+  fiecare repository se salvează singur.

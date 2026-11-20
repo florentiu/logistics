@@ -21,6 +21,7 @@ public sealed class InboundServiceTest
         var clock = TestClock.At(new DateTime(2026, 11, 18, 10, 0, 0));
         inbound = new InboundService(
             arrivals,
+            new InMemoryUnitOfWork(),
             new HistoryLog(history, clock, new FixedUser(new Actor(7, "Ana Test"))),
             clock,
             new InboundRules(Docks: 2, SlotMinutes: 60, GraceMinutes: 15, GateWaitMinutes: 30));

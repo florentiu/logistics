@@ -196,7 +196,7 @@ public sealed class PickingServiceTest : IAsyncLifetime
         var clock = TestClock.At(Now);
         var user = new FixedUser(new Actor(7, "Ana Test"));
 
-        return new PickingService(warehouse, picks, orders, new HistoryLog(history, clock, user), clock, user);
+        return new PickingService(warehouse, picks, orders, new InMemoryUnitOfWork(), new HistoryLog(history, clock, user), clock, user);
     }
 
     private async Task<Order> Order(string number) =>

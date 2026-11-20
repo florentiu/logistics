@@ -14,11 +14,18 @@ namespace Tms.Warehouse;
 /// până când marfa intră și lista se completează (refill). Culegerea mută marfa de pe raft în
 /// zona de expediere, încărcarea o scoate din depozit. Totul prin registrul de stoc;
 /// culegerea, completarea și încărcarea, și în istoric.
+/// <para>
+/// Fiecare pas al unei liste e o unitate de lucru (<see cref="IUnitOfWork"/>): mișcările de
+/// stoc, lista și istoricul se salvează împreună sau deloc. Pașii pe toate listele deodată
+/// (<see cref="PrepareAllAsync"/>, <see cref="RefillAllAsync"/>) sunt câte o unitate pe listă:
+/// una care nu se poate face nu le oprește pe celelalte.
+/// </para>
 /// </remarks>
 public sealed class PickingService(
     IWarehouseRepository warehouse,
     IPickRepository picks,
     IOrderRepository orders,
+    IUnitOfWork unitOfWork,
     HistoryLog history,
     TimeProvider clock,
     ICurrentUser user)
@@ -39,53 +46,60 @@ public sealed class PickingService(
     }
 
     /// <summary>Lista de culegere a unei comenzi, cu rafturile alese acum.</summary>
-    public async Task<Pick> PrepareAsync(Order order, CancellationToken cancellationToken = default)
-    {
-        if (await picks.ForOrderAsync(order.Number, cancellationToken).ConfigureAwait(false) is not null)
-        {
-            throw new InvalidStockMoveException($"Comanda {order.Number} are deja listă de culegere.");
-        }
-        var reserved = await ReservedAsync(cancellationToken).ConfigureAwait(false);
-        var lines = new List<PickLine>();
-        foreach (var product in order.Products())
-        {
-            lines.AddRange(await AllocateAsync(product.Sku, product.Name, "", product.Quantity, reserved, cancellationToken).ConfigureAwait(false));
-        }
+    public Task<Pick> PrepareAsync(Order order, CancellationToken cancellationToken = default) =>
+        unitOfWork.RunAsync(
+            async () =>
+            {
+                if (await picks.ForOrderAsync(order.Number, cancellationToken).ConfigureAwait(false) is not null)
+                {
+                    throw new InvalidStockMoveException($"Comanda {order.Number} are deja listă de culegere.");
+                }
+                var reserved = await ReservedAsync(cancellationToken).ConfigureAwait(false);
+                var lines = new List<PickLine>();
+                foreach (var product in order.Products())
+                {
+                    lines.AddRange(await AllocateAsync(product.Sku, product.Name, "", product.Quantity, reserved, cancellationToken).ConfigureAwait(false));
+                }
 
-        return await picks.SaveAsync(Pick.Prepare(order.Number, order.Client, lines, clock.GetLocalNow()), cancellationToken).ConfigureAwait(false);
-    }
+                return await picks.SaveAsync(Pick.Prepare(order.Number, order.Client, lines, clock.GetLocalNow()), cancellationToken).ConfigureAwait(false);
+            },
+            cancellationToken);
 
     /// <summary>
     /// Caută din nou în stoc ce lipsește dintr-o listă de cules (marfa a intrat între timp):
     /// rândurile fără raft primesc rafturi, cât se găsește, după aceleași reguli ca la listă. Ce
     /// rămâne fără stoc rămâne lipsă.
     /// </summary>
-    public async Task<Pick> RefillAsync(int id, CancellationToken cancellationToken = default)
-    {
-        var pick = await GetAsync(id, cancellationToken).ConfigureAwait(false);
-        if (pick.Status != PickStatus.Open)
-        {
-            throw new InvalidStockMoveException($"Comanda {pick.OrderNumber} e „{pick.Status.Title}”: nu se mai completează.");
-        }
-        if (!pick.Lines.Any(l => l.IsMissing))
-        {
-            throw new InvalidStockMoveException($"Comanda {pick.OrderNumber} nu are lipsuri.");
-        }
-        var lines = await FilledAsync(pick, await ReservedAsync(cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
-        if (Located(lines) - Located(pick.Lines) <= Epsilon)
-        {
-            throw new InvalidStockMoveException($"Încă nu e stoc liber pentru: {string.Join(", ", Missing(pick.Lines))}.");
-        }
+    public Task<Pick> RefillAsync(int id, CancellationToken cancellationToken = default) =>
+        unitOfWork.RunAsync(
+            async () =>
+            {
+                var pick = await GetAsync(id, cancellationToken).ConfigureAwait(false);
+                if (pick.Status != PickStatus.Open)
+                {
+                    throw new InvalidStockMoveException($"Comanda {pick.OrderNumber} e „{pick.Status.Title}”: nu se mai completează.");
+                }
+                if (!pick.Lines.Any(l => l.IsMissing))
+                {
+                    throw new InvalidStockMoveException($"Comanda {pick.OrderNumber} nu are lipsuri.");
+                }
+                var lines = await FilledAsync(pick, await ReservedAsync(cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+                if (Located(lines) - Located(pick.Lines) <= Epsilon)
+                {
+                    throw new InvalidStockMoveException($"Încă nu e stoc liber pentru: {string.Join(", ", Missing(pick.Lines))}.");
+                }
 
-        var saved = await picks.SaveAsync(pick.Refilled(lines), cancellationToken).ConfigureAwait(false);
-        await history.RecordAsync(HistoryAction.PickRefilled, pick.OrderNumber, new JsonObject
-        {
-            ["missing"] = new JsonArray([.. Missing(saved.Lines).Select(name => (JsonNode?)name)]),
-        }, cancellationToken).ConfigureAwait(false);
+                var saved = await picks.SaveAsync(pick.Refilled(lines), cancellationToken).ConfigureAwait(false);
+                await history.RecordAsync(HistoryAction.PickRefilled, pick.OrderNumber, new JsonObject
+                {
+                    ["missing"] = new JsonArray([.. Missing(saved.Lines).Select(name => (JsonNode?)name)]),
+                }, cancellationToken).ConfigureAwait(false);
 
-        return saved;
-    }
+                return saved;
+            },
+            cancellationToken);
 
+    /// <summary>Completează toate listele care se pot completa, fiecare în unitatea ei de lucru.</summary>
     /// <returns>Câte liste cu lipsuri s-au completat (măcar în parte), cele mai vechi întâi.</returns>
     public async Task<int> RefillAllAsync(CancellationToken cancellationToken = default)
     {
@@ -126,7 +140,8 @@ public sealed class PickingService(
         return found;
     }
 
-    /// <returns>Câte liste s-au făcut (pentru toate comenzile fără listă).</returns>
+    /// <summary>Listele pentru toate comenzile fără listă, fiecare în unitatea ei de lucru.</summary>
+    /// <returns>Câte liste s-au făcut.</returns>
     public async Task<int> PrepareAllAsync(CancellationToken cancellationToken = default)
     {
         var pending = await PendingAsync(cancellationToken).ConfigureAwait(false);
@@ -142,45 +157,51 @@ public sealed class PickingService(
     /// <param name="id">Lista.</param>
     /// <param name="picked">Poziția rândului → cât s-a cules (lipsă = tot).</param>
     /// <param name="cancellationToken">Oprește culegerea.</param>
-    public async Task<Pick> PickAsync(int id, IReadOnlyDictionary<int, double>? picked = null, CancellationToken cancellationToken = default)
-    {
-        var pick = (await GetAsync(id, cancellationToken).ConfigureAwait(false)).Collect(picked ?? new Dictionary<int, double>(), user.Actor.Name, clock.GetLocalNow());
-        var taken = pick.Lines.Where(l => l.Location is not null && (l.Picked ?? 0.0) > 0).ToList();
-        foreach (var line in taken)
-        {
-            var onShelf = (await warehouse.StockAtAsync(line.Location!, cancellationToken).ConfigureAwait(false)).FirstOrDefault(i => i.ProductCode == line.Sku);
-            if (onShelf is null || onShelf.Quantity + Epsilon < line.Picked)
+    public Task<Pick> PickAsync(int id, IReadOnlyDictionary<int, double>? picked = null, CancellationToken cancellationToken = default) =>
+        unitOfWork.RunAsync(
+            async () =>
             {
-                throw new InvalidStockMoveException($"Pe {line.Location} sunt doar {Texts.Number(onShelf?.Quantity ?? 0)} {line.Unit} de {line.Name}.");
-            }
-        }
-        foreach (var line in taken)
-        {
-            await MoveAsync(MoveKind.Pick, line, line.Location!, Location.DispatchCode, pick, cancellationToken).ConfigureAwait(false);
-        }
-        var saved = await picks.SaveAsync(pick, cancellationToken).ConfigureAwait(false);
-        await history.RecordAsync(HistoryAction.PickDone, pick.OrderNumber, new JsonObject
-        {
-            ["lines"] = pick.Lines.Count(l => (l.Picked ?? 0.0) > 0),
-            ["short"] = new JsonArray([.. pick.Lines.Where(l => (l.Picked ?? 0.0) < l.Quantity).Select(l => (JsonNode?)l.Name)]),
-        }, cancellationToken).ConfigureAwait(false);
+                var pick = (await GetAsync(id, cancellationToken).ConfigureAwait(false)).Collect(picked ?? new Dictionary<int, double>(), user.Actor.Name, clock.GetLocalNow());
+                var taken = pick.Lines.Where(l => l.Location is not null && (l.Picked ?? 0.0) > 0).ToList();
+                foreach (var line in taken)
+                {
+                    var onShelf = (await warehouse.StockAtAsync(line.Location!, cancellationToken).ConfigureAwait(false)).FirstOrDefault(i => i.ProductCode == line.Sku);
+                    if (onShelf is null || onShelf.Quantity + Epsilon < line.Picked)
+                    {
+                        throw new InvalidStockMoveException($"Pe {line.Location} sunt doar {Texts.Number(onShelf?.Quantity ?? 0)} {line.Unit} de {line.Name}.");
+                    }
+                }
+                foreach (var line in taken)
+                {
+                    await MoveAsync(MoveKind.Pick, line, line.Location!, Location.DispatchCode, pick, cancellationToken).ConfigureAwait(false);
+                }
+                var saved = await picks.SaveAsync(pick, cancellationToken).ConfigureAwait(false);
+                await history.RecordAsync(HistoryAction.PickDone, pick.OrderNumber, new JsonObject
+                {
+                    ["lines"] = pick.Lines.Count(l => (l.Picked ?? 0.0) > 0),
+                    ["short"] = new JsonArray([.. pick.Lines.Where(l => (l.Picked ?? 0.0) < l.Quantity).Select(l => (JsonNode?)l.Name)]),
+                }, cancellationToken).ConfigureAwait(false);
 
-        return saved;
-    }
+                return saved;
+            },
+            cancellationToken);
 
     /// <summary>S-a încărcat: marfa culeasă iese din depozit.</summary>
-    public async Task<Pick> LoadAsync(int id, CancellationToken cancellationToken = default)
-    {
-        var pick = (await GetAsync(id, cancellationToken).ConfigureAwait(false)).Load(clock.GetLocalNow());
-        foreach (var line in pick.Lines.Where(l => (l.Picked ?? 0.0) > 0))
-        {
-            await MoveAsync(MoveKind.Dispatch, line, Location.DispatchCode, null, pick, cancellationToken).ConfigureAwait(false);
-        }
-        var saved = await picks.SaveAsync(pick, cancellationToken).ConfigureAwait(false);
-        await history.RecordAsync(HistoryAction.PickLoaded, pick.OrderNumber, new JsonObject { ["client"] = pick.Client }, cancellationToken).ConfigureAwait(false);
+    public Task<Pick> LoadAsync(int id, CancellationToken cancellationToken = default) =>
+        unitOfWork.RunAsync(
+            async () =>
+            {
+                var pick = (await GetAsync(id, cancellationToken).ConfigureAwait(false)).Load(clock.GetLocalNow());
+                foreach (var line in pick.Lines.Where(l => (l.Picked ?? 0.0) > 0))
+                {
+                    await MoveAsync(MoveKind.Dispatch, line, Location.DispatchCode, null, pick, cancellationToken).ConfigureAwait(false);
+                }
+                var saved = await picks.SaveAsync(pick, cancellationToken).ConfigureAwait(false);
+                await history.RecordAsync(HistoryAction.PickLoaded, pick.OrderNumber, new JsonObject { ["client"] = pick.Client }, cancellationToken).ConfigureAwait(false);
 
-        return saved;
-    }
+                return saved;
+            },
+            cancellationToken);
 
     /// <summary>Ce e promis listelor de cules, ca o copie care se poate completa pe parcurs.</summary>
     private async Task<Dictionary<(string Location, string Sku), double>> ReservedAsync(CancellationToken cancellationToken) =>

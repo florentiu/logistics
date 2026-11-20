@@ -1,5 +1,6 @@
 using Npgsql;
 using Tms.Settings;
+using Tms.Shared;
 
 namespace Tms.Web.Infrastructure;
 
@@ -11,13 +12,15 @@ public static class DatabaseServices
     extension(IServiceCollection services)
     {
         /// <summary>
-        /// Baza de date (un singur șir de conexiune: o instalare are o singură bază), migrările
-        /// schemei și setările firmei. Repository-urile modulelor le înregistrează modulele.
+        /// Baza de date (un singur șir de conexiune: o instalare are o singură bază), unitatea de
+        /// lucru a cazurilor de utilizare, migrările schemei și setările firmei. Repository-urile
+        /// modulelor le înregistrează modulele.
         /// </summary>
         public IServiceCollection AddTmsDatabase()
         {
             services.AddSingleton(provider => NpgsqlDataSource.Create(ConnectionString(provider)));
             services.AddSingleton<Database>();
+            services.AddSingleton<IUnitOfWork>(provider => provider.GetRequiredService<Database>());
             services.AddSingleton(provider => new Migrator(ConnectionString(provider), provider.GetRequiredService<ILogger<Migrator>>()));
             services.AddSingleton<ISettingsRepository>(provider => new DbSettingsRepository(provider.GetRequiredService<Database>()));
 

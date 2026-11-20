@@ -10,34 +10,47 @@ namespace Tms.Warehouse;
 /// pe rafturi (cu o locație sugerată), iar rafturile se pot bloca. Fiecare mișcare intră în
 /// registrul de stoc; depozitarea și blocările, și în istoric.
 /// </summary>
-public sealed class WarehouseService(IWarehouseRepository warehouse, HistoryLog history, TimeProvider clock, ICurrentUser user)
+/// <remarks>
+/// Fiecare pas care scrie e o unitate de lucru (<see cref="IUnitOfWork"/>): stocul, registrul
+/// și istoricul se salvează împreună sau deloc.
+/// </remarks>
+public sealed class WarehouseService(
+    IWarehouseRepository warehouse,
+    IUnitOfWork unitOfWork,
+    HistoryLog history,
+    TimeProvider clock,
+    ICurrentUser user)
 {
     /// <summary>Cât se rotunjesc cantitățile (3 zecimale, ca în tabele).</summary>
     private const double Epsilon = 0.0005;
 
     /// <summary>
     /// Recepția unei sosiri: marfa bună (primită, fără cea deteriorată) intră în zona de
-    /// recepție. Un produs al unui aviz intră o singură dată, oricâte ori s-ar cere.
+    /// recepție, toată sau deloc. Un produs al unui aviz intră o singură dată, oricâte ori s-ar
+    /// cere. Pornită din recepția sosirii, face parte din unitatea ei de lucru.
     /// </summary>
     /// <returns>Câte produse au intrat.</returns>
-    public async Task<int> ReceiveAsync(Arrival arrival, CancellationToken cancellationToken = default)
-    {
-        var count = 0;
-        foreach (var line in arrival.Lines)
-        {
-            var good = (line.Received ?? 0.0) - line.Damaged;
-            if (good <= 0 || await warehouse.HasReceiptAsync(arrival.Number, line.Code, cancellationToken).ConfigureAwait(false))
+    public Task<int> ReceiveAsync(Arrival arrival, CancellationToken cancellationToken = default) =>
+        unitOfWork.RunAsync(
+            async () =>
             {
-                continue;
-            }
-            await warehouse.RecordAsync(new StockMove(
-                arrival.ReceivedAt ?? clock.GetLocalNow(), MoveKind.Receipt, line.Code, line.Name, line.Unit, good,
-                null, Location.ReceivingCode, arrival.Number, user.Actor.Name), cancellationToken).ConfigureAwait(false);
-            count++;
-        }
+                var count = 0;
+                foreach (var line in arrival.Lines)
+                {
+                    var good = (line.Received ?? 0.0) - line.Damaged;
+                    if (good <= 0 || await warehouse.HasReceiptAsync(arrival.Number, line.Code, cancellationToken).ConfigureAwait(false))
+                    {
+                        continue;
+                    }
+                    await warehouse.RecordAsync(new StockMove(
+                        arrival.ReceivedAt ?? clock.GetLocalNow(), MoveKind.Receipt, line.Code, line.Name, line.Unit, good,
+                        null, Location.ReceivingCode, arrival.Number, user.Actor.Name), cancellationToken).ConfigureAwait(false);
+                    count++;
+                }
 
-        return count;
-    }
+                return count;
+            },
+            cancellationToken);
 
     /// <summary>Ce așteaptă în zona de recepție, cel mai vechi întâi.</summary>
     public async Task<IReadOnlyList<StockItem>> WaitingAsync(CancellationToken cancellationToken = default) =>
@@ -63,59 +76,68 @@ public sealed class WarehouseService(IWarehouseRepository warehouse, HistoryLog 
     }
 
     /// <summary>Mută din zona de recepție pe raftul dat cantitatea dată dintr-un produs.</summary>
-    public async Task<StockMove> PutawayAsync(string productCode, double quantity, string to, CancellationToken cancellationToken = default)
-    {
-        var target = await warehouse.LocationAsync(to, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidStockMoveException($"Nu există locația {to}.");
-        if (!target.IsRack)
-        {
-            throw new InvalidStockMoveException($"Alege un raft, nu zona de {target.Title.ToLowerInvariant()}.");
-        }
-        if (target.IsBlocked)
-        {
-            throw new InvalidStockMoveException($"Locația {target.Code} e blocată: {target.BlockedReason}.");
-        }
-        var item = (await warehouse.StockAtAsync(Location.ReceivingCode, cancellationToken).ConfigureAwait(false)).FirstOrDefault(i => i.ProductCode == productCode)
-            ?? throw new InvalidStockMoveException($"Produsul {productCode} nu e în zona de recepție.");
-        if (quantity <= 0 || quantity > item.Quantity + Epsilon)
-        {
-            throw new InvalidStockMoveException($"Din {item.ProductName} poți depozita cel mult {Texts.Number(item.Quantity)} {item.Unit}.");
-        }
+    public Task<StockMove> PutawayAsync(string productCode, double quantity, string to, CancellationToken cancellationToken = default) =>
+        unitOfWork.RunAsync(
+            async () =>
+            {
+                var target = await warehouse.LocationAsync(to, cancellationToken).ConfigureAwait(false)
+                    ?? throw new InvalidStockMoveException($"Nu există locația {to}.");
+                if (!target.IsRack)
+                {
+                    throw new InvalidStockMoveException($"Alege un raft, nu zona de {target.Title.ToLowerInvariant()}.");
+                }
+                if (target.IsBlocked)
+                {
+                    throw new InvalidStockMoveException($"Locația {target.Code} e blocată: {target.BlockedReason}.");
+                }
+                var item = (await warehouse.StockAtAsync(Location.ReceivingCode, cancellationToken).ConfigureAwait(false)).FirstOrDefault(i => i.ProductCode == productCode)
+                    ?? throw new InvalidStockMoveException($"Produsul {productCode} nu e în zona de recepție.");
+                if (quantity <= 0 || quantity > item.Quantity + Epsilon)
+                {
+                    throw new InvalidStockMoveException($"Din {item.ProductName} poți depozita cel mult {Texts.Number(item.Quantity)} {item.Unit}.");
+                }
 
-        var move = new StockMove(clock.GetLocalNow(), MoveKind.Putaway, item.ProductCode, item.ProductName, item.Unit, quantity, Location.ReceivingCode, target.Code, "", user.Actor.Name);
-        await warehouse.RecordAsync(move, cancellationToken).ConfigureAwait(false);
-        await history.RecordAsync(HistoryAction.StockPutaway, item.ProductCode, new JsonObject
-        {
-            ["name"] = item.ProductName,
-            ["quantity"] = quantity,
-            ["unit"] = item.Unit,
-            ["to"] = target.Code,
-        }, cancellationToken).ConfigureAwait(false);
+                var move = new StockMove(clock.GetLocalNow(), MoveKind.Putaway, item.ProductCode, item.ProductName, item.Unit, quantity, Location.ReceivingCode, target.Code, "", user.Actor.Name);
+                await warehouse.RecordAsync(move, cancellationToken).ConfigureAwait(false);
+                await history.RecordAsync(HistoryAction.StockPutaway, item.ProductCode, new JsonObject
+                {
+                    ["name"] = item.ProductName,
+                    ["quantity"] = quantity,
+                    ["unit"] = item.Unit,
+                    ["to"] = target.Code,
+                }, cancellationToken).ConfigureAwait(false);
 
-        return move;
-    }
+                return move;
+            },
+            cancellationToken);
 
-    public async Task<Location> BlockAsync(string code, string reason, CancellationToken cancellationToken = default)
-    {
-        var location = (await GetAsync(code, cancellationToken).ConfigureAwait(false)).Block(reason);
-        await warehouse.SaveLocationAsync(location, cancellationToken).ConfigureAwait(false);
-        await history.RecordAsync(HistoryAction.LocationBlocked, location.Code, new JsonObject { ["reason"] = location.BlockedReason }, cancellationToken).ConfigureAwait(false);
+    public Task<Location> BlockAsync(string code, string reason, CancellationToken cancellationToken = default) =>
+        unitOfWork.RunAsync(
+            async () =>
+            {
+                var location = (await GetAsync(code, cancellationToken).ConfigureAwait(false)).Block(reason);
+                await warehouse.SaveLocationAsync(location, cancellationToken).ConfigureAwait(false);
+                await history.RecordAsync(HistoryAction.LocationBlocked, location.Code, new JsonObject { ["reason"] = location.BlockedReason }, cancellationToken).ConfigureAwait(false);
 
-        return location;
-    }
+                return location;
+            },
+            cancellationToken);
 
-    public async Task<Location> UnblockAsync(string code, CancellationToken cancellationToken = default)
-    {
-        var location = await GetAsync(code, cancellationToken).ConfigureAwait(false);
-        if (!location.IsBlocked)
-        {
-            throw new InvalidStockMoveException($"Locația {code} nu e blocată.");
-        }
-        await warehouse.SaveLocationAsync(location.Unblock(), cancellationToken).ConfigureAwait(false);
-        await history.RecordAsync(HistoryAction.LocationUnblocked, location.Code, new JsonObject { ["reason"] = location.BlockedReason }, cancellationToken).ConfigureAwait(false);
+    public Task<Location> UnblockAsync(string code, CancellationToken cancellationToken = default) =>
+        unitOfWork.RunAsync(
+            async () =>
+            {
+                var location = await GetAsync(code, cancellationToken).ConfigureAwait(false);
+                if (!location.IsBlocked)
+                {
+                    throw new InvalidStockMoveException($"Locația {code} nu e blocată.");
+                }
+                await warehouse.SaveLocationAsync(location.Unblock(), cancellationToken).ConfigureAwait(false);
+                await history.RecordAsync(HistoryAction.LocationUnblocked, location.Code, new JsonObject { ["reason"] = location.BlockedReason }, cancellationToken).ConfigureAwait(false);
 
-        return location.Unblock();
-    }
+                return location.Unblock();
+            },
+            cancellationToken);
 
     private async Task<Location> GetAsync(string code, CancellationToken cancellationToken) =>
         await warehouse.LocationAsync(code, cancellationToken).ConfigureAwait(false)

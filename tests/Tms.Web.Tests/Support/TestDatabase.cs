@@ -68,6 +68,23 @@ public sealed class TestDatabase : IAsyncLifetime
         await connection.ExecuteAsync(sql, parameters).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// De acum până la <c>DisposeAsync</c>, baza refuză rândurile noi din <paramref name="table"/>
+    /// pentru care <paramref name="when"/> (o condiție SQL pe <c>NEW</c>) e adevărată: o eroare a
+    /// bazei la un pas anume, ca o cădere la mijlocul unui caz de utilizare.
+    /// </summary>
+    /// <example><c>await using var _ = await database.RefuseInsertsAsync("history", "NEW.action = 'pick.done'");</c></example>
+    public async Task<IAsyncDisposable> RefuseInsertsAsync(string table, string when)
+    {
+        await ExecuteAsync(
+            $"""
+            CREATE FUNCTION test_refused() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'Refuzat în test: %', TG_TABLE_NAME; END $$;
+            CREATE TRIGGER test_refused BEFORE INSERT ON "{table}" FOR EACH ROW WHEN ({when}) EXECUTE FUNCTION test_refused();
+            """).ConfigureAwait(false);
+
+        return new Refusal(this);
+    }
+
     public async Task<T?> ValueAsync<T>(string sql, object? parameters = null)
     {
         await using var connection = await Source.OpenConnectionAsync().ConfigureAwait(false);
@@ -114,6 +131,12 @@ public sealed class TestDatabase : IAsyncLifetime
         await ExecuteAsync(
             $"INSERT INTO {table} ({list}) SELECT {list} FROM json_populate_recordset(NULL::{table}, @json::json) WITH ORDINALITY ORDER BY ordinality",
             new { json }).ConfigureAwait(false);
+    }
+
+    /// <summary>Refuzul din <see cref="RefuseInsertsAsync"/>; la sfârșit, baza primește iar orice rând.</summary>
+    private sealed class Refusal(TestDatabase database) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync() => await database.ExecuteAsync("DROP FUNCTION test_refused() CASCADE").ConfigureAwait(false);
     }
 
     private async Task CreateIfMissingAsync()

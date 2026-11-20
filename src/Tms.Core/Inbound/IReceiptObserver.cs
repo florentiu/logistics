@@ -5,6 +5,10 @@ namespace Tms.Inbound;
 /// ascultă: modulele se înscriu singure (de exemplu Depozitul, care pune marfa bună în zona
 /// de recepție, de unde se depozitează pe rafturi).
 /// </summary>
+/// <remarks>
+/// Observatorul rulează în unitatea de lucru a recepției (<see cref="Shared.IUnitOfWork"/>): ce
+/// scrie se salvează odată cu recepția, iar dacă eșuează, recepția nu se salvează.
+/// </remarks>
 public interface IReceiptObserver
 {
     /// <summary>Sosirea tocmai a fost recepționată (cu cantitățile primite și deteriorate pe produs).</summary>

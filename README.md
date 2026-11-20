@@ -107,6 +107,10 @@ paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de re
   navigatorul), iar ce pune în bara de status, `Assets/status/<nume>.js`.
 - **Modulele nu se folosesc între ele direct,** ci doar prin nucleu (`Tms.`).
   `ModuleArchitectureTest` pică dacă un modul folosește clasele altuia.
+- **Un caz de utilizare care scrie se salvează tot sau deloc,** chiar și peste module: la
+  recepția unei sosiri, sosirea, istoricul și marfa intrată în stoc (modulul Depozit) sunt o
+  singură tranzacție. Serviciile din nucleu pun granița (`IUnitOfWork`), iar repository-urile
+  oricărui modul intră singure în ea (vezi [nucleul](src/Tms.Core/README.md)).
 
 ## Utilizatori
 
@@ -403,8 +407,9 @@ npm run build         # interfața
   aplicația nu le încarcă niciodată.
 - `tests/Tms.Core.Tests`: nucleul în memorie (`Unit`), plus testele de arhitectură și cele de
   caracterizare (`Characterization`), care compară cu referințele din `tests/Support/golden/`.
-- `tests/Tms.Web.Tests`: aplicația pe PostgreSQL. `Integration` verifică repository-urile,
-  `Feature` face cereri HTTP pe aplicația pornită în memorie: pagini, API, acces.
+- `tests/Tms.Web.Tests`: aplicația pe PostgreSQL. `Integration` verifică repository-urile și
+  unitatea de lucru (o cădere a bazei la ultimul pas nu lasă nimic pe jumătate), `Feature` face
+  cereri HTTP pe aplicația pornită în memorie: pagini, API, acces.
 - `tests/Tms.Testing`: ce folosesc amândouă (datele fixe, ceasul, nucleul în memorie,
   referințele).
 
