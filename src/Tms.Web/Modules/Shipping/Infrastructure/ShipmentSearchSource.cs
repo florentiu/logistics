@@ -15,7 +15,7 @@ public sealed class ShipmentSearchSource(ShipmentSearch shipments) : ISearchSour
 
     public async Task<IReadOnlyList<SearchHit>> FindAsync(string query, int limit, CancellationToken cancellationToken = default) =>
     [
-        .. (await shipments.RowsAsync(null, query, null, limit, cancellationToken).ConfigureAwait(false)).Select(row =>
+        .. (await shipments.RowsAsync(ShipmentSearch.Filter(null, query, null), limit, cancellationToken: cancellationToken).ConfigureAwait(false)).Select(row =>
         {
             var awb = row.GetStringOrNull("awb") ?? "";
             var code = awb.Length > 0 ? awb : row.GetString("order_number");

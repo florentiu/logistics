@@ -230,7 +230,7 @@ Laravel (`php artisan tenants:migrate`) înainte.
 | `services.innoship.api_url`, `query_url` | `Tms:Innoship:ApiUrl`, `Tms:Innoship:QueryUrl` (implicit cele de producție) |
 | `php artisan tms:urmarire [firma]` | `dotnet Tms.Web.dll tms:urmarire` (fără firmă) |
 | `Schedule::command('tms:urmarire')->everyFifteenMinutes()->withoutOverlapping()` | `ShipmentTracking`, în aplicație: la 15 minute, una după alta; `Tms:Shipping:TrackEveryMinutes` = 0 o oprește (de exemplu pe a doua instanță) |
-| `tests/Feature/ShipmentsTest.php`, `InnoshipFlowTest.php` | `ShipmentsTest`, `InnoshipFlowTest`: API-ul, Innoship simulat (`FakeHttp`), webhook-ul, comanda și urmărirea periodică; pagina vine cu paginile |
+| `tests/Feature/ShipmentsTest.php`, `InnoshipFlowTest.php` | `ShipmentsTest`, `InnoshipFlowTest`: API-ul, Innoship simulat (`FakeHttp`), webhook-ul, comanda și urmărirea periodică; pagina în „Paginile: ce e portat” |
 
 Încărcarea logo-ului are teste noi (tipul, mărimea, servirea, ștergerea): în PHP nu avea.
 
@@ -280,6 +280,8 @@ modul în `Modules/<Modul>/Views/`. JS-ul și SCSS-ul rămân aceleași, cu Vite
 | `Labels/Http/LabelsController` (`labels/order/{nr}`, `labels/trip/{duba}`, `labels/parcel/{nr}/{n}`, `POST .../preview`), `Route::view('labels')`, `labels::index`, `labels::print` | `Modules/Labels/Http/LabelsPagesController`, `Modules/Labels/Views/Index.cshtml` și `Print.cshtml` (foile A6 sau câte 4 pe A4, `?embed=1`, `?date=`); modelul `LabelSheets` |
 | `abort(404, "Comanda X nu există.")` (mesajul pe pagina de eroare) | `ErrorPage.NotFound(HttpContext, "...")`: răspunsul rămâne gol, iar pagina 404 arată mesajul |
 | `AppSmokeTest.php` (foile), `AuthTest.php` (`labels/trip/v1` fără cont), `CompanyModulesTest.php` (foile fără modul) | `LabelsPagesTest`, plus teste noi pentru ce scrie pe foi (expeditorul, transportul, oprirea, AWB-ul, UIT-ul), A4, previzualizare și tema paginii de tipărit |
+| `Shipping/Http/ShipmentsController` și `shipping::index` | `Modules/Shipping/Http/ShipmentsPagesController`, `Modules/Shipping/Views/Index.cshtml`; lista câte 50, cu `Pager`; `ShipmentSearch` are acum filtrul separat (`Filter`), rândurile unei pagini și numărătoarea |
+| `ShipmentsTest.php`, `InnoshipFlowTest.php` (pagina) | `ShipmentsTest` (meniul stărilor, filtrele, rândurile, acțiunile, comanda ștearsă, starea necunoscută), `InnoshipFlowTest` (Generează AWB, urmărirea, eticheta) |
 
 **Diferențe față de Laravel, la pagini:**
 - Pagina 429 („Prea multe încercări”) e ca celelalte. Laravel n-avea una a lui și arăta pagina

@@ -45,9 +45,16 @@ public sealed class InnoshipFlowTest(TestDatabase database) : IAsyncLifetime
     public async Task AwbLabelAndStatusesComeFromInnoship()
     {
         var id = await ConfirmedCurierShipmentAsync();
+        var ready = await ShipmentsPageAsync();
+        Assert.Contains("data-action=\"track\"", ready, StringComparison.Ordinal); // e un transportator cu integrare
+        Assert.Contains($"<tr data-shipment=\"{id}\"", ready, StringComparison.Ordinal);
+        Assert.Contains("data-action=\"generate\" title=\"Generează AWB-ul prin integrarea transportatorului\">Generează AWB</button>", ready, StringComparison.Ordinal);
 
         var generated = (await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/generate")).Body!["shipment"]!;
         Assert.Equal(("987654321", "https://track.test/987654321"), (generated["awb"]!.GetValue<string>(), generated["trackingUrl"]!.GetValue<string>()));
+        var page = await ShipmentsPageAsync();
+        Assert.Contains("<a href=\"https://track.test/987654321\" target=\"_blank\" rel=\"noopener\" title=\"Urmărește la transportator\">987654321</a>", page, StringComparison.Ordinal);
+        Assert.Contains($"<a class=\"btn btn-sm btn-outline-secondary\" href=\"/shipments/{id}/label\" target=\"_blank\" title=\"Eticheta PDF de lipit pe colet\">Etichetă</a>", page, StringComparison.Ordinal);
         var order = innoship.Requests.Single(r => r.Url.EndsWith("/api/Order", StringComparison.Ordinal));
         Assert.Equal(("cheie-secreta", "DEP-1"), (order.Headers["X-Api-Key"], order.Json!["externalClientLocation"]!.GetValue<string>()));
 
@@ -146,6 +153,15 @@ public sealed class InnoshipFlowTest(TestDatabase database) : IAsyncLifetime
     }
 
     private Task<string?> StatusOfAsync(long id) => database.ValueAsync<string>("SELECT status FROM shipments WHERE id = @id", new { id });
+
+    // pagina Expedieri, doar cele de la „curier” (sunt pe prima pagină)
+    private async Task<string> ShipmentsPageAsync()
+    {
+        var page = await browser.GetAsync("/shipments?carrier=curier");
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+
+        return await page.Content.ReadAsStringAsync();
+    }
 
     private sealed class Terminal : ITerminal
     {

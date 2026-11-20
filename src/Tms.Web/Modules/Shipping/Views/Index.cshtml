@@ -1,0 +1,151 @@
+@model Tms.Web.Modules.Shipping.Http.ShipmentsPage
+@using Tms.Shared
+@using Tms.Shipping
+@using Tms.Web.Modules.Shipping.Http
+@* Expedierile: meniul stărilor, lista cu filtre și paginare, AWB-ul, eticheta și pașii fiecăreia (src/pages/shipments.js). *@
+<div class="shipments-page" data-module="shipments">
+  @* Meniul de stări: câte expedieri are fiecare stare *@
+  <nav class="status-menu tms-card" aria-label="Stările expedierilor">
+    <a href="@Url.Content("~/" + Model.Link(null))" class="@Css.Classes("status-menu-item", ("active", Model.Status is null))" aria-current="@(Model.Status is null ? "page" : null)">
+      <span>Toate</span><span class="status-menu-count">@Numbers.Format(Model.Total)</span>
+    </a>
+    @foreach (var s in Enum.GetValues<ShipmentStatus>())
+    {
+      var count = Model.Counts.GetValueOrDefault(s);
+      <a href="@Url.Content("~/" + Model.Link(s))" class="@Css.Classes("status-menu-item", ("is-" + s.Tone, s.Tone != ""), ("active", Model.Status == s), ("is-empty", count == 0))" aria-current="@(Model.Status == s ? "page" : null)">
+        <span class="statusbar-dot" aria-hidden="true"></span>
+        <span>@s.MenuTitle</span>
+        <span class="status-menu-count">@Numbers.Format(count)</span>
+      </a>
+    }
+  </nav>
+
+  <div class="shipments-main">
+    <div class="page-toolbar">
+      <form method="get" action="@Url.Content("~/shipments")" class="d-flex flex-wrap gap-2" data-ref="filters">
+        @if (Model.Status is { } chosen)
+        {
+          <input type="hidden" name="status" value="@chosen.Value">
+        }
+        <input type="search" name="q" value="@Model.Query" class="form-control form-control-sm" placeholder="Caută comanda, clientul sau AWB-ul" aria-label="Caută">
+        <select name="carrier" class="form-select form-select-sm" aria-label="Transportator">
+          <option value="">Toți transportatorii</option>
+          @foreach (var c in Model.Carriers.All)
+          {
+            <option value="@c.Id" selected="@(Model.Carrier == c.Id)">@c.Name</option>
+          }
+        </select>
+        <button type="submit" class="btn btn-sm btn-outline-secondary">Caută</button>
+      </form>
+      <span class="ms-auto small text-body-secondary">@(Model.Status?.MenuTitle ?? "Toate expedierile") · @Numbers.Format(Model.Pager.Total)</span>
+      @if (Model.AnyAutomatic)
+      {
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="track" title="Întreabă transportatorii cu integrare unde au ajuns coletele (se face și singur, la 15 minute)">Actualizează stările</button>
+      }
+    </div>
+
+    <div class="tms-card table-scroll">
+      <table class="table table-hover align-middle tms-table shipments-table">
+        <thead>
+          <tr>
+            <th>Comanda</th>
+            <th>Client</th>
+            <th>Localitate</th>
+            <th>Transportator</th>
+            <th class="num">Colete</th>
+            <th>AWB</th>
+            <th>Stare</th>
+            <th>Actualizată</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach (var r in Model.Rows)
+          {
+            var s = r.Status;
+            var carrier = Model.Carriers.Get(r.CarrierId);
+            var auto = Model.IsAutomatic(r.CarrierId);
+            var next = ShipmentsPage.Next(s).ToList();
+            <tr data-shipment="@r.Id" data-order="@r.OrderNumber">
+              <td class="mono fw-medium">@r.OrderNumber</td>
+              <td><span class="cell-clip" title="@(r.Client ?? "")">@(r.Client ?? "—")</span></td>
+              <td><span class="cell-clip is-short" title="@(r.Place ?? "")">@(r.Place ?? "—")</span></td>
+              <td><span class="badge method-badge lane-@carrier.ColorToken">@carrier.Name</span></td>
+              <td class="num">@Numbers.Format(r.Parcels)</td>
+              <td class="mono">
+                @if (!string.IsNullOrEmpty(r.Awb) && !string.IsNullOrEmpty(r.TrackingUrl))
+                {
+                  <a href="@r.TrackingUrl" target="_blank" rel="noopener" title="Urmărește la transportator">@r.Awb</a>
+                }
+                else
+                {
+                  @(r.Awb ?? "—")
+                }
+              </td>
+              <td><span class="@Css.Classes("status-chip", ("is-" + s.Tone, s.Tone != ""))"><span class="statusbar-dot" aria-hidden="true"></span>@s.Title</span></td>
+              <td class="cell-muted" title="@r.UpdatedAt.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)">@r.UpdatedAt.ToString("dd.MM HH:mm", System.Globalization.CultureInfo.InvariantCulture)</td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-1">
+                  @if (s == ShipmentStatus.Ready && auto)
+                  {
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="generate" title="Generează AWB-ul prin integrarea transportatorului">Generează AWB</button>
+                  }
+                  else if (s == ShipmentStatus.Ready)
+                  {
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="awb" title="Pune AWB-ul de la transportator">AWB</button>
+                  }
+                  else if (auto && !string.IsNullOrEmpty(r.Awb))
+                  {
+                    <a class="btn btn-sm btn-outline-secondary" href="@Url.Content($"~/shipments/{r.Id}/label")" target="_blank" title="Eticheta PDF de lipit pe colet">Etichetă</a>
+                  }
+                  <div class="dropdown">
+                    <button type="button" class="btn btn-sm btn-outline-secondary icon-btn" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="@("Mai mult pentru " + r.OrderNumber)">
+                      <svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                      @if (next.Count > 0)
+                      {
+                        <li><h6 class="dropdown-header">Treci în</h6></li>
+                        foreach (var n in next)
+                        {
+                          var label = n == ShipmentStatus.Ready ? "Anulează AWB-ul" : n.Title;
+                          <li><button type="button" class="dropdown-item" data-action="status" data-status="@n.Value" data-title="@(n == ShipmentStatus.Ready ? "De expediat (AWB anulat)" : n.Title)">@label</button></li>
+                        }
+                        <li><hr class="dropdown-divider"></li>
+                      }
+                      <li><button type="button" class="dropdown-item" data-action="events">Pașii expedierii</button></li>
+                    </ul>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          }
+          @if (Model.Rows.Count == 0)
+          {
+            <tr><td colspan="9" class="text-center cell-muted py-4">
+              @(Model.Total == 0
+                  ? "Nicio expediere încă. Apar aici când confirmi planul: câte una pentru fiecare comandă trimisă printr-un transportator."
+                  : "Nicio expediere pentru filtrele alese.")
+            </td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="d-flex justify-content-end mt-3">@await Html.PartialAsync("~/Views/Shared/_Pagination.cshtml", Model.Pager)</div>
+  </div>
+
+  @* AWB, o stare nouă (cu notă) sau pașii unei expedieri *@
+  <div class="modal fade" tabindex="-1" data-ref="modal" aria-hidden="true">
+    <div class="modal-dialog">
+      <form class="modal-content" data-ref="modal-form">
+        <div class="modal-header"><h2 class="modal-title fs-6" data-ref="modal-title"></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Închide"></button></div>
+        <div class="modal-body" data-ref="modal-body"></div>
+        <div class="modal-footer" data-ref="modal-footer">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Renunță</button>
+          <button type="submit" class="btn btn-sm btn-primary">Salvează</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
