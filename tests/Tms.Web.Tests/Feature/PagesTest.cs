@@ -139,7 +139,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         foreach (var path in new[]
         {
             "/", "/inbound", "/inbound/docks", "/inbound/issues", "/warehouse", "/warehouse/putaway", "/warehouse/picking",
-            "/warehouse/locations", "/warehouse/moves", "/orders", "/orders?method=flota&q=SRL", "/planning", "/trips", "/vehicles", "/labels", "/shipments", "/shipments?status=in_transit&q=x&carrier=curier", "/settings",
+            "/warehouse/locations", "/warehouse/moves", "/orders", "/orders?method=flota&q=SRL", "/planning", "/trips", "/vehicles", "/labels", "/shipments", "/warehouse/loading", "/history", "/shipments?status=in_transit&q=x&carrier=curier", "/settings",
         })
         {
             Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync(path)).StatusCode);
@@ -210,7 +210,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         await CompanyAsync(new Company(Name: "Firma Test SRL"));
         using var browser = await LoginAsync("admin@example.com");
 
-        foreach (var page in new[] { "/", "/orders", "/planning", "/trips", "/vehicles", "/settings" })
+        foreach (var page in new[] { "/", "/orders", "/planning", "/trips", "/vehicles", "/labels", "/history", "/settings" })
         {
             var html = await TextAsync(browser, page);
             var bar = html[html.IndexOf("id=\"statusbar\"", StringComparison.Ordinal)..];

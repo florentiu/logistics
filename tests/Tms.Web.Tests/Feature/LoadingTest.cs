@@ -13,7 +13,8 @@ namespace Tms.Web.Tests.Feature;
 /// Încărcarea pe curse, prin HTTP (din <c>tests/Feature/LoadingTest.php</c>): planul confirmat al
 /// zilei are o cursă a unei mașini (două opriri) și o comandă printr-un transportator. Cursa are
 /// ultima oprire întâi; o încărcătură pleacă doar când tot e cules, iar atunci marfa iese din
-/// depozit. Fără modulul Încărcare, API-ul nu există. Pagina vine cu paginile.
+/// depozit. Fără modulul Încărcare, nici pagina, nici API-ul nu există. Pagina are și un test nou
+/// pentru ce arată fiecare încărcătură.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
@@ -79,6 +80,12 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal([second, first], loads.Single(l => l.Key == Trip).Orders.Select(o => o.Order.Number)); // ultima oprire intră prima
         Assert.Equal("Platformă curierat", loads.Single(l => l.Key == "platforma").Title);
 
+        var page = await PageAsync("/warehouse/loading"); // implicit: ultimul plan confirmat
+        Assert.Contains("confirmat la 18.11 16:30", page, StringComparison.Ordinal);
+        Assert.Contains($"<h2>{plate}</h2>", page, StringComparison.Ordinal);
+        Assert.Contains("Platformă curierat", page, StringComparison.Ordinal);
+        Assert.True(page.IndexOf($">{second}<", StringComparison.Ordinal) < page.IndexOf($">{first}<", StringComparison.Ordinal), "ultima oprire intră prima");
+
         Assert.Equal($"{plate}: 2 comenzi nu sunt culese ({second}, {first}). Culege-le întâi.", await RefusedAsync("2026-11-18", Trip));
 
         foreach (var number in new[] { first, second })
@@ -87,6 +94,7 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
             Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/pick")).Status);
         }
         Assert.Equal(LoadStatus.Ready, (await LoadsAsync()).Single(l => l.Key == Trip).Status); // gata de încărcare
+        Assert.Contains("Gata de încărcare", await PageAsync("/warehouse/loading?date=2026-11-18"), StringComparison.Ordinal);
 
         var loaded = (await browser.JsonAsync(HttpMethod.Post, "/api/loads/load", new JsonObject { ["date"] = "2026-11-18", ["load"] = Trip })).Body!["load"]!;
         Assert.Equal((Trip, plate, "loaded", 2), (loaded["key"]!.GetValue<string>(), loaded["title"]!.GetValue<string>(), loaded["status"]!.GetValue<string>(), loaded["orders"]!.GetValue<int>()));
@@ -96,7 +104,8 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(0, await database.ValueAsync<int>("SELECT count(*) FROM stock WHERE location = 'EXPEDIERE'")); // marfa a ieșit din depozit
         Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*) FROM loads WHERE plan_date = '2026-11-18' AND title = @plate AND user_name = 'Ana Test'", new { plate }));
         Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*) FROM history WHERE action = 'load.done' AND subject = @plate", new { plate }));
-        Assert.Equal(1, (await LoadsAsync()).Count(l => l.Status == LoadStatus.Loaded)); // 1 din 2 încărcate
+        Assert.Equal(1, (await LoadsAsync()).Count(l => l.Status == LoadStatus.Loaded));
+        Assert.Contains("1 din 2 încărcate", await PageAsync("/warehouse/loading"), StringComparison.Ordinal);
 
         // transportatorul: o comandă cu trei colete
         var picked = await database.ValueAsync<int>("SELECT id FROM picks WHERE order_number = @carrier", new { carrier });
@@ -112,6 +121,56 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal("Alege planul (ziua) și încărcătura.", await RefusedAsync("ieri", "platforma"));
         Assert.Equal("Alege planul (ziua) și încărcătura.", await RefusedAsync("2026-11-18", ""));
         Assert.Equal("Nu există încărcătura aceasta în planul confirmat din 17.11.2026.", await RefusedAsync("2026-11-17", "platforma"));
+        Assert.Contains("Planul din 17.11.2026 nu e confirmat", await PageAsync("/warehouse/loading?date=2026-11-17"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task EachLoadShowsItsOrdersInLoadingOrderAndWhatIsLeftToPick()
+    {
+        await database.ExecuteAsync("UPDATE vehicles SET driver = 'Ion Pop' WHERE id = @vehicle", new { vehicle });
+        var page = await PageAsync("/warehouse/loading?date=2026-11-18");
+
+        Assert.Contains("<title>Încărcare · TMS</title>", page, StringComparison.Ordinal);
+        Assert.Contains("value=\"2026-11-18\"", page, StringComparison.Ordinal);
+        Assert.Contains("0 din 2 încărcate", page, StringComparison.Ordinal);
+        var trip = Card(page, Trip);
+        Assert.Contains($"data-load=\"{Trip}\" data-date=\"2026-11-18\" data-title=\"{plate}\"", trip, StringComparison.Ordinal);
+        Assert.Matches("Ion Pop\\s*· 2 comenzi\\s*· \\d+ colete", trip);
+        Assert.Contains("<span class=\"statusbar-dot\" aria-hidden=\"true\"></span>Se culege: 2 de cules", trip, StringComparison.Ordinal);
+        Assert.Contains("class=\"status-chip is-warning\"", trip, StringComparison.Ordinal);
+        Assert.Contains("data-action=\"load\" disabled=\"disabled\">Încărcată</button>", trip, StringComparison.Ordinal);
+        Assert.Contains("<th class=\"num\">Oprirea</th>", trip, StringComparison.Ordinal);
+        Assert.Matches($"<td class=\"num cell-muted\">1</td>\\s*<td class=\"num\">2</td>\\s*<td class=\"mono fw-medium\">{second}</td>", trip); // întâi oprirea 2
+        Assert.Contains("Se încarcă în ordinea de sus", trip, StringComparison.Ordinal);
+
+        var carrierLoad = Card(page, "platforma");
+        Assert.Contains("Transportator\n          · o comandă\n          · 3 colete", carrierLoad, StringComparison.Ordinal);
+        Assert.DoesNotContain("Oprirea", carrierLoad, StringComparison.Ordinal);
+        Assert.DoesNotContain("Se încarcă în ordinea de sus", carrierLoad, StringComparison.Ordinal);
+
+        // culese: gata; încărcate: cine și când
+        foreach (var number in new[] { first, second })
+        {
+            var id = await database.ValueAsync<int>("SELECT id FROM picks WHERE order_number = @number", new { number });
+            await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/pick");
+        }
+        var readyPage = await PageAsync("/warehouse/loading");
+        Assert.Contains("0 din 2 încărcate", readyPage, StringComparison.Ordinal); // gata nu înseamnă încărcată
+        var ready = Card(readyPage, Trip);
+        Assert.Contains("data-action=\"load\">Încărcată</button>", ready, StringComparison.Ordinal);
+        Assert.Contains("class=\"status-chip is-accent\"", ready, StringComparison.Ordinal);
+        await browser.JsonAsync(HttpMethod.Post, "/api/loads/load", new JsonObject { ["date"] = "2026-11-18", ["load"] = Trip });
+        var gone = Card(await PageAsync("/warehouse/loading"), Trip);
+        Assert.Contains("<span class=\"small text-body-secondary\">la 18.11 17:00, Ana Test</span>", gone, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-action=\"load\"", gone, StringComparison.Ordinal);
+
+        // fără șofer: „Mașina proprie”; fără niciun plan confirmat: nimic de încărcat
+        await database.ExecuteAsync("UPDATE vehicles SET driver = NULL WHERE id = @vehicle", new { vehicle });
+        Assert.Matches("Mașina proprie\\s*· 2 comenzi", Card(await PageAsync("/warehouse/loading"), Trip));
+        await database.ExecuteAsync("DELETE FROM loads; DELETE FROM plan_items; DELETE FROM plans");
+        var none = await PageAsync("/warehouse/loading");
+        Assert.Contains("Niciun plan confirmat încă.", none, StringComparison.Ordinal);
+        Assert.Contains("value=\"\"", none, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -120,7 +179,9 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
         await new ModuleChoice(database.Database).SaveAsync(["inbound", "warehouse", "orders", "planning", "fleet", "history"]);
 
         Assert.Equal(HttpStatusCode.NotFound, (await browser.JsonAsync(HttpMethod.Post, "/api/loads/load", new JsonObject { ["date"] = "2026-11-18", ["load"] = "platforma" })).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/warehouse/loading")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Post, "/api/picks/prepare")).Status); // depozitul merge mai departe, cu încărcarea pe comandă
+        Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/warehouse/picking")).StatusCode);
 
         // fără Depozit, nici Încărcarea (are nevoie de ce e cules)
         await new ModuleChoice(database.Database).SaveAsync(["inbound", "orders", "planning", "fleet", "loading", "history"]);
@@ -132,6 +193,24 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
         await using var scope = app.Services.CreateAsyncScope();
 
         return await scope.ServiceProvider.GetRequiredService<LoadingService>().LoadsAsync(new DateOnly(2026, 11, 18));
+    }
+
+    private async Task<string> PageAsync(string path)
+    {
+        var page = await browser.GetAsync(path);
+        Assert.True(page.StatusCode == HttpStatusCode.OK, $"{path}: {page.StatusCode}");
+
+        return await page.Content.ReadAsStringAsync();
+    }
+
+    // secțiunea unei încărcături din pagină
+    private static string Card(string page, string key)
+    {
+        var start = page.IndexOf($"data-load=\"{key}\"", StringComparison.Ordinal);
+        Assert.True(start >= 0, $"Lipsește {key}");
+        var end = page.IndexOf("</section>", start, StringComparison.Ordinal);
+
+        return page[page.LastIndexOf("<section", start, StringComparison.Ordinal)..end];
     }
 
     private async Task<string> RefusedAsync(string date, string load)

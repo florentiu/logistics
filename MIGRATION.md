@@ -18,8 +18,8 @@ Schema bazei .NET e cea a bazei unei firme din Laravel. Nucleul nu știa oricum 
 2. ~~Nucleul (`core/` → `src/Tms.Core`), strat cu strat, cu testele lui~~
 3. ~~**Platforma** (`src/Tms.Web`): o singură bază de date, autentificare (ASP.NET Identity), secretele~~
 4. ~~Modulele, pe rând: Comenzi, Planificare (cu Setările), Depozit, Încărcare, Sosiri, Expedieri, Flotă, Etichete, Istoric~~
-5. Paginile: Blade → Razor. JS-ul și SCSS-ul rămân, cu Vite. ← *aici*
-6. Laravel se șterge; testul e2e (`tests/e2e/navigare.mjs`) trece pe .NET
+5. ~~Paginile: Blade → Razor. JS-ul și SCSS-ul rămân, cu Vite.~~
+6. Laravel se șterge; testul e2e (`tests/e2e/navigare.mjs`) trece pe .NET ← *aici*
 
 **Fără e-Transport (hotărât pe 20.11.2026).** Declarațiile RO e-Transport (XML-ul ANAF, schema,
 rezumatul cursei, „De rezolvat” pentru datele firmei) nu se portează. Codul portat deja în nucleu
@@ -220,11 +220,11 @@ Laravel (`php artisan tenants:migrate`) înainte.
 | `StockSearchSource`, `StockAttention` | aceleași: produsele și locațiile în Ctrl K; lipsuri, liste neculese, marfă uitată în recepție, locații blocate |
 | `tests/Feature/WarehouseTest.php`, `PickingTest.php` | `WarehouseTest`, `PickingTest`: paginile, API-ul, stocul, istoricul, căutarea, „De rezolvat” (vezi și „Paginile: ce e portat”) |
 | `Loading/LoadingModule`, `LoadingApiController` | `Modules/Loading/...`: `POST /api/loads/load` (o încărcătură pleacă doar când tot e cules) |
-| `tests/Feature/LoadingTest.php` | `LoadingTest`: API-ul, ordinea opririlor și starea încărcăturilor (prin `LoadingService`); pagina vine cu paginile |
+| `tests/Feature/LoadingTest.php` | `LoadingTest`: pagina, API-ul, ordinea opririlor și starea încărcăturilor (prin `LoadingService`) |
 | `Labels/LabelsModule`, `ParcelsController` | `Modules/Labels/...`: `/api/parcels` (coletele planului, câmpurile foii, corecturile); foile de tipărit sunt la „Paginile: ce e portat” |
 | `LaravelUrlGenerator` (`url()`) | `AppUrls`: din cererea curentă; fără cerere, din `Tms:Url` (ca `APP_URL`) |
 | `Controller::dayParam()` (`?date=`, implicit mâine) | `Request.Day(clock)`; o zi care nu există e ca lipsă (mâine) |
-| `AppSmokeTest.php` (foile, partea de API), `HistoryPageTest.php` (partea de API) | `ParcelsApiTest`; foile de tipărit în `LabelsPagesTest`; pagina Istoric vine cu ea |
+| `AppSmokeTest.php` (foile, partea de API), `HistoryPageTest.php` (partea de API) | `ParcelsApiTest` (și pagina Istoric: ordinea, căutarea, ziua); foile de tipărit în `LabelsPagesTest` |
 | `Shipping/ShippingModule` (`ShipmentsApiController`, `InnoshipWebhookController`) | `Modules/Shipping/...`: AWB, generare, stări, pași, urmărire, eticheta PDF, adresa webhook-ului (doar admin), `POST /webhooks/innoship/{token}` (fără cont și fără CSRF) |
 | `ShipmentsOnConfirm` (observatorul planului), `ShipmentSearch`, `ShipmentSearchSource`, `ShipmentAttention` | aceleași: expedierile la confirmare (dacă modulul e pornit), Ctrl K, „De rezolvat” |
 | `services.innoship.api_url`, `query_url` | `Tms:Innoship:ApiUrl`, `Tms:Innoship:QueryUrl` (implicit cele de producție) |
@@ -238,10 +238,8 @@ Laravel (`php artisan tenants:migrate`) înainte.
 multe module pornite. La fel testul „numărul exact primul”: în datele de test niciun număr nu
 e conținut în altul.
 
-**Încă nu:**
-- paginile modulelor (Comenzi, Planificare, Sosiri ...): la pasul 5, pe rând;
-- „modulele au tabelele lor” din `ModulesTest`: schema e un singur fișier (`0001_schema.sql`), nu
-  câte unul pe modul, deci nu se portează.
+**Nu se portează:** „modulele au tabelele lor” din `ModulesTest`. Schema e un singur fișier
+(`0001_schema.sql`), nu câte unul pe modul.
 
 **O diferență voită:** `/api/orders` refuză o oră care nu există (`2026-02-30 10:00:00`); PHP o
 muta în martie. Ca la data de pe foi.
@@ -282,6 +280,9 @@ modul în `Modules/<Modul>/Views/`. JS-ul și SCSS-ul rămân aceleași, cu Vite
 | `AppSmokeTest.php` (foile), `AuthTest.php` (`labels/trip/v1` fără cont), `CompanyModulesTest.php` (foile fără modul) | `LabelsPagesTest`, plus teste noi pentru ce scrie pe foi (expeditorul, transportul, oprirea, AWB-ul, UIT-ul), A4, previzualizare și tema paginii de tipărit |
 | `Shipping/Http/ShipmentsController` și `shipping::index` | `Modules/Shipping/Http/ShipmentsPagesController`, `Modules/Shipping/Views/Index.cshtml`; lista câte 50, cu `Pager`; `ShipmentSearch` are acum filtrul separat (`Filter`), rândurile unei pagini și numărătoarea |
 | `ShipmentsTest.php`, `InnoshipFlowTest.php` (pagina) | `ShipmentsTest` (meniul stărilor, filtrele, rândurile, acțiunile, comanda ștearsă, starea necunoscută), `InnoshipFlowTest` (Generează AWB, urmărirea, eticheta) |
+| `Loading/Http/LoadingController` și `loading::index` (`warehouse/loading`) | `Modules/Loading/Http/LoadingPagesController`, `Modules/Loading/Views/Index.cshtml`; fără `?date=` (sau cu una care nu există), ultimul plan confirmat (`Request.AskedDay`) |
+| `History/Http/HistoryController` și `history::index` | `Modules/History/Http/HistoryPagesController`, `Modules/History/Views/Index.cshtml`; `?date=` implicit azi |
+| `LoadingTest.php`, `HistoryPageTest.php` (paginile) | `LoadingTest` (plus un test nou: ordinea, opririle, ce e de cules, butonul, cine a încărcat, fără plan), `ParcelsApiTest` (Istoricul) |
 
 **Diferențe față de Laravel, la pagini:**
 - Pagina 429 („Prea multe încercări”) e ca celelalte. Laravel n-avea una a lui și arăta pagina

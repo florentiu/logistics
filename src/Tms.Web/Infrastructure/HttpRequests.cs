@@ -47,7 +47,8 @@ public static class HttpRequests
         public DateOnly DayOrToday(TimeProvider clock) =>
             request.AskedDay ?? DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 
-        private DateOnly? AskedDay =>
+        /// <summary>Ziua din <c>?date=yyyy-MM-dd</c>, dacă e una care există (încărcarea, unde lipsa înseamnă ultimul plan confirmat).</summary>
+        public DateOnly? AskedDay =>
             DateOnly.TryParseExact(request.Query["date"].ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
     }
 }

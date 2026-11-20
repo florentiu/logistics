@@ -1,0 +1,95 @@
+@model Tms.Web.Modules.Loading.Http.LoadingPage
+@using System.Globalization
+@using Tms.Loading
+@* Încărcăturile planului: pe fiecare mașină și transportator, comenzile în ordinea încărcării și cât e cules (src/pages/loading.js). *@
+<div class="loading-page" data-module="loading">
+  <div class="page-toolbar">
+    <form method="get" action="@Url.Content("~/warehouse/loading")" class="d-flex flex-wrap align-items-center gap-2" data-ref="filters">
+      <label class="small text-body-secondary" for="plan-date">Planul din</label>
+      <input type="date" id="plan-date" name="date" value="@Model.Day" class="form-control form-control-sm">
+    </form>
+    @if (Model.Confirmed is { } confirmed)
+    {
+      <span class="small text-body-secondary">confirmat la @confirmed.Format("dd.MM HH:mm")</span>
+    }
+    @if (Model.Loads.Count > 0)
+    {
+      <span class="ms-auto small text-body-secondary">@Model.Loaded din @Model.Loads.Count încărcate</span>
+    }
+  </div>
+
+  @foreach (var load in Model.Loads)
+  {
+    var status = load.Status;
+    <section class="tms-card load-card" data-load="@load.Key" data-date="@load.PlanDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" data-title="@load.Title">
+      <header class="tms-card-head">
+        <h2>@load.Title</h2>
+        <span class="small text-body-secondary">
+          @(load.IsFleet ? (string.IsNullOrEmpty(load.Vehicle?.Driver) ? "Mașina proprie" : load.Vehicle.Driver) : "Transportator")
+          · @(load.Orders.Count == 1 ? "o comandă" : load.Orders.Count + " comenzi")
+          · @(load.Parcels == 1 ? "un colet" : load.Parcels + " colete")
+        </span>
+        <span class="@Css.Classes("status-chip", ("is-" + status.Tone, status.Tone != ""))">
+          <span class="statusbar-dot" aria-hidden="true"></span>@(status.Title)@(status == LoadStatus.Picking ? $": {load.Waiting.Count} de cules" : "")
+        </span>
+        <span class="ms-auto">
+          @if (load.Loaded is { } loaded)
+          {
+            <span class="small text-body-secondary">la @loaded.At.Format("dd.MM HH:mm"), @loaded.By</span>
+          }
+          else
+          {
+            <button type="button" class="btn btn-sm btn-primary" data-action="load" disabled="@(status != LoadStatus.Ready)">Încărcată</button>
+          }
+        </span>
+      </header>
+      <div class="table-scroll">
+        <table class="table align-middle tms-table load-table">
+          <thead>
+            <tr>
+              <th class="num" title="Ordinea în care intră în mașină">#</th>
+              @if (load.IsFleet)
+              {
+                <th class="num">Oprirea</th>
+              }
+              <th>Comanda</th>
+              <th>Client</th>
+              <th>Localitate</th>
+              <th class="num">Colete</th>
+              <th>Culegere</th>
+            </tr>
+          </thead>
+          <tbody>
+            @foreach (var (o, i) in load.Orders.Select((o, i) => (o, i)))
+            {
+              <tr>
+                <td class="num cell-muted">@(i + 1)</td>
+                @if (load.IsFleet)
+                {
+                  <td class="num">@(o.Stop?.ToString(CultureInfo.InvariantCulture) ?? "—")</td>
+                }
+                <td class="mono fw-medium">@o.Order.Number</td>
+                <td>@o.Order.Client</td>
+                <td>@o.Order.City</td>
+                <td class="num">@o.Order.Packages.Count</td>
+                <td><span class="@Css.Classes("status-chip", ("is-" + o.Tone, o.Tone != ""))"><span class="statusbar-dot" aria-hidden="true"></span>@o.State</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (load.IsFleet)
+      {
+        <p class="load-hint">Se încarcă în ordinea de sus: ultima oprire intră prima, ca prima livrare să fie la ușă.</p>
+      }
+    </section>
+  }
+  @if (Model.Loads.Count == 0)
+  {
+    <div class="tms-card text-center cell-muted py-5">
+      @(Model.Date is { } day
+          ? $"Planul din {day.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)} nu e confirmat sau nu are nimic de încărcat."
+          : "Niciun plan confirmat încă. Încărcăturile apar după confirmarea planului (Planificare).")
+    </div>
+  }
+</div>
