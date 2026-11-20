@@ -221,10 +221,10 @@ Laravel (`php artisan tenants:migrate`) înainte.
 | `tests/Feature/WarehouseTest.php`, `PickingTest.php` | `WarehouseTest`, `PickingTest`: paginile, API-ul, stocul, istoricul, căutarea, „De rezolvat” (vezi și „Paginile: ce e portat”) |
 | `Loading/LoadingModule`, `LoadingApiController` | `Modules/Loading/...`: `POST /api/loads/load` (o încărcătură pleacă doar când tot e cules) |
 | `tests/Feature/LoadingTest.php` | `LoadingTest`: API-ul, ordinea opririlor și starea încărcăturilor (prin `LoadingService`); pagina vine cu paginile |
-| `Labels/LabelsModule`, `ParcelsController` | `Modules/Labels/...`: `/api/parcels` (coletele planului, câmpurile foii, corecturile); foile de tipărit (`labels/...`) vin cu paginile |
+| `Labels/LabelsModule`, `ParcelsController` | `Modules/Labels/...`: `/api/parcels` (coletele planului, câmpurile foii, corecturile); foile de tipărit sunt la „Paginile: ce e portat” |
 | `LaravelUrlGenerator` (`url()`) | `AppUrls`: din cererea curentă; fără cerere, din `Tms:Url` (ca `APP_URL`) |
 | `Controller::dayParam()` (`?date=`, implicit mâine) | `Request.Day(clock)`; o zi care nu există e ca lipsă (mâine) |
-| `AppSmokeTest.php` (foile, partea de API), `HistoryPageTest.php` (partea de API) | `ParcelsApiTest`; foile de tipărit și pagina Istoric vin cu paginile |
+| `AppSmokeTest.php` (foile, partea de API), `HistoryPageTest.php` (partea de API) | `ParcelsApiTest`; foile de tipărit în `LabelsPagesTest`; pagina Istoric vine cu ea |
 | `Shipping/ShippingModule` (`ShipmentsApiController`, `InnoshipWebhookController`) | `Modules/Shipping/...`: AWB, generare, stări, pași, urmărire, eticheta PDF, adresa webhook-ului (doar admin), `POST /webhooks/innoship/{token}` (fără cont și fără CSRF) |
 | `ShipmentsOnConfirm` (observatorul planului), `ShipmentSearch`, `ShipmentSearchSource`, `ShipmentAttention` | aceleași: expedierile la confirmare (dacă modulul e pornit), Ctrl K, „De rezolvat” |
 | `services.innoship.api_url`, `query_url` | `Tms:Innoship:ApiUrl`, `Tms:Innoship:QueryUrl` (implicit cele de producție) |
@@ -277,6 +277,9 @@ modul în `Modules/<Modul>/Views/`. JS-ul și SCSS-ul rămân aceleași, cu Vite
 | `InboundTest.php` (paginile) | `InboundTest`, plus teste noi pentru listă (stări, filtre, butoane), rampe (fereastra, rampele, pozițiile, culorile), recepție și Neconformități |
 | `Warehouse/Http/WarehouseController` (`warehouse`, `/putaway`, `/picking`, `/locations`, `/moves`) și `warehouse::*` | `Modules/Warehouse/Http/WarehousePagesController`, `Modules/Warehouse/Views/*.cshtml`; modelele paginilor în `WarehousePages.cs` (`StockPage`, `PutawayPage`, `PickingPage`, `LocationsPage` cu `RackRow`, `MovesPage`) |
 | `WarehouseTest.php`, `PickingTest.php` (paginile) | `WarehouseTest`, `PickingTest`, plus teste noi pentru Stoc (totaluri, rafturi, căutare), Depozitare (raftul sugerat, fără raft liber), Locații (rânduri, niveluri, blocate, căutare), Mișcări și Culegere (rândurile listelor, butoanele, lipsurile) |
+| `Labels/Http/LabelsController` (`labels/order/{nr}`, `labels/trip/{duba}`, `labels/parcel/{nr}/{n}`, `POST .../preview`), `Route::view('labels')`, `labels::index`, `labels::print` | `Modules/Labels/Http/LabelsPagesController`, `Modules/Labels/Views/Index.cshtml` și `Print.cshtml` (foile A6 sau câte 4 pe A4, `?embed=1`, `?date=`); modelul `LabelSheets` |
+| `abort(404, "Comanda X nu există.")` (mesajul pe pagina de eroare) | `ErrorPage.NotFound(HttpContext, "...")`: răspunsul rămâne gol, iar pagina 404 arată mesajul |
+| `AppSmokeTest.php` (foile), `AuthTest.php` (`labels/trip/v1` fără cont), `CompanyModulesTest.php` (foile fără modul) | `LabelsPagesTest`, plus teste noi pentru ce scrie pe foi (expeditorul, transportul, oprirea, AWB-ul, UIT-ul), A4, previzualizare și tema paginii de tipărit |
 
 **Diferențe față de Laravel, la pagini:**
 - Pagina 429 („Prea multe încercări”) e ca celelalte. Laravel n-avea una a lui și arăta pagina
@@ -298,6 +301,9 @@ modul în `Modules/<Modul>/Views/`. JS-ul și SCSS-ul rămân aceleași, cu Vite
 - Encoderul HTML din .NET scrie câteva semne ca entități (`+` ca `&#x2B;`, `'` ca `&#x27;`).
   Browserul le arată la fel. Unde Blade le scria ca atare și textul e sigur (Locații: „+1”),
   .NET le scrie tot ca atare.
+- Foile de tipărit nu încarcă interfața: bara lor de sus își ia culorile din tema standard,
+  scrisă în pagină (aceleași valori ca `_tokens.scss`, verificate de test). Laravel le punea din
+  pagina Aspect, iar fără ea rămâneau culorile vechi de rezervă.
 
 ## Cum se traduce codul
 

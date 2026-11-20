@@ -34,7 +34,7 @@ public sealed class ErrorsController : Controller
             return StatusCode(code);
         }
 
-        return View("~/Views/Errors/Error.cshtml", ErrorPage.For(code));
+        return View("~/Views/Errors/Error.cshtml", ErrorPage.For(code, HttpContext));
     }
 }
 
@@ -46,6 +46,23 @@ public sealed record ErrorPage(int Code, string Title, string Message)
     /// oprit, deci o excepție arată pagina „Ceva n-a mers” (<c>Tms__Debug</c>).
     /// </summary>
     public const string DebugSetting = "Tms:Debug";
+
+    private const string MessageKey = "tms.error";
+
+    /// <summary>
+    /// 404 cu mesajul lui pe pagina de eroare („Comanda CMD-1 nu există.”), ca <c>abort(404, ...)</c>
+    /// din Laravel. Răspunsul rămâne fără conținut, deci îl face pagina de eroare.
+    /// </summary>
+    public static NotFoundResult NotFound(HttpContext context, string message)
+    {
+        context.Items[MessageKey] = message;
+
+        return new NotFoundResult();
+    }
+
+    /// <summary>Pagina erorii, cu mesajul dat de pagina care a dat eroarea, dacă a dat unul.</summary>
+    public static ErrorPage For(int code, HttpContext context) =>
+        context.Items[MessageKey] is string message ? For(code) with { Message = message } : For(code);
 
     public static ErrorPage For(int code) => code switch
     {
