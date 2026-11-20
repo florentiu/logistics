@@ -195,6 +195,8 @@ Laravel (`php artisan tenants:migrate`) înainte.
 | `StockOnReceipt` (observatorul recepției) | același: la recepție, marfa bună intră în zona de recepție, dacă Depozitul e pornit |
 | `StockSearchSource`, `StockAttention` | aceleași: produsele și locațiile în Ctrl K; lipsuri, liste neculese, marfă uitată în recepție, locații blocate |
 | `tests/Feature/WarehouseTest.php`, `PickingTest.php` | `WarehouseTest`, `PickingTest`: API-ul, stocul, istoricul, căutarea, „De rezolvat”; paginile vin cu ele |
+| `Loading/LoadingModule`, `LoadingApiController` | `Modules/Loading/...`: `POST /api/loads/load` (o încărcătură pleacă doar când tot e cules) |
+| `tests/Feature/LoadingTest.php` | `LoadingTest`: API-ul, ordinea opririlor și starea încărcăturilor (prin `LoadingService`); pagina vine cu paginile |
 
 Încărcarea logo-ului are teste noi (tipul, mărimea, servirea, ștergerea): în PHP nu avea.
 
