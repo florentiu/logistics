@@ -61,6 +61,30 @@ public sealed class PlannerTest
     }
 
     [Fact]
+    public void BigOrderTakesAStartedTripBeforeANewVan()
+    {
+        // Pe drum, ocolul prin cursa spre Brașov (Otopeni → Brașov e lungit aici, ca pe un drum
+        // ocolit) trece de drumul dus-întors până la Otopeni, dar e în limita din Setări (60 km):
+        // comanda urcă pe cursa pornită, nu pornește a doua dubă.
+        var (depot, otopeni, brasov) = (DepotPoint, Order("APROAPE", "Otopeni", boxes: 8), Order("MARE", "Brașov", boxes: 8));
+        var roundTrip = 2 * DistanceMatrix.EstimateKm(depot, otopeni.Point);
+        var detour = roundTrip + 9;
+        var otopeniToBrasov = detour + DistanceMatrix.EstimateKm(depot, brasov.Point) - DistanceMatrix.EstimateKm(depot, otopeni.Point);
+        var roads = new RoadMatrix();
+        roads.Set(otopeni.Point.Key, brasov.Point.Key, otopeniToBrasov, 120);
+        roads.Set(brasov.Point.Key, otopeni.Point.Key, otopeniToBrasov, 120);
+        Order[] orders = [brasov, otopeni];
+
+        var near = Plan(orders, roads: roads).Order("APROAPE")!;
+        Assert.True(detour <= 60);
+        Assert.Equal((Method.Flota, "v1"), (near.Method, near.VehicleId));
+
+        // peste limită, pornește a doua dubă
+        var limited = Plan(orders, settings: new JsonObject { ["maxDetourBigKm"] = detour - 1 }, roads: roads).Order("APROAPE")!;
+        Assert.Equal((Method.Flota, "v2"), (limited.Method, limited.VehicleId));
+    }
+
+    [Fact]
     public void BigOrderTooFarForOneDayStaysUnplanned()
     {
         var order = Plan([Order("MARE", "Timișoara", boxes: 8)]).Order("MARE")!;
@@ -120,10 +144,11 @@ public sealed class PlannerTest
     /// <param name="moves">Nr. comandă → destinație, ca în API („vehicle:v2”, „curier”).</param>
     /// <param name="settings">Setările schimbate față de cele implicite.</param>
     /// <param name="vans">Câte dube are flota.</param>
-    private static Plan Plan(IReadOnlyList<Order> orders, Dictionary<string, string>? moves = null, JsonObject? settings = null, int vans = 2)
+    /// <param name="roads">Distanțele „reale”, unde testul le vrea altfel decât estimate.</param>
+    private static Plan Plan(IReadOnlyList<Order> orders, Dictionary<string, string>? moves = null, JsonObject? settings = null, int vans = 2, RoadMatrix? roads = null)
     {
         var fleet = Enumerable.Range(1, vans).Select(i => new Vehicle($"v{i}", $"B 0{i} TST", "Dubă", 430, 175, 190)).ToList();
-        var planner = new Planner(CompanySettings.FromArray(settings ?? []).Rules, fleet, Tms.Settings.Depot.Locate("București"), new DistanceMatrix());
+        var planner = new Planner(CompanySettings.FromArray(settings ?? []).Rules, fleet, Tms.Settings.Depot.Locate("București"), new DistanceMatrix(roads));
         var targets = (moves ?? []).Select(m => (m.Key, Target: MoveTarget.Parse(m.Value))).Where(m => m.Target is not null).ToDictionary(m => m.Key, m => m.Target!);
 
         return planner.Compute(orders, targets, RomanianClock.At(new DateTime(2026, 11, 18, 17, 0, 0)));

@@ -13,7 +13,7 @@ namespace Tms.Planning;
 /// <item>Comenzile mutate de dispecer pe flotă intră oricum: pe mașina aleasă sau unde
 /// ocolul e cel mai mic.</item>
 /// <item>Comenzile mari, de la cea mai îndepărtată: intră pe drumul unei curse pornite (ocol
-/// de cel mult MaxDetourBigKm) sau pornesc o mașină liberă.</item>
+/// de cel mult MaxDetourBigKm), iar doar dacă nu încap pe niciuna pornesc o mașină liberă.</item>
 /// <item>Comenzile mici aflate pe drumul unei curse (ocol de cel mult MaxDetourKm) urcă în
 /// mașină, începând cu cel mai mic ocol.</item>
 /// <item>Ordinea opririlor se scurtează (2-opt) și fiecare comandă își primește motivul.</item>
@@ -21,9 +21,6 @@ namespace Tms.Planning;
 /// </remarks>
 public sealed class FleetRoutes
 {
-    /// <summary>„Costul” de a porni încă o mașină, în km.</summary>
-    private const double StartKm = 50;
-
     private readonly PlanningRules rules;
 
     /// <summary>Mașina → cursa ei, în ordinea din flotă.</summary>
@@ -81,7 +78,7 @@ public sealed class FleetRoutes
 
     private void PlaceOneBig(Assignment order)
     {
-        (Route Route, Insertion At, double Cost)? best = null;
+        (Route Route, Insertion At)? best = null;
         var blocked = Blocked.Space;
         var minDetour = double.PositiveInfinity;
 
@@ -103,13 +100,9 @@ public sealed class FleetRoutes
                 blocked = Blocked.Route;
                 continue;
             }
-            // o mașină încă nepornită costă în plus; la egalitate o luăm pe cea mai mare
-            var cost = route.IsEmpty ? at.ExtraKm + StartKm : at.ExtraKm;
-            if (best is not { } current
-                || cost < current.Cost - 1e-6
-                || (Math.Abs(cost - current.Cost) <= 1e-6 && route.CapacityM3 > current.Route.CapacityM3))
+            if (best is not { } current || IsBetter(route, at, current.Route, current.At))
             {
-                best = (route, at, cost);
+                best = (route, at);
             }
         }
 
@@ -121,6 +114,26 @@ public sealed class FleetRoutes
         {
             order.LeaveUnplanned(WhyNotPlaced(order, blocked, minDetour));
         }
+    }
+
+    /// <summary>
+    /// O cursă pornită înaintea unei mașini noi, oricare ar fi ocolul (în limitele din Setări).
+    /// Apoi ocolul cel mai mic, iar la egalitate mașina cea mai mare.
+    /// </summary>
+    /// <remarks>
+    /// În PHP regula era un „cost” de 50 km pus pe o mașină nouă (<c>START_KM</c>). Pe distanțe
+    /// unde ocolul printr-o cursă pornită nu e mai lung decât drumul dus-întors al unei mașini
+    /// noi (cum sunt estimările), dădea același rezultat.
+    /// </remarks>
+    private static bool IsBetter(Route route, Insertion at, Route current, Insertion currentAt)
+    {
+        if (route.IsEmpty != current.IsEmpty)
+        {
+            return !route.IsEmpty;
+        }
+
+        return at.ExtraKm < currentAt.ExtraKm - 1e-6
+            || (Math.Abs(at.ExtraKm - currentAt.ExtraKm) <= 1e-6 && route.CapacityM3 > current.CapacityM3);
     }
 
     private string WhyNotPlaced(Assignment order, Blocked blocked, double minDetour)

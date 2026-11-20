@@ -423,23 +423,30 @@ le arăta oricum doar pe cele cunoscute. Pagina vede aceleași numere.
 - **Comparațiile se verifică și ele:** după ce un test golden trece, se strică temporar
   codul, ca să se vadă că testul pică. Planurile pică la volumul util al dubei și la
   2-opt. Culegerea pică (6 teste) dacă ia și de pe rafturile blocate. Costul de pornire
-  a unei mașini (50 km) nu se poate verifica (vezi mai jos).
+  a unei mașini (50 km) nu se putea verifica; s-a înlocuit cu regula lui (vezi mai jos).
 - **Testul în browser** (`tests/e2e/navigare.mjs`, 34 de verificări) a trecut pe .NET pe
   21.11.2026, fără nicio eroare de server. Baza era o copie a bazei de dezvoltare din Laravel,
   cu datele mutate pe ziua de azi, peste care a rulat `migrate`.
 
-## De hotărât după migrare
+## Hotărât după migrare
 
-Aici sunt lucruri găsite la portare care par greșite sau inutile în PHP. Nu se schimbă
-la portare, pentru că .NET face exact ce face PHP. Laravel e șters, deci se pot hotărî acum.
+Lucruri găsite la portare care păreau greșite sau inutile în PHP. La portare au rămas ca în
+PHP, iar după ștergerea lui Laravel s-au hotărât (21.11.2026):
 
-- **Costul de pornire a unei mașini (`FleetRoutes.StartKm`, 50 km) nu schimbă nicio
-  decizie.** O comandă mare intră pe o cursă pornită cu un ocol de cel mult depozit → comandă
-  → depozit, adică exact cât ar face o mașină nouă. Asta pentru că cel mai scurt drum între
-  două opriri nu e mai lung decât ocolul prin depozit. Deci cursa pornită e mereu cel puțin
-  la fel de ieftină, oricât ar costa pornirea (≥ 0). Iar dacă ocolul trece de
-  `MaxDetourBigKm`, cursa e exclusă oricum. Probabil intenția era alta (de exemplu: „pornește
-  o mașină nouă dacă ocolul e mare”).
+- **Logo-ul pe pagina de login:** se vede și fără cont (vezi „Diferențe față de Laravel, la
+  pagini”).
+- **Coloanele pentru funcțiile de autentificare oprite:** scoase din schemă (`0003`, vezi
+  „Schema”).
+- **Costul de pornire a unei mașini (`START_KM`, 50 km) nu schimba nicio decizie, deci s-a
+  scos.** O comandă mare intra pe o cursă pornită cu un ocol de cel mult depozit → comandă →
+  depozit, adică exact cât ar face o mașină nouă, pentru că cel mai scurt drum între două
+  opriri nu e mai lung decât ocolul prin depozit. Cursa pornită era deci mereu mai ieftină, iar
+  peste `MaxDetourBigKm` era exclusă oricum. Ce rămâne e regula pe care o dădeau cei 50 km,
+  scrisă direct (`FleetRoutes.IsBetter`): o cursă pornită, în limita ocolului din Setări, are
+  întâietate față de o mașină nouă. Planurile golden au rămas identice. Doar pe distanțe reale
+  ciudate (un drum mai rapid, dar mult mai lung decât ocolul prin depozit) .NET ia acum cursa
+  pornită și când PHP ar fi pornit altă mașină: acolo contează limita din Setări, ca în textul
+  ei („Mai departe de cursă, pornește altă mașină”). Testul: `PlannerTest.BigOrderTakesAStartedTripBeforeANewVan`.
 
 Pornirea, configurarea și testele: în [README](README.md).
 
