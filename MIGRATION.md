@@ -17,7 +17,9 @@ Schema bazei .NET e cea a bazei unei firme din Laravel. Nucleul nu știa oricum 
 1. ~~.NET 10 SDK, soluția, CI~~
 2. ~~Nucleul (`core/` → `src/Tms.Core`), strat cu strat, cu testele lui~~
 3. ~~**Platforma** (`src/Tms.Web`): o singură bază de date, autentificare (ASP.NET Identity), secretele, aspectul~~
-4. Modulele, pe rând: Comenzi, Planificare (cu Setările), Depozit, Încărcare, Sosiri, Expedieri, Flotă, Etichete, Istoric ← *aici*
+4. ~~Modulele, pe rând: Comenzi, Planificare (cu Setările), Depozit, Încărcare, Sosiri, Expedieri, Flotă, Etichete, Istoric~~
+5. Paginile: Blade → Razor. JS-ul și SCSS-ul rămân, cu Vite. ← *aici*
+6. Laravel se șterge; testul e2e (`tests/e2e/navigare.mjs`) trece pe .NET
 
 **Fără e-Transport (hotărât pe 20.11.2026).** Declarațiile RO e-Transport (XML-ul ANAF, schema,
 rezumatul cursei, „De rezolvat” pentru datele firmei) nu se portează. Codul portat deja în nucleu
@@ -26,8 +28,15 @@ rezumatul cursei, „De rezolvat” pentru datele firmei) nu se portează. Codul
 (peste 500 kg brut sau 10.000 lei fără TVA), ca foile să rămână identice cu cele din PHP.
 Fișierul golden `etransport-v1.json` rămâne cât rulează testele PHP. La pasul 5, pagina Curse
 (`src/pages/trips.js`) pierde butonul e-Transport.
-5. Paginile: Blade → Razor. JS-ul și SCSS-ul rămân, cu Vite.
-6. Laravel se șterge; testul e2e (`tests/e2e/navigare.mjs`) trece pe .NET
+
+**Fără date sintetice (hotărât pe 20.11.2026).** Comanda `tms:date-sintetice` umplea în Laravel
+o firmă de dezvoltare cu comenzi, sosiri, stoc, planuri și expedieri, cât încă nu erau date din
+ERP. Un produs real nu are date sintetice, deci nu se portează nimic din ele: nici
+`app/Synthetic` (`SyntheticData`, `Timeline`, `Catalog`, `Cui`), nici `synthetic()` din fiecare
+modul, nici `SyntheticDataTest`, partea lor din `ModulesTest` sau CUI-urile aleatorii din
+`ArrivalTest`. Rândul `synthetic` din settings, dacă e într-o bază preluată din Laravel, e
+ignorat: .NET citește rândurile după nume. Totul pleacă la pasul 6 cu Laravel, cu tot cu
+secțiunea „Date sintetice” din README. Testele .NET au datele lor fixe (`tests/Support/fixtures`).
 
 ## Nucleul: ce e portat
 
@@ -52,7 +61,7 @@ dedesubt, pentru că în .NET are și citirea rândurilor (`Row`) și a JSON-ulu
 | `tests/Unit/CarriersTest.php` | `CarriersTest` |
 | `tests/Unit/SettingsTest.php` | `SettingsTest` |
 | `tests/Unit/PlanningRulesTest.php` | `PlanningRulesTest` |
-| `tests/Unit/ArrivalTest.php` | `ArrivalTest`; CUI-urile datelor sintetice vin cu Tms.Web |
+| `tests/Unit/ArrivalTest.php` | `ArrivalTest`; fără CUI-urile datelor sintetice (nu se portează) |
 | `tests/Unit/InboundServiceTest.php` | `InboundServiceTest` |
 | `tests/Characterization/PlanningCharacterizationTest.php` | `PlanningCharacterizationTest`: `plan-cu-mutari.json`, `plan-fara-mutari.json`, `tinte-mutari.json`, `localitati.json`, `setari.json`, în memorie; `zi-confirmata.json` citește tabelele, deci e în Tms.Web.Tests (`ConfirmedDayCharacterizationTest`) |
 | `tests/Unit/OrderTest.php` | `OrderTest` |
@@ -161,8 +170,7 @@ Laravel (`php artisan tenants:migrate`) înainte.
 
 **Rămân pentru Tms.Web**, pentru că țin de aplicație sau de baza de date:
 - celelalte teste din `tests/Feature`;
-- `NavigationTest` (cu paginile);
-- CUI-urile datelor sintetice din `ArrivalTest`.
+- `NavigationTest` (cu paginile).
 
 ## Modulele: ce e portat
 
@@ -223,7 +231,6 @@ multe module pornite. La fel testul „numărul exact primul”: în datele de t
 e conținut în altul.
 
 **Încă nu:**
-- datele sintetice ale modulelor (`synthetic()`): vin cu `tms:date-sintetice`;
 - paginile (pagina Comenzi, cea principală, meniul): la pasul 5;
 - „modulele au tabelele lor” din `ModulesTest`: schema e un singur fișier (`0001_schema.sql`), nu
   câte unul pe modul, deci nu se portează.
