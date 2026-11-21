@@ -53,7 +53,7 @@
     "fleet": [
         {
             "id": "v1",
-            "plate": "B 01 TMS",
+            "plate": "B 01 LOG",
             "type": "Dubă",
             "cargo": {
                 "l": 430,
@@ -64,7 +64,7 @@
         },
         {
             "id": "v2",
-            "plate": "B 02 TMS",
+            "plate": "B 02 LOG",
             "type": "Dubă",
             "cargo": {
                 "l": 430,
@@ -75,7 +75,7 @@
         },
         {
             "id": "v3",
-            "plate": "B 03 TMS",
+            "plate": "B 03 LOG",
             "type": "Dubă",
             "cargo": {
                 "l": 430,
@@ -4234,7 +4234,7 @@
     "vehicles": [
         {
             "id": "v1",
-            "plate": "B 01 TMS",
+            "plate": "B 01 LOG",
             "type": "Dubă",
             "cargo": {
                 "l": 430,
@@ -5006,7 +5006,7 @@
         },
         {
             "id": "v2",
-            "plate": "B 02 TMS",
+            "plate": "B 02 LOG",
             "type": "Dubă",
             "cargo": {
                 "l": 430,
@@ -5259,7 +5259,7 @@
         },
         {
             "id": "v3",
-            "plate": "B 03 TMS",
+            "plate": "B 03 LOG",
             "type": "Dubă",
             "cargo": {
                 "l": 430,

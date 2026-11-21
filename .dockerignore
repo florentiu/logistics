@@ -6,8 +6,8 @@ node_modules
 **/obj
 **/TestResults
 tests
-src/Tms.Web/wwwroot/build
-src/Tms.Web/storage
+src/Logistics.Web/wwwroot/build
+src/Logistics.Web/storage
 docker/osrm/data
 docker/postgres/data
 .env

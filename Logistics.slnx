@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Logistics.Core/Logistics.Core.csproj" />
+    <Project Path="src/Logistics.Web/Logistics.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Logistics.Core.Tests/Logistics.Core.Tests.csproj" />
+    <Project Path="tests/Logistics.Testing/Logistics.Testing.csproj" />
+    <Project Path="tests/Logistics.Web.Tests/Logistics.Web.Tests.csproj" />
+  </Folder>
+</Solution>

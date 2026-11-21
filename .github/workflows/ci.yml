@@ -23,23 +23,23 @@ jobs:
     name: .NET (compilare și teste)
     runs-on: ubuntu-latest
 
-    # testele aplicației (Tms.Web.Tests) rulează pe PostgreSQL; baza de test o creează ele
+    # testele aplicației (Logistics.Web.Tests) rulează pe PostgreSQL; baza de test o creează ele
     services:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_USER: tms
-          POSTGRES_PASSWORD: tms-local
+          POSTGRES_USER: logistics
+          POSTGRES_PASSWORD: logistics-local
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U tms"
+          --health-cmd "pg_isready -U logistics"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
 
     env:
-      TMS_TEST_DATABASE: Host=127.0.0.1;Port=5432;Database=tms_dotnet_test;Username=tms;Password=tms-local
+      LOGISTICS_TEST_DATABASE: Host=127.0.0.1;Port=5432;Database=logistics_dotnet_test;Username=logistics;Password=logistics-local
 
     steps:
       - uses: actions/checkout@v7
@@ -64,25 +64,25 @@ jobs:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_USER: tms
-          POSTGRES_PASSWORD: tms-local
-          POSTGRES_DB: tms_visual
+          POSTGRES_USER: logistics
+          POSTGRES_PASSWORD: logistics-local
+          POSTGRES_DB: logistics_visual
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U tms -d tms_visual"
+          --health-cmd "pg_isready -U logistics -d logistics_visual"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
 
     env:
-      ConnectionStrings__Tms: Host=127.0.0.1;Port=5432;Database=tms_visual;Username=tms;Password=tms-local
+      ConnectionStrings__Logistics: Host=127.0.0.1;Port=5432;Database=logistics_visual;Username=logistics;Password=logistics-local
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://127.0.0.1:5319
-      Tms__Routing__OsrmUrl: http://127.0.0.1:9
-      Tms__Shipping__TrackEveryMinutes: '0'
-      TMS_VISUAL_EMAIL: vizual@example.test
-      TMS_VISUAL_PASSWORD: numai-pentru-capturi
+      Logistics__Routing__OsrmUrl: http://127.0.0.1:9
+      Logistics__Shipping__TrackEveryMinutes: '0'
+      LOGISTICS_VISUAL_EMAIL: vizual@example.test
+      LOGISTICS_VISUAL_PASSWORD: numai-pentru-capturi
 
     steps:
       - uses: actions/checkout@v7
@@ -105,13 +105,13 @@ jobs:
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          dotnet build src/Tms.Web/Tms.Web.csproj --configuration Release
-          dotnet run --project src/Tms.Web --configuration Release --no-build -- migrate
-          printf '%s\n' "$TMS_VISUAL_PASSWORD" "$TMS_VISUAL_PASSWORD" | dotnet run --project src/Tms.Web --configuration Release --no-build -- users create "$TMS_VISUAL_EMAIL" --name 'Ana Popescu' --role admin
-          docker exec -i "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U tms -d tms_visual < tests/visual/seed.sql
+          dotnet build src/Logistics.Web/Logistics.Web.csproj --configuration Release
+          dotnet run --project src/Logistics.Web --configuration Release --no-build -- migrate
+          printf '%s\n' "$LOGISTICS_VISUAL_PASSWORD" "$LOGISTICS_VISUAL_PASSWORD" | dotnet run --project src/Logistics.Web --configuration Release --no-build -- users create "$LOGISTICS_VISUAL_EMAIL" --name 'Ana Popescu' --role admin
+          docker exec -i "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U logistics -d logistics_visual < tests/visual/seed.sql
 
           mkdir -p TestResults
-          dotnet run --project src/Tms.Web --configuration Release --no-build > TestResults/web-visual.log 2>&1 &
+          dotnet run --project src/Logistics.Web --configuration Release --no-build > TestResults/web-visual.log 2>&1 &
           app_pid=$!
           trap 'kill "$app_pid" 2>/dev/null || true' EXIT
           curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 "$ASPNETCORE_URLS/health/ready"
@@ -119,13 +119,13 @@ jobs:
           run_browser() {
             docker run --rm --init --ipc=host --network host --platform linux/amd64 \
               --user "$(id -u):$(id -g)" --env HOME=/tmp --env CI=true \
-              --env TMS_VISUAL_EMAIL --env TMS_VISUAL_PASSWORD \
+              --env LOGISTICS_VISUAL_EMAIL --env LOGISTICS_VISUAL_PASSWORD \
               --volume "$PWD:/work" --workdir /work \
               mcr.microsoft.com/playwright:v1.49.1-noble npm run "$1"
           }
 
           run_browser test:visual
-          docker exec -i "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U tms -d tms_visual < tests/visual/warehouse-flow.sql
+          docker exec -i "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U logistics -d logistics_visual < tests/visual/warehouse-flow.sql
           run_browser test:warehouse
 
       - name: Rapoarte Playwright și jurnal la eșec

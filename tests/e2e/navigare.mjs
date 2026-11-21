@@ -1,19 +1,19 @@
-// Test în browser pentru navigarea fără reîncărcare (src/Tms.Web/Assets/navigator.js).
+// Test în browser pentru navigarea fără reîncărcare (src/Logistics.Web/Assets/navigator.js).
 //
-//   TMS_URL=http://localhost:5000 TMS_EMAIL=admin@firma.ro TMS_PASSWORD=… npm run test:e2e
+//   LOGISTICS_URL=http://localhost:5000 LOGISTICS_EMAIL=admin@firma.ro LOGISTICS_PASSWORD=… npm run test:e2e
 //
-// Rulează pe aplicația pornită (după npm run build: dotnet run --project src/Tms.Web), cu un
+// Rulează pe aplicația pornită (după npm run build: dotnet run --project src/Logistics.Web), cu un
 // administrator, pe o bază cu comenzi de azi și flotă. Nu salvează nimic.
 // Folosește Chrome-ul instalat (CHROME_PATH, implicit cel de pe macOS).
 
 import { chromium } from "playwright-core";
 
-const base = (process.env.TMS_URL ?? "http://localhost:5000").replace(/\/$/, "");
-const email = process.env.TMS_EMAIL;
-const password = process.env.TMS_PASSWORD;
+const base = (process.env.LOGISTICS_URL ?? "http://localhost:5000").replace(/\/$/, "");
+const email = process.env.LOGISTICS_EMAIL;
+const password = process.env.LOGISTICS_PASSWORD;
 const chrome = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 if (!email || !password) {
-  console.error("Lipsesc TMS_EMAIL și TMS_PASSWORD (un administrator).");
+  console.error("Lipsesc LOGISTICS_EMAIL și LOGISTICS_PASSWORD (un administrator).");
   process.exit(2);
 }
 
@@ -81,7 +81,7 @@ try {
     ["Curse", "/trips", ".leaflet-container", "Transport"],
     ["Vehicule", "/vehicles", ".viewport canvas", "Transport"],
     ["Foi colete", "/labels", ".labels-chip", "Transport"],
-    ["Setări", "/settings", ".settings-grid .tms-card", ""], // Administrare: în meniul contului, nu în bară
+    ["Setări", "/settings", ".settings-grid .app-card", ""], // Administrare: în meniul contului, nu în bară
     ["Panou principal", "/", ".kpi", ""],
   ];
   for (const [label, url, ready, section] of pages) {

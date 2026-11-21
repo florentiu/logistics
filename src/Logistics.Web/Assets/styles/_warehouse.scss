@@ -1,0 +1,313 @@
+@use "config" as *;
+
+// Depozit: stocul pe produse (locațiile ca etichete mici), depozitarea, rafturile pe
+// rânduri (o celulă pe locație: liberă, ocupată, blocată) și registrul mișcărilor.
+
+.stock-table td {
+  white-space: nowrap;
+}
+
+.stock-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  white-space: normal;
+}
+
+.stock-place {
+  padding: 0 6px;
+  font-size: 0.75rem;
+  line-height: 20px;
+  color: $ink-2;
+  white-space: nowrap;
+  text-decoration: none;
+  background: $surface-2;
+  border: $border-width solid $line;
+  border-radius: $radius;
+
+  &:hover {
+    color: $ink;
+    border-color: $ink-3;
+    text-decoration: none;
+  }
+}
+
+// ---------- Registrul de stoc ----------
+
+.moves-table td {
+  overflow-wrap: anywhere;
+}
+
+.moves-route,
+.moves-detail {
+  display: block;
+}
+
+.moves-detail {
+  font-size: 0.75rem;
+  color: $ink-2;
+}
+
+.moves-quantity {
+  white-space: nowrap;
+}
+
+@include media-breakpoint-down(md) {
+  .moves-table {
+    :is(th, td) {
+      padding-inline: 0.5rem;
+    }
+
+    td {
+      vertical-align: top;
+    }
+  }
+
+  .moves-kind {
+    width: 26%;
+  }
+
+  .moves-quantity {
+    white-space: normal;
+  }
+
+  .moves-route {
+    margin-top: 0.125rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .moves-page .list-filters :is(.form-control, .form-select, .btn) {
+    min-height: 44px;
+  }
+}
+
+// ---------- Depozitarea ----------
+
+.putaway-table {
+  :is(.num, .list-row-actions) {
+    white-space: nowrap;
+  }
+
+  @include media-breakpoint-down(sm) {
+    :is(th, td) {
+      padding-inline: 0.5rem;
+    }
+  }
+}
+
+.putaway-available {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0 0 0.875rem;
+  color: $ink-2;
+}
+
+.putaway-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr);
+  align-items: end;
+  gap: 0.75rem;
+
+  .quantity-field {
+    width: auto;
+  }
+}
+
+// ---------- Rafturile ----------
+
+.rack-toolbar .list-filters {
+  align-items: end;
+  border-bottom: 0;
+
+  .list-tools {
+    align-self: center;
+  }
+}
+
+.rack-toolbar,
+.rack-row {
+  margin-bottom: 0.75rem;
+}
+
+.rack-grid {
+  --rack-gap: 0.375rem;
+  --rack-padding: 0.5rem;
+  display: grid;
+  gap: var(--rack-gap);
+  padding: var(--rack-padding);
+}
+
+.rack-map {
+  --rack-cell-width: 8.75rem;
+  grid-template-columns: repeat(var(--columns), minmax(var(--rack-cell-width), 1fr));
+  min-width: calc(var(--columns) * (var(--rack-cell-width) + var(--rack-gap)) + 2 * var(--rack-padding) - var(--rack-gap));
+}
+
+.rack-results {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+}
+
+.rack-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  min-width: 0;
+  padding: 0.375rem 0.5rem;
+  text-align: left;
+  color: $ink;
+  background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
+
+  &.is-used {
+    background: soft($accent, 5%);
+    border-color: soft($accent, 25%);
+  }
+
+  &.is-blocked {
+    background: soft($danger, 5%);
+    border-color: soft($danger, 30%);
+  }
+
+  &:hover {
+    border-color: $ink-2;
+  }
+
+  &.is-none {
+    visibility: hidden;
+  }
+}
+
+.rack-cell-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.125rem 0.375rem;
+  width: 100%;
+
+  .status-chip {
+    font-size: 0.6875rem;
+  }
+}
+
+.rack-code {
+  font-size: 0.75rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.rack-what {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.75rem;
+  color: $ink-2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rack-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.625rem;
+  overflow-wrap: anywhere;
+}
+
+.rack-stock-list {
+  border: $border-width solid $line;
+  border-radius: $radius;
+
+  .quantity-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .stock-quantity {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+@media (pointer: coarse) {
+  .rack-cell,
+  .rack-toolbar .list-filters :is(.form-control, .btn),
+  .locations-page .modal-footer .btn,
+  .locations-page .modal-body input {
+    min-height: 44px;
+  }
+
+  .locations-page input {
+    font-size: 1rem;
+  }
+}
+
+// ---------- Culegerea ----------
+
+.picking-section {
+  margin-bottom: 0.75rem;
+}
+
+.picking-table td {
+  white-space: nowrap;
+}
+
+.pick-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: normal;
+
+  li {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  li + li {
+    margin-top: 2px;
+  }
+
+  .is-missing {
+    color: $danger;
+  }
+}
+
+.pick-where {
+  font-size: 0.75rem;
+}
+
+.pick-qty {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+:is(.locations-page, .picking-page, .putaway-page) .modal {
+  top: var(--app-editor-top, 0);
+  height: var(--app-editor-height, 100%);
+
+  .modal-body {
+    scroll-padding-block: 0.75rem;
+  }
+}
+
+.picking-page .modal {
+  --#{$prefix}modal-width: 680px;
+
+  .modal-body {
+    padding: 0;
+  }
+
+  .quantity-line,
+  .pick-note {
+    padding-inline: var(--#{$prefix}modal-padding);
+  }
+}
+
+.pick-note {
+  margin: 0;
+  padding-block: 0.75rem;
+  border-top: $border-width solid $line;
+}

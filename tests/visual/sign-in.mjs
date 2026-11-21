@@ -1,7 +1,7 @@
 function credentials() {
-  const email = process.env.TMS_VISUAL_EMAIL;
-  const password = process.env.TMS_VISUAL_PASSWORD;
-  if (!email || !password) throw new Error("Setează TMS_VISUAL_EMAIL și TMS_VISUAL_PASSWORD pentru contul de test.");
+  const email = process.env.LOGISTICS_VISUAL_EMAIL;
+  const password = process.env.LOGISTICS_VISUAL_PASSWORD;
+  if (!email || !password) throw new Error("Setează LOGISTICS_VISUAL_EMAIL și LOGISTICS_VISUAL_PASSWORD pentru contul de test.");
   return { Email: email, Password: password };
 }
 

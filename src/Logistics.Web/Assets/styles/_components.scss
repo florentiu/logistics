@@ -1,0 +1,551 @@
+@use "config" as *;
+
+// Componentele comune ale paginilor
+
+.app-card {
+  background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
+}
+
+.app-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 42px;
+  padding: 0.5rem 0.875rem;
+  border-bottom: $border-width solid $line;
+
+  &.border-top {
+    border-top: $border-width solid $line !important;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+}
+
+.app-card-body {
+  padding: 0.75rem;
+}
+
+// Meniul de stări (expedieri, sosiri): câte rânduri are fiecare stare; cea aleasă are
+// bara de accent la stânga.
+.status-menu {
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem 0;
+
+  @include media-breakpoint-down(lg) {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+// O stare: punctul în culoarea ei, numele și numărul de înregistrări.
+.status-menu-item {
+  --dot: #{$ink-3};
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 0.75rem;
+  color: $ink-2;
+  font-size: 0.8125rem;
+  text-decoration: none;
+
+  &:hover {
+    color: $ink;
+    background: $surface-2;
+    text-decoration: none;
+  }
+
+  &.active {
+    color: $ink;
+    font-weight: 600;
+    background: $accent-soft;
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      left: 0;
+      width: 2px;
+      background: $accent;
+    }
+  }
+
+  &.is-empty {
+    color: $ink-3;
+  }
+
+  &.is-accent {
+    --dot: #{$accent};
+  }
+
+  &.is-success {
+    --dot: #{$success};
+  }
+
+  &.is-warning {
+    --dot: #{$warning};
+  }
+
+  &.is-danger {
+    --dot: #{$danger};
+  }
+
+  .statusbar-dot {
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    background: var(--dot);
+    border-radius: calc(var(--app-radius) / 2);
+  }
+}
+
+.status-menu-count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: $ink-3;
+  font-weight: 400;
+
+  .is-danger:not(.is-empty) & {
+    color: $danger;
+    font-weight: 600;
+  }
+}
+
+// Starea unui rând (expediere, sosire): punct + text, în culoarea ei doar pentru probleme
+.status-chip {
+  --dot: #{$ink-3};
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+
+  .statusbar-dot {
+    width: 7px;
+    height: 7px;
+    background: var(--dot);
+    border-radius: calc(var(--app-radius) / 2);
+  }
+
+  &.is-accent {
+    --dot: #{$accent};
+  }
+
+  &.is-success {
+    --dot: #{$success};
+  }
+
+  &.is-warning {
+    --dot: #{$warning};
+  }
+
+  &.is-danger {
+    --dot: #{$danger};
+    color: $danger;
+    font-weight: 500;
+  }
+}
+
+// ---------- Metode de transport ----------
+
+@each $name in $lanes {
+  .lane-#{$name} {
+    --method-color: #{method($name)};
+  }
+}
+
+.method-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: calc(var(--app-radius) / 2);
+  background: var(--method-color, var(--app-ink-3));
+}
+
+// eticheta unei metode: bara de culoare la stânga, textul în culoarea textului
+.method-badge {
+  padding: 0.125rem 0.4rem 0.125rem 0.35rem;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  vertical-align: middle;
+  font-weight: 500;
+  color: $ink;
+  background: color-mix(in srgb, var(--method-color) 10%, var(--app-surface));
+  border-left: 3px solid var(--method-color);
+}
+
+// ---------- Etapa zilei (comenzi / planificare / încheiat) ----------
+
+.phase-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 28px;
+  padding: 0 0.6rem;
+  border: $border-width solid $line;
+  border-radius: $radius;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  color: $ink-2;
+  background: $surface;
+
+  .icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  strong {
+    color: $ink;
+    font-weight: 600;
+  }
+
+  &.is-orders,
+  &.is-planning {
+    border-color: color-mix(in srgb, var(--app-accent) 35%, var(--app-line));
+    color: $ink;
+    background: $accent-soft;
+  }
+
+  &.is-urgent {
+    border-color: $danger;
+    color: $danger;
+    background: soft($danger, 8%);
+
+    strong {
+      color: $danger;
+    }
+  }
+}
+
+// ---------- Panou principal ----------
+
+.dash {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.dash-heading {
+  margin: 0 0 0.625rem;
+  font-size: 0.9375rem;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+
+  @include media-breakpoint-down(lg) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include media-breakpoint-down(sm) {
+    gap: 0.5rem;
+  }
+
+  @media (max-width: 359.98px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.kpi {
+  position: relative;
+  display: block;
+  min-height: 112px;
+  padding: 0.75rem 1rem;
+  color: $ink;
+  text-decoration: none;
+  background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
+
+  @include media-breakpoint-down(sm) {
+    padding-inline: 0.75rem;
+  }
+
+  &-label {
+    @include label;
+    font-size: 0.8125rem;
+    color: $ink-2;
+  }
+
+  &-value {
+    margin: 0.375rem 0 0.25rem;
+    font-size: clamp(1.375rem, 2.2vw, 1.875rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  &-note {
+    font-size: 0.75rem;
+    color: $ink-2;
+  }
+
+  &.is-link {
+    .kpi-label {
+      padding-right: 0.75rem;
+    }
+
+    .icon {
+      position: absolute;
+      top: 0.875rem;
+      right: 0.625rem;
+      width: 14px;
+      height: 14px;
+      color: $accent;
+    }
+
+    &:hover {
+      color: $ink;
+      text-decoration: none;
+      background: $surface-2;
+    }
+  }
+
+  &.is-danger .kpi-value {
+    color: $danger;
+  }
+
+  &.is-success .kpi-value {
+    color: $success;
+  }
+}
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+
+  @include media-breakpoint-down(lg) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fleet-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0;
+  font-size: 0.8125rem;
+
+  a {
+    font-family: $font-mono;
+    font-weight: 500;
+  }
+
+  .progress {
+    --#{$prefix}progress-height: 6px;
+  }
+}
+
+.app-table {
+  --#{$prefix}table-bg: #{$surface};
+  margin: 0;
+  font-size: 0.8125rem;
+
+  th {
+    @include label;
+    font-size: 0.75rem;
+    color: $ink-2;
+    white-space: nowrap;
+  }
+
+  // capul tabelului: fundal discret, rămâne sus când se derulează
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: $surface-2;
+    border-bottom: $border-width solid $line-strong;
+  }
+
+  td,
+  th {
+    padding: 0.3125rem 0.75rem;
+    height: 32px;
+    line-height: 1.3;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// ---------- Comenzi ----------
+
+// Bara de filtre și acțiuni. Pe ecrane înguste, controalele trec pe rândul următor.
+.page-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
+
+  form {
+    flex-grow: 1;
+    min-width: 0;
+  }
+
+  :is(.form-control, .form-select, .btn) {
+    min-height: 30px;
+  }
+
+  .form-control,
+  .form-select {
+    width: auto;
+    min-width: min(150px, 100%);
+    max-width: 100%;
+  }
+
+  input[type="search"] {
+    min-width: min(240px, 100%);
+  }
+}
+
+.table-scroll {
+  overflow: auto;
+}
+
+.orders-table td {
+  white-space: nowrap;
+
+  // motivul rămâne pe un rând (textul întreg, la hover)
+  &.orders-reason span {
+    display: block;
+    max-width: 300px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.cell-muted {
+  color: $ink-2;
+}
+
+.icon-btn {
+  --#{$prefix}btn-padding-x: 0;
+  --#{$prefix}btn-padding-y: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+
+  .icon {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+// ---------- Setări ----------
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacer;
+  align-items: start;
+
+  // câmpurile integrării unui transportator, sub rândul lui
+  .carrier-integration td {
+    background: $surface-2;
+  }
+
+  .carrier-integration-fields {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem 0.75rem;
+
+    @include media-breakpoint-down(lg) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  // o secțiune pe toată lățimea (transportatorii: un tabel cu multe coloane)
+  .settings-wide {
+    grid-column: 1 / -1;
+  }
+
+  @include media-breakpoint-down(xl) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.settings-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+
+  @include media-breakpoint-down(sm) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .form-label {
+    margin-bottom: 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  .form-text {
+    margin-top: 0.2rem;
+    font-size: 12px;
+  }
+}
+
+.logo-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.logo-preview {
+  display: grid;
+  place-items: center;
+  width: 180px;
+  height: 90px;
+  flex-shrink: 0;
+  padding: 0.5rem;
+  // tablă de șah: se vede dacă logo-ul are fundal transparent
+  background: repeating-conic-gradient(var(--app-surface-2) 0% 25%, var(--app-surface) 0% 50%) 50% / 16px 16px;
+  border: $border-width solid $line;
+  border-radius: $radius;
+
+  img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+}
+
+.logo-controls {
+  flex: 1;
+  min-width: 220px;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: $spacer;
+}

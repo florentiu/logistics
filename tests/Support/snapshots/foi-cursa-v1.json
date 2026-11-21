@@ -1,5 +1,5 @@
 {
-    "vehicle": "B 01 TMS",
+    "vehicle": "B 01 LOG",
     "labels": [
         {
             "code": "CMD-30338-01",
@@ -27,7 +27,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 1,
                 "stops": 10,
@@ -71,7 +71,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 1,
                 "stops": 10,
@@ -115,7 +115,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 1,
                 "stops": 10,
@@ -159,7 +159,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 1,
                 "stops": 10,
@@ -203,7 +203,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 1,
                 "stops": 10,
@@ -247,7 +247,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 1,
                 "stops": 10,
@@ -291,7 +291,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 1,
                 "stops": 10,
@@ -335,7 +335,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 1,
                 "stops": 10,
@@ -379,7 +379,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 1,
                 "stops": 10,
@@ -423,7 +423,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 2,
                 "stops": 10,
@@ -467,7 +467,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 3,
                 "stops": 10,
@@ -511,7 +511,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 3,
                 "stops": 10,
@@ -555,7 +555,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 4,
                 "stops": 10,
@@ -599,7 +599,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 4,
                 "stops": 10,
@@ -643,7 +643,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 4,
                 "stops": 10,
@@ -687,7 +687,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 4,
                 "stops": 10,
@@ -731,7 +731,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 4,
                 "stops": 10,
@@ -775,7 +775,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 4,
                 "stops": 10,
@@ -819,7 +819,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 4,
                 "stops": 10,
@@ -863,7 +863,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 4,
                 "stops": 10,
@@ -907,7 +907,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 4,
                 "stops": 10,
@@ -951,7 +951,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 5,
                 "stops": 10,
@@ -995,7 +995,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 5,
                 "stops": 10,
@@ -1039,7 +1039,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 6,
                 "stops": 10,
@@ -1083,7 +1083,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 6,
                 "stops": 10,
@@ -1127,7 +1127,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 6,
                 "stops": 10,
@@ -1171,7 +1171,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 7,
                 "stops": 10,
@@ -1215,7 +1215,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 7,
                 "stops": 10,
@@ -1259,7 +1259,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 8,
                 "stops": 10,
@@ -1303,7 +1303,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 8,
                 "stops": 10,
@@ -1347,7 +1347,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 8,
                 "stops": 10,
@@ -1391,7 +1391,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 9,
                 "stops": 10,
@@ -1435,7 +1435,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 9,
                 "stops": 10,
@@ -1479,7 +1479,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 9,
                 "stops": 10,
@@ -1523,7 +1523,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 10,
                 "stops": 10,
@@ -1567,7 +1567,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 10,
                 "stops": 10,
@@ -1611,7 +1611,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 01 TMS",
+                "plate": "B 01 LOG",
                 "destination": "Târgu Jiu",
                 "stop": 10,
                 "stops": 10,

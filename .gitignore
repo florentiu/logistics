@@ -1,6 +1,6 @@
 # Interfața (Vite)
 /node_modules/
-/src/Tms.Web/wwwroot/build/
+/src/Logistics.Web/wwwroot/build/
 npm-debug.log
 
 # .NET
@@ -12,7 +12,7 @@ TestResults/
 *.received.json
 
 # Date locale: fișierele aplicației (logo-ul), rutarea, baza
-/src/Tms.Web/storage/
+/src/Logistics.Web/storage/
 /docker/osrm/data/
 /docker/postgres/data/
 

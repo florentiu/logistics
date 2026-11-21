@@ -1,12 +1,12 @@
--- Date fictive pentru capturile de referință. Se încarcă în baza tms_visual.
+-- Date fictive pentru capturile de referință. Se încarcă în baza logistics_visual.
 -- Orele scrise ca text sunt ora României (baza le ține ca momente).
 SET TIME ZONE 'Europe/Bucharest';
 
 INSERT INTO arrivals (number, supplier, expected_at, slot_minutes, dock, plate, status, announced_at, arrived_at)
 VALUES
-  ('AV-1701', 'Furnizor Nord SRL', '2026-11-18 08:30', 30, 1, 'B 17 TMS', 'at_gate', '2026-11-18 07:00', '2026-11-18 08:25'),
-  ('AV-1702', 'Distribuție Vest SRL', '2026-11-18 09:15', 45, 2, 'CJ 28 TMS', 'scheduled', '2026-11-18 07:15', NULL),
-  ('AV-1703', 'Ambalaje Central SRL', '2026-11-18 10:00', 30, 3, 'BV 32 TMS', 'received', '2026-11-18 07:20', '2026-11-18 09:53')
+  ('AV-1701', 'Furnizor Nord SRL', '2026-11-18 08:30', 30, 1, 'B 17 LOG', 'at_gate', '2026-11-18 07:00', '2026-11-18 08:25'),
+  ('AV-1702', 'Distribuție Vest SRL', '2026-11-18 09:15', 45, 2, 'CJ 28 LOG', 'scheduled', '2026-11-18 07:15', NULL),
+  ('AV-1703', 'Ambalaje Central SRL', '2026-11-18 10:00', 30, 3, 'BV 32 LOG', 'received', '2026-11-18 07:20', '2026-11-18 09:53')
 ON CONFLICT (number) DO NOTHING;
 
 INSERT INTO arrival_lines (arrival_id, position, code, name, unit, expected)
@@ -30,14 +30,14 @@ INSERT INTO shipments (order_number, plan_date, carrier_id, status, awb, parcels
 SELECT 'EXP-V' || lpad(n::text, 3, '0'), '2026-11-18',
        CASE WHEN n % 2 = 0 THEN 'curier' ELSE 'platforma' END,
        (ARRAY['in_transit', 'ready', 'booked'])[1 + n % 3],
-       CASE WHEN n % 3 <> 1 THEN 'TMS-' || (10000 + n)::text END, 1 + n % 4, '2026-11-18 10:00',
+       CASE WHEN n % 3 <> 1 THEN 'AWB-' || (10000 + n)::text END, 1 + n % 4, '2026-11-18 10:00',
        '2026-11-18 10:00'::timestamp + n * interval '1 minute'
 FROM generate_series(1, 52) AS n
 WHERE NOT EXISTS (SELECT 1 FROM shipments WHERE order_number = 'EXP-V' || lpad(n::text, 3, '0'));
 
 -- Aviz și listă cu multe poziții pentru verificarea derulării pe tabletă.
 INSERT INTO arrivals (number, supplier, expected_at, slot_minutes, dock, plate, status, announced_at, arrived_at, docked_at)
-VALUES ('AV-TAB-01', 'Furnizor Nord SRL', '2026-11-19 08:00', 45, 2, 'B 17 TMS', 'unloading',
+VALUES ('AV-TAB-01', 'Furnizor Nord SRL', '2026-11-19 08:00', 45, 2, 'B 17 LOG', 'unloading',
         '2026-11-19 07:00', '2026-11-19 07:50', '2026-11-19 08:05')
 ON CONFLICT (number) DO NOTHING;
 
@@ -69,7 +69,7 @@ ON CONFLICT (location, product_code, since) DO NOTHING;
 
 -- O cursă cu multe opriri, un transportator care așteaptă și unul încărcat.
 INSERT INTO vehicles (id, plate, type, cargo_l, cargo_w, cargo_h, payload, driver, sort)
-VALUES ('VIZ-INC', 'B 42 TMS', 'Dubă', 420, 190, 190, 1200, 'Ion Popescu', 1)
+VALUES ('VIZ-INC', 'B 42 LOG', 'Dubă', 420, 190, 190, 1200, 'Ion Popescu', 1)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO orders (number, received_at, client, city, county, zone, lat, lng, parcels, weight_kg, volume_m3, packages)
@@ -183,11 +183,11 @@ ON CONFLICT (arrival_id, code) DO NOTHING;
 INSERT INTO arrivals (number, supplier, expected_at, slot_minutes, dock, plate, status, announced_at, arrived_at, docked_at, received_at)
 VALUES
   ('AV-RP01', 'Ambalaje Central SRL', '2026-11-16 07:00', 90, 1, NULL, 'scheduled', '2026-11-16 06:00', NULL, NULL, NULL),
-  ('AV-RP02', 'Distribuție Vest SRL', '2026-11-16 07:45', 90, 1, 'CJ 28 TMS', 'at_gate', '2026-11-16 06:00', '2026-11-16 07:38', NULL, NULL),
-  ('AV-RP03', 'Furnizor Nord SRL', '2026-11-16 08:15', 90, 2, 'B 17 TMS', 'received', '2026-11-16 06:00', '2026-11-16 08:00', '2026-11-16 08:20', '2026-11-16 09:30'),
-  ('AV-RP04', 'Textil Prod SRL', '2026-11-16 09:00', 90, 3, 'BV 32 TMS', 'unloading', '2026-11-16 06:00', '2026-11-16 08:54', '2026-11-16 09:12', NULL),
-  ('AV-RP05', 'Distribuție Sud SRL', '2026-11-16 10:00', 90, NULL, 'AG 21 TMS', 'at_gate', '2026-11-16 06:00', '2026-11-16 09:55', NULL, NULL),
-  ('AV-RP06', 'Logistica Vest SRL', '2026-11-16 16:30', 90, 3, 'TM 52 TMS', 'received', '2026-11-16 06:00', '2026-11-16 16:24', '2026-11-16 16:32', '2026-11-16 17:45')
+  ('AV-RP02', 'Distribuție Vest SRL', '2026-11-16 07:45', 90, 1, 'CJ 28 LOG', 'at_gate', '2026-11-16 06:00', '2026-11-16 07:38', NULL, NULL),
+  ('AV-RP03', 'Furnizor Nord SRL', '2026-11-16 08:15', 90, 2, 'B 17 LOG', 'received', '2026-11-16 06:00', '2026-11-16 08:00', '2026-11-16 08:20', '2026-11-16 09:30'),
+  ('AV-RP04', 'Textil Prod SRL', '2026-11-16 09:00', 90, 3, 'BV 32 LOG', 'unloading', '2026-11-16 06:00', '2026-11-16 08:54', '2026-11-16 09:12', NULL),
+  ('AV-RP05', 'Distribuție Sud SRL', '2026-11-16 10:00', 90, NULL, 'AG 21 LOG', 'at_gate', '2026-11-16 06:00', '2026-11-16 09:55', NULL, NULL),
+  ('AV-RP06', 'Logistica Vest SRL', '2026-11-16 16:30', 90, 3, 'TM 52 LOG', 'received', '2026-11-16 06:00', '2026-11-16 16:24', '2026-11-16 16:32', '2026-11-16 17:45')
 ON CONFLICT (number) DO NOTHING;
 
 -- Acțiuni pentru pagina Istoric, separate de scenariile care scriu în jurnal.
@@ -197,8 +197,8 @@ SELECT '2026-11-15 09:00'::timestamptz + n * interval '3 minutes',
        CASE n % 4 WHEN 0 THEN 'arrival.checked_in' WHEN 1 THEN 'arrival.docked'
                   WHEN 2 THEN 'arrival.received' ELSE 'arrival.resolved' END,
        'AV-I' || lpad(n::text, 2, '0'),
-       CASE n % 4 WHEN 0 THEN '{"supplier":"Ambalaje Central SRL", "plate":"CJ 28 TMS"}'::json
-                  WHEN 1 THEN '{"dock":2, "plate":"BV 32 TMS"}'::json
+       CASE n % 4 WHEN 0 THEN '{"supplier":"Ambalaje Central SRL", "plate":"CJ 28 LOG"}'::json
+                  WHEN 1 THEN '{"dock":2, "plate":"BV 32 LOG"}'::json
                   WHEN 2 THEN '{"lines":3, "issues":["Folie de protecție: lipsă 3,5 KG", "Paleți returnabili: în plus 3 BUC"]}'::json
                   ELSE json_build_object('note', 'Furnizorul a confirmat diferența cantitativă și va trimite marfa lipsă la următoarea livrare. Recepția a fost închisă cu procesul-verbal PV-2026-' || n || '.') END
 FROM generate_series(1, 55) AS n
