@@ -4,6 +4,10 @@ using Tms.Shared;
 
 namespace Tms.Web.Modules.Inbound.Http;
 
+public sealed record DockSlot(Arrival Arrival, string Style);
+
+public sealed record DockLane(int Number, IReadOnlyList<DockSlot> Slots, int Tracks, Arrival? Active);
+
 /// <summary>
 /// Pagina Rampe: o linie pe rampă (și una „Fără rampă”, dacă e cazul), cu programările zilei
 /// pe ore. Fereastra e 06:00–20:00, lărgită la ore întregi dacă o programare iese din ea.
@@ -11,30 +15,28 @@ namespace Tms.Web.Modules.Inbound.Http;
 /// </summary>
 public sealed class DocksPage
 {
-    private readonly Dictionary<int, List<Arrival>> lanes = [];
-
-    private DocksPage(IReadOnlyList<Arrival> arrivals, InboundRules rules, DateTimeOffset start, DateTimeOffset end, DateTimeOffset now, DateOnly date)
+    private DocksPage(IReadOnlyList<Arrival> arrivals, InboundRules rules, DateTimeOffset start,
+        DateTimeOffset end, DateTimeOffset now, DateOnly date, IReadOnlyDictionary<int, Arrival> active)
     {
         Arrivals = arrivals;
-        Rules = rules;
         Start = start;
         End = end;
         Now = now;
         Date = date;
-        foreach (var arrival in arrivals)
-        {
-            var dock = arrival.Dock ?? 0;
-            if (!lanes.TryGetValue(dock, out var lane))
-            {
-                lanes[dock] = lane = [];
-            }
-            lane.Add(arrival);
-        }
+        GraceMinutes = rules.GraceMinutes;
+        var byDock = arrivals.ToLookup(arrival => arrival.Dock ?? 0);
+        var docks = byDock.Contains(0) ? rules.DockNumbers.Append(0) : rules.DockNumbers;
+        Lanes = [.. docks.Select(dock => Layout(dock, byDock[dock], active.GetValueOrDefault(dock)))];
+        Free = rules.Docks - active.Count;
     }
 
     public IReadOnlyList<Arrival> Arrivals { get; }
 
-    public InboundRules Rules { get; }
+    public IReadOnlyList<DockLane> Lanes { get; }
+
+    private int GraceMinutes { get; }
+
+    public int Free { get; }
 
     public DateTimeOffset Start { get; }
 
@@ -45,7 +47,8 @@ public sealed class DocksPage
     public DateOnly Date { get; }
 
     /// <summary>Sosirile zilei (fără cele anulate), pe fereastra zilei.</summary>
-    public static DocksPage For(IReadOnlyList<Arrival> arrivals, InboundRules rules, DateOnly date, DateTimeOffset now)
+    public static DocksPage For(IReadOnlyList<Arrival> arrivals, InboundRules rules, DateOnly date,
+        DateTimeOffset now, IReadOnlyDictionary<int, Arrival> active)
     {
         var start = RomanianClock.At(date.ToDateTime(new TimeOnly(6, 0)));
         var end = RomanianClock.At(date.ToDateTime(new TimeOnly(20, 0)));
@@ -58,22 +61,19 @@ public sealed class DocksPage
             end = rounded > end ? rounded : end;
         }
 
-        return new DocksPage(arrivals, rules, start, end, now, date);
+        return new DocksPage(arrivals, rules, start, end, now, date, active);
     }
 
     /// <summary>Câte ore are fereastra.</summary>
     public long Hours => Span / 3600;
 
-    /// <summary>Rampele depozitului, plus „Fără rampă” (0) dacă o sosire n-are una.</summary>
-    public IReadOnlyList<int> Docks => [.. Rules.DockNumbers, .. lanes.ContainsKey(0) ? new[] { 0 } : []];
+    public bool IsToday => DateOnly.FromDateTime(Now.DateTime) == Date;
 
     /// <summary>Linia „acum” se vede doar azi, cât e în fereastră.</summary>
-    public bool ShowsNow => DateOnly.FromDateTime(Now.DateTime) == Date && Now >= Start && Now <= End;
-
-    public IReadOnlyList<Arrival> Lane(int dock) => lanes.TryGetValue(dock, out var lane) ? lane : [];
+    public bool ShowsNow => IsToday && Now >= Start && Now <= End;
 
     /// <summary>Unde e ora în fereastră, în procente (0–100).</summary>
-    public double X(DateTimeOffset time) =>
+    private double X(DateTimeOffset time) =>
         Math.Clamp((double)(time.ToUnixTimeSeconds() - Start.ToUnixTimeSeconds()) / Span, 0, 1) * 100;
 
     /// <summary>Unde e eticheta orei <paramref name="hour"/> (de la începutul ferestrei), în procente.</summary>
@@ -82,17 +82,37 @@ public sealed class DocksPage
     /// <summary>Unde e linia „acum”, în procente.</summary>
     public string NowLeft => Percent(X(Now));
 
-    /// <summary>Locul și lățimea programării (cel puțin 0,5%, ca să se vadă).</summary>
-    public string SlotStyle(Arrival arrival) =>
-        $"left: {Percent(X(arrival.ExpectedAt))}%; width: {Percent(Math.Max(0.5, X(arrival.SlotEnd) - X(arrival.ExpectedAt)))}%";
-
     /// <summary>Culoarea programării: întârziată, recepționată (sau plecată), altfel starea ei.</summary>
     public string StateOf(Arrival arrival) =>
-        arrival.MinutesLate(Now) > Rules.GraceMinutes ? "late"
+        arrival.MinutesLate(Now) > GraceMinutes ? "late"
         : arrival.Status is ArrivalStatus.Received or ArrivalStatus.Departed ? "done"
         : arrival.Status.Value;
 
     private long Span => Math.Max(1, End.ToUnixTimeSeconds() - Start.ToUnixTimeSeconds());
+
+    // Fiecare programare ocupă primul rând în care încape, inclusiv lățimea minimă vizibilă.
+    private DockLane Layout(int dock, IEnumerable<Arrival> arrivals, Arrival? active)
+    {
+        List<double> trackEnds = [];
+        List<DockSlot> slots = [];
+        foreach (var arrival in arrivals)
+        {
+            var left = X(arrival.ExpectedAt);
+            var right = Math.Max(left + 0.5, X(arrival.SlotEnd));
+            var track = trackEnds.FindIndex(end => end <= left);
+            if (track < 0)
+            {
+                track = trackEnds.Count;
+                trackEnds.Add(right);
+            }
+            else
+            {
+                trackEnds[track] = right;
+            }
+            slots.Add(new DockSlot(arrival, $"--slot-left: {Percent(left)}%; --slot-width: {Percent(right - left)}%; --track: {track}"));
+        }
+        return new DockLane(dock, slots, Math.Max(1, trackEnds.Count), active);
+    }
 
     // ora întreagă a momentului (plus câteva ore), ora României
     private static DateTimeOffset Hour(DateTimeOffset time, int plus) =>

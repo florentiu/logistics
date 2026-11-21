@@ -169,7 +169,26 @@ public sealed class LocationsPage
 }
 
 /// <summary>Pagina Mișcări: registrul de stoc al zilei, cele mai noi întâi.</summary>
-public sealed record MovesPage(IReadOnlyList<StockMove> Moves, DateOnly Date)
+public sealed record MovesPage(IReadOnlyList<StockMove> Moves, int Total, DateOnly Date, MoveKind? Kind, string Query)
 {
     public string Day => Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    public bool HasFilters => Kind is not null || Query.Length > 0;
+
+    public static MovesPage Of(IReadOnlyList<StockMove> moves, DateOnly date, MoveKind? kind, string query)
+    {
+        var needle = AppSearch.Normalize(query);
+        if (kind is null && needle.Length == 0)
+        {
+            return new MovesPage(moves, moves.Count, date, kind, query);
+        }
+
+        IReadOnlyList<StockMove> shown =
+        [
+            .. moves.Where(move => (kind is null || move.Kind == kind)
+                && (needle.Length == 0 || AppSearch.Normalize($"{move.ProductCode} {move.ProductName} {move.From} {move.To} {move.Reference}")
+                    .Contains(needle, StringComparison.Ordinal))),
+        ];
+        return new MovesPage(shown, moves.Count, date, kind, query);
+    }
 }

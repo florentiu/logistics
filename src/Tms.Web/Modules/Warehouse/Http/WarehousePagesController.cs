@@ -66,14 +66,15 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
         return View("~/Modules/Warehouse/Views/Locations.cshtml", page);
     }
 
-    /// <summary>Registrul de stoc al unei zile (<c>?date=</c>, implicit azi), cele mai noi întâi.</summary>
+    /// <summary>Registrul de stoc al unei zile, filtrat după produs, locație, document sau tip.</summary>
     [HttpGet("warehouse/moves")]
-    public async Task<IActionResult> MovesAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> MovesAsync([FromQuery] string? q, [FromQuery] string? kind, CancellationToken cancellationToken)
     {
         var day = Request.DayOrToday(clock);
+        var moves = await warehouse.MovesOnAsync(day, cancellationToken).ConfigureAwait(false);
 
         ViewData["Title"] = "Mișcări";
 
-        return View("~/Modules/Warehouse/Views/Moves.cshtml", new MovesPage(await warehouse.MovesOnAsync(day, cancellationToken).ConfigureAwait(false), day));
+        return View("~/Modules/Warehouse/Views/Moves.cshtml", MovesPage.Of(moves, day, MoveKind.TryFrom(kind ?? ""), (q ?? "").Trim()));
     }
 }

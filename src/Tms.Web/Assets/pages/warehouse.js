@@ -33,7 +33,7 @@ export function mount(root, page) {
 
   const filters = ref("filters");
   filters?.addEventListener("change", (e) => {
-    if (e.target.matches('input[type="date"]')) filters.requestSubmit();
+    if (e.target.matches('select, input[type="date"]')) filters.requestSubmit();
   });
 
   const modalEl = ref("modal");

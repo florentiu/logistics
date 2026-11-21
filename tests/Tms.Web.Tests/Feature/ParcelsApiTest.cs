@@ -69,21 +69,38 @@ public sealed class ParcelsApiTest(TestDatabase database) : IAsyncLifetime
             $$$"""[{"at":"2026-11-18 17:00:00","user_id":{{{user}}},"user_name":"Ana Test","action":"plan.move","subject":"{{{order}}}"},{"at":"2026-11-18 17:00:00","user_id":{{{user}}},"user_name":"Ana Test","action":"label.corrected","subject":"{{{order}}}-01"}]""",
             (await database.RowsAsync("SELECT at, user_id, user_name, action, subject FROM history ORDER BY id")).ToJsonString());
 
-        // pagina Istoric: cele mai noi întâi, pe ziua de azi
+        await database.ExecuteAsync(
+            """
+            INSERT INTO history (at, user_name, action, subject, details) VALUES
+              ('2026-11-18 17:01+02', 'Sistem', 'action.removed', 'VECHE-1', '{}'),
+              ('2026-11-18 17:02+02', 'Sistem', 'plan.move', 'VECHE-2', 'null')
+            """);
+
+        // Cele mai noi întâi, pe ziua de azi. Intrările din formate vechi nu intră în numărătoare.
         var page = await PageAsync("/history");
         Assert.Matches(
-            $"Foaie corectată</td>\\s*<td class=\"mono fw-medium\">{order}-01</td>\\s*<td class=\"history-what\">Observații: — → Fragil</td>.*Mutare</td>\\s*<td class=\"mono fw-medium\">{order}</td>\\s*<td class=\"history-what\">Propunerea automată → Mașina B 02 TMS</td>",
+            $"Foaie corectată</span>.*>{order}-01</span>.*Observații: — → Fragil</span>.*Mutare</span>.*>{order}</span>.*Propunerea automată → Mașina B 02 TMS</span>",
             page.ReplaceLineEndings(" "));
-        Assert.Contains("<td>Ana Test</td>", page, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"mono\">17:00:00</td>", page, StringComparison.Ordinal);
+        Assert.Contains(">Ana Test</td>", page, StringComparison.Ordinal);
+        Assert.Contains(">17:00:00</time>", page, StringComparison.Ordinal);
         Assert.Contains("2 acțiuni", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("VECHE-", page, StringComparison.Ordinal);
         Assert.Contains("<title>Istoric · TMS</title>", page, StringComparison.Ordinal);
 
         var parcel = await PageAsync($"/history?q=+{order}-01+");
-        Assert.Contains("Foaie corectată", parcel, StringComparison.Ordinal);
-        Assert.DoesNotContain("Mutare", parcel, StringComparison.Ordinal);
+        Assert.Contains("Foaie corectată</span>", parcel, StringComparison.Ordinal);
+        Assert.DoesNotContain("Mutare</span>", parcel, StringComparison.Ordinal);
         Assert.Contains("1 acțiune", parcel, StringComparison.Ordinal);
         Assert.Contains($"name=\"q\" value=\"{order}-01\"", parcel, StringComparison.Ordinal);
+
+        var moves = await PageAsync($"/history?date=2026-11-18&q={order}&action=plan.move");
+        Assert.Contains("Mutare</span>", moves, StringComparison.Ordinal);
+        Assert.DoesNotContain("Foaie corectată</span>", moves, StringComparison.Ordinal);
+        Assert.Contains("1 acțiune", moves, StringComparison.Ordinal);
+        Assert.Contains("href=\"/history?date=2026-11-18\"", moves, StringComparison.Ordinal);
+        var unmatched = await PageAsync($"/history?q={order}-01&action=plan.move&page=20");
+        Assert.Contains("Nicio acțiune pentru filtrele alese.", unmatched, StringComparison.Ordinal);
+        Assert.Contains("0 acțiuni", unmatched, StringComparison.Ordinal);
 
         var yesterday = await PageAsync("/history?date=2026-11-17");
         Assert.Contains("Nicio acțiune în ziua aleasă.", yesterday, StringComparison.Ordinal);

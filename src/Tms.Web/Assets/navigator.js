@@ -206,7 +206,7 @@ function onClick(e) {
 function onSubmit(e) {
   const form = e.target;
   if (e.defaultPrevented || form.getAttribute("method")?.toLowerCase() !== "get" || "reload" in form.dataset) return;
-  const target = inside(form.action);
+  const target = inside(form.getAttribute("action") || window.location.href);
   if (!target) return;
 
   e.preventDefault();

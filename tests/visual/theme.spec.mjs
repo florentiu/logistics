@@ -1,19 +1,22 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./sign-in.mjs";
+import { signInCookies } from "./sign-in.mjs";
 
 const arrivals = "/inbound?date=2026-11-18";
 let cookies;
 
-test.beforeAll(async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ baseURL });
-  try {
-    const page = await context.newPage();
-    await signIn(page, arrivals);
-    await expect(page.getByRole("heading", { level: 1, name: "Sosiri" })).toBeVisible();
-    cookies = await context.cookies();
-  } finally {
-    await context.close();
-  }
+async function showKeyboard(page, height = 570) {
+  // Chromium headless nu are tastatură de sistem. Micșorăm numai zona vizibilă.
+  await page.evaluate((height) => {
+    Object.defineProperties(window.visualViewport, {
+      height: { value: height, configurable: true },
+      offsetTop: { value: 16, configurable: true },
+    });
+    window.visualViewport.dispatchEvent(new Event("resize"));
+  }, height);
+}
+
+test.beforeAll(async ({ playwright, baseURL }) => {
+  cookies = await signInCookies(playwright, baseURL);
 });
 
 test.beforeEach(async ({ page }) => {
@@ -114,17 +117,6 @@ test("lista expedierilor și acțiunile ei pe mobil", async ({ page }) => {
 
 test.describe("Cantități pe tabletă", () => {
   test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true });
-
-  async function showKeyboard(page, height = 570) {
-    // Chromium headless nu are tastatură de sistem. Micșorăm numai zona vizibilă.
-    await page.evaluate((height) => {
-      Object.defineProperties(window.visualViewport, {
-        height: { value: height, configurable: true },
-        offsetTop: { value: 16, configurable: true },
-      });
-      window.visualViewport.dispatchEvent(new Event("resize"));
-    }, height);
-  }
 
   test("recepția cu multe produse", async ({ page }) => {
     await page.goto("/inbound?date=2026-11-19");
@@ -333,5 +325,219 @@ test.describe("Locații pe tabletă și telefon", () => {
     await expect(results.getByRole("button", { name: "Detalii raft B-08-2, liberă" })).toBeVisible();
     await page.getByRole("link", { name: "Resetează căutarea" }).tap();
     await expect(aisle).toBeVisible();
+  });
+});
+
+test.describe("Registrul de stoc pe tabletă și telefon", () => {
+  test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true });
+
+  test("mișcările arată traseul și păstrează ziua la filtrare", async ({ page }) => {
+    await page.goto("/warehouse/moves?date=2026-11-19");
+    const table = page.getByRole("region", { name: "Tabel mișcări" });
+    const entries = table.locator("tbody tr");
+    const first = entries.first();
+    await expect(entries).toHaveCount(28);
+    await expect(first.getByText("Încărcare", { exact: true })).toBeVisible();
+    await expect(first.getByText("12,5 KG")).toBeVisible();
+    await expect(table.getByRole("columnheader", { name: "Traseu" })).toBeVisible();
+    await expect(page).toHaveScreenshot("miscari-tableta.png");
+
+    const header = table.getByRole("columnheader", { name: "Produs" });
+    const top = (await header.boundingBox()).y;
+    await table.evaluate((el) => { el.scrollTop = 160; });
+    expect(await table.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect((await header.boundingBox()).y).toBe(top);
+    await table.evaluate((el) => { el.scrollTop = 0; });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const product = first.getByRole("cell").nth(1);
+    await expect(product.getByText("Expediere → Încărcată")).toBeInViewport();
+    await expect(product.getByText("CMD-M07")).toBeInViewport();
+    await expect(product.getByText("Ion Ionescu")).toBeInViewport();
+    expect(await table.evaluate((el) => el.scrollWidth)).toBe(await table.evaluate((el) => el.clientWidth));
+    await expect(page).toHaveScreenshot("miscari-mobil.png");
+
+    const query = page.getByRole("searchbox", { name: "Căutare" });
+    await query.fill("cmdm07");
+    await query.press("Enter");
+    await expect(entries).toHaveCount(2);
+    const kind = page.getByLabel("Tip de mișcare");
+    await kind.selectOption("dispatch");
+    await expect(entries).toHaveCount(1);
+    await expect(first.getByText("Încărcare", { exact: true })).toBeVisible();
+    await expect(page.getByText("1 din 28 afișate")).toBeVisible();
+
+    await page.getByLabel("Ziua").fill("2026-11-17");
+    await expect(page.getByText("Nicio mișcare de stoc în ziua aleasă.")).toBeVisible();
+    await expect(query).toHaveValue("cmdm07");
+    await expect(kind).toHaveValue("dispatch");
+    await page.getByRole("link", { name: "Resetează filtrele" }).tap();
+    await expect(page).toHaveURL(/\/warehouse\/moves\?date=2026-11-17$/);
+    await expect(query).toHaveValue("");
+    await expect(kind).toHaveValue("");
+  });
+});
+
+test.describe("Neconformități pe tabletă și telefon", () => {
+  test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true });
+
+  test("neconformitățile păstrează avizul și diferențele lângă rezolvare", async ({ page }) => {
+    await page.goto("/inbound/issues");
+    const table = page.getByRole("region", { name: "Tabel neconformități" });
+    const row = table.getByRole("row").filter({ has: page.getByRole("link", { name: "AV-NC01", exact: true }) });
+    await expect(table.getByRole("row").nth(1)).toHaveText(/AV-NC01/);
+    await expect(row.getByText("lipsă 3,5 KG, deteriorat 1,5 KG")).toBeVisible();
+    await expect(row.getByText("în plus 3 BUC")).toBeVisible();
+    await expect(page).toHaveScreenshot("neconformitati-tableta.png");
+
+    const header = table.getByRole("columnheader", { name: "Aviz și furnizor" });
+    const top = (await header.boundingBox()).y;
+    await table.evaluate((el) => { el.scrollTop = 160; });
+    expect(await table.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect((await header.boundingBox()).y).toBe(top);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const query = page.getByRole("searchbox", { name: "Căutare" });
+    await query.fill("folie de protectie");
+    await query.press("Enter");
+    await expect(table.locator("tbody tr")).toHaveCount(1);
+    await expect(row.getByText("Paleți returnabili")).toBeInViewport();
+    expect(await table.evaluate((el) => el.scrollWidth)).toBe(await table.evaluate((el) => el.clientWidth));
+    const edit = row.getByRole("button", { name: "Rezolvă avizul AV-NC01" });
+    expect((await edit.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await edit.tap();
+
+    const dialog = page.getByRole("dialog", { name: "Rezolvă avizul AV-NC01" });
+    const note = dialog.getByLabel("Cum s-a rezolvat");
+    const save = dialog.getByRole("button", { name: "Salvează rezolvarea" });
+    await expect(note).toBeFocused();
+    await expect(dialog.getByText("Ambalaje Central SRL")).toBeVisible();
+    await expect(dialog.getByText("lipsă 3,5 KG, deteriorat 1,5 KG")).toBeVisible();
+    await expect(dialog.getByText("în plus 3 BUC")).toBeVisible();
+    await note.fill("Furnizorul trimite cantitatea lipsă.");
+    await expect(page).toHaveScreenshot("neconformitati-rezolvare-mobil.png");
+
+    const original = await save.boundingBox();
+    expect(original.y + original.height).toBeGreaterThan(316);
+    await showKeyboard(page, 300);
+    const footer = await save.boundingBox();
+    expect(footer.y + footer.height).toBeLessThanOrEqual(316);
+    const field = await note.boundingBox();
+    const body = await dialog.locator(".modal-body").boundingBox();
+    expect(field.y).toBeGreaterThanOrEqual(body.y);
+    expect(field.y + field.height).toBeLessThanOrEqual(body.y + body.height);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(edit).toBeFocused();
+    await page.getByRole("link", { name: "Resetează căutarea" }).tap();
+    await expect(table.locator("tbody tr")).toHaveCount(14);
+  });
+});
+
+test.describe("Programul rampelor pe tabletă și telefon", () => {
+  test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true });
+
+  test("rampele separă programările suprapuse și deschid avizul ales", async ({ page }) => {
+    await page.goto("/inbound/docks?date=2026-11-16");
+    const schedule = page.getByRole("region", { name: "Programul rampelor" });
+    const firstDock = schedule.getByRole("region", { name: "Rampa 1", exact: true });
+    const first = firstDock.getByRole("link", { name: /AV-RP01/ });
+    const second = firstDock.getByRole("link", { name: /AV-RP02/ });
+    await expect(first).toHaveAccessibleName(/07:00–08:30.*Întârzie/);
+    await expect(second).toHaveAccessibleName(/07:45–09:15.*La poartă/);
+    const a = await first.boundingBox();
+    const b = await second.boundingBox();
+    expect(a.x + a.width).toBeGreaterThan(b.x);
+    expect(a.y + a.height).toBeLessThanOrEqual(b.y);
+    await expect(schedule.getByRole("region", { name: "Rampa 4" }).getByText("Nicio programare.")).toBeVisible();
+    await expect(page).toHaveScreenshot("rampe-tableta.png");
+
+    const label = firstDock.getByRole("heading");
+    const left = (await label.boundingBox()).x;
+    const afternoon = schedule.getByRole("link", { name: /AV-RP06/ });
+    await expect(afternoon).not.toBeInViewport();
+    await schedule.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+    await expect(afternoon).toBeInViewport();
+    expect((await label.boundingBox()).x).toBe(left);
+    await schedule.evaluate((el) => { el.scrollLeft = 0; });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(second.getByText("07:45–09:15")).toBeInViewport();
+    await expect(second.getByText("La poartă")).toBeInViewport();
+    expect((await second.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    expect(await schedule.evaluate((el) => el.scrollWidth)).toBe(await schedule.evaluate((el) => el.clientWidth));
+    await expect(page).toHaveScreenshot("rampe-mobil.png");
+
+    const date = page.getByLabel("Ziua", { exact: true });
+    await date.fill("2026-11-15");
+    await expect(schedule.getByText("Nicio programare.")).toHaveCount(4);
+    await date.fill("2026-11-16");
+    await second.tap();
+    await expect(page.getByRole("heading", { level: 1, name: "Sosiri" })).toBeVisible();
+    await expect(page.getByRole("row", { name: /AV-RP02/ })).toBeVisible();
+    await expect(page.getByRole("row", { name: /AV-RP01/ })).toHaveCount(0);
+  });
+});
+
+test.describe("Istoric pe tabletă și telefon", () => {
+  test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true });
+
+  test("istoricul păstrează contextul operațiunilor și filtrele între pagini", async ({ page }) => {
+    await page.goto("/history?date=2026-11-15");
+    const table = page.getByRole("region", { name: "Tabel istoric" });
+    const rows = table.locator("tbody tr");
+    const first = rows.first();
+    await expect(rows).toHaveCount(50);
+    await expect(first.getByRole("cell", { name: "AV-I55", exact: true })).toBeVisible();
+    await expect(page.getByText("1–50 din 55 de acțiuni")).toBeInViewport();
+    await expect(page).toHaveScreenshot("istoric-tableta.png");
+
+    const header = table.getByRole("columnheader", { name: "Acțiune", exact: true });
+    const top = (await header.boundingBox()).y;
+    await table.evaluate((el) => { el.scrollTop = 200; });
+    expect(await table.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect((await header.boundingBox()).y).toBe(top);
+    await table.evaluate((el) => { el.scrollTop = 0; });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(first.getByRole("cell").nth(0)).toHaveText(/Diferențe lămurite.*11:45:00.*Ana Popescu/s);
+    await expect(first.getByRole("cell").nth(1)).toHaveText(/AV-I55.*procesul-verbal PV-2026-55/s);
+    expect(await table.evaluate((el) => el.scrollWidth)).toBe(await table.evaluate((el) => el.clientWidth));
+    const next = page.getByRole("link", { name: "Pagina următoare" });
+    await expect(next).toBeInViewport();
+    await expect(page).toHaveScreenshot("istoric-mobil.png");
+
+    const query = page.getByRole("searchbox", { name: "Referință" });
+    const action = page.getByLabel("Tip de acțiune");
+    const day = page.getByLabel("Ziua");
+    const search = page.getByRole("button", { name: "Caută", exact: true });
+    await query.fill("av-i");
+    await search.tap();
+    await expect(next).toHaveAttribute("href", /date=2026-11-15.*q=av-i.*page=2/);
+    await next.tap();
+    await expect(rows).toHaveCount(5);
+    await expect(page.getByText("51–55 din 55 de acțiuni")).toBeVisible();
+    await expect(query).toHaveValue("av-i");
+    await expect(day).toHaveValue("2026-11-15");
+
+    await page.goto("/history?date=2026-11-15&q=av-i&page=2147483647");
+    await expect(rows).toHaveCount(5);
+    await expect(page.getByRole("navigation", { name: "Paginare" }).locator('[aria-current="page"]')).toHaveText("2");
+
+    await action.selectOption("arrival.received");
+    await search.tap();
+    await expect(rows).toHaveCount(14);
+    await expect(action).toHaveValue("arrival.received");
+    await expect(first.getByRole("cell").nth(1)).toHaveText(/AV-I54.*lipsă 3,5 KG.*în plus 3 BUC/s);
+    await query.fill("AV-I55");
+    await search.tap();
+    await expect(page.getByText("Nicio acțiune pentru filtrele alese.")).toBeVisible();
+
+    await page.getByRole("link", { name: "Resetează filtrele" }).tap();
+    await expect(page).toHaveURL(/\/history\?date=2026-11-15$/);
+    await expect(rows).toHaveCount(50);
+    await day.fill("2026-11-14");
+    await search.tap();
+    await expect(page.getByText("Nicio acțiune în ziua aleasă.")).toBeVisible();
   });
 });

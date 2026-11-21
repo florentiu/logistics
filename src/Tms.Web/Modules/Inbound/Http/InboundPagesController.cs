@@ -36,12 +36,26 @@ public sealed class InboundPagesController(IArrivalRepository arrivals, InboundS
     [HttpGet("inbound/docks")]
     public async Task<IActionResult> DocksAsync(CancellationToken cancellationToken)
     {
-        var date = Request.DayOrToday(clock);
+        var now = clock.GetLocalNow();
+        var date = Request.AskedDay ?? DateOnly.FromDateTime(now.DateTime);
         IReadOnlyList<Arrival> day = [.. (await arrivals.OfDayAsync(date, cancellationToken).ConfigureAwait(false)).Where(a => a.Status != ArrivalStatus.Cancelled)];
+        Dictionary<int, Arrival> active = [];
+        if (date == DateOnly.FromDateTime(now.DateTime))
+        {
+            var docks = await Task.WhenAll(inbound.Rules.DockNumbers.Select(async dock =>
+                (Dock: dock, Arrival: await arrivals.UnloadingAtAsync(dock, cancellationToken).ConfigureAwait(false)))).ConfigureAwait(false);
+            foreach (var (dock, arrival) in docks)
+            {
+                if (arrival is not null)
+                {
+                    active.Add(dock, arrival);
+                }
+            }
+        }
 
         ViewData["Title"] = "Rampe";
 
-        return View("~/Modules/Inbound/Views/Docks.cshtml", DocksPage.For(day, inbound.Rules, date, clock.GetLocalNow()));
+        return View("~/Modules/Inbound/Views/Docks.cshtml", DocksPage.For(day, inbound.Rules, date, now, active));
     }
 
     /// <summary>Recepția unei sosiri: cât a venit din fiecare produs și cât e deteriorat.</summary>
@@ -58,12 +72,14 @@ public sealed class InboundPagesController(IArrivalRepository arrivals, InboundS
         return View("~/Modules/Inbound/Views/Receive.cshtml", arrival);
     }
 
-    /// <summary>Sosirile recepționate cu diferențe încă nelămurite.</summary>
+    /// <summary>Sosirile recepționate cu diferențe încă nelămurite, căutate după aviz, furnizor sau produs.</summary>
     [HttpGet("inbound/issues")]
-    public async Task<IActionResult> IssuesAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> IssuesAsync([FromQuery] string? q, CancellationToken cancellationToken)
     {
+        var issues = await arrivals.WithOpenIssuesAsync(cancellationToken).ConfigureAwait(false);
+
         ViewData["Title"] = "Neconformități";
 
-        return View("~/Modules/Inbound/Views/Issues.cshtml", await arrivals.WithOpenIssuesAsync(cancellationToken).ConfigureAwait(false));
+        return View("~/Modules/Inbound/Views/Issues.cshtml", IssuesPage.Of(issues, (q ?? "").Trim()));
     }
 }

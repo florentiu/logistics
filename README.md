@@ -73,9 +73,10 @@ Pagina **Istoric** (`/history`) arată, pe zile, cine a făcut ce și la ce oră
   cu „(toată comanda)” pentru câmpurile care se aplică tuturor coletelor;
 - pașii sosirilor, ai depozitului, ai încărcării și ai expedierilor.
 
-Se poate căuta după comandă sau colet (`?q=`). Fiecare rând păstrează numele utilizatorului și
-valorile de atunci, deci istoricul rămâne la fel și după ce un cont sau o mașină se schimbă. Ce
-se face din consolă apare pe numele „Sistem”.
+Se poate căuta după referință (`?q=`) și filtra după tipul acțiunii (`?action=`). Jurnalul
+afișează 50 de acțiuni pe pagină, începând cu cele mai recente. Fiecare rând păstrează numele
+utilizatorului și valorile de atunci, deci istoricul rămâne la fel și după ce un cont sau o mașină
+se schimbă. Ce se face din consolă apare pe numele „Sistem”.
 
 ## Module
 
@@ -151,7 +152,7 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   `Assets/styles/_skin.scss`, iar JavaScript și scena 3D le citesc cu `token()`.
 - Formularul comun de dialog este `Views/Shared/_ActionModal.cshtml`. Modulele Sosiri,
   Depozit și Expedieri îi completează titlul, câmpurile și acțiunea de salvare.
-- Comenzi, Stoc, Sosiri, Depozitare și Expedieri folosesc panoul din `Assets/styles/_list.scss`.
+- Comenzi, Stoc, Sosiri, Neconformități, Depozitare, Mișcări și Expedieri folosesc panoul din `Assets/styles/_list.scss`.
   Filtrele sunt deasupra tabelului, iar sumarul și paginarea stau în
   `Views/Shared/_ListFooter.cshtml`.
 - În Recepție, Depozitare și Culegere, câmpurile de cantitate stau lângă produs. Bara de
@@ -286,11 +287,13 @@ al furnizorului (din ERP): ce produse vin, cât, când și pe ce rampă e progra
 - **Sosiri** (`/inbound`): lista zilei, cu stările și pasul următor al fiecărui camion.
   Întârzierea (peste 15 minute) și așteptarea prea lungă la poartă (30 de minute) se văd în
   coloana Stare.
-- **Rampe** (`/inbound/docks`): rampele pe ore, cu programările și ora de acum. O rampă
-  primește un singur camion odată.
+- **Rampe** (`/inbound/docks`) afișează programările pe ore, cu intervalele suprapuse pe rânduri
+  separate. Pe telefon, programările sunt listate pe rampă. Pentru ziua curentă se văd rampele
+  libere și avizele aflate în descărcare. O rampă primește un singur camion odată.
 - **Recepția** (`/inbound/receive/{id}`): cantitățile pe produs, cu diferența calculată pe loc.
-  Lipsurile, plusurile și marfa deteriorată ajung în **Neconformități** (`/inbound/issues`),
-  până când cineva scrie cum s-au lămurit.
+- **Neconformități** (`/inbound/issues`) afișează avizele cu lipsuri, surplusuri sau marfă
+  deteriorată. Căutarea găsește avizele după număr, furnizor sau produs. Dialogul arată diferențele
+  în timp ce scrii nota, iar nota salvată se vede în recepție.
 - **Reguli:** 4 rampe, programări de 60 de minute, toleranță 15 minute, așteptare la poartă 30
   de minute (`Tms.Inbound.InboundRules`). Deocamdată sunt valorile implicite; urmează să se
   aleagă în Setări.
@@ -329,9 +332,10 @@ intră marfa, și de Comenzi, pentru care se culege).
 - **Locații** (`/warehouse/locations`): harta rafturilor pe rânduri și niveluri. Căutarea după
   codul raftului, codul produsului sau denumire afișează locațiile găsite. Deschide un raft pentru
   stoc, motivul blocării și acțiunea de blocare sau deblocare.
-- **Mișcări** (`/warehouse/moves`): registrul de stoc al zilei: intrările din recepție,
-  depozitările, culegerile și încărcările, cu avizul sau comanda și cine le-a făcut. Stocul se
-  schimbă doar printr-o mișcare, deodată cu registrul.
+- **Mișcări** (`/warehouse/moves`) afișează intrările din recepție, depozitările, culegerile și
+  încărcările, cu traseul, documentul și operatorul. Ziua și
+  tipul se pot selecta, iar căutarea găsește produsul, locația, avizul sau comanda. Stocul se
+  schimbă odată cu înregistrarea mișcării în registru.
 - **De rezolvat:** listele cu lipsuri care se pot completa acum din stoc, comenzile fără stoc
   destul, listele neculese de peste 3 ore, marfa care stă în recepție de peste 2 ore, comenzile
   fără listă de culegere și locațiile blocate.

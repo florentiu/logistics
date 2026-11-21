@@ -1,27 +1,45 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Primitives;
 using Tms.History;
 using Tms.Web.Infrastructure;
+using Tms.Web.Modules.History.Infrastructure;
+using Tms.Web.Shell;
 
 namespace Tms.Web.Modules.History.Http;
 
-/// <summary>Pagina Istoric: cine a mutat, a confirmat și a corectat într-o zi (<c>?date=</c>, implicit azi; <c>?q=</c> comandă sau colet).</summary>
-public sealed class HistoryPagesController(HistoryLog history, TimeProvider clock) : Controller
+/// <summary>Registrul acțiunilor din ziua aleasă, cu filtre după referință și tip de acțiune.</summary>
+public sealed class HistoryPagesController(DbHistoryRepository history, TimeProvider clock) : Controller
 {
+    private const int PerPage = 50;
+
     [HttpGet("history")]
-    public async Task<IActionResult> IndexAsync([FromQuery] string? q, CancellationToken cancellationToken)
+    public async Task<IActionResult> IndexAsync([FromQuery] string? q, [FromQuery] string? action, CancellationToken cancellationToken)
     {
         var day = Request.DayOrToday(clock);
+        var date = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var text = (q ?? "").Trim();
+        var chosen = HistoryAction.TryFrom(action ?? "");
+        var requestedPage = Pager.CurrentPage(Request);
+        var (entries, total) = await history.ReadPageAsync(day, text, chosen, requestedPage, PerPage, cancellationToken).ConfigureAwait(false);
+        List<KeyValuePair<string, StringValues>> filters = [new("date", date)];
+        if (text.Length > 0)
+        {
+            filters.Add(new("q", text));
+        }
+        if (chosen is { } type)
+        {
+            filters.Add(new("action", type.Value));
+        }
+        var pager = new Pager(requestedPage, PerPage, total, Url.Content("~/history"), filters);
 
         ViewData["Title"] = "Istoric";
 
-        return View("~/Modules/History/Views/Index.cshtml", new HistoryPage(
-            await history.OfDayAsync(day, text, cancellationToken).ConfigureAwait(false),
-            day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            text));
+        return View("~/Modules/History/Views/Index.cshtml", new HistoryPage(entries, date, text, chosen, pager));
     }
 }
 
-/// <summary>Pagina Istoric: acțiunile zilei, cele mai noi întâi, după căutare.</summary>
-public sealed record HistoryPage(IReadOnlyList<Entry> Entries, string Date, string Query);
+public sealed record HistoryPage(IReadOnlyList<Entry> Entries, string Date, string Query, HistoryAction? Action, Pager Pager)
+{
+    public bool HasFilters => Query.Length > 0 || Action.HasValue;
+}

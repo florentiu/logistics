@@ -136,8 +136,8 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(0, await QuantityAtAsync(Location.DispatchCode));
         var moves = await PageAsync("/warehouse/moves?date=2026-11-18");
         Assert.Contains("Culegere", moves, StringComparison.Ordinal);
-        Assert.Contains("<td>Încărcare</td>", moves, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"mono\">Expediere</td>\n            <td class=\"mono\">Încărcată</td>", moves, StringComparison.Ordinal); // marfa iese din depozit
+        Assert.Contains(">Încărcare</span>", WebUtility.HtmlDecode(moves), StringComparison.Ordinal);
+        Assert.Contains(">Expediere → Încărcată</span>", WebUtility.HtmlDecode(moves), StringComparison.Ordinal);
 
         Assert.Equal(
             """[{"action":"pick.done","user_name":"Ana Test"},{"action":"pick.loaded","user_name":"Ana Test"}]""",

@@ -42,6 +42,21 @@ test("marfa bună trece din recepție pe raft, la culegere și la încărcare", 
     await expect(arrivalRow.getByText("Recepționată · cu diferențe")).toBeVisible();
     await page.getByRole("link", { name: "Neconformități", exact: true }).click();
     await expect(arrivalRow.getByText("lipsă 2 BUC, deteriorat 3 BUC")).toBeVisible();
+
+    const receipt = await arrivalRow.getByRole("link", { name: arrival }).getAttribute("href");
+    await arrivalRow.getByRole("button", { name: `Rezolvă avizul ${arrival}` }).click();
+    const resolution = page.getByRole("dialog", { name: `Rezolvă avizul ${arrival}` });
+    await expect(resolution.getByText("lipsă 2 BUC, deteriorat 3 BUC")).toBeVisible();
+    const note = resolution.getByLabel("Cum s-a rezolvat");
+    const save = resolution.getByRole("button", { name: "Salvează rezolvarea" });
+    await note.fill("   ");
+    await save.click();
+    await expect(resolution.getByRole("alert")).toContainText("Scrie pe scurt cum s-a rezolvat");
+    await note.fill("Furnizorul trimite diferența.");
+    await save.click();
+    await expect(arrivalRow).toHaveCount(0);
+    await page.goto(receipt);
+    await expect(page.getByText(/Diferențe lămurite .*Furnizorul trimite diferența\./)).toBeVisible();
     await expectStock(page, "15", "15", "—", "");
   });
 
