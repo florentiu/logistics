@@ -28,7 +28,7 @@ public sealed class PlanApiTest(TestDatabase database) : IAsyncLifetime
         using var browser = await LoginAsync("admin@example.com");
 
         var plan = (await browser.JsonAsync(HttpMethod.Get, "/api/plan")).Body!.AsObject();
-        foreach (var key in new[] { "planDate", "window", "settings", "fleet", "zones", "confirmedAt", "movesCount", "depot", "orders", "vehicles", "totals", "byZone", "onTheWay", "distances", "tomorrow" })
+        foreach (var key in new[] { "planDate", "window", "settings", "fleet", "zones", "confirmedAt", "movesCount", "depot", "orders", "vehicles", "totals", "byZone", "distances", "tomorrow" })
         {
             Assert.True(plan.ContainsKey(key), key);
         }

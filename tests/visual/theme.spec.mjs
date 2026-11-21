@@ -924,7 +924,7 @@ const tripsPlan = (() => {
   }
   const unplanned = { id: "CMD-C11", client: "Distribuție Sud SRL", city: "Giurgiu", county: "GR", lat: 43.93, lng: 25.98, method: "neplanificat", parcels: 2, m3: 0.3, km: 65, reason: "" };
   return {
-    depot, orders: [...stops, unplanned], vehicles: trips, onTheWay: { count: 1 },
+    depot, orders: [...stops, unplanned], vehicles: trips,
     totals: { neplanificat: { count: 1 }, curier: { count: 4 }, platforma: { count: 2 } },
     settings: { cutoff: "16:00", planningEnd: "19:00", maxRouteKm: 400, carriers: [
       { id: "curier", name: "Curier", color: 1 },
@@ -1073,7 +1073,6 @@ test.describe("Curse pe tabletă și telefon", () => {
     await mapView.tap();
     await expect(mapView).toHaveAttribute("aria-pressed", "true");
     await expect(vehicles).toBeHidden();
-    await expect(map.getByText("B 81 CUR")).toBeVisible();
     await expect(map.locator(".map-stop.is-dim")).toHaveCount(3);
     await expect(map.locator(".leaflet-overlay-pane path")).toHaveCount(4);
     await map.locator('[title="CMD-C02 · Câmpina"]').press("Enter");
@@ -1089,12 +1088,13 @@ test.describe("Curse pe tabletă și telefon", () => {
     await expect(first).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByRole("region", { name: /Opriri.*B 82 CUR/ }).getByText("Pitești", { exact: true })).toBeVisible();
     await mapView.tap();
-    await expect(map.getByText("B 82 CUR")).toBeVisible();
-    await map.getByRole("button", { name: "Toate cursele" }).tap();
-    await expect(map.locator(".map-stop.is-dim")).toHaveCount(0);
+    await expect(map.locator(".map-stop.is-dim")).toHaveCount(8);
     await listView.tap();
+    await second.tap();
     await expect(second).toHaveAttribute("aria-pressed", "false");
     await expect(page.locator("#trips-details")).toBeHidden();
+    await mapView.tap();
+    await expect(map.locator(".map-stop.is-dim")).toHaveCount(0);
 
     await page.setViewportSize({ width: 1280, height: 760 });
     await expect(map).toBeInViewport();
@@ -1112,7 +1112,7 @@ test.describe("Curse pe tabletă și telefon", () => {
 test("harta curselor afișează depozitul și fără opriri", async ({ page }) => {
   const empty = {
     ...tripsPlan, orders: [], vehicles: tripsPlan.vehicles.slice(3),
-    onTheWay: { count: 0 }, totals: { neplanificat: { count: 0 } },
+    totals: { neplanificat: { count: 0 } },
   };
   await useTripsPlan(page, empty);
   await page.goto("/trips");
@@ -1125,7 +1125,7 @@ test("harta curselor afișează depozitul și fără opriri", async ({ page }) =
 test.describe("Planificare pe tabletă și telefon", () => {
   test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true });
 
-  test("planificarea păstrează grupa și arată ce blochează confirmarea", async ({ page }) => {
+  test("planificarea păstrează grupa și nu confirmă cât e ceva de rezolvat", async ({ page }) => {
     const plan = structuredClone(tripsPlan);
     plan.tomorrow = [];
     plan.movesCount = 0;
@@ -1181,14 +1181,10 @@ test.describe("Planificare pe tabletă și telefon", () => {
     const board = page.locator("#planning-board");
     const toolbar = page.getByRole("region", { name: "Starea planului de azi" });
     const confirm = toolbar.getByRole("button", { name: "Confirmă planul" });
-    const blockedOrder = toolbar.getByRole("button", { name: "1 comandă neplanificată" });
-    const overloaded = toolbar.getByRole("button", { name: "B 81 CUR este supraîncărcat" });
     const move = board.getByRole("button", { name: "Mută comanda CMD-C11" });
     await expect(group).toHaveValue("neplanificat");
     await expect(board.locator(".board-col")).toHaveCount(1);
     await expect(confirm).toBeDisabled();
-    await expect(blockedOrder).toBeVisible();
-    await expect(overloaded).toBeVisible();
     await expect(page).toHaveScreenshot("planificare-tableta.png");
 
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -1217,19 +1213,16 @@ test.describe("Planificare pe tabletă și telefon", () => {
     await expect(dialog).toBeHidden();
     await expect(group).toHaveValue("neplanificat");
     await expect(group).toBeFocused();
-    await expect(blockedOrder).toBeHidden();
+    await expect(confirm).toBeDisabled(); // B 81 CUR e încă supraîncărcat
 
-    await overloaded.tap();
-    await expect(group).toHaveValue("flota");
+    await group.selectOption("flota");
     const vehicle = board.locator(".board-vehicle.is-overloaded");
-    await expect(vehicle).toBeFocused();
     await expect(vehicle.getByText("Supraîncărcat · 13,2 m³ / 12,4 m³")).toBeInViewport();
     await vehicle.getByRole("button", { name: "Mută comanda CMD-C01" }).tap();
     await expect(dialog).toHaveAccessibleName("Mută comanda CMD-C01");
     await destination.selectOption("curier");
     await submit.tap();
     await expect(confirm).toBeEnabled();
-    await expect(overloaded).toBeHidden();
     expect(assignments).toEqual([
       { orders: ["CMD-C11"], target: "curier" },
       { orders: ["CMD-C01"], target: "curier" },

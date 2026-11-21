@@ -44,9 +44,6 @@ public sealed class Plan(
 
     public IReadOnlyList<string> NumbersIn(string lane) => [.. OrdersIn(lane).Select(o => o.Order.Number)];
 
-    /// <summary>Comenzile mici luate de mașini pentru că sunt pe drum.</summary>
-    public IReadOnlyList<PlannedOrder> OnTheWay() => [.. Orders.Where(o => o.OnTheWay)];
-
     /// <summary>Cursele încărcate peste volumul util.</summary>
     public IReadOnlyList<Trip> OverloadedTrips() => [.. Trips.Where(t => t.Overloaded)];
 
@@ -60,7 +57,6 @@ public sealed class Plan(
         ["vehicles"] = new JsonArray([.. Trips.Select(t => (JsonNode?)t.ToJson(now))]),
         ["totals"] = Totals(),
         ["byZone"] = ByZone(),
-        ["onTheWay"] = new JsonObject { ["count"] = OnTheWay().Count },
         ["distances"] = RealDistances ? "reale" : "estimate",
     };
 

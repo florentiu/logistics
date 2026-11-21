@@ -29,7 +29,7 @@ export async function mount(root, page) {
   const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
   const els = {
     stats: ref("stats"), board: ref("board"), map: ref("map"), confirm: ref("confirm"), clear: ref("clear"),
-    checks: ref("checks"), confirmError: ref("confirm-error"), group: ref("group"), groupPicker: ref("group-picker"),
+    confirmError: ref("confirm-error"), group: ref("group"), groupPicker: ref("group-picker"),
     modal: ref("modal"), form: ref("modal-form"), submit: ref("modal-submit"),
   };
   const narrow = window.matchMedia("(max-width: 991.98px)");
@@ -78,15 +78,7 @@ export async function mount(root, page) {
       : "";
     els.stats.innerHTML = `<strong>Planul de azi</strong><span>${count(state.orders.length, "comandă", "comenzi")} · ${m3(totalM3)}</span>${later}`;
 
-    const open = state.totals.neplanificat.count;
-    const overloaded = state.vehicles.filter((vehicle) => vehicle.overM3);
-    const blocked = !state.confirmedAt && (open > 0 || overloaded.length > 0);
-    const previousCheck = els.checks.contains(document.activeElement) ? document.activeElement.dataset.checkGroup : null;
-    els.checks.hidden = !blocked;
-    els.checks.innerHTML = blocked ? `
-      <span>${icon("alert-triangle")} De rezolvat înainte de confirmare</span>
-      ${open ? `<button type="button" class="btn btn-sm btn-outline-secondary" data-check-group="neplanificat">${count(open, "comandă neplanificată", "comenzi neplanificate")}</button>` : ""}
-      ${overloaded.length ? `<button type="button" class="btn btn-sm btn-outline-secondary" data-check-group="flota">${overloaded.length === 1 ? `${esc(overloaded[0].plate)} este supraîncărcat` : count(overloaded.length, "vehicul supraîncărcat", "vehicule supraîncărcate")}</button>` : ""}` : "";
+    const blocked = !state.confirmedAt && (state.totals.neplanificat.count > 0 || state.vehicles.some((vehicle) => vehicle.overM3));
     els.confirm.disabled = confirming || Boolean(state.confirmedAt) || blocked;
     els.confirm.classList.toggle("btn-success", Boolean(state.confirmedAt));
     els.confirm.classList.toggle("btn-primary", !state.confirmedAt);
@@ -94,9 +86,6 @@ export async function mount(root, page) {
       ? `Plan confirmat la ${new Date(state.confirmedAt).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })}`
       : confirming ? "Se confirmă…" : "Confirmă planul";
     els.clear.disabled = state.movesCount === 0;
-    if (previousCheck) {
-      (els.checks.querySelector(`[data-check-group="${CSS.escape(previousCheck)}"]`) ?? els.confirm).focus({ preventScroll: true });
-    }
   }
 
   function renderGroupPicker(state) {
@@ -198,7 +187,7 @@ export async function mount(root, page) {
       : "Fără comenzi";
 
     return `
-      <div class="board-vehicle${v.overM3 ? " is-overloaded" : ""}" data-drop="vehicle:${esc(v.id)}" tabindex="-1">
+      <div class="board-vehicle${v.overM3 ? " is-overloaded" : ""}" data-drop="vehicle:${esc(v.id)}">
         <div class="board-vehicle-head">
           <strong>${esc(v.plate)}</strong>
           <span class="board-vehicle-type">${v.destination ? `→ ${esc(v.destination)}` : esc(v.type)}</span>
@@ -349,14 +338,6 @@ export async function mount(root, page) {
     render();
   }
 
-  function showGroup(method) {
-    group = method;
-    setView("board");
-    const column = els.board.querySelector(`.board-col[data-drop="${CSS.escape(method)}"]`);
-    const target = column?.querySelector(".is-overloaded") ?? column?.querySelector("h2");
-    target?.focus();
-  }
-
   page.on(els.group, "change", () => {
     group = els.group.value;
     if (plan) renderBoard(plan);
@@ -394,13 +375,11 @@ export async function mount(root, page) {
   }
 
   root.addEventListener("click", (e) => {
-    const target = e.target.closest("[data-move], [data-move-all], [data-move-back], [data-open-move], [data-check-group], [data-view], [data-action]");
+    const target = e.target.closest("[data-move], [data-move-all], [data-move-back], [data-open-move], [data-view], [data-action]");
     if (!target || !root.contains(target)) return;
 
     if ("openMove" in target.dataset) {
       openMove(target.closest("[data-order]").dataset.order);
-    } else if (target.dataset.checkGroup) {
-      showGroup(target.dataset.checkGroup);
     } else if ("move" in target.dataset) {
       moveTo(target.closest("[data-order]")?.dataset.order ?? target.dataset.order, target.dataset.move);
     } else if (target.dataset.moveAll) {

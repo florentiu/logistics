@@ -53,22 +53,6 @@
   }
 }
 
-.board-checks {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.375rem 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border-top: $border-width solid $line;
-  background: $surface-2;
-  font-size: 0.75rem;
-
-  > span {
-    font-weight: 600;
-    color: $warning;
-  }
-}
-
 .board-confirm-error {
   margin: 0;
   padding: 0.5rem 0.75rem;

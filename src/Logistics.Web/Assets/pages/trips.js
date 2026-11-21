@@ -2,7 +2,7 @@ import { getPlan, moveOrder, ready, subscribe } from "../app/store.js";
 import { assignPopup, createRoutesMap, routeColor } from "../app/routes-map.js";
 import { icon } from "../app/icon.js";
 import { toast } from "../app/toast.js";
-import { carrierIds, count, esc, hasModule, km, m3, methodDot, methodOf, METHODS, num, progress, url } from "../app/format.js";
+import { count, esc, hasModule, km, m3, METHODS, num, progress, url } from "../app/format.js";
 
 const hours = (minutes) => {
   const rounded = Math.round(minutes);
@@ -10,19 +10,6 @@ const hours = (minutes) => {
   const m = rounded % 60;
   return h ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min`;
 };
-
-function summary(plan) {
-  const couriers = [...carrierIds(), "neplanificat"]
-    .map((method) => `<span class="trips-method">${methodDot(method)} ${esc(methodOf(method).label)} <strong>${num(plan.totals[method]?.count ?? 0)}</strong></span>`)
-    .join("");
-
-  return `
-    <div class="trips-breakdown">
-      <span>${count(plan.onTheWay.count, "colet mic luat", "colete mici luate")} pe drum</span>
-      ${couriers}
-      ${plan.totals.neplanificat.count ? `<a href="${url("planning")}">Rezolvă în Planificare ${icon("chevron-right")}</a>` : ""}
-    </div>`;
-}
 
 function vehicleRow(vehicle, color, selected) {
   return `
@@ -79,8 +66,8 @@ function details(vehicle, color, plan) {
 export async function mount(root, page) {
   const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
   const els = {
-    summary: ref("summary"), trips: ref("trips"), detail: ref("detail"), panel: ref("panel"),
-    mapPanel: ref("map-panel"), mapSelection: ref("map-selection"),
+    trips: ref("trips"), detail: ref("detail"), panel: ref("panel"),
+    mapPanel: ref("map-panel"),
   };
   const desktop = window.matchMedia("(min-width: 992px)");
   let selected = null;
@@ -131,14 +118,12 @@ export async function mount(root, page) {
     const vehicle = plan.vehicles[index];
     els.detail.hidden = !vehicle;
     els.detail.innerHTML = vehicle ? details(vehicle, routeColor(index), plan) : "";
-    els.mapSelection.hidden = !vehicle;
-    els.mapSelection.textContent = vehicle?.plate ?? "";
   }
 
   function render() {
     const plan = getPlan();
     if (!plan) {
-      els.summary.querySelector("[role=status]").textContent = "Planul nu s-a putut încărca.";
+      els.trips.innerHTML = '<p class="trips-empty" role="alert">Planul nu s-a putut încărca.</p>';
       return;
     }
 
@@ -150,7 +135,6 @@ export async function mount(root, page) {
     const idle = plan.vehicles.filter((vehicle) => !vehicle.orders.length);
     const routes = plan.vehicles.map((vehicle, index) =>
       vehicle.orders.length ? vehicleRow(vehicle, routeColor(index), selected) : "").join("");
-    els.summary.innerHTML = summary(plan);
     els.trips.innerHTML = `
       ${routes ? `<ul class="trips-routes" aria-label="Vehicule cu cursă">${routes}</ul>` : '<p class="trips-empty">Nu sunt curse planificate pentru azi.</p>'}
       ${idle.length ? `<details class="trips-idle-group"${idleOpen ? " open" : ""}>
@@ -188,7 +172,6 @@ export async function mount(root, page) {
     updateView();
     drawMap(true);
   });
-  ref("reset-map").addEventListener("click", () => selectVehicle(null));
   page.on(desktop, "change", () => {
     updateView();
     drawMap(true);

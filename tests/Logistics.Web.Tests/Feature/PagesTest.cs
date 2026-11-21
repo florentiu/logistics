@@ -153,7 +153,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
 
         var planning = await TextAsync(browser, "/planning");
         Assert.Contains("<div class=\"board-page\" data-module=\"planning\">", planning);
-        Assert.Contains("aria-describedby=\"planning-checks planning-error\" disabled>Confirmă planul</button>", planning);
+        Assert.Contains("aria-describedby=\"planning-error\" disabled>Confirmă planul</button>", planning);
         Assert.Contains("Grup de transport</label>", planning);
         Assert.Contains("<div class=\"board-map\" data-ref=\"map\" hidden></div>", planning);
 
