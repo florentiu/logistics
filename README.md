@@ -364,6 +364,29 @@ dotnet out/Tms.Web.dll                           # cu ConnectionStrings__Tms și
 - Urmărirea periodică a expedierilor rulează în aplicație. Cu mai multe instanțe, o lași pornită
   doar pe una (`Tms__Shipping__TrackEveryMinutes=0` pe celelalte).
 
+## Producție
+
+**https://logistics.florentiu.me**, pe serverul cu Dokploy. Se lucrează pe branch-uri; **ce intră
+în `main` ajunge singur în producție**:
+
+1. push pe `main` (de obicei un merge de pull request) → CI-ul: compilarea, testele, interfața;
+2. dacă au trecut toate, jobul `deploy` din CI cheamă webhook-ul aplicației din Dokploy
+   (secretul `DOKPLOY_DEPLOY_URL` din GitHub);
+3. Dokploy face imaginea din `Dockerfile`, iar containerul nou rulează `migrate` și pornește;
+4. versiunea veche se oprește doar după ce cea nouă răspunde la `/up`. Dacă nu pornește
+   (migrate pică, aplicația crapă), rămâne cea veche.
+
+Un `main` roșu nu ajunge în producție. Dokploy nu mai pornește singur la push (are declanșatorul pe
+„tag”), ca să nu ocolească testele; „Deploy” din Dokploy merge oricând, de mână, pe ultimul `main`.
+
+- Imaginea: `Dockerfile` (Vite, `dotnet publish`, `aspnet:10.0`, portul 8080). Fără argumente
+  pornește aplicația, cu argumente rulează doar comanda: `docker run --rm <imagine> key:generate`.
+- Baza: PostgreSQL 17 din Dokploy. Fișierele (logo-ul) stau în volumul montat la `/app/storage`.
+- Setările (`ConnectionStrings__Tms`, `Tms__AppKey`, `Tms__Url`, `Tms__Routing__OsrmUrl`) sunt în
+  Environment-ul aplicației din Dokploy. Serverul de rutare e `tms-osrm` (compose-ul `osrm`).
+- Comenzile, în containerul care rulează:
+  `docker exec -it <container> dotnet Tms.Web.dll tms:utilizator email@firma.ro --nume="…" --rol=admin`.
+
 ## Teste
 
 ```sh
