@@ -38,7 +38,7 @@ public sealed class HistoryTest
         Assert.Equal(
             (HistoryAction.PlanMove, order, RomanianClock.At(TestData.Now), (int?)7, "Ana Test"),
             (first.Action, first.Subject, first.At, first.Actor.Id, first.Actor.Name));
-        Assert.Equal((JsonValueKind.Null, "vehicle:v2"), (first.Details.Field("from").ValueKind, first.Details.Field("to").GetString()));
+        Assert.Equal((JsonValueKind.Null, "vehicle:v2"), (first.Details.GetProperty("from").ValueKind, first.Details.GetProperty("to").GetString()));
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public sealed class HistoryTest
         JsonAssert.Equal(new JsonArray(
             new JsonObject { ["field"] = "recipient.name", ["label"] = "Destinatar", ["level"] = "comanda", ["from"] = order.Client, ["to"] = "Client Corectat" },
             new JsonObject { ["field"] = "notes", ["label"] = "Observații", ["level"] = "colet", ["from"] = "", ["to"] = "Fragil" }),
-            JsonNode.Parse(corrected.Details.Field("fields").GetRawText()));
+            JsonNode.Parse(corrected.Details.GetProperty("fields").GetRawText()));
         Assert.Equal($"Destinatar: {order.Client} → Client Corectat (toată comanda); Observații: — → Fragil", corrected.Description());
 
         Assert.Equal(HistoryAction.LabelReset, reset.Action);
@@ -126,7 +126,7 @@ public sealed class HistoryTest
     [InlineData(HistoryAction.PlanMove, "{\"from_label\":\"Propunerea automată\",\"to_label\":\"Mașina B 02 TMS\"}", "Propunerea automată → Mașina B 02 TMS")]
     [InlineData(HistoryAction.PlanMove, "[]", "— → —")]
     [InlineData(HistoryAction.PlanMovesCleared, "{\"count\":1}", "Toate mutările zilei, înapoi la propunerea automată (1 mutare)")]
-    [InlineData(HistoryAction.PlanMovesCleared, "{\"count\":\"3\"}", "Toate mutările zilei, înapoi la propunerea automată (3 mutări)")]
+    [InlineData(HistoryAction.PlanMovesCleared, "{\"count\":3}", "Toate mutările zilei, înapoi la propunerea automată (3 mutări)")]
     [InlineData(HistoryAction.PlanConfirmed, "{\"orders\":12,\"trips\":1}", "12 comenzi, 1 cursă")]
     [InlineData(HistoryAction.LabelCorrected, "{\"fields\":[{\"label\":\"Destinatar\",\"level\":\"comanda\",\"from\":\"Client SRL\",\"to\":\"Client Corectat\"},{\"label\":\"Observații\",\"level\":\"colet\",\"from\":\"\",\"to\":\"Fragil\"}]}", "Destinatar: Client SRL → Client Corectat (toată comanda); Observații: — → Fragil")]
     [InlineData(HistoryAction.LabelReset, "{\"fields\":\"nu e listă\"}", "")]

@@ -45,4 +45,18 @@ public sealed class HttpResponse
             return null;
         }
     }
+
+    /// <summary>Corpul citit ca <typeparamref name="T"/> (System.Text.Json, <see cref="DocumentJson"/>); null dacă nu are forma asta.</summary>
+    public T? Read<T>()
+        where T : class
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<T>(Content.Span, DocumentJson.Options);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
 }

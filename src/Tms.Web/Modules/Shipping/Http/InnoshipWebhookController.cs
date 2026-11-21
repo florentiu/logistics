@@ -29,26 +29,19 @@ public sealed class InnoshipWebhookController(ISecrets secrets, ShippingService 
             return Problem(detail: "Pagina nu există.", statusCode: StatusCodes.Status404NotFound);
         }
 
-        using var reader = new StreamReader(Request.Body, Encoding.UTF8);
-        var items = Parse(await reader.ReadToEndAsync(cancellationToken)) switch
-        {
-            JsonArray list => list,
-            JsonObject one => new JsonArray(one), // o singură expediere
-            _ => [],
-        };
-
-        return Json(new JsonObject { ["changed"] = await shipping.ApplyAsync(InnoshipGateway.UpdatesFrom(items), cancellationToken) });
-    }
-
-    private static JsonNode? Parse(string text)
-    {
+        IReadOnlyList<InnoshipTracking> items;
         try
         {
-            return JsonNode.Parse(text);
+            using var body = await JsonDocument.ParseAsync(Request.Body, cancellationToken: cancellationToken);
+            items = body.RootElement.ValueKind == JsonValueKind.Array
+                ? DocumentJson.Read<List<InnoshipTracking>>(body.RootElement)
+                : [DocumentJson.Read<InnoshipTracking>(body.RootElement)]; // o singură expediere
         }
         catch (JsonException)
         {
-            return null;
+            return Problem(detail: "Corpul nu are forma stărilor Innoship.", statusCode: StatusCodes.Status400BadRequest);
         }
+
+        return Json(new JsonObject { ["changed"] = await shipping.ApplyAsync(InnoshipGateway.UpdatesFrom(items), cancellationToken) });
     }
 }

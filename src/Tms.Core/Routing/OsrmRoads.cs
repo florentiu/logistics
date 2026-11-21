@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json.Nodes;
 using Tms.Geo;
 using Tms.Shared;
 
@@ -41,8 +40,8 @@ public sealed class OsrmRoads(Uri server, IHttpTransport http, IRoadCache cache,
 
         // Lipsește ceva: cerem toată matricea (pentru câteva sute de puncte durează milisecunde)
         var coords = string.Join(';', keys.Select(key => key.Split(',') is [var lat, var lng] ? $"{lng},{lat}" : key));
-        var data = await GetAsync($"/table/v1/driving/{coords}?annotations=distance,duration", cancellationToken).ConfigureAwait(false);
-        if (data?["code"].ReadString() != "Ok")
+        var data = await GetAsync<TableAnswer>($"/table/v1/driving/{coords}?annotations=distance,duration", cancellationToken).ConfigureAwait(false);
+        if (data is not { Code: "Ok" })
         {
             return null;
         }
@@ -52,8 +51,8 @@ public sealed class OsrmRoads(Uri server, IHttpTransport http, IRoadCache cache,
         {
             for (var j = 0; j < keys.Count; j++)
             {
-                var meters = Cell(data["distances"], i, j);
-                var seconds = Cell(data["durations"], i, j);
+                var meters = Cell(data.Distances, i, j);
+                var seconds = Cell(data.Durations, i, j);
                 if (i == j || meters is null || seconds is null)
                 {
                     continue;
@@ -79,41 +78,45 @@ public sealed class OsrmRoads(Uri server, IHttpTransport http, IRoadCache cache,
             return cached;
         }
 
-        var data = await GetAsync($"/route/v1/driving/{coords}?overview=full&geometries=geojson", cancellationToken).ConfigureAwait(false);
-        if (data?["code"].ReadString() != "Ok" || data["routes"] is not JsonArray { Count: > 0 } routes)
+        var data = await GetAsync<RouteAnswer>($"/route/v1/driving/{coords}?overview=full&geometries=geojson", cancellationToken).ConfigureAwait(false);
+        if (data is not { Code: "Ok", Routes: [var route, ..] })
         {
             return null;
         }
 
-        var route = routes[0];
-        var geometry = route?["geometry"]?["coordinates"] as JsonArray ?? [];
+        // GeoJSON: [lng, lat]
         var value = new RoadRoute(
-            Coords: Geometry.Simplify([.. geometry.OfType<JsonArray>()
+            Coords: Geometry.Simplify([.. (route.Geometry?.Coordinates ?? [])
                 .Where(c => c.Count >= 2)
-                .Select(c => new Point(Rounding.Round(c[1].ReadDouble(), 5), Rounding.Round(c[0].ReadDouble(), 5)))]),
-            Km: Rounding.Round(route?["distance"].ReadDouble() / 1000 ?? 0, 1),
-            Minutes: Rounding.Round(route?["duration"].ReadDouble() / 60 ?? 0));
+                .Select(c => new Point(Rounding.Round(c[1], 5), Rounding.Round(c[0], 5)))]),
+            Km: Rounding.Round(route.Distance / 1000, 1),
+            Minutes: Rounding.Round(route.Duration / 60));
         await cache.SaveRouteAsync(hash, value, clock.GetLocalNow(), cancellationToken).ConfigureAwait(false);
 
         return value;
     }
 
-    /// <summary>Cheia unui drum în cache: SHA-1 pe coordonatele cerute, ca în PHP (cheile deja salvate rămân bune).</summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Security",
-        "CA5350",
-        Justification = "SHA-1 e doar cheia unui cache, nu o semnătură; trebuie să rămână aceeași cu cea din PHP.")]
-    public static string RouteKey(string coords) => Convert.ToHexStringLower(SHA1.HashData(Encoding.UTF8.GetBytes(coords)));
+    /// <summary>Cheia unui drum în cache: SHA-256 pe coordonatele cerute.</summary>
+    public static string RouteKey(string coords) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(coords)));
 
-    private static double? Cell(JsonNode? table, int i, int j) =>
-        table is JsonArray rows && i < rows.Count && rows[i] is JsonArray row && j < row.Count && row[j].IsNumber
-            ? row[j].ReadDouble()
-            : null;
+    private static double? Cell(IReadOnlyList<IReadOnlyList<double?>>? table, int i, int j) =>
+        table is not null && i < table.Count && j < table[i].Count ? table[i][j] : null;
 
-    private async Task<JsonNode?> GetAsync(string path, CancellationToken cancellationToken)
+    private async Task<T?> GetAsync<T>(string path, CancellationToken cancellationToken)
+        where T : class
     {
         var response = await http.SendAsync("GET", new Uri(baseUrl + path), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        return response.Status == 200 ? response.Json() : null;
+        return response.Status == 200 ? response.Read<T>() : null;
     }
+
+    /// <summary>Răspunsul lui /table: metri și secunde între fiecare două puncte (null: fără drum).</summary>
+    private sealed record TableAnswer(string? Code, IReadOnlyList<IReadOnlyList<double?>>? Distances, IReadOnlyList<IReadOnlyList<double?>>? Durations);
+
+    /// <summary>Răspunsul lui /route: drumurile găsite, primul e cel bun.</summary>
+    private sealed record RouteAnswer(string? Code, IReadOnlyList<RouteFound>? Routes);
+
+    private sealed record RouteFound(double Distance, double Duration, RouteGeometry? Geometry);
+
+    private sealed record RouteGeometry(IReadOnlyList<IReadOnlyList<double>>? Coordinates);
 }

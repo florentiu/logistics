@@ -1,6 +1,5 @@
 using System.Collections.Frozen;
 using System.Globalization;
-using Tms.Shared;
 
 namespace Tms.Labels;
 
@@ -91,13 +90,10 @@ public static class LabelFieldExtensions
         public static LabelField? TryFrom(string value) => ByValue.TryGetValue(value, out var field) ? field : null;
     }
 
-    /// <summary>Număr pozitiv, cu punct sau virgulă („9,5”).</summary>
-    private static bool IsNonNegativeNumber(string value)
-    {
-        var number = value.Replace(',', '.');
-
-        return Texts.IsNumeric(number) && double.Parse(number.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture) >= 0;
-    }
+    /// <summary>Număr pozitiv, cu punct sau virgulă („9,5”), fără separator de mii.</summary>
+    private static bool IsNonNegativeNumber(string value) =>
+        decimal.TryParse(value.Replace(',', '.'), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number)
+        && number >= 0;
 }
 
 public static class LabelLevelExtensions

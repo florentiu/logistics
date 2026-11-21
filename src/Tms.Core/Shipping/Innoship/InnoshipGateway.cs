@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Net;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Tms.Shared;
 using Tms.Shipping.Gateway;
@@ -56,17 +55,14 @@ public sealed class InnoshipGateway(IHttpTransport http, InnoshipConfig config) 
         };
         body["extra"] = new JsonObject { ["reference1"] = order };
 
-        var data = Expect(await http.SendAsync("POST", Url(config.Api, "/api/Order"), Headers(), body, cancellationToken).ConfigureAwait(false), "Innoship nu a generat AWB-ul");
-        var awb = (data as JsonObject)?["courierShipmentId"].ReadString() ?? "";
-        if (awb == "")
+        var answer = Expect(await http.SendAsync("POST", Url(config.Api, "/api/Order"), Headers(), body, cancellationToken).ConfigureAwait(false), "Innoship nu a generat AWB-ul")
+            .Read<BookingAnswer>();
+        if (answer is not { CourierShipmentId: { Length: > 0 } awb })
         {
             throw new GatewayException("Innoship nu a trimis AWB-ul în răspuns.");
         }
 
-        return new Booking(
-            Awb: awb,
-            TrackingUrl: data!["trackPageUrl"] is JsonValue url && url.GetValueKind() == JsonValueKind.String ? url.GetValue<string>() : null,
-            ExternalRef: data["courier"] is { } courier && courier.GetValueKind() != JsonValueKind.Null ? courier.ReadString() : null);
+        return new Booking(Awb: awb, TrackingUrl: answer.TrackPageUrl, ExternalRef: answer.Courier?.ToString(CultureInfo.InvariantCulture));
     }
 
     public async Task<LabelFile> LabelAsync(Shipment shipment, CancellationToken cancellationToken = default)
@@ -85,13 +81,12 @@ public sealed class InnoshipGateway(IHttpTransport http, InnoshipConfig config) 
 
     public async Task CancelAsync(Shipment shipment, CancellationToken cancellationToken = default)
     {
-        var data = Expect(
+        var answer = Expect(
             await http.SendAsync("DELETE", Url(config.Api, $"/api/Order/{Courier(shipment)}/awb/{shipment.Awb}"), Headers(), cancellationToken: cancellationToken).ConfigureAwait(false),
-            "Innoship nu a anulat AWB-ul");
-        if (data is JsonObject result && result["success"] is JsonValue success && success.GetValueKind() == JsonValueKind.False)
+            "Innoship nu a anulat AWB-ul").Read<CancelAnswer>();
+        if (answer is { Success: false })
         {
-            var message = result["message"] is JsonValue text && text.GetValueKind() == JsonValueKind.String ? text.GetValue<string>() : "fără motiv.";
-            throw new GatewayException($"Innoship nu a anulat AWB-ul: {message}");
+            throw new GatewayException($"Innoship nu a anulat AWB-ul: {answer.Message ?? "fără motiv."}");
         }
     }
 
@@ -120,10 +115,10 @@ public sealed class InnoshipGateway(IHttpTransport http, InnoshipConfig config) 
                     ["courier"] = int.TryParse(courier, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? id : 0,
                     ["awbList"] = new JsonArray([.. chunk.Select(a => (JsonNode?)a)]),
                 };
-                var data = Expect(
+                var answer = Expect(
                     await http.SendAsync("POST", Url(config.Query, "/api/Track/by-awb/with-return"), Headers(), body, cancellationToken).ConfigureAwait(false),
                     "Innoship nu a dat urmărirea");
-                updates.AddRange(UpdatesFrom(data));
+                updates.AddRange(UpdatesFrom(answer.Read<List<InnoshipTracking>>() ?? []));
             }
         }
 
@@ -131,33 +126,21 @@ public sealed class InnoshipGateway(IHttpTransport http, InnoshipConfig config) 
     }
 
     /// <summary>
-    /// Stările din răspunsul de urmărire sau din webhook (aceeași formă: o listă cu shipmentAwb,
-    /// currentStatusId, currentStatus, history). Ce nu se poate traduce se lasă deoparte.
+    /// Stările din răspunsul de urmărire sau din webhook (aceeași formă, <see cref="InnoshipTracking"/>).
+    /// Ce nu se poate traduce (fără AWB, o stare necunoscută) se lasă deoparte.
     /// </summary>
-    public static IReadOnlyList<TrackingUpdate> UpdatesFrom(JsonNode? items)
-    {
-        var updates = new List<TrackingUpdate>();
-        foreach (var item in Values(items).OfType<JsonObject>())
-        {
-            var awb = item["shipmentAwb"];
-            if (awb is not JsonValue || awb.GetValueKind() is JsonValueKind.Null || !item["currentStatusId"].IsNumeric)
-            {
-                continue;
-            }
-            if (InnoshipStatus.ToStatus(item["currentStatusId"].ReadInt32()) is not { } status)
-            {
-                continue;
-            }
-            var last = Values(item["history"]).LastOrDefault() as JsonObject;
-            updates.Add(new TrackingUpdate(
-                Awb: awb.ReadString(),
-                Status: status,
-                At: Date(last?["eventDate"]),
-                Note: item["currentStatus"] is JsonValue note && note.GetValueKind() == JsonValueKind.String ? note.GetValue<string>() : ""));
-        }
-
-        return updates;
-    }
+    public static IReadOnlyList<TrackingUpdate> UpdatesFrom(IEnumerable<InnoshipTracking> items) =>
+    [
+        .. from item in items
+           where item.ShipmentAwb is { Length: > 0 } && item.CurrentStatusId is not null
+           let status = InnoshipStatus.ToStatus(item.CurrentStatusId!.Value)
+           where status is not null
+           select new TrackingUpdate(
+               Awb: item.ShipmentAwb!,
+               Status: status.Value,
+               At: Date(item.History is [.., var last] ? last.EventDate : null),
+               Note: item.CurrentStatus ?? ""),
+    ];
 
     private Dictionary<string, string> Headers(string accept = "application/json") => new()
     {
@@ -177,11 +160,11 @@ public sealed class InnoshipGateway(IHttpTransport http, InnoshipConfig config) 
     /// <see cref="UncertainGatewayException"/> (poate a făcut-o, poate nu); un refuz (4xx) e
     /// <see cref="GatewayException"/>, cu motivul spus de Innoship.
     /// </summary>
-    private static JsonNode? Expect(HttpResponse response, string what)
+    private static HttpResponse Expect(HttpResponse response, string what)
     {
         if (response.Ok)
         {
-            return response.Json();
+            return response;
         }
         // fără un răspuns clar, mesajul nu spune ce a făcut Innoship: nu se știe
         if (response.Status == 0)
@@ -196,34 +179,38 @@ public sealed class InnoshipGateway(IHttpTransport http, InnoshipConfig config) 
         {
             throw new GatewayException($"{what}: cheia API nu e acceptată. Verifică-o în Setări → Transportatori.");
         }
-        var data = response.Json() as JsonObject;
-        var reason = data?["message"] ?? data?["title"] ?? data?["error"];
-        var text = reason is JsonValue value && value.GetValueKind() == JsonValueKind.String ? value.GetValue<string>() : null;
-        if (data?["errors"] is JsonObject or JsonArray)
-        {
-            text = string.Join(" ", Values(data["errors"]).Select(e => e is JsonArray list ? string.Join(" ", list.Select(x => x.ReadString())) : e.ReadString()));
-        }
+        // motivul: un mesaj, sau erorile pe câmp (ProblemDetails: câmp → mesaje)
+        var refusal = response.Read<RefusalAnswer>();
+        var text = refusal?.Errors is { Count: > 0 } errors
+            ? string.Join(" ", errors.Values.SelectMany(messages => messages))
+            : refusal?.Message ?? refusal?.Title ?? refusal?.Error;
 
         throw new GatewayException(what + (!string.IsNullOrEmpty(text) ? $": {text}" : string.Create(CultureInfo.InvariantCulture, $" (eroare {response.Status}).")));
     }
 
-    /// <summary>Valorile unei liste sau ale unui obiect JSON (ca foreach pe un array din PHP).</summary>
-    private static IEnumerable<JsonNode?> Values(JsonNode? node) => node switch
-    {
-        JsonArray list => list,
-        JsonObject map => map.Select(p => p.Value),
-        _ => [],
-    };
-
     /// <summary>
-    /// Data evenimentului (ISO 8601, de obicei în UTC), trecută în ora României; null dacă
-    /// lipsește: atunci contează ora primirii.
+    /// Data evenimentului (ISO 8601, de obicei în UTC; fără fus, UTC), trecută în ora României;
+    /// null dacă lipsește: atunci contează ora primirii.
     /// </summary>
-    private static DateTimeOffset? Date(JsonNode? value) =>
-        value.ReadString() is { Length: > 0 } text
-        && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date)
-            ? TimeZoneInfo.ConvertTime(date, RomanianClock.TimeZone)
+    private static DateTimeOffset? Date(string? text) =>
+        DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date)
+            ? RomanianClock.Of(date)
             : null;
 
     private static Uri Url(Uri root, string path) => new(root.AbsoluteUri.TrimEnd('/') + path);
 }
+
+/// <summary>O expediere în răspunsul de urmărire și în webhook-ul Innoship.</summary>
+public sealed record InnoshipTracking(string? ShipmentAwb, int? CurrentStatusId, string? CurrentStatus, IReadOnlyList<InnoshipEvent>? History);
+
+/// <summary>Un pas din istoricul unei expedieri Innoship (data în ISO 8601).</summary>
+public sealed record InnoshipEvent(string? EventDate);
+
+/// <summary>Răspunsul la generarea AWB-ului.</summary>
+internal sealed record BookingAnswer(string? CourierShipmentId, string? TrackPageUrl, int? Courier);
+
+/// <summary>Răspunsul la anularea AWB-ului.</summary>
+internal sealed record CancelAnswer(bool? Success, string? Message);
+
+/// <summary>Un refuz (4xx): un mesaj sau erorile pe câmp.</summary>
+internal sealed record RefusalAnswer(string? Message, string? Title, string? Error, IReadOnlyDictionary<string, IReadOnlyList<string>>? Errors);

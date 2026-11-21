@@ -35,17 +35,17 @@ public sealed class InnoshipTest
         Assert.False(json.ContainsKey("courierId")); // fără curier: alege Innoship
         Assert.Equal(
             (1, "2026-11-18", "DEP-1", "CMD-1", "Sender"),
-            (json["serviceId"].ReadInt32(), json["shipmentDate"].ReadString(), json["externalClientLocation"].ReadString(), json["externalOrderId"].ReadString(), json["payment"].ReadString()));
+            (json["serviceId"]!.GetValue<int>(), json["shipmentDate"]!.GetValue<string>(), json["externalClientLocation"]!.GetValue<string>(), json["externalOrderId"]!.GetValue<string>(), json["payment"]!.GetValue<string>()));
         var to = json["addressTo"]!;
         Assert.Equal(
             ("Client SRL", "Constanța", "CT", "Str. Mării 3", "0722000000", "RO"),
-            (to["name"].ReadString(), to["localityName"].ReadString(), to["countyName"].ReadString(), to["addressText"].ReadString(), to["phone"].ReadString(), to["country"].ReadString()));
+            (to["name"]!.GetValue<string>(), to["localityName"]!.GetValue<string>(), to["countyName"]!.GetValue<string>(), to["addressText"]!.GetValue<string>(), to["phone"]!.GetValue<string>(), to["country"]!.GetValue<string>()));
         var content = json["content"]!;
-        Assert.Equal((2, 13.5, "Încălțăminte"), (content["parcelsCount"].ReadInt32(), content["totalWeight"].ReadDouble(), content["contents"].ReadString()));
+        Assert.Equal((2, 13.5, "Încălțăminte"), (content["parcelsCount"]!.GetValue<int>(), content["totalWeight"]!.GetValue<double>(), content["contents"]!.GetValue<string>()));
         JsonAssert.Equal("""{"sequenceNo": 2, "size": {"width": 30, "height": 20, "length": 40}, "weight": 4.5, "type": "Parcel", "reference1": "CMD-1-02"}""", content["parcels"]![1]);
 
         await Gateway(courierId: 7).BookAsync(Request());
-        Assert.Equal(7, http.Requests[1].Json!["courierId"].ReadInt32()); // curierul ales în Setări
+        Assert.Equal(7, http.Requests[1].Json!["courierId"]!.GetValue<int>()); // curierul ales în Setări
     }
 
     [Fact]

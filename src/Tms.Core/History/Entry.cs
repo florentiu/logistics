@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Tms.Shared;
@@ -22,7 +23,7 @@ public sealed partial record Entry(DateTimeOffset At, Actor Actor, HistoryAction
         HistoryAction.PlanMove => $"{Text("from_label")} → {Text("to_label")}",
         HistoryAction.PlanMovesCleared => $"Toate mutările zilei, înapoi la propunerea automată ({Count("count", "mutare", "mutări")})",
         HistoryAction.PlanConfirmed => $"{Count("orders", "comandă", "comenzi")}, {Count("trips", "cursă", "curse")}",
-        HistoryAction.LabelCorrected or HistoryAction.LabelReset => string.Join("; ", Field("fields").Items().Select(Change)),
+        HistoryAction.LabelCorrected or HistoryAction.LabelReset => string.Join("; ", Items(Field("fields")).Select(Change)),
         HistoryAction.ShipmentsCreated => $"Din planul confirmat: {Count("count", "expediere", "expedieri")}",
         HistoryAction.ShipmentBooked => $"{Text("carrier")} · AWB {Text("awb")}",
         HistoryAction.ShipmentStatus => $"{Text("from")} → {Text("to")}" + (Text("note") != "—" ? $" · {Text("note")}" : ""),
@@ -43,26 +44,33 @@ public sealed partial record Entry(DateTimeOffset At, Actor Actor, HistoryAction
         _ => throw new ArgumentOutOfRangeException(nameof(Action), Action, null),
     };
 
-    private JsonElement Field(string name) => Details.Field(name);
+    private JsonElement Field(string name) => Field(Details, name);
 
     private string Text(string name) => Text(Field(name));
 
     /// <summary>Lista dintr-un câmp, ca texte; nimic dacă nu e o listă.</summary>
-    private List<string> List(string name) => [.. Field(name).Items().Select(Text)];
+    private List<string> List(string name) => [.. Items(Field(name)).Select(Text)];
 
     private string Count(string name, string one, string many)
     {
-        var n = Field(name).ReadInt32();
+        var n = Field(name) is { ValueKind: JsonValueKind.Number } number && number.TryGetInt32(out var count) ? count : 0;
 
         return $"{n} {(n == 1 ? one : many)}";
     }
 
     private static string Change(JsonElement field)
     {
-        var where = field.Field("level").ReadString() == "comanda" ? " (toată comanda)" : "";
+        var where = Text(Field(field, "level")) == "comanda" ? " (toată comanda)" : "";
 
-        return $"{Text(field.Field("label"))}: {Text(field.Field("from"))} → {Text(field.Field("to"))}{where}";
+        return $"{Text(Field(field, "label"))}: {Text(Field(field, "from"))} → {Text(Field(field, "to"))}{where}";
     }
+
+    /// <summary>Câmpul cu numele dat al unui obiect; dacă lipsește, un element gol.</summary>
+    private static JsonElement Field(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var field) ? field : default;
+
+    private static List<JsonElement> Items(JsonElement element) =>
+        element.ValueKind == JsonValueKind.Array ? [.. element.EnumerateArray()] : [];
 
     /// <summary>Ziua planului, pentru oameni: „19.11.2026”.</summary>
     private static string Day(JsonElement value) =>
@@ -70,8 +78,13 @@ public sealed partial record Entry(DateTimeOffset At, Actor Actor, HistoryAction
             ? $"{m.Groups[3].Value}.{m.Groups[2].Value}.{m.Groups[1].Value}"
             : Text(value);
 
-    /// <summary>Un text, un număr sau true; altfel (lipsă, gol, listă) o liniuță.</summary>
-    private static string Text(JsonElement value) => value.ReadString() is { Length: > 0 } text ? text : "—";
+    /// <summary>Un text, sau un număr („2”, „2.5”); altfel (lipsă, gol, listă) o liniuță.</summary>
+    private static string Text(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.String when value.GetString() is { Length: > 0 } text => text,
+        JsonValueKind.Number => value.GetDouble().ToString(CultureInfo.InvariantCulture),
+        _ => "—",
+    };
 
     [GeneratedRegex(@"^(\d{4})-(\d{2})-(\d{2})$")]
     private static partial Regex IsoDay();

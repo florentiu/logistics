@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using System.Text.RegularExpressions;
 
 namespace Tms.Shared;
 
@@ -10,11 +9,6 @@ namespace Tms.Shared;
 /// </summary>
 public static partial class Texts
 {
-    /// <summary>
-    /// Textul arată ca un număr (is_numeric din PHP): spații la capete, semn, zecimale cu punct,
-    /// exponent („9.5”, „ 20”, „1e3”; nu „9,5”, „NaN” sau „Infinity”).
-    /// </summary>
-    public static bool IsNumeric(string text) => NumericText().IsMatch(text);
     /// <summary>Spațiile pe care le taie <see cref="Trim"/>: spațiu, tab, rânduri noi, NUL, tab vertical.</summary>
     private static readonly char[] Blanks = [' ', '\t', '\n', '\r', '\0', '\v'];
 
@@ -58,9 +52,6 @@ public static partial class Texts
 
         return $"{mantissa}E{(exponent < 0 ? '-' : '+')}{Math.Abs(exponent)}";
     }
-
-    [GeneratedRegex(@"^[ \t\n\r\v\f]*[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?[ \t\n\r\v\f]*$")]
-    private static partial Regex NumericText();
 
     /// <summary>Doar litere ASCII mari („b 214 mkd” → „B 214 MKD”); literele cu diacritice rămân cum sunt.</summary>
     public static string UpperAscii(string text) =>
