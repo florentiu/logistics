@@ -1,7 +1,6 @@
-using System.Text.Json.Nodes;
+using System.Text.Json;
 using Tms.Planning;
 using Tms.Settings;
-using Tms.Shared;
 using Tms.Tests.Support.InMemory;
 using Tms.Transport;
 
@@ -13,13 +12,17 @@ namespace Tms.Tests.Unit;
 /// </summary>
 public sealed class CarriersTest
 {
+    private static readonly SettingsDocument Defaults = new();
+
     [Fact]
     public async Task ANewCarrierGetsItsOwnColumnPriceAndZones()
     {
         var service = new InMemoryTms().Service();
-        var carriers = CompanySettings.DefaultValues()["carriers"]!.AsArray();
-        carriers.Add(new JsonObject { ["id"] = "rapid", ["name"] = "Curier Rapid", ["perParcel"] = 11, ["integration"] = "manual", ["color"] = 3 });
-        await service.SaveSettingsAsync(WithCarriers(carriers, new JsonObject { ["dobrogea"] = "rapid" }));
+        await service.SaveSettingsAsync(CompanySettings.From(Defaults with
+        {
+            Carriers = [.. Defaults.Carriers, new CarrierDocument { Id = "rapid", Name = "Curier Rapid", PerParcel = 11, Color = 3 }],
+            SmallByZone = Zones(("dobrogea", "rapid")),
+        }));
         var plan = (await service.PlanAsync()).Plan;
 
         Assert.Equal(["neplanificat", "flota", "platforma", "curier", "rapid"], plan.ToJson()["totals"]!.AsObject().Select(t => t.Key));
@@ -31,7 +34,7 @@ public sealed class CarriersTest
             Assert.Equal(11.0 * order.Order.Parcels, order.Cost);
             Assert.EndsWith("→ Curier Rapid", order.Reason, StringComparison.Ordinal);
         }
-        Assert.Equal(dobrogea.Count, plan.ToJson()["totals"]!["rapid"]!["count"].ReadInt32());
+        Assert.Equal(dobrogea.Count, plan.ToJson()["totals"]!["rapid"]!["count"]!.GetValue<int>());
         Assert.Equal("Curier Rapid", OrderTransport.Filters((await service.SettingsAsync()).Rules.Carriers)["rapid"]);
     }
 
@@ -48,41 +51,63 @@ public sealed class CarriersTest
         Assert.Equal(("curier", "Mutată manual"), (moved.Lane, moved.Reason));
 
         // curierul e scos din Setări: comanda mutată la el ajunge în Neplanificate, cu motivul spus
-        var zones = new JsonObject(Geo.Locations.Zones.Keys.Select(zone => KeyValuePair.Create(zone, (JsonNode?)"platforma")));
-        await service.SaveSettingsAsync(WithCarriers(new JsonArray(CompanySettings.DefaultValues()["carriers"]![0]!.DeepClone()), zones));
+        await service.SaveSettingsAsync(CompanySettings.From(Defaults with
+        {
+            Carriers = [Defaults.Carriers[0]],
+            SmallByZone = Geo.Locations.Zones.Keys.ToDictionary(zone => zone, _ => "platforma"),
+        }));
         moved = (await service.PlanAsync()).Plan.Order(number)!;
         Assert.Equal((Method.Neplanificat, "Transportatorul ales nu mai e în Setări"), (moved.Method, moved.Reason));
         Assert.Equal(["neplanificat", "flota", "platforma"], (await service.PlanAsync()).Plan.ToJson()["totals"]!.AsObject().Select(t => t.Key));
     }
 
     [Fact]
-    public void TheFormKeepsKeysAndNamesNewOnesAfterTheirName()
+    public void TheSubmissionKeepsKeysAndNamesNewOnesAfterTheirName()
     {
         var current = CompanySettings.Defaults();
-        var input = current.ToJson();
-        input["company"]!["name"] = "Firma";
-        var carriers = input["carriers"]!.AsArray();
-        carriers.Add(new JsonObject { ["id"] = "nou:1", ["name"] = "Curier Rapid", ["perParcel"] = "9,5", ["integration"] = "manual", ["color"] = 3 });
-        carriers.Add(new JsonObject { ["id"] = "nou:2", ["name"] = "Curier Rapid", ["perParcel"] = "9", ["integration"] = "manual" });
-        carriers.Add(new JsonObject { ["id"] = "", ["name"] = "Flota", ["perParcel"] = "1", ["integration"] = "manual" });
-        carriers[0]!["name"] = "Platforma noastră";   // redenumit: cheia rămâne
-        input["smallByZone"]!["banat"] = "nou:1";      // zona trimite deja la cel nou
+        var sent = current.ToDocument() with
+        {
+            Company = new Company(Name: "Firma"),
+            Carriers =
+            [
+                current.ToDocument().Carriers[0] with { Name = "Platforma noastră" }, // redenumit: cheia rămâne
+                current.ToDocument().Carriers[1],
+                new CarrierDocument { Id = "nou:1", Name = "Curier Rapid", PerParcel = 9.5, Color = 3 },
+                new CarrierDocument { Id = "nou:2", Name = "Curier Rapid", PerParcel = 9 },
+                new CarrierDocument { Id = "", Name = "Flota", PerParcel = 1 },
+            ],
+            SmallByZone = Zones(("banat", "nou:1")), // zona trimite deja la cel nou
+        };
 
-        var form = SettingsForm.Submit(input, current);
-        Assert.Equal([KeyValuePair.Create("carriers.2.perParcel", "Trebuie să fie un număr pozitiv.")], form.Errors); // „9,5”: cu virgulă nu e număr
+        var (prepared, _) = SettingsSubmission.Prepare(sent, current);
 
-        carriers[2]!["perParcel"] = "9.5";
-        form = SettingsForm.Submit(input, current);
-        var settings = form.Settings().ToJson();
-        var saved = settings["carriers"]!.AsArray();
-        Assert.Empty(form.Errors);
-        Assert.Equal(["platforma", "curier", "curier-rapid", "curier-rapid-2", "t-flota"], saved.Select(c => c!["id"].ReadString()));
-        Assert.Equal("Platforma noastră", saved[0]!["name"].ReadString());
-        Assert.Equal("curier-rapid", settings["smallByZone"]!["banat"].ReadString());
-        Assert.Equal([3, 4, 5], saved.Skip(2).Select(c => c!["color"].ReadInt32())); // culoarea aleasă sau una după poziție
+        Assert.Empty(new SettingsValidator().Validate(prepared).Errors);
+        Assert.Equal(["platforma", "curier", "curier-rapid", "curier-rapid-2", "t-flota"], prepared.Carriers.Select(c => c.Id));
+        Assert.Equal("Platforma noastră", prepared.Carriers[0].Name);
+        Assert.Equal("curier-rapid", prepared.SmallByZone["banat"]);
+        Assert.Equal([3, 4, 5], prepared.Carriers.Skip(2).Select(c => c.Color)); // culoarea aleasă sau una după poziție
 
-        input["carriers"] = new JsonArray();
-        Assert.Equal("Adaugă cel puțin un transportator.", SettingsForm.Submit(input, current).Errors["carriers"]);
+        var none = SettingsSubmission.Prepare(sent with { Carriers = [] }, current).Settings;
+        Assert.Equal("Adaugă cel puțin un transportator.", new SettingsValidator().Validate(none).Errors.First(e => e.PropertyName == "Carriers").ErrorMessage);
+    }
+
+    [Fact]
+    public void AnInnoshipCarrierNeedsItsLocationAndTheApiKeyIsNeverKept()
+    {
+        var current = CompanySettings.Defaults();
+        var sent = current.ToDocument() with
+        {
+            Company = new Company(Name: "Firma"),
+            Carriers = [new CarrierDocument { Id = "platforma", Name = "Platformă", PerParcel = 18, Integration = Carrier.InnoshipIntegration, ApiKey = " cheie " }],
+            SmallByZone = Geo.Locations.Zones.Keys.ToDictionary(zone => zone, _ => "platforma"),
+        };
+
+        var (prepared, keys) = SettingsSubmission.Prepare(sent, current);
+
+        Assert.Equal(["cheie"], keys);
+        Assert.Null(prepared.Carriers[0].ApiKey);
+        Assert.Equal("Completează locația din contul Innoship.", new SettingsValidator().Validate(prepared).Errors.Single().ErrorMessage);
+        Assert.Equal("Carriers[0].Options.Location", new SettingsValidator().Validate(prepared).Errors.Single().PropertyName);
     }
 
     [Theory]
@@ -105,43 +130,27 @@ public sealed class CarriersTest
     [Fact]
     public void SavedCarriersAreReadBackAsTheyWereWritten()
     {
-        var saved = JsonNode.Parse("""
+        const string saved = """
             [
                 {"id": "platforma", "name": "Platformă curierat", "perParcel": 18, "integration": "manual", "color": 1},
                 {"id": "rapid", "name": "Curier Rapid", "perParcel": 9.5, "integration": "innoship", "color": 3,
                  "options": {"location": "Depozit", "courierId": 7, "serviceId": 1}}
             ]
-            """)!.AsArray();
+            """;
 
-        var carriers = Carriers.FromArray(saved);
+        var documents = JsonSerializer.Deserialize<List<CarrierDocument>>(saved, SettingsDocument.Json)!;
+        var carriers = new Carriers(documents.Select(c => c.ToCarrier()));
 
-        Assert.True(JsonNode.DeepEquals(saved, carriers.ToJson()), carriers.ToJson().ToJsonString());
+        Assert.Equal(documents, carriers.All.Select(CarrierDocument.From));
         Assert.Equal(["neplanificat", "flota", "platforma", "rapid"], carriers.Lanes);
-        Assert.Equal(7, carriers.Get("rapid").Options["courierId"].ToInt32());
-        Assert.Equal("Depozit", carriers.Get("rapid").Options["location"].ToString());
-    }
-
-    [Fact]
-    public void WhatCannotBeReadTakesTheDefault()
-    {
-        var carrier = Carrier.FromArray(new JsonObject
-        {
-            ["id"] = "rapid",
-            ["name"] = "Curier Rapid",
-            ["perParcel"] = "9.5",          // din formular, ca text
-            ["integration"] = "necunoscută", // nu mai există: de mână
-            ["color"] = 9,                   // în afara temei: prima culoare
-            ["options"] = new JsonObject { ["courierId"] = 1.5, ["list"] = new JsonArray(), ["location"] = "Depozit" },
-        });
-
-        Assert.Equal((9.5, "manual", 1), (carrier.PerParcel, carrier.Integration, carrier.Color));
-        Assert.Equal(new Carrier("rapid", "Curier Rapid", 9.5, options: new Dictionary<string, CarrierOption> { ["location"] = "Depozit" }), carrier);
+        Assert.Equal(new InnoshipOptions("Depozit", 7, 1), carriers.Get("rapid").Innoship);
+        Assert.Null(carriers.Get("platforma").Innoship);
     }
 
     [Fact]
     public void ADeletedCarrierIsShownByItsKey()
     {
-        var carriers = Carriers.FromArray([new JsonObject { ["id"] = "platforma", ["name"] = "Platformă", ["perParcel"] = 18 }]);
+        var carriers = new Carriers([new Carrier("platforma", "Platformă", 18)]);
 
         Assert.Equal("curier", carriers.Get("curier").Name);
         Assert.Equal(OrderTransport.ByCarrier(Carrier.Unknown("curier"), "Motiv"), carriers.Transport("curier", "Motiv"));
@@ -149,6 +158,15 @@ public sealed class CarriersTest
         Assert.Throws<ArgumentException>(() => new Carriers([]));
     }
 
-    private static CompanySettings WithCarriers(JsonArray carriers, JsonObject zones) =>
-        CompanySettings.FromArray(new JsonObject { ["carriers"] = carriers.DeepClone(), ["smallByZone"] = zones.DeepClone() });
+    /// <summary>Zonele implicite, cu câteva schimbate.</summary>
+    private static Dictionary<string, string> Zones(params (string Zone, string Carrier)[] changes)
+    {
+        var zones = new Dictionary<string, string>(Defaults.SmallByZone);
+        foreach (var (zone, carrier) in changes)
+        {
+            zones[zone] = carrier;
+        }
+
+        return zones;
+    }
 }

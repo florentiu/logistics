@@ -86,7 +86,7 @@ public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
         withoutKey["carriers"]![1]!.AsObject().Remove("apiKey");
         var missing = await browser.JsonAsync(HttpMethod.Put, "/api/settings", withoutKey);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, missing.Status);
-        Assert.Equal("""{"carriers.1.apiKey":["Pune cheia API de la Innoship."]}""", missing.Body!["errors"]!.ToJsonString());
+        Assert.Equal("""{"carriers[1].apiKey":["Pune cheia API de la Innoship."]}""", missing.Body!["errors"]!.ToJsonString());
 
         var saved = await browser.JsonAsync(HttpMethod.Put, "/api/settings", await InnoshipSettingsAsync(browser));
         Assert.Equal(HttpStatusCode.OK, saved.Status);
@@ -164,7 +164,7 @@ public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
 
     private static JsonObject ValidSettings() => new() { ["company"] = new JsonObject { ["name"] = "Firma Test SRL" } };
 
-    // setările salvate, cu „curier” legat de Innoship (ca innoshipSettings() din PHP)
+    // setările salvate, cu „curier” legat de Innoship
     private static async Task<JsonNode> InnoshipSettingsAsync(TestBrowser browser)
     {
         var settings = (await browser.JsonAsync(HttpMethod.Get, "/api/settings")).Body!["settings"]!.DeepClone();
@@ -172,7 +172,7 @@ public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
         var curier = settings["carriers"]![1]!.AsObject();
         curier["integration"] = "innoship";
         curier["apiKey"] = "cheie-secreta";
-        curier["options"] = new JsonObject { ["location"] = "DEP-1", ["courierId"] = "", ["serviceId"] = "1" };
+        curier["options"] = new JsonObject { ["location"] = "DEP-1", ["courierId"] = null, ["serviceId"] = 1 };
 
         return settings;
     }

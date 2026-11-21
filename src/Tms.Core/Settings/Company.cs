@@ -1,6 +1,5 @@
-using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
-using Tms.Shared;
 
 namespace Tms.Settings;
 
@@ -21,33 +20,14 @@ public sealed partial record Company(
     string LogoFile = "",
     long LogoVersion = 0)
 {
-    public static Company FromArray(JsonObject company) => new(
-        Name: company["name"].ReadString(),
-        Cui: company["cui"].ReadString(),
-        Street: company["street"].ReadString(),
-        Number: company["number"].ReadString(),
-        PostalCode: company["postalCode"].ReadString(),
-        LogoFile: company["logoFile"].ReadString(),
-        LogoVersion: company["logoVersion"].ReadInt64());
-
     /// <summary>CUI fără „RO”: 2–10 cifre (sau 13, pentru persoane fizice).</summary>
     public static bool IsValidCui(string cui) => CuiPattern().IsMatch(cui);
 
+    [JsonIgnore]
     public bool HasLogo => LogoFile != "";
 
     /// <summary>Aceeași firmă, cu alt logo (<paramref name="file"/> gol → fără logo).</summary>
     public Company WithLogo(string file, long version) => this with { LogoFile = file, LogoVersion = version };
-
-    public JsonObject ToJson() => new()
-    {
-        ["name"] = Name,
-        ["cui"] = Cui,
-        ["street"] = Street,
-        ["number"] = Number,
-        ["postalCode"] = PostalCode,
-        ["logoFile"] = LogoFile,
-        ["logoVersion"] = LogoVersion,
-    };
 
     [GeneratedRegex("^([0-9]{2,10}|[0-9]{13})$")]
     private static partial Regex CuiPattern();

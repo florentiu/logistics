@@ -1,14 +1,11 @@
-using System.Collections.ObjectModel;
-using System.Text.Json.Nodes;
 using Tms.Orders;
-using Tms.Shared;
 using Tms.Transport;
 
 namespace Tms.Settings;
 
 /// <summary>
-/// Pragurile din Setări după care se planifică (vezi <see cref="CompanySettings.DefaultValues"/>) și
-/// transportatorii firmei.
+/// Pragurile din Setări după care se planifică (valorile implicite: <see cref="SettingsDocument"/>)
+/// și transportatorii firmei.
 /// </summary>
 /// <param name="BigParcels">Comandă mare de la atâtea cutii.</param>
 /// <param name="BigM3">... sau de la atâția m³ (sau dacă are palet).</param>
@@ -28,24 +25,6 @@ public sealed record PlanningRules(
     Carriers Carriers,
     IReadOnlyDictionary<string, string> SmallByZone)
 {
-    /// <summary>Din setările complete (deja peste valorile implicite, vezi <see cref="CompanySettings.FromArray"/>).</summary>
-    public static PlanningRules FromSettings(JsonObject settings)
-    {
-        var defaults = CompanySettings.DefaultValues();
-        double Number(string key) => settings[key].ReadDouble(fallback: defaults[key].ReadDouble());
-
-        return new PlanningRules(
-            BigParcels: Number("bigParcels"),
-            BigM3: Number("bigM3"),
-            MaxRouteKm: Number("maxRouteKm"),
-            MaxDetourKm: Number("maxDetourKm"),
-            MaxDetourBigKm: Number("maxDetourBigKm"),
-            CostPerKm: Number("costPerKm"),
-            Carriers: Carriers.FromArray(settings["carriers"] as JsonArray ?? []),
-            SmallByZone: new ReadOnlyDictionary<string, string>(new OrderedDictionary<string, string>(
-                (settings["smallByZone"] as JsonObject ?? []).Select(z => KeyValuePair.Create(z.Key, z.Value.ReadString())))));
-    }
-
     /// <summary>Comandă mare: multe colete, volum mare sau palet. Pleacă cu flota proprie.</summary>
     public bool IsBig(Order order) => order.Parcels >= BigParcels || order.M3 >= BigM3 || order.HasPallet;
 

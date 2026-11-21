@@ -26,6 +26,7 @@ public sealed class PlatformModule : Module
     public override void Register(IServiceCollection services)
     {
         services.AddScoped<SettingsStore>();
+        services.AddSingleton<SettingsValidator>();
         services.AddSingleton<LogoFiles>();
         services.AddHttpClient(IntegrationsClient, client => client.Timeout = TimeSpan.FromSeconds(30))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(5) });

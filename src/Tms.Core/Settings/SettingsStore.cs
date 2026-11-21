@@ -4,10 +4,10 @@ namespace Tms.Settings;
 public sealed class SettingsStore(ISettingsRepository repository, TimeProvider clock)
 {
     public async Task<CompanySettings> LoadAsync(CancellationToken cancellationToken = default) =>
-        CompanySettings.FromArray(await repository.LoadAsync(cancellationToken).ConfigureAwait(false));
+        CompanySettings.From(await repository.LoadAsync(cancellationToken).ConfigureAwait(false) ?? new SettingsDocument());
 
     public Task SaveAsync(CompanySettings settings, CancellationToken cancellationToken = default) =>
-        repository.SaveAsync(settings.ToJson(), cancellationToken);
+        repository.SaveAsync(settings.ToDocument(), cancellationToken);
 
     /// <summary>Înapoi la valorile implicite (și fără logo).</summary>
     public Task ResetAsync(CancellationToken cancellationToken = default) => repository.DeleteAsync(cancellationToken);

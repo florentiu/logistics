@@ -44,16 +44,16 @@ function carrierRow(c, i, options) {
       <td>
         <div class="d-flex align-items-center gap-2">
           <span class="method-dot lane-carrier-${c.color}" data-ref="dot"></span>
-          <input type="text" class="form-control form-control-sm" name="carriers.${i}.name" value="${esc(c.name)}" maxlength="60" aria-label="Numele transportatorului" required>
+          <input type="text" class="form-control form-control-sm" name="carriers[${i}].name" value="${esc(c.name)}" maxlength="60" aria-label="Numele transportatorului" required>
         </div>
-        <div class="invalid-feedback" data-error="carriers.${i}.name"></div>
+        <div class="invalid-feedback" data-error="carriers[${i}].name"></div>
       </td>
       <td style="width: 120px">
-        <input type="number" class="form-control form-control-sm" name="carriers.${i}.perParcel" value="${c.perParcel}" min="0" step="0.1" aria-label="Lei pe colet" required>
-        <div class="invalid-feedback" data-error="carriers.${i}.perParcel"></div>
+        <input type="number" class="form-control form-control-sm" name="carriers[${i}].perParcel" value="${c.perParcel}" min="0" step="0.1" aria-label="Lei pe colet" required>
+        <div class="invalid-feedback" data-error="carriers[${i}].perParcel"></div>
       </td>
-      <td><select class="form-select form-select-sm" name="carriers.${i}.integration" aria-label="Integrare">${integrations}</select></td>
-      <td style="width: 140px"><select class="form-select form-select-sm" name="carriers.${i}.color" aria-label="Culoare" data-action="carrier-color">${colors}</select></td>
+      <td><select class="form-select form-select-sm" name="carriers[${i}].integration" aria-label="Integrare">${integrations}</select></td>
+      <td style="width: 140px"><select class="form-select form-select-sm" name="carriers[${i}].color" aria-label="Culoare" data-action="carrier-color">${colors}</select></td>
       <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-action="carrier-remove" title="Șterge transportatorul"${options.only ? " disabled" : ""}>Șterge</button></td>
     </tr>
     ${integrationRow(c, i, options)}`;
@@ -67,8 +67,8 @@ function integrationRow(c, i, options) {
   const input = (key, label, value, attrs = "") => `
     <div>
       <label class="form-label small mb-1" for="c${i}-${key}">${label}</label>
-      <input class="form-control form-control-sm" id="c${i}-${key}" name="carriers.${i}.${key}" value="${esc(value ?? "")}" ${attrs}>
-      <div class="invalid-feedback" data-error="carriers.${i}.${key}"></div>
+      <input class="form-control form-control-sm" id="c${i}-${key}" name="carriers[${i}].${key}" value="${esc(value ?? "")}" ${attrs}>
+      <div class="invalid-feedback" data-error="carriers[${i}].${key}"></div>
     </div>`;
   return `
     <tr class="carrier-integration" data-integration-for="${i}"${c.integration === "innoship" ? "" : " hidden"}>
@@ -76,12 +76,15 @@ function integrationRow(c, i, options) {
         <div class="carrier-integration-fields">
           ${input("apiKey", "Cheia API Innoship", "", `type="password" autocomplete="new-password" placeholder="${hasKey ? "salvată; lasă gol ca să rămână" : "din contul Innoship"}"`)}
           ${input("options.location", "Locația (depozitul din Innoship)", o.location)}
-          ${input("options.courierId", "Curier (opțional, id Innoship)", o.courierId, 'inputmode="numeric" placeholder="Innoship alege"')}
-          ${input("options.serviceId", "Serviciu", o.serviceId ?? 1, 'inputmode="numeric"')}
+          ${input("options.courierId", "Curier (opțional, id Innoship)", o.courierId, 'type="number" min="1" step="1" placeholder="Innoship alege"')}
+          ${input("options.serviceId", "Serviciu", o.serviceId ?? 1, 'type="number" min="1" step="1"')}
         </div>
       </td>
     </tr>`;
 }
+
+/** Un număr întreg din câmp, sau null dacă e gol. */
+const whole = (value) => (value === undefined || value === "" ? null : Number(value));
 
 export async function mount(form, page) {
   const cards = form.querySelector('[data-ref="cards"]');
@@ -92,15 +95,15 @@ export async function mount(form, page) {
   function carriersInForm() {
     return [...form.querySelectorAll("[data-carrier]")].map((row, i) => ({
       id: row.dataset.carrier,
-      name: form.querySelector(`[name="carriers.${i}.name"]`).value,
-      perParcel: form.querySelector(`[name="carriers.${i}.perParcel"]`).value,
-      integration: form.querySelector(`[name="carriers.${i}.integration"]`).value,
-      color: Number(form.querySelector(`[name="carriers.${i}.color"]`).value),
-      apiKey: form.querySelector(`[name="carriers.${i}.apiKey"]`)?.value ?? "",
+      name: form.querySelector(`[name="carriers[${i}].name"]`).value,
+      perParcel: Number(form.querySelector(`[name="carriers[${i}].perParcel"]`).value),
+      integration: form.querySelector(`[name="carriers[${i}].integration"]`).value,
+      color: Number(form.querySelector(`[name="carriers[${i}].color"]`).value),
+      apiKey: form.querySelector(`[name="carriers[${i}].apiKey"]`)?.value ?? "",
       options: {
-        location: form.querySelector(`[name="carriers.${i}.options.location"]`)?.value ?? "",
-        courierId: form.querySelector(`[name="carriers.${i}.options.courierId"]`)?.value ?? "",
-        serviceId: form.querySelector(`[name="carriers.${i}.options.serviceId"]`)?.value ?? "",
+        location: form.querySelector(`[name="carriers[${i}].options.location"]`)?.value ?? "",
+        courierId: whole(form.querySelector(`[name="carriers[${i}].options.courierId"]`)?.value),
+        serviceId: whole(form.querySelector(`[name="carriers[${i}].options.serviceId"]`)?.value),
       },
     }));
   }
@@ -125,7 +128,7 @@ export async function mount(form, page) {
     const options = { ...data.carrier, only: carriers.length === 1 };
     form.querySelector('[data-ref="carriers"]').innerHTML = carriers.map((c, i) => carrierRow(c, i, options)).join("");
     for (const [id] of Object.entries(data.zones)) {
-      const select = form.querySelector(`[name="small:${id}"]`);
+      const select = form.querySelector(`[name="smallByZone[${id}]"]`);
       const chosen = small[id] ?? select?.value;
       select.innerHTML = carriers
         .map((c) => `<option value="${esc(c.id)}"${c.id === chosen ? " selected" : ""}>${esc(c.name || "Transportator fără nume")}</option>`)
@@ -194,8 +197,8 @@ export async function mount(form, page) {
                   <tr>
                     <td>${esc(name)}</td>
                     <td style="width: 55%">
-                      <select class="form-select form-select-sm" name="small:${id}" aria-label="Transportator pentru ${esc(name)}"></select>
-                      <div class="invalid-feedback" data-error="small:${id}"></div>
+                      <select class="form-select form-select-sm" name="smallByZone[${id}]" aria-label="Transportator pentru ${esc(name)}"></select>
+                      <div class="invalid-feedback" data-error="smallByZone[${id}]"></div>
                     </td>
                   </tr>`,
               )
@@ -260,12 +263,12 @@ export async function mount(form, page) {
       cutoff: values.get("cutoff"),
       planningEnd: values.get("planningEnd"),
       depot: values.get("depot"),
-      bigParcels: values.get("bigParcels"),
-      bigM3: values.get("bigM3"),
-      maxRouteKm: values.get("maxRouteKm"),
-      maxDetourKm: values.get("maxDetourKm"),
-      maxDetourBigKm: values.get("maxDetourBigKm"),
-      costPerKm: values.get("costPerKm"),
+      bigParcels: Number(values.get("bigParcels")),
+      bigM3: Number(values.get("bigM3")),
+      maxRouteKm: Number(values.get("maxRouteKm")),
+      maxDetourKm: Number(values.get("maxDetourKm")),
+      maxDetourBigKm: Number(values.get("maxDetourBigKm")),
+      costPerKm: Number(values.get("costPerKm")),
       carriers: carriersInForm(),
       company: {
         name: values.get("company.name"),
@@ -274,7 +277,7 @@ export async function mount(form, page) {
         number: values.get("company.number"),
         postalCode: values.get("company.postalCode"),
       },
-      smallByZone: Object.fromEntries(Object.keys(data.zones).map((id) => [id, values.get(`small:${id}`)])),
+      smallByZone: Object.fromEntries(Object.keys(data.zones).map((id) => [id, values.get(`smallByZone[${id}]`)])),
     };
 
     if (await load(api("PUT", "api/settings", body))) {
@@ -307,18 +310,18 @@ export async function mount(form, page) {
       carriers.splice(carriers.findIndex((c) => c.id === id), 1);
     }
     renderCarriers(carriers, {});
-    if (add) form.querySelector(`[name="carriers.${carriers.length - 1}.name"]`)?.focus();
+    if (add) form.querySelector(`[name="carriers[${carriers.length - 1}].name"]`)?.focus();
   });
 
   // numele și culoarea se văd pe loc (în zone și în punctul de culoare)
   form.addEventListener("input", (e) => {
-    const match = e.target.name?.match(/^carriers\.(\d+)\.name$/);
+    const match = e.target.name?.match(/^carriers\[(\d+)\]\.name$/);
     if (!match) return;
     const id = e.target.closest("[data-carrier]").dataset.carrier;
-    form.querySelectorAll(`select[name^="small:"] option[value="${CSS.escape(id)}"]`).forEach((o) => (o.textContent = e.target.value || "Transportator fără nume"));
+    form.querySelectorAll(`select[name^="smallByZone["] option[value="${CSS.escape(id)}"]`).forEach((o) => (o.textContent = e.target.value || "Transportator fără nume"));
   });
   form.addEventListener("change", (e) => {
-    const integration = e.target.name?.match(/^carriers\.(\d+)\.integration$/);
+    const integration = e.target.name?.match(/^carriers\[(\d+)\]\.integration$/);
     if (integration) {
       form.querySelector(`[data-integration-for="${integration[1]}"]`).hidden = e.target.value !== "innoship";
       showWebhook(carriersInForm());

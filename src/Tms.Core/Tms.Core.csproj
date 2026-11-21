@@ -1,7 +1,6 @@
 <!--
-  Nucleul (logica), portat din core/ (namespace-ul PHP Tms\ devine Tms.).
-  Nu depinde de niciun framework: fără ASP.NET Core, fără bază de date, fără pachete
-  care țin de aplicație. Doar biblioteca standard .NET și biblioteci independente.
+  Nucleul (logica). Nu depinde de niciun framework: fără ASP.NET Core, fără bază de date, fără
+  pachete care țin de aplicație. Doar biblioteca standard .NET și biblioteci independente.
   ArchitectureTest pică dacă apare altceva.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
@@ -11,7 +10,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Codurile QR de pe foile coletelor (ca chillerlan/php-qrcode în PHP) -->
+    <!-- Validarea formularelor (Setări, corecturile foilor) -->
+    <PackageReference Include="FluentValidation" />
+    <!-- Codurile QR de pe foile coletelor -->
     <PackageReference Include="QRCoder" />
   </ItemGroup>
 </Project>

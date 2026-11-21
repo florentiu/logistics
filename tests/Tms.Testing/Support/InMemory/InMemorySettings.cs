@@ -1,26 +1,24 @@
-using System.Text.Json.Nodes;
 using Tms.Settings;
 
 namespace Tms.Tests.Support.InMemory;
 
-/// <summary>Setările salvate, în memorie (o copie, ca din bază: ce se schimbă după salvare nu ajunge aici).</summary>
+/// <summary>Setările salvate, în memorie (documentul e imuabil, ca o copie din bază).</summary>
 public sealed class InMemorySettings : ISettingsRepository
 {
-    private JsonObject saved = [];
+    private SettingsDocument? saved;
 
-    public Task<JsonObject> LoadAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult(saved.DeepClone().AsObject());
+    public Task<SettingsDocument?> LoadAsync(CancellationToken cancellationToken = default) => Task.FromResult(saved);
 
-    public Task SaveAsync(JsonObject settings, CancellationToken cancellationToken = default)
+    public Task SaveAsync(SettingsDocument settings, CancellationToken cancellationToken = default)
     {
-        saved = settings.DeepClone().AsObject();
+        saved = settings;
 
         return Task.CompletedTask;
     }
 
     public Task DeleteAsync(CancellationToken cancellationToken = default)
     {
-        saved = [];
+        saved = null;
 
         return Task.CompletedTask;
     }

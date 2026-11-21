@@ -190,7 +190,7 @@ public sealed class InnoshipFlowTest(TestDatabase database) : IAsyncLifetime
         var curier = settings["carriers"]![1]!.AsObject();
         curier["integration"] = "innoship";
         curier["apiKey"] = "cheie-secreta";
-        curier["options"] = new JsonObject { ["location"] = "DEP-1", ["courierId"] = "", ["serviceId"] = "1" };
+        curier["options"] = new JsonObject { ["location"] = "DEP-1", ["courierId"] = null, ["serviceId"] = 1 };
         Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Put, "/api/settings", settings)).Status);
 
         await database.ExecuteAsync("UPDATE orders SET phone = '0722000000'");

@@ -1,8 +1,6 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Tms.Geo;
 using Tms.Planning;
 using Tms.Settings;
@@ -16,7 +14,7 @@ namespace Tms.Web.Http.Controllers.Api;
 /// <summary>
 /// <code>
 /// GET    /api/settings        setările planificării + opțiunile pentru formular
-/// PUT    /api/settings        salvează (422 cu erori pe câmp dacă ceva nu e valid)
+/// PUT    /api/settings        salvează (422, ProblemDetails cu erori pe câmp, dacă ceva nu e valid)
 /// DELETE /api/settings        revine la valorile implicite
 /// POST   /api/settings/logo   PNG, JPG sau WebP, cel mult 2 MB (câmpul „logo”)
 /// DELETE /api/settings/logo
@@ -26,7 +24,7 @@ namespace Tms.Web.Http.Controllers.Api;
 /// </summary>
 [Route("api/settings")]
 [ApiController]
-public sealed class SettingsController(PlanService planning, ISecrets secrets, SettingsStore settings, LogoFiles files) : Controller
+public sealed class SettingsController(PlanService planning, ISecrets secrets, SettingsStore settings, LogoFiles files, SettingsValidator validator) : Controller
 {
     private const int MaxLogoBytes = 2 * 1024 * 1024;
     private const int MaxLogoSide = 4000;
@@ -58,23 +56,20 @@ public sealed class SettingsController(PlanService planning, ISecrets secrets, S
 
     [HttpPut]
     [Authorize(PlatformModule.ChangeSettings)]
-    public async Task<IActionResult> UpdateAsync([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonNode? input, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateAsync([FromBody] SettingsDocument sent, CancellationToken cancellationToken)
     {
-        var body = input as JsonObject ?? [];
-        var form = SettingsForm.Submit(body, await planning.SettingsAsync(cancellationToken));
-        var errors = new OrderedDictionary<string, string>(form.Errors);
+        var (prepared, apiKeys) = SettingsSubmission.Prepare(sent, await planning.SettingsAsync(cancellationToken));
+        var errors = new OrderedDictionary<string, string>(ApiProblems.Errors(await validator.ValidateAsync(prepared, cancellationToken)));
 
-        // cheile API vin în același formular, dar se păstrează criptate, separat (rândul i → transportatorul i)
-        var keys = (body["carriers"] as JsonArray ?? []).Select(row => row is JsonObject carrier ? Texts.Trim(Text(carrier["apiKey"])) : "").ToList();
-        string Key(int i) => i < keys.Count ? keys[i] : "";
+        // cheile API vin în același formular, dar se păstrează protejate, separat (rândul i → transportatorul i)
         if (errors.Count == 0)
         {
-            var carriers = form.Settings().Rules.Carriers.All;
-            for (var i = 0; i < carriers.Count; i++)
+            for (var i = 0; i < prepared.Carriers.Count; i++)
             {
-                if (carriers[i].Integration == "innoship" && Key(i).Length == 0 && await secrets.GetAsync(carriers[i].SecretKey, cancellationToken) is null)
+                var carrier = prepared.Carriers[i].ToCarrier();
+                if (carrier.Integration == Carrier.InnoshipIntegration && apiKeys[i].Length == 0 && await secrets.GetAsync(carrier.SecretKey, cancellationToken) is null)
                 {
-                    errors[$"carriers.{i}.apiKey"] = "Pune cheia API de la Innoship.";
+                    errors[$"carriers[{i}].apiKey"] = "Pune cheia API de la Innoship.";
                 }
             }
         }
@@ -83,14 +78,14 @@ public sealed class SettingsController(PlanService planning, ISecrets secrets, S
             return this.FieldErrors("Verifică valorile marcate.", errors);
         }
 
-        var saved = form.Settings();
+        var saved = CompanySettings.From(prepared);
         await planning.SaveSettingsAsync(saved, cancellationToken);
         var list = saved.Rules.Carriers.All;
         for (var i = 0; i < list.Count; i++)
         {
-            if (Key(i).Length > 0)
+            if (apiKeys[i].Length > 0)
             {
-                await secrets.SetAsync(list[i].SecretKey, Key(i), cancellationToken);
+                await secrets.SetAsync(list[i].SecretKey, apiKeys[i], cancellationToken);
             }
         }
 
@@ -148,12 +143,4 @@ public sealed class SettingsController(PlanService planning, ISecrets secrets, S
     }
 
     private ObjectResult Refused(string error) => Problem(detail: error, statusCode: StatusCodes.Status422UnprocessableEntity);
-
-    // ca (string) din PHP: un text rămâne text, un număr devine textul lui, restul nimic
-    private static string Text(JsonNode? value) => value?.GetValueKind() switch
-    {
-        JsonValueKind.String => value.GetValue<string>(),
-        JsonValueKind.Number => value.ToJsonString(),
-        _ => "",
-    };
 }

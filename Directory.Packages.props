@@ -6,8 +6,10 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
-  <!-- Nucleul: doar biblioteci independente de framework (vezi ArchitectureTest) -->
+  <!-- Nucleul: doar biblioteci independente de framework (vezi ArchitectureTest): validarea
+       formularelor (FluentValidation) și codurile QR (QRCoder) -->
   <ItemGroup>
+    <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="QRCoder" Version="1.9.0" />
   </ItemGroup>
   <!-- Aplicația (Tms.Web): PostgreSQL (Npgsql), interogările (Dapper), migrările schemei (DbUp),

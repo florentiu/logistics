@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-
 namespace Tms.Transport;
 
 /// <summary>
@@ -27,8 +25,6 @@ public sealed class Carriers
     /// <summary>Cheile coloanelor din plan, în ordine: neplanificat, flota, apoi transportatorii.</summary>
     public IReadOnlyList<string> Lanes => [Method.Neplanificat.Value, Method.Flota.Value, .. Ids];
 
-    public static Carriers FromArray(JsonArray rows) => new(rows.OfType<JsonObject>().Select(Carrier.FromArray));
-
     public Carrier? Find(string id) => All.FirstOrDefault(c => c.Id == id);
 
     /// <summary>Transportatorul cu cheia dată; unul șters se arată după cheie.</summary>
@@ -44,6 +40,4 @@ public sealed class Carriers
     /// <summary>E o cheie care se poate citi: o metodă sau un transportator (chiar și șters).</summary>
     public static bool IsLane(string lane) =>
         lane == Method.Neplanificat.Value || lane == Method.Flota.Value || Carrier.IsValidId(lane);
-
-    public JsonArray ToJson() => [.. All.Select(c => c.ToJson())];
 }

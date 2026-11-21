@@ -28,7 +28,7 @@ public sealed class ShippingIntegrationTest
         tms.Gateways = new Gateways(new Dictionary<string, Func<Carrier, CancellationToken, ValueTask<ICarrierGateway>>>
         {
             ["innoship"] = (carrier, _) => ValueTask.FromResult<ICarrierGateway>(new InnoshipGateway(http, new InnoshipConfig(
-                "cheie", carrier.Options.GetValueOrDefault("location").ToString(), null, 1, new Uri("https://api.test"), new Uri("https://query.test")))),
+                "cheie", carrier.Innoship!.Location, null, 1, new Uri("https://api.test"), new Uri("https://query.test")))),
         });
     }
 
@@ -242,10 +242,11 @@ public sealed class ShippingIntegrationTest
     private async Task<(ShippingService Shipping, Shipment Curier, Shipment Platforma)> ConfirmedWithInnoship()
     {
         var service = tms.Service();
-        var carriers = CompanySettings.DefaultValues()["carriers"]!.AsArray();
-        carriers[1]!["options"] = new JsonObject { ["location"] = "DEP-1" };
-        carriers[1]!["integration"] = "innoship";
-        await service.SaveSettingsAsync(CompanySettings.FromArray(new JsonObject { ["carriers"] = carriers.DeepClone() }));
+        var defaults = new SettingsDocument();
+        await service.SaveSettingsAsync(CompanySettings.From(defaults with
+        {
+            Carriers = [defaults.Carriers[0], defaults.Carriers[1] with { Integration = Carrier.InnoshipIntegration, Options = new CarrierOptionsDocument { Location = "DEP-1" } }],
+        }));
         await service.MoveAsync((await service.PlanAsync()).Plan.Numbers(Method.Neplanificat), MoveTarget.ToCarrier("curier"));
         await service.ConfirmAsync();
 

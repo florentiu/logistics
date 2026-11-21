@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json.Nodes;
 using Tms.Geo;
 using Tms.Inbound;
 using Tms.Loading;
@@ -7,6 +6,7 @@ using Tms.Routing;
 using Tms.Shared;
 using Tms.Tests.Support;
 using Tms.Tests.Support.InMemory;
+using Tms.Settings;
 using Tms.Warehouse;
 using Tms.Web.Infrastructure;
 using Tms.Web.Modules.Fleet.Infrastructure;
@@ -56,15 +56,13 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
     public async Task SettingsAreOneRowOfJson()
     {
         var settings = new DbSettingsRepository(database.Database);
-        Assert.Empty(await settings.LoadAsync());
+        Assert.Null(await settings.LoadAsync());
 
-        await settings.SaveAsync(new JsonObject { ["depot"] = "Brașov", ["maxDetourKm"] = 20 });
-        await settings.SaveAsync(new JsonObject { ["depot"] = "Iași", ["maxDetourKm"] = 25 });
-        Assert.Equal("""{"depot":"Iași","maxDetourKm":25}""", (await settings.LoadAsync()).ToJsonString(new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+        await settings.SaveAsync(new SettingsDocument { Depot = "Brașov", MaxDetourKm = 20 });
+        await settings.SaveAsync(new SettingsDocument { Depot = "Iași", MaxDetourKm = 25 });
+        Assert.Equal(("Iași", 25.0), ((await settings.LoadAsync())!.Depot, (await settings.LoadAsync())!.MaxDetourKm));
         Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*) FROM settings"));
-
-        await database.ExecuteAsync("UPDATE settings SET value = '[1, 2]' WHERE name = 'planning'");
-        Assert.Empty(await settings.LoadAsync()); // altceva decât un obiect: setările implicite
+        Assert.Equal("Iași", await database.ValueAsync<string>("SELECT value->>'depot' FROM settings")); // un document json, cu literele ca atare
 
         await settings.DeleteAsync();
         Assert.Equal(0, await database.ValueAsync<int>("SELECT count(*) FROM settings"));

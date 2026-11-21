@@ -1,13 +1,12 @@
-using System.Text.Json.Nodes;
+using System.Text.Json;
 using Microsoft.Extensions.Time.Testing;
 using Tms.Settings;
-using Tms.Shared;
 using Tms.Tests.Support;
 using Tms.Tests.Support.InMemory;
 
 namespace Tms.Tests.Unit;
 
-/// <summary>Setările firmei: valorile implicite, fereastra zilei, formularul și logo-ul.</summary>
+/// <summary>Setările firmei: documentul și valorile lui implicite, fereastra zilei, verificarea formularului și logo-ul.</summary>
 public sealed class SettingsTest
 {
     [Fact]
@@ -15,76 +14,79 @@ public sealed class SettingsTest
     {
         var settings = CompanySettings.Defaults();
 
-        JsonAssert.Equal(CompanySettings.DefaultValues(), settings.ToJson());
+        JsonAssert.Equal(JsonSerializer.SerializeToNode(new SettingsDocument(), SettingsDocument.Json)!, settings.ToJson());
+        Assert.Equal(
+            ["cutoff", "planningEnd", "depot", "bigParcels", "bigM3", "maxRouteKm", "maxDetourKm", "maxDetourBigKm", "costPerKm", "carriers", "company", "smallByZone"],
+            settings.ToJson().Select(p => p.Key));
         Assert.Equal("București", settings.Depot.Name);
         Assert.Equal("curier", settings.Rules.SmallCarrierFor("dobrogea").Id);
     }
 
     [Fact]
-    public void KeysFromOlderVersionsAreIgnored()
+    public void ADocumentTakesTheDefaultsForWhatItLacksAndIgnoresUnknownKeys()
     {
-        // dinainte de transportatori: doar tarifele platformei și curierului
-        var settings = CompanySettings.FromArray(new JsonObject
-        {
-            ["bigKg"] = 500,
-            ["rates"] = new JsonObject { ["platforma"] = new JsonObject { ["perParcel"] = 20, ["perKg"] = 1 } },
-        }).ToJson();
+        var document = JsonSerializer.Deserialize<SettingsDocument>("""{"cutoff": "15:30", "cheieNecunoscuta": 1}""", SettingsDocument.Json)!;
 
-        Assert.False(settings.ContainsKey("bigKg"));
-        Assert.False(settings.ContainsKey("rates"));
-        Assert.Equal(
-            [("platforma", "Platformă curierat", 20.0), ("curier", "Curier", 16.0)],
-            settings["carriers"]!.AsArray().Select(c => (c!["id"].ReadString(), c["name"].ReadString(), c["perParcel"].ReadDouble())));
+        Assert.Equal(new SettingsDocument { Cutoff = "15:30" }.Cutoff, document.Cutoff);
+        Assert.Equal(new SettingsDocument().CostPerKm, document.CostPerKm);
+        Assert.Equal(["platforma", "curier"], document.Carriers.Select(c => c.Id));
     }
 
     [Fact]
     public void TheDayRunsFromYesterdaysCutoffToTodaysCutoff()
     {
-        var window = CompanySettings.FromArray(new JsonObject { ["cutoff"] = "15:30" }).WindowFor(new DateOnly(2026, 11, 18));
+        var window = CompanySettings.From(new SettingsDocument { Cutoff = "15:30" }).WindowFor(new DateOnly(2026, 11, 18));
 
         Assert.Equal((new DateTime(2026, 11, 17, 15, 30, 0), new DateTime(2026, 11, 18, 15, 30, 0)), window);
     }
 
     [Fact]
-    public void FormRejectsBadValuesAndKeepsTheDefaultsForThem()
+    public void TheValidatorSaysWhatIsWrongPerField()
     {
-        var form = SettingsForm.Submit(DefaultsWith(new JsonObject
+        var sent = new SettingsDocument
         {
-            ["cutoff"] = "25:00",
-            ["planningEnd"] = "10:00",
-            ["depot"] = "Brașov",
-            ["company"] = new JsonObject { ["name"] = "Firma", ["cui"] = "RO12a" },
-        }), CompanySettings.Defaults());
+            Cutoff = "25:00",
+            PlanningEnd = "10:00",
+            Depot = "Atlantida",
+            BigParcels = -1,
+            Carriers = [new CarrierDocument { Id = "platforma", Name = "", PerParcel = -2, Integration = "api-necunoscut" }],
+            Company = new Company(Name: "", Cui: "RO12a"),
+            SmallByZone = new Dictionary<string, string> { ["banat"] = "flota" },
+        };
 
-        Assert.False(form.IsValid);
-        Assert.Equal([("cutoff", "Ora nu e validă."), ("company.cui", "CUI-ul are doar cifre (fără RO).")], Pairs(form.Errors));
-        Assert.Equal("16:00", form.Settings().Cutoff);         // greșit → implicit
-        Assert.Equal("Brașov", form.Settings().Depot.Name);    // bun → păstrat
+        var errors = Validate(sent);
+
+        Assert.Equal("Ora nu e validă.", errors["Cutoff"]);
+        Assert.Equal("Alege o localitate din listă.", errors["Depot"]);
+        Assert.Equal(SettingsValidator.Positive, errors["BigParcels"]);
+        Assert.Equal("Completează denumirea firmei.", errors["Company.Name"]);
+        Assert.Equal("CUI-ul are doar cifre (fără RO).", errors["Company.Cui"]);
+        Assert.Equal("Completează numele transportatorului.", errors["Carriers[0].Name"]);
+        Assert.Equal(SettingsValidator.Positive, errors["Carriers[0].PerParcel"]);
+        Assert.Equal("Alege una dintre integrări.", errors["Carriers[0].Integration"]);
+        Assert.Equal("Alege un transportator.", errors["SmallByZone[banat]"]);
+        Assert.Equal("Alege un transportator.", errors["SmallByZone[moldova]"]); // lipsă: tot greșit
+        Assert.Empty(Validate(Valid()));
     }
 
     [Fact]
     public void ConfirmationMustComeAfterTheCutoff()
     {
-        var form = SettingsForm.Submit(DefaultsWith(new JsonObject
-        {
-            ["cutoff"] = "16:00",
-            ["planningEnd"] = "15:00",
-            ["company"] = new JsonObject { ["name"] = "Firma" },
-        }), CompanySettings.Defaults());
+        var errors = Validate(Valid() with { Cutoff = "16:00", PlanningEnd = "15:00" });
 
-        Assert.Equal([("planningEnd", "Trebuie să fie după ora limită pentru comenzi.")], Pairs(form.Errors));
+        Assert.Equal([KeyValuePair.Create("PlanningEnd", "Trebuie să fie după ora limită pentru comenzi.")], errors);
     }
 
     [Fact]
-    public void FormKeepsTheUploadedLogo()
+    public void TheSubmissionIsTrimmedAndKeepsTheUploadedLogo()
     {
         var current = CompanySettings.Defaults().WithCompany(new Company(Name: "Firma", LogoFile: "logo-firma.png", LogoVersion: 7));
-        var company = SettingsForm.Submit(DefaultsWith(new JsonObject
-        {
-            ["company"] = new JsonObject { ["name"] = "Firma Nouă", ["cui"] = "RO12345678" },
-        }), current).Settings().Company;
 
-        Assert.Equal(("Firma Nouă", "12345678", "logo-firma.png", 7L), (company.Name, company.Cui, company.LogoFile, company.LogoVersion));
+        var (prepared, _) = SettingsSubmission.Prepare(Valid() with { Depot = " Brașov ", Company = new Company(Name: "  Firma Nouă ", Cui: "RO12345678") }, current);
+
+        Assert.Equal("Brașov", prepared.Depot);
+        Assert.Equal(new Company(Name: "Firma Nouă", Cui: "12345678", LogoFile: "logo-firma.png", LogoVersion: 7), prepared.Company);
+        Assert.Empty(Validate(prepared));
     }
 
     [Fact]
@@ -102,6 +104,19 @@ public sealed class SettingsTest
         Assert.Equal(0, (await store.LoadAsync()).Company.LogoVersion);
     }
 
+    [Fact]
+    public async Task WhatIsSavedIsReadBackAndAResetGoesBackToTheDefaults()
+    {
+        var store = new SettingsStore(new InMemorySettings(), new FakeTimeProvider());
+        var saved = CompanySettings.From(Valid() with { Depot = "Brașov", MaxDetourKm = 20 });
+
+        await store.SaveAsync(saved);
+        JsonAssert.Equal(saved.ToJson(), (await store.LoadAsync()).ToJson());
+
+        await store.ResetAsync();
+        JsonAssert.Equal(CompanySettings.Defaults().ToJson(), (await store.LoadAsync()).ToJson());
+    }
+
     [Theory]
     [InlineData("12345678", true)]
     [InlineData("1234567890123", true)]
@@ -113,17 +128,9 @@ public sealed class SettingsTest
     [Fact]
     public void UnknownDepotFallsBackToTheDefault() => Assert.Equal(Depot.DefaultCity, Depot.Locate("nu există").Name);
 
-    /// <summary>Valorile implicite, cu câteva câmpuri înlocuite (ca <c>[...] + Settings::DEFAULTS</c> în PHP).</summary>
-    private static JsonObject DefaultsWith(JsonObject changes)
-    {
-        var input = CompanySettings.DefaultValues();
-        foreach (var (key, value) in changes)
-        {
-            input[key] = value?.DeepClone();
-        }
+    /// <summary>Valorile implicite, cu firma completată: trec de verificare.</summary>
+    private static SettingsDocument Valid() => new() { Company = new Company(Name: "Firma Test SRL") };
 
-        return input;
-    }
-
-    private static List<(string, string)> Pairs(IReadOnlyDictionary<string, string> errors) => [.. errors.Select(e => (e.Key, e.Value))];
+    private static Dictionary<string, string> Validate(SettingsDocument settings) =>
+        new SettingsValidator().Validate(settings).Errors.GroupBy(e => e.PropertyName).ToDictionary(g => g.Key, g => g.First().ErrorMessage);
 }

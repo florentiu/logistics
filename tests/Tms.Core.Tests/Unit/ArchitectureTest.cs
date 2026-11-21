@@ -18,7 +18,8 @@ public sealed class ArchitectureTest
     /// <summary>Biblioteci independente de framework pe care nucleul le poate folosi.</summary>
     private static readonly string[] IndependentLibraries =
     [
-        "QRCoder", // codurile QR de pe foile coletelor (chillerlan/php-qrcode în PHP)
+        "FluentValidation", // validarea formularelor
+        "QRCoder", // codurile QR de pe foile coletelor
     ];
 
     /// <summary>Ce nu se citește direct în nucleu și de unde vine în schimb.</summary>
@@ -38,13 +39,10 @@ public sealed class ArchitectureTest
     /// Straturile nucleului, de jos în sus. Un namespace folosește doar namespace-uri de pe
     /// straturile de sub el, deci nu pot apărea dependențe circulare.
     /// </summary>
-    /// <remarks>
-    /// Ca în PHP, cu o diferență: Shared stă singur dedesubt, pentru că aici are și citirea
-    /// rândurilor (Row) și a JSON-ului (JsonFields), pe care le folosesc toate celelalte.
-    /// </remarks>
+    /// <remarks>Shared stă singur dedesubt: ceasul, adresele și tipurile comune le folosesc toate celelalte.</remarks>
     private static readonly Dictionary<string, int> Layers = new()
     {
-        ["Shared"] = 0,     // ceasul, adresele, rândurile, câmpurile JSON
+        ["Shared"] = 0,     // ceasul, adresele, tipurile comune
         ["Geo"] = 1,        // puncte, localități
         ["Transport"] = 1,  // metodele de transport
         ["Fleet"] = 1,      // mașinile

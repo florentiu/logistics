@@ -49,8 +49,8 @@ lui sau de mai sus, sau dacă apare un namespace nou fără strat.
 | Namespace | Ce face |
 |---|---|
 | `Tms.Planning` | `PlanService` (planul de azi: calcul, mutări, confirmare) → `DayPlan` (ziua: fereastra, setările, confirmarea, mâine) → `Plan` (ce a hotărât planificarea) → `PlannedOrder` (comanda gata hotărâtă) și `Trip` (cursa gata făcută). `Planner` (propunerea și costurile), `FleetRoutes` (cursele flotei, regulă cu regulă), `Assignment` (comanda în lucru), `Route` (cursa în lucru, 2-opt), `TransportLookup` (transportul oricărei comenzi și filtrul din pagina Comenzi), `MoveTarget` (mutarea dispecerului), `PlanItem` (un rând al planului confirmat), `IPlanObserver` (cine află de un plan confirmat) |
-| `Tms.Settings` | `CompanySettings` (programul zilei, depozitul, regulile, firma; `WindowFor(zi)`), `PlanningRules` (pragurile din Setări), `Depot`, `Company` (datele firmei, logo-ul, regula CUI-ului), `SettingsForm` (validarea din pagina Setări), `SettingsStore` (citește, salvează, resetează, pune logo-ul), `ISettingsRepository` |
-| `Tms.Transport` | `Method` (neplanificat, flota, curierat), `Carrier` și `Carriers` (transportatorii firmei, din Setări; tot de aici vin coloanele planului), `OrderTransport` (ce știm despre transportul unei comenzi) |
+| `Tms.Settings` | `CompanySettings` (programul zilei, depozitul, regulile, firma; `WindowFor(zi)`), `PlanningRules` (pragurile din Setări), `Depot`, `Company` (datele firmei, logo-ul, regula CUI-ului), `SettingsDocument` (forma din API și din bază, cu valorile implicite), `SettingsSubmission` (ce trimite pagina Setări, pregătit) și `SettingsValidator` (regulile, FluentValidation), `SettingsStore` (citește, salvează, resetează, pune logo-ul), `ISettingsRepository` |
+| `Tms.Transport` | `Method` (neplanificat, flota, curierat), `Carrier` și `Carriers` (transportatorii firmei, din Setări; tot de aici vin coloanele planului), `InnoshipOptions` (ce cere integrarea Innoship, fără cheia API), `OrderTransport` (ce știm despre transportul unei comenzi) |
 | `Tms.History` | `HistoryLog` (cine a făcut o acțiune și când; o citește pe zile), `Entry` (o acțiune, cu valorile de atunci și textul ei), `HistoryAction`, `IHistoryRepository`. Scriu în el planificarea, foile, expedierile, sosirile, depozitul și încărcarea |
 | `Tms.Labels` | `ParcelLabels` (foile unei comenzi sau curse), `ParcelLabel` (foaia unui colet), `Recipient`, `Sender`, `TransportBlock`, `Content` (blocurile ei), `LabelFactory`, `LabelTransport`, `UitRequirement` (căsuța „UIT necesar”), `QrSvg`, `LabelCorrections` și `CorrectionForm` (corecturile de mână), `LabelField`, `LabelValue`, `ParcelList` (coletele zilei pe transport), `ParcelCode` (CMD-30337-03) |
 | `Tms.Inbound` | `InboundService` (pașii unei sosiri: poartă, rampă, recepție, plecare, anulare, diferențe lămurite; la recepție anunță `IReceiptObserver`-ii), `Arrival`, `ArrivalLine`, `ArrivalStatus`, `InboundRules`, `IArrivalRepository` |
@@ -94,7 +94,7 @@ Legăturile sunt în modulele care le folosesc: `Register` din
 - **În nucleu se lucrează cu obiecte.** Repository-urile primesc și dau obiecte (`Order`,
   `Vehicle`, `PlannedOrder`, `OrderTransport` ...), iar momentele ca `DateTimeOffset` cu ora
   României. Transformarea în rânduri și înapoi o fac implementările din aplicație.
-- **JSON există doar la margini:** `FromArray` (documentele: pachetele, liniile, setările) și
+- **JSON există doar la margini:** documentele tipizate (`SettingsDocument`, System.Text.Json), `FromArray` (pachetele și liniile) și
   `ToJson()` (forma din API). Rândurile din bază le citesc implementările din aplicație, în
   record-uri, și dau mai departe obiectele domeniului.
 - **Planul, odată făcut, doar se citește.** Tot ce ajunge din `DayPlan` e imuabil (`record` cu

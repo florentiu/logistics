@@ -1,4 +1,3 @@
-using System.Globalization;
 using Tms.Planning;
 using Tms.Shared;
 using Tms.Shipping;
@@ -46,17 +45,13 @@ public sealed class ShippingModule : Module
                 var configuration = provider.GetRequiredService<IConfiguration>();
                 var apiKey = await secrets.GetAsync(carrier.SecretKey, cancellationToken).ConfigureAwait(false)
                     ?? throw new GatewayException($"{carrier.Name}: lipsește cheia API Innoship (Setări → Transportatori).");
-                // ca în PHP: un text gol înseamnă „fără”, iar un număr scris greșit e 0
-                string Option(string key) => carrier.Options.TryGetValue(key, out var option) ? option.ToString() : "";
-                int Number(string key, int fallback) => Option(key) is { Length: > 0 } text
-                    ? int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) ? number : 0
-                    : fallback;
+                var options = carrier.Innoship ?? throw new GatewayException($"{carrier.Name}: lipsește locația din contul Innoship (Setări → Transportatori).");
 
                 return new InnoshipGateway(provider.GetRequiredService<IHttpTransport>(), new InnoshipConfig(
                     ApiKey: apiKey,
-                    Location: Option("location"),
-                    CourierId: Option("courierId").Length > 0 ? Number("courierId", 0) : null,
-                    ServiceId: Math.Max(1, Number("serviceId", 1)),
+                    Location: options.Location,
+                    CourierId: options.CourierId,
+                    ServiceId: options.ServiceId,
                     ApiUrl: configuration[InnoshipApiSetting] is { Length: > 0 } api ? new Uri(api) : null,
                     QueryUrl: configuration[InnoshipQuerySetting] is { Length: > 0 } query ? new Uri(query) : null));
             },

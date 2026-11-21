@@ -1,9 +1,22 @@
+using System.Text.Json;
+using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Tms.Web.Infrastructure;
 
 public static class ApiProblems
 {
+    /// <summary>
+    /// Erorile unei validări, câmp → primul mesaj, cu numele câmpurilor ca în JSON
+    /// („Carriers[0].Name” → „carriers[0].name”), ca pagina să le pună lângă câmpuri.
+    /// </summary>
+    public static IEnumerable<KeyValuePair<string, string>> Errors(ValidationResult result) =>
+        result.Errors
+            .GroupBy(error => error.PropertyName)
+            .Select(field => KeyValuePair.Create(
+                string.Join('.', field.Key.Split('.').Select(JsonNamingPolicy.CamelCase.ConvertName)),
+                field.First().ErrorMessage));
+
     extension(ControllerBase controller)
     {
         /// <summary>
