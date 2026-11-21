@@ -3,3 +3,9 @@
 .attention-count {
   visibility: hidden !important;
 }
+
+/* Codul QR de pe foi conține adresa din cerere: 127.0.0.1 în CI, host.docker.internal pe Docker
+   Desktop. Rămâne locul lui; desenul se schimbă după gazdă. */
+.qr svg {
+  visibility: hidden !important;
+}

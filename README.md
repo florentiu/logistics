@@ -567,8 +567,9 @@ dotnet test           # nucleul în memorie și aplicația pe PostgreSQL (baza l
 npm run build         # interfața
 ```
 
-- **CI** (`.github/workflows/ci.yml`) compilează aplicația și interfața, rulează testele .NET
-  pe PostgreSQL 17 și rulează testele Playwright la fiecare push și pull request.
+- **CI** (`.github/workflows/ci.yml`) compilează aplicația și interfața și rulează testele .NET
+  pe PostgreSQL 17 la fiecare push și pull request. Testele Playwright nu rulează în CI, ci
+  local, înainte de push (mai jos).
 - Testele .NET folosesc date fixe: 3 dube și comenzile din 12–18.11.2026, în
   `tests/Support/fixtures/`, cu ceasul oprit la 18.11.2026, 17:00. Sunt doar pentru teste,
   aplicația nu le încarcă niciodată.
@@ -598,12 +599,12 @@ cu imaginile din `tests/visual/reference/`. Încărcarea și Locațiile au captu
 Testele pentru Recepție, Depozitare și Culegere verifică și
 editarea pe tabletă, derularea și confirmarea cu zona vizibilă redusă. Testul de flux verifică
 recepția cu diferențe, depozitarea pe raft, culegerea parțială și ieșirea mărfii din stoc la
-încărcarea comenzii. La eșec, CI atașează trasarea
-Playwright, jurnalul aplicației și diferențele de imagine, dacă există.
+încărcarea comenzii. Testele rulează doar local, nu în CI. La eșec, trasarea Playwright și
+diferențele de imagine rămân în `TestResults/visual/` și `TestResults/warehouse-flow/`.
 
-Pentru a verifica o schimbare local, pornește aplicația pe o bază nouă, migrată, cu un cont
-de administrator de test. Încarcă `tests/visual/seed.sql` pentru capturi. Folosește aceeași
-imagine Chromium ca în CI pentru a compara sau actualiza referințele. Pe Docker Desktop poți
+Pornește aplicația pe o bază nouă, migrată, cu un cont de administrator de test. Încarcă
+`tests/visual/seed.sql` pentru capturi. Folosește imaginea Chromium de mai jos, cu care s-au
+făcut referințele, ca să compari sau să actualizezi capturile. Pe Docker Desktop poți
 folosi adresa `http://host.docker.internal:5319`, iar pe Linux `--network host` cu
 `http://127.0.0.1:5319`.
 
