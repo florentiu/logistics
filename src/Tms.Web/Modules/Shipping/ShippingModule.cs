@@ -34,7 +34,7 @@ public sealed class ShippingModule : Module
         services.AddScoped<ShippingService>();
         services.AddScoped<IPlanObserver, ShipmentsOnConfirm>(); // la confirmarea planului: expedierile
         services.AddSingleton<ShipmentSearch>();
-        services.AddScoped<TrackShipmentsCommand>();
+        services.AddScoped<ShipmentTracker>();
         services.AddHostedService<ShipmentTracking>();
 
         // integrările transportatorilor: cheia din Setări („innoship”) → adaptorul; o integrare nouă = încă o intrare

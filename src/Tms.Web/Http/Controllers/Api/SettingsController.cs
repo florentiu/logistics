@@ -25,6 +25,7 @@ namespace Tms.Web.Http.Controllers.Api;
 /// devine din nou neconfirmat.
 /// </summary>
 [Route("api/settings")]
+[ApiController]
 public sealed class SettingsController(PlanService planning, ISecrets secrets, SettingsStore settings, LogoFiles files) : Controller
 {
     private const int MaxLogoBytes = 2 * 1024 * 1024;
@@ -79,12 +80,7 @@ public sealed class SettingsController(PlanService planning, ISecrets secrets, S
         }
         if (errors.Count > 0)
         {
-            return new JsonResult(new JsonObject
-            {
-                ["error"] = "Verifică valorile marcate.",
-                ["errors"] = new JsonObject(errors.Select(e => KeyValuePair.Create(e.Key, (JsonNode?)e.Value))),
-            })
-            { StatusCode = StatusCodes.Status422UnprocessableEntity };
+            return this.FieldErrors("Verifică valorile marcate.", errors);
         }
 
         var saved = form.Settings();
@@ -151,8 +147,7 @@ public sealed class SettingsController(PlanService planning, ISecrets secrets, S
         return await ShowAsync(cancellationToken);
     }
 
-    private static JsonResult Refused(string error) =>
-        new(new { error }) { StatusCode = StatusCodes.Status422UnprocessableEntity };
+    private ObjectResult Refused(string error) => Problem(detail: error, statusCode: StatusCodes.Status422UnprocessableEntity);
 
     // ca (string) din PHP: un text rămâne text, un număr devine textul lui, restul nimic
     private static string Text(JsonNode? value) => value?.GetValueKind() switch

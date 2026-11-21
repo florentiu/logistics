@@ -1,4 +1,4 @@
-using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
 using Tms.Shared;
 using Tms.Web.Accounts;
@@ -7,81 +7,50 @@ using Tms.Web.Infrastructure.Keys;
 using Tms.Web.Modules;
 using Tms.Web.Shell;
 
-var builder = WebApplication.CreateBuilder(args);
+// o comandă din terminal (TmsCommands): argumentele ei nu sunt configurarea aplicației
+var command = TmsCommands.Handles(args);
+var builder = WebApplication.CreateBuilder(command ? Array.Empty<string>() : args);
 
 builder.Services.AddSingleton<TimeProvider>(new RomanianClock());
 builder.Services.AddTmsDatabase();
-builder.Services.AddTmsKeys();
+builder.Services.AddTmsKeys(builder.Configuration, builder.Environment);
 builder.Services.AddTmsAccounts();
 builder.Services.AddTmsModules();
 builder.Services.AddTmsPages();
-// tokenul CSRF: în formulare „_token”, de la JavaScript în antetul X-CSRF-TOKEN (ca în Laravel)
-builder.Services.AddAntiforgery(options =>
-{
-    options.FormFieldName = "_token";
-    options.HeaderName = "X-CSRF-TOKEN";
-});
 builder.Services.AddControllersWithViews(options =>
-    {
-        options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
-        options.Filters.Add<CsrfExpiredFilter>();
-        options.Filters.Add<ConcurrentChangeFilter>(); // 409: altcineva a schimbat între timp același lucru
-    })
-    // JSON cu diacriticele lizibile, ca în Laravel (JSON_UNESCAPED_UNICODE)
-    .AddJsonOptions(options => options.JsonSerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping);
-builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping);
-builder.Services.AddHealthChecks();
+{
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+    options.Filters.Add<ConcurrentChangeFilter>(); // 409: altcineva a schimbat între timp același lucru
+});
+// erorile API-ului: application/problem+json (RFC 9457)
+builder.Services.AddProblemDetails();
+builder.Services.AddHealthChecks().AddNpgSql(tags: [HealthEndpoints.Ready]);
 
 var app = builder.Build();
 
-// comenzile: rulează și ies (ca php artisan ...)
-switch (args)
+if (command)
 {
-    case ["migrate"]:
-        app.Services.GetRequiredService<Migrator>().Run();
+    Environment.ExitCode = await TmsCommands.RunAsync(app.Services, args, new ConsoleTerminal()).ConfigureAwait(false);
 
-        return;
-    case ["key:generate"]: // ca php artisan key:generate --show: cheia se pune apoi în configurare (Tms__AppKey)
-        Console.WriteLine(AppKey.Generate());
-
-        return;
-    case [CompanyModulesCommand.Name, .. var options]:
-        await using (var scope = app.Services.CreateAsyncScope())
-        {
-            Environment.ExitCode = await scope.ServiceProvider.GetRequiredService<CompanyModulesCommand>()
-                .RunAsync(options, new ConsoleTerminal()).ConfigureAwait(false);
-        }
-
-        return;
-    case [Tms.Web.Modules.Shipping.Infrastructure.TrackShipmentsCommand.Name]:
-        await using (var scope = app.Services.CreateAsyncScope())
-        {
-            Environment.ExitCode = await scope.ServiceProvider.GetRequiredService<Tms.Web.Modules.Shipping.Infrastructure.TrackShipmentsCommand>()
-                .RunAsync(new ConsoleTerminal()).ConfigureAwait(false);
-        }
-
-        return;
-    case [CreateUserCommand.Name, .. var options]:
-        await using (var scope = app.Services.CreateAsyncScope())
-        {
-            Environment.ExitCode = await scope.ServiceProvider.GetRequiredService<CreateUserCommand>()
-                .RunAsync(options, new ConsoleTerminal()).ConfigureAwait(false);
-        }
-
-        return;
+    return;
 }
-
-// fără cheia aplicației nu pornește: cookie-urile și secretele depind de ea
-_ = app.Services.GetRequiredService<AppKey>();
 
 app.UseTmsPages();
 // după paginile de eroare: o eroare refăcută la /errors/... își caută din nou ruta
 app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// aplicația e pornită (ca /up din Laravel); nu verifică baza
-app.MapHealthChecks("/up").AllowAnonymous();
+// /health/live: aplicația răspunde; /health/ready: și baza de date răspunde
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains(HealthEndpoints.Ready) }).AllowAnonymous();
 app.MapControllers();
 
 await app.RunAsync().ConfigureAwait(false);
+
+internal static class HealthEndpoints
+{
+    /// <summary>Verificările care trebuie să treacă pentru <c>/health/ready</c> (baza de date).</summary>
+    public const string Ready = "ready";
+}

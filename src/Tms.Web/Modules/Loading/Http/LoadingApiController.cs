@@ -9,6 +9,7 @@ using Tms.Warehouse;
 namespace Tms.Web.Modules.Loading.Http;
 
 /// <summary><c>POST /api/loads/load { date: Y-m-d, load: cheia }</c>: s-a încărcat (comenzile ies din depozit).</summary>
+[ApiController]
 public sealed class LoadingApiController(LoadingService loading) : Controller
 {
     [HttpPost("api/loads/load")]
@@ -44,6 +45,5 @@ public sealed class LoadingApiController(LoadingService loading) : Controller
         });
     }
 
-    private static JsonResult Refused(string error) =>
-        new(new { error }) { StatusCode = StatusCodes.Status422UnprocessableEntity };
+    private ObjectResult Refused(string error) => Problem(detail: error, statusCode: StatusCodes.Status422UnprocessableEntity);
 }

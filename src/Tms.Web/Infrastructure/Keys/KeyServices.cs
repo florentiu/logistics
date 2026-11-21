@@ -11,18 +11,20 @@ public static class KeyServices
     extension(IServiceCollection services)
     {
         /// <summary>
-        /// Cheia aplicației, cheile Data Protection (în bază, criptate cu ea) și secretele firmei.
-        /// Cheia se citește abia când e nevoie de ea: comenzile (migrate, key:generate) merg și fără.
+        /// Cheile ASP.NET Data Protection (cu ele se protejează cookie-urile și secretele firmei):
+        /// în bază (<see cref="DbXmlRepository"/>), aceleași pentru toate instanțele aplicației,
+        /// criptate cu certificatul instalării (<see cref="KeyCertificate"/>). Secretele firmei
+        /// (<see cref="DbSecrets"/>) se protejează cu ele.
         /// </summary>
-        public IServiceCollection AddTmsKeys()
+        public IServiceCollection AddTmsKeys(IConfiguration configuration, IHostEnvironment environment)
         {
-            services.AddSingleton(provider => AppKey.Parse(provider.GetRequiredService<IConfiguration>()[AppKey.Setting]));
-            services.AddDataProtection().SetApplicationName("Tms");
-            services.AddSingleton<IConfigureOptions<KeyManagementOptions>>(provider => new ConfigureOptions<KeyManagementOptions>(options =>
+            var dataProtection = services.AddDataProtection().SetApplicationName("Tms");
+            if (KeyCertificate.Load(configuration, environment) is { } certificate)
             {
-                options.XmlRepository = new DbXmlRepository(provider.GetRequiredService<NpgsqlDataSource>());
-                options.XmlEncryptor = new AppKeyXmlEncryptor(provider.GetRequiredService<AppKey>());
-            }));
+                dataProtection.ProtectKeysWithCertificate(certificate).UnprotectKeysWithAnyCertificate(certificate);
+            }
+            services.AddSingleton<IConfigureOptions<KeyManagementOptions>>(provider => new ConfigureOptions<KeyManagementOptions>(options =>
+                options.XmlRepository = new DbXmlRepository(provider.GetRequiredService<NpgsqlDataSource>())));
             services.AddSingleton<ISecrets, DbSecrets>();
 
             return services;

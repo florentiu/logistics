@@ -22,7 +22,7 @@ createdb -h 127.0.0.1 -p 5434 -U tms tms          # o dată (parola: tms-local)
 npm install && npm run build                      # interfața (sau npm run dev, cât lucrezi la ea)
 export ASPNETCORE_ENVIRONMENT=Development         # setările din appsettings.Development.json
 dotnet run --project src/Tms.Web -- migrate
-dotnet run --project src/Tms.Web -- tms:utilizator email@firma.ro --nume="Nume Prenume" --rol=admin   # cere parola
+dotnet run --project src/Tms.Web -- users create email@firma.ro --name "Nume Prenume" --role admin   # cere parola
 dotnet run --project src/Tms.Web                  # http://localhost:5000
 ```
 
@@ -30,26 +30,30 @@ dotnet run --project src/Tms.Web                  # http://localhost:5000
 - Distanțele reale vin de la serverul de rutare: `npm run routing:setup`, apoi
   `docker compose up -d osrm`. Fără el, distanțele sunt estimate.
 - Numele, CUI-ul și adresa firmei se completează în Setări: apar pe foile coletelor.
-- `npm run dev` pornește Vite pe portul 5173, cu reîncărcare la fiecare schimbare din
-  `Assets/`. Cât rulează, paginile iau scripturile de la el (fișierul `wwwroot/hot`). Pentru
-  view-urile Razor și codul C#: `dotnet watch --project src/Tms.Web`.
+- În Development, paginile iau interfața de la serverul Vite (`Vite:DevServer` din
+  `appsettings.Development.json`): `npm run dev` îl pornește pe portul 5173, cu reîncărcare la
+  fiecare schimbare din `Assets/`. Cu interfața din `npm run build`, fără serverul Vite:
+  `Vite__DevServer= dotnet run --project src/Tms.Web`. Pentru view-urile Razor și codul C#:
+  `dotnet watch --project src/Tms.Web`.
+- În Development, cheile Data Protection pot sta necriptate în bază (fără certificat); oriunde
+  altundeva aplicația nu pornește fără certificat (vezi Instalare).
 
 ## Configurare
 
 | Setare (variabilă) | Ce e |
 |---|---|
 | `ConnectionStrings__Tms` | baza PostgreSQL (obligatoriu) |
-| `Tms__AppKey` | cheia aplicației (obligatoriu): `dotnet Tms.Web.dll key:generate`, o dată, apoi păstrată. Criptează cookie-urile și cheile API; cu altă cheie toată lumea iese din cont, iar cheile API se pun din nou în Setări |
+| `Tms__DataProtection__CertificatePath`, `Tms__DataProtection__CertificatePassword` | certificatul instalării (`.pfx` cu cheie RSA; obligatoriu în afara Development). Criptează cheile Data Protection din bază, cu care se protejează cookie-urile și cheile API; cu alt certificat toată lumea iese din cont, iar cheile API se pun din nou în Setări |
+| `ASPNETCORE_ENVIRONMENT` | `Development` local: excepțiile întregi în pagină și interfața de la serverul Vite; altfel (implicit `Production`) pagina „Ceva n-a mers” |
+| `Vite__DevServer` | adresa serverului Vite (`npm run dev`); goală: interfața din `npm run build` |
 | `Tms__Routing__OsrmUrl` | serverul de rutare (implicit `http://localhost:5050`) |
 | `Tms__Url` | adresa aplicației, pentru linkuri făcute fără o cerere (din consolă) |
 | `Tms__StoragePath` | unde stau fișierele aplicației (logo-ul); implicit `storage/` lângă aplicație |
 | `Tms__Shipping__TrackEveryMinutes` | la câte minute se întreabă transportatorii de stări (implicit 15; 0 oprește, de pildă pe a doua instanță) |
 | `Tms__Innoship__ApiUrl`, `Tms__Innoship__QueryUrl` | adresele Innoship (implicit cele de producție) |
 | `Tms__Version` | versiunea din bara de status |
-| `Tms__Debug` | excepțiile întregi în pagină (doar pentru depanare; altfel „Ceva n-a mers”) |
 
-Local, valorile sunt în `src/Tms.Web/appsettings.Development.json`, cu o cheie doar pentru
-dezvoltare.
+Local, valorile sunt în `src/Tms.Web/appsettings.Development.json`.
 
 ## Ora
 
@@ -94,9 +98,9 @@ paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de re
 | `loading` | Încărcare: fiecare mașină și fiecare transportator din planul confirmat, cu comenzile în ordinea încărcării și ce e cules; se încarcă dintr-un clic | `warehouse`, `planning` |
 | `history` | Istoric | |
 
-- **Ce module are firma:** `dotnet Tms.Web.dll tms:module` le arată; `--opreste=history`
-  oprește unul; `--porneste=labels` pornește unul (cu tot ce îi trebuie); `--toate` le
-  pornește pe toate. O instalare nouă le are pe toate.
+- **Ce module are firma:** `dotnet Tms.Web.dll modules` le arată; `--disable history`
+  oprește unul; `--enable labels` pornește unul (cu tot ce îi trebuie); `--all` le pornește
+  pe toate. O instalare nouă le are pe toate.
 - **Un modul oprit nu există:** paginile și API-ul răspund cu 404 și nu apare în navigare, în
   căutare sau în bara de status. Oprind un modul se opresc și cele care au nevoie de el.
   Tabelele lui rămân, deci pornit din nou își găsește datele.
@@ -114,19 +118,24 @@ paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de re
 
 ## Utilizatori
 
-- Conturile le face un administrator, din consolă:
-  `dotnet Tms.Web.dll tms:utilizator <email> --nume="…" --rol=admin|dispecer` (cere parola).
-  Nu există înregistrare publică.
+- Conturile (ASP.NET Core Identity) le face un administrator, din consolă:
+  `dotnet Tms.Web.dll users create <email> --name "…" --role admin|dispecer` (cere parola de
+  două ori; cel puțin 12 caractere). Nu există înregistrare publică.
 - **dispecer:** sosiri, depozit, planificare, curse, vehicule, foi pentru colete, expedieri,
   istoric. Setările le vede, dar nu le poate schimba.
 - **admin:** tot ce face dispecerul, plus Setările (permisiunea `setari.schimba`, din
   `PlatformModule.Permissions`).
-- Paginile cer autentificare. API-ul (`/api/*`) răspunde cu 401/403 în JSON, iar paginile duc
-  singure la login când sesiunea expiră; după intrare, înapoi la pagina cerută.
-- La email greșit și la parolă greșită apare același mesaj. Încercările sunt limitate la 5 pe
-  minut, pe email și IP. Sesiunea ține 2 ore de la ultima cerere; „Ține-mă minte”, 400 de zile.
-- Orice formular sau cerere care modifică are nevoie de tokenul CSRF: `_token` în formulare,
-  `X-CSRF-TOKEN` în `fetch`, prin `http()` din `Assets/tms/format.js`. Fără el: 419.
+- Paginile cer autentificare și duc singure la login când sesiunea expiră; după intrare,
+  înapoi la pagina cerută. API-ul (`/api/*`) răspunde cu 401/403, fără redirecționare.
+- Erorile API-ului sunt ProblemDetails (`application/problem+json`, RFC 9457): mesajul pentru om
+  în `detail`, erorile pe câmpuri în `errors`. `api()` din `Assets/tms/store.js` le citește.
+- La email greșit și la parolă greșită apare același mesaj. După 5 parole greșite contul se
+  blochează 5 minute; de la aceeași adresă IP sunt cel mult 30 de încercări pe minut (429).
+- Sesiunea ține 2 ore de la ultima cerere și se închide odată cu browserul; „Ține-mă minte”
+  o păstrează și după, 14 zile de la ultima cerere. O parolă schimbată închide toate sesiunile.
+- Orice formular sau cerere care modifică are nevoie de tokenul antiforgery:
+  `@Html.AntiForgeryToken()` în formulare, antetul `RequestVerificationToken` în `fetch`, prin
+  `http()` din `Assets/tms/format.js`. Fără el: 400.
 
 ## Design
 
@@ -199,7 +208,7 @@ curierul și serviciul; fără curier, Innoship alege singur.
 - **Stările** vin pe două căi: prin webhook (adresa, cu tokenul ei, e în Setări, doar pentru
   administrator; o pui în contul Innoship) și prin urmărirea periodică, din aplicație, la 15
   minute (`Tms__Shipping__TrackEveryMinutes`; o dată, de mână: `dotnet Tms.Web.dll
-  tms:urmarire`). Codurile Innoship (1 … 110) se traduc în stările noastre într-un singur loc
+  shipments track`). Codurile Innoship (1 … 110) se traduc în stările noastre într-un singur loc
   (`Tms.Shipping.Innoship.InnoshipStatus`); o stare veche, venită târziu, se ignoră.
 - Testele folosesc un Innoship simulat (`FakeHttp`).
 - **Altă integrare** (un curier cu API propriu): o clasă care implementează
@@ -388,14 +397,24 @@ pagină, pe `document` vine evenimentul `tms:navigated`.
 ```sh
 npm ci && npm run build                          # interfața, în src/Tms.Web/wwwroot/build
 dotnet publish src/Tms.Web -c Release -o out
-dotnet out/Tms.Web.dll key:generate              # doar la prima instalare; cheia se păstrează
 dotnet out/Tms.Web.dll migrate                   # după fiecare actualizare
-dotnet out/Tms.Web.dll                           # cu ConnectionStrings__Tms și Tms__AppKey
+dotnet out/Tms.Web.dll                           # cu ConnectionStrings__Tms și certificatul
 ```
 
+- Certificatul instalării, o dată, apoi păstrat (cu el se citesc cheile din bază):
+
+  ```sh
+  openssl req -x509 -newkey rsa:3072 -sha256 -days 3650 -nodes -subj "/CN=TMS Data Protection" \
+    -keyout dataprotection.key -out dataprotection.crt
+  openssl pkcs12 -export -inkey dataprotection.key -in dataprotection.crt -out dataprotection.pfx
+  ```
+
+  `Tms__DataProtection__CertificatePath` e calea la `dataprotection.pfx`, iar
+  `Tms__DataProtection__CertificatePassword` parola dată la export.
 - Aplicația ascultă HTTP (Kestrel); HTTPS-ul îl face un proxy în față.
 - Baza trebuie să existe; `migrate` face tabelele (o dată) și ce s-a adăugat de la ultima
-  versiune. Preia și o bază făcută de Laravel, dacă avea toate migrările rulate.
+  versiune.
+- `/health/live` răspunde cât rulează aplicația; `/health/ready` și când baza de date răspunde.
 - Urmărirea periodică a expedierilor rulează în aplicație. Cu mai multe instanțe, o lași pornită
   doar pe una (`Tms__Shipping__TrackEveryMinutes=0` pe celelalte).
 
@@ -408,19 +427,21 @@ dotnet out/Tms.Web.dll                           # cu ConnectionStrings__Tms și
 2. dacă au trecut toate, jobul `deploy` din CI cheamă webhook-ul aplicației din Dokploy
    (secretul `DOKPLOY_DEPLOY_URL` din GitHub);
 3. Dokploy face imaginea din `Dockerfile`, iar containerul nou rulează `migrate` și pornește;
-4. versiunea veche se oprește doar după ce cea nouă răspunde la `/up`. Dacă nu pornește
-   (migrate pică, aplicația crapă), rămâne cea veche.
+4. versiunea veche se oprește doar după ce cea nouă răspunde la `/health/live`. Dacă nu
+   pornește (migrate pică, aplicația crapă, lipsește certificatul), rămâne cea veche.
 
 Un `main` roșu nu ajunge în producție. Dokploy nu mai pornește singur la push (are declanșatorul pe
 „tag”), ca să nu ocolească testele; „Deploy” din Dokploy merge oricând, de mână, pe ultimul `main`.
 
 - Imaginea: `Dockerfile` (Vite, `dotnet publish`, `aspnet:10.0`, portul 8080). Fără argumente
-  pornește aplicația, cu argumente rulează doar comanda: `docker run --rm <imagine> key:generate`.
+  pornește aplicația, cu argumente rulează doar comanda: `docker run -it --rm <imagine> users create …`.
 - Baza: PostgreSQL 17 din Dokploy. Fișierele (logo-ul) stau în volumul montat la `/app/storage`.
-- Setările (`ConnectionStrings__Tms`, `Tms__AppKey`, `Tms__Url`, `Tms__Routing__OsrmUrl`) sunt în
-  Environment-ul aplicației din Dokploy. Serverul de rutare e `tms-osrm` (compose-ul `osrm`).
+- Setările (`ConnectionStrings__Tms`, `Tms__DataProtection__CertificatePath`,
+  `Tms__DataProtection__CertificatePassword`, `Tms__Url`, `Tms__Routing__OsrmUrl`) sunt în
+  Environment-ul aplicației din Dokploy; fișierul `.pfx` e montat în container. Serverul de
+  rutare e `tms-osrm` (compose-ul `osrm`).
 - Comenzile, în containerul care rulează:
-  `docker exec -it <container> dotnet Tms.Web.dll tms:utilizator email@firma.ro --nume="…" --rol=admin`.
+  `docker exec -it <container> dotnet Tms.Web.dll users create email@firma.ro --name "…" --role admin`.
 
 ## Teste
 

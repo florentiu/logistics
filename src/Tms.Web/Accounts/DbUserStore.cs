@@ -6,43 +6,49 @@ using Tms.Web.Infrastructure;
 namespace Tms.Web.Accounts;
 
 /// <summary>
-/// Utilizatorii din tabela users, pentru ASP.NET Identity. Numele de cont e emailul, cu
-/// litere mici (<see cref="LowercaseNormalizer"/>), deci se caută exact, ca în Laravel.
+/// Utilizatorii din tabela users, pentru ASP.NET Core Identity: parola, emailul (care e și
+/// numele de cont), amprenta de securitate și blocarea după parole greșite.
 /// </summary>
-public sealed class DbUserStore(Database database, TimeProvider clock) : IUserPasswordStore<User>
+public sealed class DbUserStore(Database database, TimeProvider clock) :
+    IUserPasswordStore<User>,
+    IUserEmailStore<User>,
+    IUserSecurityStampStore<User>,
+    IUserLockoutStore<User>
 {
+    private const string NotChangeable = "Emailul unui cont nu se schimbă.";
+
     public async Task<IdentityResult> CreateAsync(User user, CancellationToken cancellationToken)
     {
         var now = DbValues.Local(clock.GetUtcNow());
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         user.Id = checked((int)await db.ValueAsync<long>(
             """
-            INSERT INTO users (name, email, password, role, created_at, updated_at)
-            VALUES (@name, @email, @password, @role, @now, @now)
+            INSERT INTO users (name, email, normalized_email, password_hash, role, security_stamp,
+                               access_failed_count, lockout_end, lockout_enabled, created_at, updated_at)
+            VALUES (@Name, @Email, @NormalizedEmail, @PasswordHash, @Role, @SecurityStamp,
+                    @AccessFailedCount, @LockoutEnd, @LockoutEnabled, @now, @now)
             RETURNING id
             """,
-            new { name = user.Name, email = user.Email, password = user.PasswordHash, role = user.Role, now }).ConfigureAwait(false));
+            Parameters(user, now)).ConfigureAwait(false));
 
         return IdentityResult.Success;
     }
 
-    /// <summary>Numele, emailul, rolul și parola (de exemplu parola refăcută la intrare).</summary>
+    /// <summary>Tot ce schimbă Identity: parola (și refăcută la intrare), amprenta, parolele greșite, blocarea.</summary>
     public async Task<IdentityResult> UpdateAsync(User user, CancellationToken cancellationToken)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         await db.ExecuteAsync(
-            "UPDATE users SET name = @name, email = @email, password = @password, role = @role, updated_at = @now WHERE id = @id",
-            new { id = user.Id, name = user.Name, email = user.Email, password = user.PasswordHash, role = user.Role, now = DbValues.Local(clock.GetUtcNow()) }).ConfigureAwait(false);
+            """
+            UPDATE users
+            SET name = @Name, email = @Email, normalized_email = @NormalizedEmail, password_hash = @PasswordHash,
+                role = @Role, security_stamp = @SecurityStamp, access_failed_count = @AccessFailedCount,
+                lockout_end = @LockoutEnd, lockout_enabled = @LockoutEnabled, updated_at = @now
+            WHERE id = @Id
+            """,
+            Parameters(user, DbValues.Local(clock.GetUtcNow()))).ConfigureAwait(false);
 
         return IdentityResult.Success;
-    }
-
-    /// <summary>Doar tokenul „Ține-mă minte”: nu schimbă data ultimei modificări (ca Laravel).</summary>
-    public async Task UpdateRememberTokenAsync(User user, string token, CancellationToken cancellationToken = default)
-    {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await db.ExecuteAsync("UPDATE users SET remember_token = @token WHERE id = @id", new { id = user.Id, token }).ConfigureAwait(false);
-        user.RememberToken = token;
     }
 
     public async Task<IdentityResult> DeleteAsync(User user, CancellationToken cancellationToken)
@@ -65,11 +71,14 @@ public sealed class DbUserStore(Database database, TimeProvider clock) : IUserPa
         return row is null ? null : FromRow(row);
     }
 
-    /// <summary>După email (deja cu litere mici).</summary>
-    public async Task<User?> FindByNameAsync(string normalizedUserName, CancellationToken cancellationToken)
+    /// <summary>Numele de cont e emailul: aceeași căutare ca <see cref="FindByEmailAsync"/>.</summary>
+    public Task<User?> FindByNameAsync(string normalizedUserName, CancellationToken cancellationToken) =>
+        FindByEmailAsync(normalizedUserName, cancellationToken);
+
+    public async Task<User?> FindByEmailAsync(string normalizedEmail, CancellationToken cancellationToken)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var row = await db.RowAsync("SELECT * FROM users WHERE email = @email", new { email = normalizedUserName }).ConfigureAwait(false);
+        var row = await db.RowAsync("SELECT * FROM users WHERE normalized_email = @normalizedEmail", new { normalizedEmail }).ConfigureAwait(false);
 
         return row is null ? null : FromRow(row);
     }
@@ -80,12 +89,32 @@ public sealed class DbUserStore(Database database, TimeProvider clock) : IUserPa
     public Task<string?> GetUserNameAsync(User user, CancellationToken cancellationToken) => Task.FromResult<string?>(user.Email);
 
     public Task SetUserNameAsync(User user, string? userName, CancellationToken cancellationToken) =>
-        throw new NotSupportedException("Emailul unui cont nu se schimbă.");
+        throw new NotSupportedException(NotChangeable);
 
-    public Task<string?> GetNormalizedUserNameAsync(User user, CancellationToken cancellationToken) => Task.FromResult<string?>(user.Email);
+    public Task<string?> GetNormalizedUserNameAsync(User user, CancellationToken cancellationToken) => Task.FromResult<string?>(user.NormalizedEmail);
 
-    // emailul e deja cu litere mici: nu există o coloană separată pentru forma de căutare
-    public Task SetNormalizedUserNameAsync(User user, string? normalizedName, CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task SetNormalizedUserNameAsync(User user, string? normalizedName, CancellationToken cancellationToken) =>
+        SetNormalizedEmailAsync(user, normalizedName, cancellationToken);
+
+    public Task<string?> GetEmailAsync(User user, CancellationToken cancellationToken) => Task.FromResult<string?>(user.Email);
+
+    public Task SetEmailAsync(User user, string? email, CancellationToken cancellationToken) =>
+        throw new NotSupportedException(NotChangeable);
+
+    public Task<string?> GetNormalizedEmailAsync(User user, CancellationToken cancellationToken) => Task.FromResult<string?>(user.NormalizedEmail);
+
+    public Task SetNormalizedEmailAsync(User user, string? normalizedEmail, CancellationToken cancellationToken)
+    {
+        user.NormalizedEmail = normalizedEmail ?? "";
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Conturile le face un administrator: emailul nu se confirmă prin mesaj.</summary>
+    public Task<bool> GetEmailConfirmedAsync(User user, CancellationToken cancellationToken) => Task.FromResult(false);
+
+    public Task SetEmailConfirmedAsync(User user, bool confirmed, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Emailul nu se confirmă prin mesaj: conturile le face un administrator.");
 
     public Task SetPasswordHashAsync(User user, string? passwordHash, CancellationToken cancellationToken)
     {
@@ -98,17 +127,75 @@ public sealed class DbUserStore(Database database, TimeProvider clock) : IUserPa
 
     public Task<bool> HasPasswordAsync(User user, CancellationToken cancellationToken) => Task.FromResult(user.PasswordHash.Length > 0);
 
+    public Task SetSecurityStampAsync(User user, string stamp, CancellationToken cancellationToken)
+    {
+        user.SecurityStamp = stamp;
+
+        return Task.CompletedTask;
+    }
+
+    public Task<string?> GetSecurityStampAsync(User user, CancellationToken cancellationToken) => Task.FromResult<string?>(user.SecurityStamp);
+
+    public Task<DateTimeOffset?> GetLockoutEndDateAsync(User user, CancellationToken cancellationToken) => Task.FromResult(user.LockoutEnd);
+
+    public Task SetLockoutEndDateAsync(User user, DateTimeOffset? lockoutEnd, CancellationToken cancellationToken)
+    {
+        user.LockoutEnd = lockoutEnd;
+
+        return Task.CompletedTask;
+    }
+
+    public Task<int> IncrementAccessFailedCountAsync(User user, CancellationToken cancellationToken) =>
+        Task.FromResult(++user.AccessFailedCount);
+
+    public Task ResetAccessFailedCountAsync(User user, CancellationToken cancellationToken)
+    {
+        user.AccessFailedCount = 0;
+
+        return Task.CompletedTask;
+    }
+
+    public Task<int> GetAccessFailedCountAsync(User user, CancellationToken cancellationToken) => Task.FromResult(user.AccessFailedCount);
+
+    public Task<bool> GetLockoutEnabledAsync(User user, CancellationToken cancellationToken) => Task.FromResult(user.LockoutEnabled);
+
+    public Task SetLockoutEnabledAsync(User user, bool enabled, CancellationToken cancellationToken)
+    {
+        user.LockoutEnabled = enabled;
+
+        return Task.CompletedTask;
+    }
+
     public void Dispose()
     {
     }
+
+    private static object Parameters(User user, DateTime now) => new
+    {
+        user.Id,
+        user.Name,
+        user.Email,
+        user.NormalizedEmail,
+        user.PasswordHash,
+        user.Role,
+        user.SecurityStamp,
+        user.AccessFailedCount,
+        LockoutEnd = user.LockoutEnd?.ToUniversalTime(),
+        user.LockoutEnabled,
+        now,
+    };
 
     private static User FromRow(Row row) => new()
     {
         Id = row.GetInt32("id"),
         Name = row.GetString("name"),
         Email = row.GetString("email"),
+        NormalizedEmail = row.GetString("normalized_email"),
         Role = row.GetString("role"),
-        PasswordHash = row.GetString("password"),
-        RememberToken = row.GetStringOrNull("remember_token"),
+        PasswordHash = row.GetString("password_hash"),
+        SecurityStamp = row.GetString("security_stamp"),
+        AccessFailedCount = row.GetInt32("access_failed_count"),
+        LockoutEnd = row["lockout_end"] is DateTime end ? new DateTimeOffset(DateTime.SpecifyKind(end, DateTimeKind.Utc)) : null,
+        LockoutEnabled = row["lockout_enabled"] is true,
     };
 }

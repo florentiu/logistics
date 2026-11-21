@@ -14,7 +14,7 @@ namespace Tms.Web.Modules;
 /// <summary>
 /// Modulele platformei (în Laravel: config/modules.php). Un modul nou: clasa lui aici.
 /// Ordinea contează pentru pagina principală (primul modul pornit care are una).
-/// Ce module are firma: <c>dotnet Tms.Web.dll tms:module</c> (implicit, toate).
+/// Ce module are firma: <c>dotnet Tms.Web.dll modules</c> (implicit, toate).
 /// </summary>
 /// <remarks>
 /// Ordinea din Laravel: platform, inbound, warehouse, orders, planning, fleet, labels,

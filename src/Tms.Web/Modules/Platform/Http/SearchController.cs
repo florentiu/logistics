@@ -8,6 +8,7 @@ namespace Tms.Web.Modules.Platform.Http;
 /// <c>GET /api/search?q=…</c>: căutarea aplicației (Ctrl K), în modulele pornite:
 /// <c>{ groups: [{ title, hits: [{ title, detail, hint, url }] }] }</c>. Sub două caractere: nimic.
 /// </summary>
+[ApiController]
 public sealed class SearchController(AppSearch search) : Controller
 {
     [HttpGet("api/search")]

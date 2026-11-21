@@ -2,8 +2,8 @@
 //
 //   TMS_URL=http://localhost:5000 TMS_EMAIL=admin@firma.ro TMS_PASSWORD=… npm run test:e2e
 //
-// Rulează pe aplicația pornită (dotnet run --project src/Tms.Web, după npm run build), cu un
-// administrator, pe o bază cu comenzi de azi și flotă. Nu salvează nimic.
+// Rulează pe aplicația pornită (după npm run build: Vite__DevServer= dotnet run --project
+// src/Tms.Web), cu un administrator, pe o bază cu comenzi de azi și flotă. Nu salvează nimic.
 // Folosește Chrome-ul instalat (CHROME_PATH, implicit cel de pe macOS).
 
 import { chromium } from "playwright-core";
@@ -58,14 +58,12 @@ try {
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => (window.__faraReincarcare = true));
 
-  // CSRF: o cerere care modifică, venită de pe alt site (sau fără antetele browserului),
-  // e respinsă fără token; cu tokenul paginii trece. (Pe același site, Laravel o recunoaște
-  // după antetul Sec-Fetch-Site, pe care o pagină străină nu-l poate falsifica.)
-  const token = await page.evaluate(() => document.querySelector('meta[name="csrf-token"]').content);
+  // Antiforgery: o cerere care modifică e respinsă fără tokenul paginii; cu el trece.
+  const token = await page.evaluate(() => document.querySelector('meta[name="request-verification-token"]').content);
   const send = (headers) =>
-    context.request.fetch(`${base}/api/plan/moves`, { method: "DELETE", headers: { Accept: "application/json", "Sec-Fetch-Site": "cross-site", ...headers } }).then((r) => r.status());
-  const csrf = [await send({}), await send({ "X-CSRF-TOKEN": token })];
-  check("CSRF: de pe alt site fără token 419, cu token 200", csrf[0] === 419 && csrf[1] === 200, csrf.join(" / "));
+    context.request.fetch(`${base}/api/plan/moves`, { method: "DELETE", headers: { Accept: "application/json", ...headers } }).then((r) => r.status());
+  const antiforgery = [await send({}), await send({ RequestVerificationToken: token })];
+  check("antiforgery: fără token 400, cu token 200", antiforgery[0] === 400 && antiforgery[1] === 200, antiforgery.join(" / "));
 
   // ---------- toate paginile, din panou: titlul, secțiunea și tabul ----------
   const pages = [

@@ -15,6 +15,7 @@ namespace Tms.Web.Modules.Planning.Http;
 /// POST   /api/plan/confirm   confirmă planul de azi
 /// </code>
 /// </summary>
+[ApiController]
 public sealed class PlanController(PlanService planning) : Controller
 {
     [HttpGet("api/plan")]
@@ -30,7 +31,7 @@ public sealed class PlanController(PlanService planning) : Controller
 
         if (orders.Count == 0 || !await planning.IsTargetAsync(target, cancellationToken))
         {
-            return new JsonResult(new { error = "Comandă sau destinație necunoscută." }) { StatusCode = StatusCodes.Status422UnprocessableEntity };
+            return Problem(detail: "Comandă sau destinație necunoscută.", statusCode: StatusCodes.Status422UnprocessableEntity);
         }
         // IsTargetAsync a verificat deja: un text gol înseamnă „înapoi la propunerea automată”
         var text = target?.GetValueKind() == JsonValueKind.String ? target.GetValue<string>() : "";
@@ -56,7 +57,7 @@ public sealed class PlanController(PlanService planning) : Controller
         }
         catch (DomainException exception)
         {
-            return new JsonResult(new { error = exception.Message }) { StatusCode = StatusCodes.Status422UnprocessableEntity };
+            return Problem(detail: exception.Message, statusCode: StatusCodes.Status422UnprocessableEntity);
         }
     }
 

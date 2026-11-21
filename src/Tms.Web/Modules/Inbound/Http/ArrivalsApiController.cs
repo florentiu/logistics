@@ -18,6 +18,7 @@ namespace Tms.Web.Modules.Inbound.Http;
 /// </code>
 /// </summary>
 [Route("api/arrivals/{id:int}")]
+[ApiController]
 public sealed class ArrivalsApiController(InboundService inbound) : Controller
 {
     [HttpPost("check-in")]
@@ -44,7 +45,7 @@ public sealed class ArrivalsApiController(InboundService inbound) : Controller
             var damaged = count is JsonObject line ? line["damaged"] ?? JsonValue.Create(0) : null;
             if (!received.IsNumeric || !damaged.IsNumeric)
             {
-                return new JsonResult(new { error = "Scrie cantitățile ca numere." }) { StatusCode = StatusCodes.Status422UnprocessableEntity };
+                return Problem(detail: "Scrie cantitățile ca numere.", statusCode: StatusCodes.Status422UnprocessableEntity);
             }
             counts[code] = new LineCount(received.ReadDouble(), damaged.ReadDouble());
         }
@@ -73,11 +74,11 @@ public sealed class ArrivalsApiController(InboundService inbound) : Controller
         }
         catch (ArrivalNotFoundException exception)
         {
-            return new JsonResult(new { error = exception.Message }) { StatusCode = StatusCodes.Status404NotFound };
+            return Problem(detail: exception.Message, statusCode: StatusCodes.Status404NotFound);
         }
         catch (InvalidArrivalStepException exception)
         {
-            return new JsonResult(new { error = exception.Message }) { StatusCode = StatusCodes.Status422UnprocessableEntity };
+            return Problem(detail: exception.Message, statusCode: StatusCodes.Status422UnprocessableEntity);
         }
 
         return Json(new JsonObject

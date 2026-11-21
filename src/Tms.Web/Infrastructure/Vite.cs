@@ -7,13 +7,17 @@ namespace Tms.Web.Infrastructure;
 
 /// <summary>
 /// Interfața (JS, SCSS, fonturile din <c>Assets/</c>), făcută de Vite (<c>vite.config.js</c>), în
-/// pagini. Cât rulează <c>npm run dev</c>, fișierul <c>wwwroot/hot</c> are adresa serverului Vite,
-/// iar paginile iau scripturile de acolo. Altfel se folosește ce a făcut <c>npm run build</c>:
-/// manifestul din <c>wwwroot/build/manifest.json</c> spune ce fișiere are intrarea, iar ele se
-/// servesc din <c>/build</c>, ca orice fișier din <c>wwwroot</c>.
+/// pagini, după ghidul Vite pentru integrarea cu un backend. Cu <c>Vite:DevServer</c> în
+/// configurare (în Development: <c>appsettings.Development.json</c>), paginile iau scripturile de
+/// la serverul Vite pornit cu <c>npm run dev</c>. Altfel se folosește ce a făcut
+/// <c>npm run build</c>: manifestul din <c>wwwroot/build/manifest.json</c> spune ce fișiere are
+/// intrarea, iar ele se servesc din <c>/build</c>, ca orice fișier din <c>wwwroot</c>.
 /// </summary>
-public sealed class Vite(string webRoot)
+public sealed class Vite(string webRoot, string? devServer = null)
 {
+    /// <summary>Adresa serverului Vite (<c>npm run dev</c>), de exemplu <c>http://localhost:5173</c>.</summary>
+    public const string DevServerSetting = "Vite:DevServer";
+
     /// <summary>Intrarea interfeței (<c>Assets/main.js</c>): JavaScript și stilurile aplicației.</summary>
     public const string Entry = "main.js";
 
@@ -25,14 +29,12 @@ public sealed class Vite(string webRoot)
     private readonly Lock gate = new();
     private (DateTime WrittenAt, Dictionary<string, Chunk> Chunks)? manifest;
 
-    /// <summary>Din <c>wwwroot</c>-ul aplicației (chiar dacă încă nu există: fără build).</summary>
-    public static Vite From(IWebHostEnvironment environment) =>
-        new(environment.WebRootPath is { Length: > 0 } webRoot ? webRoot : Path.Combine(environment.ContentRootPath, "wwwroot"));
+    /// <summary>Din <c>wwwroot</c>-ul aplicației (chiar dacă încă nu există: fără build), sau de la serverul Vite.</summary>
+    public static Vite From(IWebHostEnvironment environment, string? devServer) =>
+        new(environment.WebRootPath is { Length: > 0 } webRoot ? webRoot : Path.Combine(environment.ContentRootPath, "wwwroot"), devServer);
 
-    /// <summary>Folderul cu <c>hot</c> și <c>build/</c> (<c>wwwroot</c>).</summary>
+    /// <summary>Folderul cu <c>build/</c> (<c>wwwroot</c>).</summary>
     public string WebRoot { get; } = webRoot;
-
-    private string HotFile => Path.Combine(WebRoot, "hot");
 
     private string ManifestFile => Path.Combine(WebRoot, "build", "manifest.json");
 
@@ -40,7 +42,7 @@ public sealed class Vite(string webRoot)
     /// Etichetele din <c>&lt;head&gt;</c>: stilurile și scriptul intrării. <paramref name="root"/>
     /// e adresa aplicației („/”), pentru fișierele din <c>/build</c>.
     /// </summary>
-    /// <exception cref="InvalidOperationException">Nu rulează <c>npm run dev</c> și nici nu s-a făcut <c>npm run build</c>.</exception>
+    /// <exception cref="InvalidOperationException">Fără server Vite, nu s-a făcut <c>npm run build</c>.</exception>
     public string Tags(string root)
     {
         if (DevServer() is { } server)
@@ -71,7 +73,7 @@ public sealed class Vite(string webRoot)
         ? DevTheme(server)
         : Stylesheet(BuildPath(root) + RequireEntry(Manifest(), ThemeEntry).File);
 
-    private string? DevServer() => File.Exists(HotFile) ? File.ReadAllText(HotFile).Trim().TrimEnd('/') : null;
+    private string? DevServer() => string.IsNullOrWhiteSpace(devServer) ? null : devServer.Trim().TrimEnd('/');
 
     private Chunk RequireEntry(Dictionary<string, Chunk> chunks, string name) => chunks.TryGetValue(name, out var entry)
         ? entry

@@ -12,10 +12,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="BCrypt.Net-Next" />
+    <PackageReference Include="AspNetCore.HealthChecks.NpgSql" />
     <PackageReference Include="Dapper" />
     <PackageReference Include="dbup-postgresql" />
     <PackageReference Include="Npgsql" />
+    <PackageReference Include="System.CommandLine" />
   </ItemGroup>
 
   <!-- Schema bazei: scripturile SQL, rulate o singură dată, în ordinea numelui (Migrator) -->

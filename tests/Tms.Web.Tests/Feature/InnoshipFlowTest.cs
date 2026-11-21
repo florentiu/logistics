@@ -2,8 +2,7 @@ using System.Net;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using Tms.Tests.Support;
-using Tms.Web.Accounts;
-using Tms.Web.Modules.Shipping.Infrastructure;
+using Tms.Web.Infrastructure;
 using Tms.Web.Tests.Support;
 
 namespace Tms.Web.Tests.Feature;
@@ -11,7 +10,7 @@ namespace Tms.Web.Tests.Feature;
 /// <summary>
 /// Integrarea Innoship cap-coadă, prin HTTP, cu Innoship simulat (din
 /// <c>tests/Feature/InnoshipFlowTest.php</c>): AWB-ul și eticheta vin de la Innoship, iar
-/// stările prin urmărire, prin webhook, prin comanda <c>tms:urmarire</c> și prin urmărirea
+/// stările prin urmărire, prin webhook, prin comanda <c>shipments track</c> și prin urmărirea
 /// periodică. Cheia API în Setări e în <see cref="SettingsApiTest"/>.
 /// </summary>
 [Collection(DatabaseTests.Name)]
@@ -83,16 +82,19 @@ public sealed class InnoshipFlowTest(TestDatabase database) : IAsyncLifetime
         var failed = await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/generate");
         Assert.Equal(HttpStatusCode.UnprocessableEntity, failed.Status);
         Assert.Equal(
-            """{"error":"Innoship: serverul nu răspunde. Nu se știe dacă AWB-ul s-a generat: verifică la transportator, apoi lămurește expedierea.","unanswered":true}""",
-            failed.Text);
+            "Innoship: serverul nu răspunde. Nu se știe dacă AWB-ul s-a generat: verifică la transportator, apoi lămurește expedierea.",
+            failed.Body!["detail"]!.GetValue<string>());
+        Assert.True(failed.Body["unanswered"]!.GetValue<bool>()); // pagina se ia din nou de la server
 
         var row = Row(await ShipmentsPageAsync(), id);
         Assert.Contains("Generarea AWB-ului cerută la 17:00 · fără răspuns, de lămurit", row, StringComparison.Ordinal);
         Assert.Contains("data-action=\"resolve\" data-kind=\"book\"", row, StringComparison.Ordinal);
         Assert.DoesNotContain("data-action=\"generate\"", row, StringComparison.Ordinal);
-        Assert.Contains("O expediere fără răspuns de la transportator", (await browser.JsonAsync(HttpMethod.Get, "/api/attention")).Text, StringComparison.Ordinal);
+        Assert.Contains(
+            (await browser.JsonAsync(HttpMethod.Get, "/api/attention")).Body!["items"]!.AsArray(),
+            item => item!["title"]!.GetValue<string>().StartsWith("O expediere fără răspuns de la transportator", StringComparison.Ordinal));
 
-        Assert.Equal("Spune dacă s-a făcut la transportator.", (await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/resolve", new JsonObject())).Body!["error"]!.GetValue<string>());
+        Assert.Equal("Spune dacă s-a făcut la transportator.", (await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/resolve", new JsonObject())).Body!["detail"]!.GetValue<string>());
         var resolved = await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/resolve", new JsonObject { ["done"] = true, ["awb"] = "987654321" });
         Assert.Equal(HttpStatusCode.OK, resolved.Status);
         Assert.Equal(("booked", "987654321"), (await StatusOfAsync(id), await database.ValueAsync<string>("SELECT awb FROM shipments WHERE id = @id", new { id })));
@@ -106,16 +108,14 @@ public sealed class InnoshipFlowTest(TestDatabase database) : IAsyncLifetime
         await using (await database.RefuseInsertsAsync("shipment_events", "NEW.note LIKE 'AWB % generat de %'")) // baza cade după răspunsul Innoship
         {
             var failed = await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/generate");
-            Assert.Equal(
-                """{"error":"Curier a generat AWB-ul 987654321, dar nu s-a putut salva. Expedierea rămâne cu cererea în așteptare: lămurește-o cu AWB-ul acesta."}""",
-                failed.Text);
+            Assert.Equal("Curier a generat AWB-ul 987654321, dar nu s-a putut salva. Expedierea rămâne cu cererea în așteptare: lămurește-o cu AWB-ul acesta.", failed.Body!["detail"]!.GetValue<string>());
         }
 
         // cererea a rămas, dar încă poate veni un răspuns: nimeni nu o lămurește încă
         var row = Row(await ShipmentsPageAsync(), id);
         Assert.Contains("Generarea AWB-ului cerută la 17:00 · se așteaptă răspunsul", row, StringComparison.Ordinal);
         Assert.Contains("disabled>Se așteaptă…</button>", row, StringComparison.Ordinal);
-        Assert.Contains("Rezultatul încă poate veni", (await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/resolve", new JsonObject { ["done"] = true, ["awb"] = "987654321" })).Text, StringComparison.Ordinal);
+        Assert.Contains("Rezultatul încă poate veni", (await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/resolve", new JsonObject { ["done"] = true, ["awb"] = "987654321" })).Body!["detail"]!.GetValue<string>(), StringComparison.Ordinal);
 
         app.Clock.Advance(TimeSpan.FromMinutes(3));
         Assert.Contains("data-action=\"resolve\" data-kind=\"book\"", Row(await ShipmentsPageAsync(), id), StringComparison.Ordinal);
@@ -139,13 +139,10 @@ public sealed class InnoshipFlowTest(TestDatabase database) : IAsyncLifetime
         var id = await ConfirmedCurierShipmentAsync();
         await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/generate");
 
-        var terminal = new Terminal();
-        await using (var scope = app.Services.CreateAsyncScope())
-        {
-            Assert.Equal(0, await scope.ServiceProvider.GetRequiredService<TrackShipmentsCommand>().RunAsync(terminal));
-        }
+        var terminal = new TestTerminal();
+        Assert.Equal(0, await TmsCommands.RunAsync(app.Services, ["shipments", "track"], terminal));
 
-        Assert.Equal(["1 expedieri cu stare nouă"], terminal.Infos);
+        Assert.Equal(["1 expedieri cu stare nouă"], terminal.Lines);
         Assert.Equal("in_transit", await StatusOfAsync(id));
     }
 
@@ -220,16 +217,5 @@ public sealed class InnoshipFlowTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
 
         return await page.Content.ReadAsStringAsync();
-    }
-
-    private sealed class Terminal : ITerminal
-    {
-        public List<string> Infos { get; } = [];
-
-        public string Secret(string question) => throw new InvalidOperationException();
-
-        public void Info(string message) => Infos.Add(message);
-
-        public void Error(string message) => Infos.Add("eroare: " + message);
     }
 }

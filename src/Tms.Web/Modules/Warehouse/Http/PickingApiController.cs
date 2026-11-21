@@ -19,6 +19,7 @@ namespace Tms.Web.Modules.Warehouse.Http;
 /// La culegere, <c>version</c> e versiunea listei pe care a văzut-o pagina (pozițiile sunt ale
 /// ei): dacă lista s-a schimbat între timp, răspunsul e 409 (<see cref="Web.Infrastructure.ConcurrentChangeFilter"/>).
 /// </summary>
+[ApiController]
 public sealed class PickingApiController(PickingService picking) : Controller
 {
     [HttpPost("api/picks/prepare")]
@@ -47,7 +48,7 @@ public sealed class PickingApiController(PickingService picking) : Controller
         {
             if (!quantity.IsNumeric)
             {
-                return new JsonResult(new { error = "Scrie cantitățile ca numere." }) { StatusCode = StatusCodes.Status422UnprocessableEntity };
+                return Problem(detail: "Scrie cantitățile ca numere.", statusCode: StatusCodes.Status422UnprocessableEntity);
             }
             // ca (int) din PHP: o poziție care nu e număr e 0
             picked[int.TryParse(position, NumberStyles.Integer, CultureInfo.InvariantCulture, out var at) ? at : 0] = quantity.ReadDouble();
@@ -57,7 +58,7 @@ public sealed class PickingApiController(PickingService picking) : Controller
         {
             if (version is not JsonValue value || !value.TryGetValue(out int number))
             {
-                return new JsonResult(new { error = "Versiunea listei trebuie să fie un număr întreg." }) { StatusCode = StatusCodes.Status422UnprocessableEntity };
+                return Problem(detail: "Versiunea listei trebuie să fie un număr întreg.", statusCode: StatusCodes.Status422UnprocessableEntity);
             }
             seen = number;
         }
@@ -78,7 +79,7 @@ public sealed class PickingApiController(PickingService picking) : Controller
         }
         catch (InvalidStockMoveException exception)
         {
-            return new JsonResult(new { error = exception.Message }) { StatusCode = StatusCodes.Status422UnprocessableEntity };
+            return Problem(detail: exception.Message, statusCode: StatusCodes.Status422UnprocessableEntity);
         }
 
         return Json(new JsonObject

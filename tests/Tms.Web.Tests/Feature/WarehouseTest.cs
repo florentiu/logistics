@@ -292,7 +292,7 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         var answer = await browser.JsonAsync(HttpMethod.Post, path, body);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, answer.Status);
 
-        return answer.Body!["error"]!.GetValue<string>();
+        return answer.Body!["detail"]!.GetValue<string>();
     }
 
     private async Task<Dictionary<string, JsonNode?>> AttentionAsync() =>

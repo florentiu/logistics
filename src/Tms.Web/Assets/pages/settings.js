@@ -1,4 +1,4 @@
-import { api, refresh } from "../tms/store.js";
+import { api, problem, refresh } from "../tms/store.js";
 import { toast } from "../tms/toast.js";
 import { esc, hasModule, http, m3, num, setCarriers, url } from "../tms/format.js";
 
@@ -343,8 +343,8 @@ export async function mount(form, page) {
     body.append("logo", e.target.files[0]);
     try {
       const response = await http("api/settings/logo", { method: "POST", body, headers: { Accept: "application/json" } });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "Nu am putut încărca logo-ul.");
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw problem(response.status, result);
       showLogo(result.settings);
       refresh();
       toast("Logo-ul a fost încărcat. Îl vezi pe dube în Vehicule.");

@@ -11,7 +11,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="base-url" content="@Url.Content("~/")">
   <meta name="modules" content="@(string.Join(' ', frame.Modules))">
-  <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken">
+  <meta name="request-verification-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken">
   <title>@(frame.Title ?? "Admin") · TMS</title>
   @Html.Raw(Vite.Tags(Url.Content("~/")))
 </head>

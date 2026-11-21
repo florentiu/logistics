@@ -121,14 +121,15 @@ export function hasModule(id) {
 }
 
 /**
- * fetch către aplicație: trimite tokenul CSRF (<meta name="csrf-token">) și,
- * dacă sesiunea a expirat (401 sau redirecționare spre login), duce la autentificare.
+ * fetch către aplicație: trimite tokenul antiforgery (<meta name="request-verification-token">,
+ * în antetul RequestVerificationToken) și, dacă sesiunea a expirat (401 sau redirecționare spre
+ * login), duce la autentificare.
  */
 export async function http(path, options = {}) {
-  const token = document.querySelector('meta[name="csrf-token"]')?.content;
+  const token = document.querySelector('meta[name="request-verification-token"]')?.content;
   const response = await fetch(url(path), {
     ...options,
-    headers: { "X-Requested-With": "XMLHttpRequest", ...(token ? { "X-CSRF-TOKEN": token } : {}), ...options.headers },
+    headers: { ...(token ? { RequestVerificationToken: token } : {}), ...options.headers },
   });
   const toLogin = response.status === 401 || (response.redirected && new URL(response.url).pathname.replace(/\/$/, "").endsWith("/login"));
   if (toLogin) {

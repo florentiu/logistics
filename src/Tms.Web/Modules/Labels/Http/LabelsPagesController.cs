@@ -39,7 +39,7 @@ public sealed class LabelsPagesController(ParcelLabels labels, TimeProvider cloc
         var sheets = await labels.ForOrderAsync(order, Request.Day(clock), cancellationToken).ConfigureAwait(false);
 
         return sheets is null or []
-            ? ErrorPage.NotFound(HttpContext, $"Comanda {order} nu există.")
+            ? this.ErrorView(StatusCodes.Status404NotFound, $"Comanda {order} nu există.")
             : Sheets($"Etichete {order}", $"Comanda {order}", sheets);
     }
 
@@ -48,7 +48,7 @@ public sealed class LabelsPagesController(ParcelLabels labels, TimeProvider cloc
     {
         if (await labels.ForTripAsync(vehicle, Request.Day(clock), cancellationToken).ConfigureAwait(false) is not { } trip)
         {
-            return ErrorPage.NotFound(HttpContext, "Duba nu are cursă în planul de azi.");
+            return this.ErrorView(StatusCodes.Status404NotFound, "Duba nu are cursă în planul de azi.");
         }
         var plate = trip.Trip.Vehicle.Plate;
 
@@ -61,7 +61,7 @@ public sealed class LabelsPagesController(ParcelLabels labels, TimeProvider cloc
         var sheets = await labels.ForOrderAsync(order, Request.Day(clock), cancellationToken).ConfigureAwait(false) ?? [];
         if (n < 1 || n > sheets.Count)
         {
-            return ErrorPage.NotFound(HttpContext, $"Coletul {n} al comenzii {order} nu există.");
+            return this.ErrorView(StatusCodes.Status404NotFound, $"Coletul {n} al comenzii {order} nu există.");
         }
         var label = sheets[n - 1];
 
@@ -79,7 +79,7 @@ public sealed class LabelsPagesController(ParcelLabels labels, TimeProvider cloc
         var day = Request.Day(clock);
         if (await labels.PreviewAsync(order, n, day, (body as JsonObject)?["fields"] as JsonObject ?? [], cancellationToken).ConfigureAwait(false) is not { } label)
         {
-            return ErrorPage.NotFound(HttpContext, $"Coletul {n} al comenzii {order} nu există.");
+            return this.ErrorView(StatusCodes.Status404NotFound, $"Coletul {n} al comenzii {order} nu există.");
         }
 
         return View(Print, new LabelSheets($"Colet {label.Code}", $"Colet {label.Code}", [label], "a6", Embed: true, AllLink: null, day, (Request.PathBase + Request.Path).ToString()));

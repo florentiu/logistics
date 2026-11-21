@@ -218,6 +218,6 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
         var answer = await browser.JsonAsync(HttpMethod.Post, "/api/loads/load", new JsonObject { ["date"] = date, ["load"] = load });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, answer.Status);
 
-        return answer.Body!["error"]!.GetValue<string>();
+        return answer.Body!["detail"]!.GetValue<string>();
     }
 }

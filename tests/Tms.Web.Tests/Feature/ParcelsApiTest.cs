@@ -45,7 +45,7 @@ public sealed class ParcelsApiTest(TestDatabase database) : IAsyncLifetime
 
         var invalid = await browser.JsonAsync(HttpMethod.Put, $"/api/parcels/{order}/1", new JsonObject { ["fields"] = new JsonObject { ["date"] = "ieri" } });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, invalid.Status);
-        Assert.Equal("Verifică câmpurile marcate.", invalid.Body!["error"]!.GetValue<string>());
+        Assert.Equal("Verifică câmpurile marcate.", invalid.Body!["detail"]!.GetValue<string>());
 
         var saved = (await browser.JsonAsync(HttpMethod.Put, $"/api/parcels/{order}/1", new JsonObject { ["fields"] = new JsonObject { ["notes"] = "Fragil" } })).Body!;
         Assert.Equal("Fragil", Notes(saved)["value"]!.GetValue<string>());
@@ -55,7 +55,7 @@ public sealed class ParcelsApiTest(TestDatabase database) : IAsyncLifetime
 
         var missing = await browser.JsonAsync(HttpMethod.Get, "/api/parcels/CMD-99999/1");
         Assert.Equal(HttpStatusCode.NotFound, missing.Status);
-        Assert.Equal("""{"error":"Coletul nu există."}""", missing.Text);
+        Assert.Equal("Coletul nu există.", missing.Body!["detail"]!.GetValue<string>());
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class ParcelsApiTest(TestDatabase database) : IAsyncLifetime
 
         var gone = await browser.JsonAsync(HttpMethod.Get, "/api/parcels");
         Assert.Equal(HttpStatusCode.NotFound, gone.Status);
-        Assert.Equal("""{"error":"Pagina nu există."}""", gone.Text);
+        Assert.Equal(404, gone.Body!["status"]!.GetValue<int>()); // ProblemDetails
     }
 
     [Fact]

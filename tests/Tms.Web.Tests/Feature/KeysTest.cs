@@ -7,20 +7,19 @@ using Tms.Web.Tests.Support;
 namespace Tms.Web.Tests.Feature;
 
 /// <summary>
-/// Cheia aplicației (ca <c>APP_KEY</c>), cheile de criptare din bază și secretele firmei (în
-/// PHP: <c>DbSecrets</c>; partea din pagina de Setări e în <c>InnoshipFlowTest</c>, cu Setările).
+/// Cheile Data Protection (în bază, criptate cu certificatul instalării) și secretele firmei
+/// (partea din pagina de Setări e în <c>InnoshipFlowTest</c>, cu Setările). Și verificările de
+/// sănătate ale aplicației.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class KeysTest(TestDatabase database) : IAsyncLifetime
 {
-    private const string OtherAppKey = "base64:YWx0YS1jaGVpZS1hLWFwbGljYXRpZWktMzItb2N0ZXQ=";
-
     public async ValueTask InitializeAsync() => await database.ResetAsync();
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
-    public async Task SecretsAreStoredEncryptedAndComeBack()
+    public async Task SecretsAreStoredProtectedAndComeBack()
     {
         await using var app = new TmsApp();
         var secrets = Secrets(app);
@@ -32,19 +31,30 @@ public sealed class KeysTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal("token-webhook", await secrets.GetAsync("webhook.innoship"));
         Assert.Null(await secrets.GetAsync("innoship.platforma"));
 
-        var stored = await database.ValueAsync<string>("SELECT value FROM settings WHERE name = 'secrets'");
-        Assert.StartsWith("""{"data":""", stored, StringComparison.Ordinal); // ca în Laravel
+        var stored = await database.ValueAsync<string>("SELECT value FROM secrets WHERE name = 'innoship.curier'");
         Assert.DoesNotContain("cheie-secreta", stored, StringComparison.Ordinal);
-        Assert.DoesNotContain("innoship.curier", stored, StringComparison.Ordinal); // nici numele nu se văd
 
         await secrets.SetAsync("innoship.curier", null);
         await secrets.SetAsync("webhook.innoship", "");
         Assert.Null(await secrets.GetAsync("innoship.curier"));
         Assert.Null(await secrets.GetAsync("webhook.innoship"));
+        Assert.Equal(0, await database.ValueAsync<int>("SELECT count(*) FROM secrets"));
     }
 
     [Fact]
-    public async Task TheEncryptionKeysAreInTheDatabaseEncryptedWithTheAppKey()
+    public async Task ASecretMovedToAnotherNameCannotBeRead()
+    {
+        await using var app = new TmsApp();
+        await Secrets(app).SetAsync("innoship.curier", "cheie-secreta");
+        await Secrets(app).SetAsync("innoship.platforma", "alta-cheie");
+
+        await database.ExecuteAsync("UPDATE secrets SET value = (SELECT value FROM secrets WHERE name = 'innoship.curier') WHERE name = 'innoship.platforma'");
+
+        Assert.Null(await Secrets(app).GetAsync("innoship.platforma"));
+    }
+
+    [Fact]
+    public async Task TheKeysAreInTheDatabaseEncryptedWithTheCertificate()
     {
         await using var app = new TmsApp();
         await Secrets(app).SetAsync("innoship.curier", "cheie-secreta");
@@ -52,12 +62,13 @@ public sealed class KeysTest(TestDatabase database) : IAsyncLifetime
         var keys = await database.RowsAsync("SELECT xml FROM data_protection_keys");
         Assert.Single(keys);
         var xml = keys[0]!["xml"]!.GetValue<string>();
-        Assert.Contains(nameof(AppKeyXmlDecryptor), xml, StringComparison.Ordinal);
+        Assert.Contains("EncryptedXmlDecryptor", xml, StringComparison.Ordinal);
+        Assert.Contains("<X509Certificate>", xml, StringComparison.Ordinal);
         Assert.DoesNotContain("<masterKey", xml, StringComparison.Ordinal); // cheia nu stă în clar
     }
 
     [Fact]
-    public async Task AnotherInstanceWithTheSameAppKeyReadsTheSecretsAndKeepsTheSession()
+    public async Task AnotherInstanceWithTheSameCertificateReadsTheSecretsAndKeepsTheSession()
     {
         await using var first = new TmsApp();
         await first.AddUsersAsync();
@@ -74,7 +85,7 @@ public sealed class KeysTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AChangedAppKeyLosesTheSecretsAndTheSessionsLikeLaravel()
+    public async Task AnotherCertificateLosesTheSecretsAndTheSessions()
     {
         await using var first = new TmsApp();
         await first.AddUsersAsync();
@@ -82,10 +93,10 @@ public sealed class KeysTest(TestDatabase database) : IAsyncLifetime
         using var browser = first.Browser();
         await browser.LoginAsync("admin@example.com");
 
-        await using var changed = new TmsApp(OtherAppKey);
+        await using var changed = new TmsApp(TestCertificate.OtherPath);
         using var same = browser.MovedTo(changed);
 
-        Assert.Null(await Secrets(changed).GetAsync("innoship.curier")); // trebuie pusă din nou
+        Assert.Null(await Secrets(changed).GetAsync("innoship.curier")); // trebuie pus din nou
         Assert.StartsWith("/login", (await same.GetAsync("/test/whoami")).RedirectsTo, StringComparison.Ordinal);
 
         await Secrets(changed).SetAsync("innoship.curier", "cheie-noua");
@@ -93,36 +104,45 @@ public sealed class KeysTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task SecretsEncryptedByLaravelAreTreatedAsMissing()
+    public async Task OutsideDevelopmentTheAppDoesNotStartWithoutACertificate()
     {
-        // ce scria Laravel (Crypt::encryptString cu APP_KEY): .NET nu are cheia lui
-        await database.ExecuteAsync(
-            """INSERT INTO settings (name, value) VALUES ('secrets', '{"data":"eyJpdiI6IlZFZ3dkR0Z6ZEE9PSIsInZhbHVlIjoieCIsIm1hYyI6InkifQ=="}')""");
-        await using var app = new TmsApp();
+        await using var app = new TmsApp(certificate: null);
 
-        Assert.Null(await Secrets(app).GetAsync("innoship.curier"));
+        var error = Assert.Throws<InvalidOperationException>(() => app.CreateClient());
+        Assert.StartsWith($"Lipsește certificatul cu care se criptează cheile aplicației ({KeyCertificate.PathSetting}", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task InDevelopmentTheAppStartsWithoutACertificate()
+    {
+        await using var app = new TmsApp(certificate: null, environment: "Development");
         await Secrets(app).SetAsync("innoship.curier", "cheie-secreta");
+
         Assert.Equal("cheie-secreta", await Secrets(app).GetAsync("innoship.curier"));
     }
 
     [Fact]
-    public async Task TheAppDoesNotStartWithoutAnAppKey()
-    {
-        await using var app = new TmsApp(appKey: null);
-
-        var error = Assert.Throws<InvalidOperationException>(() => app.CreateClient());
-        Assert.Equal("Lipsește cheia aplicației (Tms:AppKey). Generează una cu: dotnet Tms.Web.dll key:generate", error.Message);
-    }
-
-    [Fact]
-    public async Task TheHealthCheckAnswersWithoutAnAccount()
+    public async Task TheHealthChecksAnswerWithoutAnAccount()
     {
         await using var app = new TmsApp();
         using var client = app.CreateClient();
 
-        var response = await client.GetAsync(new Uri("/up", UriKind.Relative));
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
+        foreach (var path in new[] { "/health/live", "/health/ready" })
+        {
+            var response = await client.GetAsync(new Uri(path, UriKind.Relative));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
+        }
+    }
+
+    [Fact]
+    public async Task WithoutTheDatabaseTheAppIsAliveButNotReady()
+    {
+        await using var app = new TmsApp(settings: new Dictionary<string, string> { ["ConnectionStrings:Tms"] = "Host=127.0.0.1;Port=9;Database=tms;Username=tms;Timeout=1" });
+        using var client = app.CreateClient();
+
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(new Uri("/health/live", UriKind.Relative))).StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync(new Uri("/health/ready", UriKind.Relative))).StatusCode);
     }
 
     private static ISecrets Secrets(TmsApp app) => app.Services.GetRequiredService<ISecrets>();

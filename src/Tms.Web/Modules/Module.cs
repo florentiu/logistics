@@ -16,7 +16,7 @@ namespace Tms.Web.Modules;
 /// </remarks>
 public abstract class Module
 {
-    /// <summary>Identificatorul: în alegerea firmei și la <c>tms:module</c>.</summary>
+    /// <summary>Identificatorul: în alegerea firmei și la comanda <c>modules</c>.</summary>
     public abstract string Id { get; }
 
     /// <summary>Numele, pentru oameni.</summary>

@@ -4,12 +4,16 @@ namespace Tms.Web.Tests.Integration;
 
 /// <summary>
 /// Schema făcută de <c>migrate</c> (toate scripturile din <c>Infrastructure/Schema</c>, peste o bază
-/// goală, ca la o instalare nouă; o bază din Laravel trece prin aceleași scripturi).
+/// goală, ca la o instalare nouă).
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class SchemaTest(TestDatabase database)
 {
-    private static readonly string[] UserColumns = ["id", "name", "email", "password", "role", "remember_token", "created_at", "updated_at"];
+    private static readonly string[] UserColumns =
+    [
+        "id", "name", "email", "password_hash", "role", "created_at", "updated_at",
+        "normalized_email", "security_stamp", "access_failed_count", "lockout_end", "lockout_enabled",
+    ];
 
     [Fact]
     public async Task UsersKeepOnlyWhatTheAccountsUse()
@@ -19,5 +23,6 @@ public sealed class SchemaTest(TestDatabase database)
 
         Assert.Equal(UserColumns, columns.Select(c => c!["column_name"]!.GetValue<string>()));
         Assert.Null(await database.ValueAsync<string>("SELECT to_regclass('public.passkeys')::text")); // fără passkey-uri
+        Assert.Equal("secrets", await database.ValueAsync<string>("SELECT to_regclass('public.secrets')::text")); // secretele, separat
     }
 }

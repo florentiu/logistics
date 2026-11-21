@@ -1,7 +1,6 @@
 # Interfața (Vite)
 /node_modules/
 /src/Tms.Web/wwwroot/build/
-/src/Tms.Web/wwwroot/hot
 npm-debug.log
 
 # .NET

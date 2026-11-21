@@ -81,7 +81,7 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
 
         var missing = await browser.JsonAsync(HttpMethod.Post, $"/api/arrivals/{second + 1}/depart"); // id-urile cresc mereu: următorul nu există încă
         Assert.Equal(HttpStatusCode.NotFound, missing.Status);
-        Assert.NotNull(missing.Body!["error"]);
+        Assert.NotNull(missing.Body!["detail"]);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.JsonAsync(HttpMethod.Post, "/api/arrivals/abc/depart")).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/inbound/receive/{second + 1}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/inbound/receive/abc")).StatusCode);
@@ -396,7 +396,7 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         var answer = await browser.JsonAsync(HttpMethod.Post, $"/api/arrivals/{id}/{step}", body);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, answer.Status);
 
-        return answer.Body!["error"]!.GetValue<string>();
+        return answer.Body!["detail"]!.GetValue<string>();
     }
 
     private static JsonObject Lines(params (string Code, object Received, object? Damaged)[] lines) => new()

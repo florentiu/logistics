@@ -8,6 +8,7 @@ namespace Tms.Web.Modules.Platform.Http;
 /// <c>GET /api/attention</c>: ce e de rezolvat acum, din modulele pornite:
 /// <c>{ items: [{ key, severity, severityTitle, title, detail, url }], counts: { critical, warning, info } }</c>.
 /// </summary>
+[ApiController]
 public sealed class AttentionController(AttentionCenter attention) : Controller
 {
     [HttpGet("api/attention")]

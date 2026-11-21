@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
@@ -13,9 +12,9 @@ using Microsoft.Net.Http.Headers;
 namespace Tms.Web.Tests.Support;
 
 /// <summary>
-/// Un browser pentru teste: ține cookie-urile între cereri și pune în formulare tokenul CSRF,
-/// ca o pagină a aplicației (<c>@csrf</c> în Laravel). Nu urmează redirecționările, ca testul
-/// să le vadă.
+/// Un browser pentru teste: ține cookie-urile între cereri și pune în formulare tokenul
+/// antiforgery, ca o pagină a aplicației (<c>@Html.AntiForgeryToken()</c>). Nu urmează
+/// redirecționările, ca testul să le vadă.
 /// </summary>
 public sealed class TestBrowser(TmsApp app) : IDisposable
 {
@@ -23,8 +22,13 @@ public sealed class TestBrowser(TmsApp app) : IDisposable
 
     private readonly Dictionary<string, (string Value, DateTimeOffset? Expires)> cookies = [];
 
+    private readonly AntiforgeryOptions antiforgery = app.Services.GetRequiredService<IOptions<AntiforgeryOptions>>().Value;
+
+    /// <summary>Ce cere browserul când deschide o pagină sau trimite un formular.</summary>
+    private const string Html = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+
     /// <summary>Cookie-ul sesiunii (autentificarea).</summary>
-    public const string Session = "tms_session";
+    public const string Session = Tms.Web.Accounts.SessionCookie.Name;
 
     public bool IsSignedIn => cookies.ContainsKey(Session);
 
@@ -51,6 +55,7 @@ public sealed class TestBrowser(TmsApp app) : IDisposable
     {
         Forget();
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Add(HeaderNames.Accept, Html);
         AddCookies(request);
         var response = await client.SendAsync(request);
         Remember(response);
@@ -58,20 +63,17 @@ public sealed class TestBrowser(TmsApp app) : IDisposable
         return response;
     }
 
-    /// <summary>Un formular trimis cu POST, cu tokenul CSRF al paginii (dacă <paramref name="withToken"/>).</summary>
-    public async Task<HttpResponseMessage> PostAsync(string path, IDictionary<string, string>? form = null, bool withToken = true, bool fromJavaScript = false)
+    /// <summary>Un formular trimis cu POST, cu tokenul antiforgery al paginii (dacă <paramref name="withToken"/>).</summary>
+    public async Task<HttpResponseMessage> PostAsync(string path, IDictionary<string, string>? form = null, bool withToken = true)
     {
         Forget();
         var fields = new Dictionary<string, string>(form ?? new Dictionary<string, string>());
         if (withToken)
         {
-            fields["_token"] = Token();
+            fields[antiforgery.FormFieldName] = Token();
         }
         using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new FormUrlEncodedContent(fields) };
-        if (fromJavaScript)
-        {
-            request.Headers.Add("X-Requested-With", "XMLHttpRequest");
-        }
+        request.Headers.Add(HeaderNames.Accept, Html);
         AddCookies(request);
 
         var response = await client.SendAsync(request);
@@ -82,7 +84,7 @@ public sealed class TestBrowser(TmsApp app) : IDisposable
 
     /// <summary>
     /// O cerere către API, ca din JavaScript-ul paginilor (<c>http()</c> din Assets/tms/format.js):
-    /// cu tokenul CSRF în antetul X-CSRF-TOKEN și corpul JSON.
+    /// cu tokenul antiforgery în antet și corpul JSON.
     /// </summary>
     public Task<JsonAnswer> JsonAsync(HttpMethod method, string path, JsonNode? body = null) =>
         SendAsync(method, path, body is null ? null : new StringContent(body.ToJsonString(), System.Text.Encoding.UTF8, "application/json"));
@@ -92,51 +94,41 @@ public sealed class TestBrowser(TmsApp app) : IDisposable
     {
         Forget();
         using var request = new HttpRequestMessage(method, path) { Content = content };
-        request.Headers.Add("X-Requested-With", "XMLHttpRequest");
         request.Headers.Add(HeaderNames.Accept, "application/json");
         if (method != HttpMethod.Get)
         {
-            request.Headers.Add("X-CSRF-TOKEN", Token());
+            request.Headers.Add(antiforgery.HeaderName!, Token());
         }
         AddCookies(request);
 
         using var response = await client.SendAsync(request);
         Remember(response);
         var text = await response.Content.ReadAsStringAsync();
+        var json = response.Content.Headers.ContentType?.MediaType is "application/json" or "application/problem+json";
 
-        return new JsonAnswer(response.StatusCode, text, text.Length > 0 && response.Content.Headers.ContentType?.MediaType == "application/json" ? JsonNode.Parse(text) : null);
+        return new JsonAnswer(response.StatusCode, text, text.Length > 0 && json ? JsonNode.Parse(text) : null);
     }
 
     /// <summary>Intrarea în cont, ca din pagina de login.</summary>
     public Task<HttpResponseMessage> LoginAsync(string email, string password = TmsApp.Password, bool remember = false, string path = "/login")
     {
-        var form = new Dictionary<string, string> { ["email"] = email, ["password"] = password };
+        var form = new Dictionary<string, string> { ["Email"] = email, ["Password"] = password };
         if (remember)
         {
-            form["remember"] = "on";
+            form["Remember"] = "true";
         }
 
         return PostAsync(path, form);
     }
 
-    /// <summary>Ce a pus aplicația pentru pagina următoare (erorile formularului, ce era scris).</summary>
-    public ITempDataDictionary Flash()
-    {
-        var context = new DefaultHttpContext { RequestServices = app.Services };
-        context.Request.Headers.Cookie = string.Join("; ", cookies.Select(c => $"{c.Key}={c.Value.Value}"));
-
-        return new TempDataDictionary(context, app.Services.GetRequiredService<ITempDataProvider>());
-    }
-
     public void Dispose() => client.Dispose();
 
-    // tokenul CSRF pentru cine e autentificat acum, cu cookie-ul lui (ca la încărcarea unei pagini)
+    // tokenul antiforgery pentru cine e autentificat acum, cu cookie-ul lui (ca la încărcarea unei pagini)
     private string Token()
     {
         var context = new DefaultHttpContext { RequestServices = app.Services, User = Principal() ?? new ClaimsPrincipal(new ClaimsIdentity()) };
         var tokens = app.Services.GetRequiredService<IAntiforgery>().GetTokens(context);
-        var name = app.Services.GetRequiredService<IOptions<AntiforgeryOptions>>().Value.Cookie.Name!;
-        cookies[name] = (tokens.CookieToken!, null);
+        cookies[antiforgery.Cookie.Name!] = (tokens.CookieToken!, null);
 
         return tokens.RequestToken!;
     }

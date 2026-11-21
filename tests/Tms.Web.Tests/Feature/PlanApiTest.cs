@@ -51,7 +51,7 @@ public sealed class PlanApiTest(TestDatabase database) : IAsyncLifetime
         if (plan["totals"]!["neplanificat"]!["count"]!.GetValue<int>() > 0)
         {
             Assert.Equal(HttpStatusCode.UnprocessableEntity, confirmed.Status);
-            Assert.StartsWith("Mai ai ", confirmed.Body!["error"]!.GetValue<string>(), StringComparison.Ordinal);
+            Assert.StartsWith("Mai ai ", confirmed.Body!["detail"]!.GetValue<string>(), StringComparison.Ordinal);
         }
         else
         {
@@ -128,12 +128,12 @@ public sealed class PlanApiTest(TestDatabase database) : IAsyncLifetime
         {
             var refused = await browser.JsonAsync(HttpMethod.Get, "/api/routes?p=" + Uri.EscapeDataString(wrong));
             Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
-            Assert.Equal("""{"error":"Parametrul p: lng,lat;lng,lat;… (2–100 puncte)."}""", refused.Text);
+            Assert.Equal("Parametrul p: lng,lat;lng,lat;… (2–100 puncte).", refused.Body!["detail"]!.GetValue<string>());
         }
 
         var down = await browser.JsonAsync(HttpMethod.Get, "/api/routes?p=" + Uri.EscapeDataString("26.1,44.4;25.6,45.6"));
         Assert.Equal(HttpStatusCode.ServiceUnavailable, down.Status); // serverul de rutare e oprit în teste
-        Assert.Equal("""{"error":"Serverul de rutare nu răspunde."}""", down.Text);
+        Assert.Equal("Serverul de rutare nu răspunde.", down.Body!["detail"]!.GetValue<string>());
     }
 
     [Fact]

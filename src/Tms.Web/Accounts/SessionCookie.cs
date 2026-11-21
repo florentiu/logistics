@@ -1,76 +1,59 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
-using Tms.Web.Infrastructure;
 
 namespace Tms.Web.Accounts;
 
 /// <summary>
-/// Sesiunea: un cookie de autentificare, ca sesiunea din Laravel. Fără „Ține-mă minte”
-/// expiră după 2 ore fără nicio cerere (<c>SESSION_LIFETIME</c>; rămâne și după ce se
-/// închide browserul, ca în Laravel). Cu „Ține-mă minte” ține 400 de zile, cât cookie-ul de
-/// „remember” din Laravel, sau până la o ieșire din cont, de pe orice dispozitiv.
+/// Sesiunea: cookie-ul de autentificare al ASP.NET Core Identity. Expiră după
+/// <see cref="IdleTimeout"/> fără cereri și se închide odată cu browserul; cu „Ține-mă minte”
+/// rămâne și după închiderea browserului și expiră după <see cref="RememberFor"/> fără cereri.
+/// Expirarea se mută mai departe când a trecut jumătate din ea (sliding expiration).
 /// </summary>
 public static class SessionCookie
 {
-    public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(120);
+    public const string Name = "Tms.Auth";
 
-    public static readonly TimeSpan RememberFor = TimeSpan.FromDays(400);
+    public static readonly TimeSpan IdleTimeout = TimeSpan.FromHours(2);
 
-    /// <summary>Mesajul pentru API când nu e nimeni autentificat (paginile duc la login).</summary>
-    public const string Expired = "Sesiunea a expirat. Autentifică-te din nou.";
+    public static readonly TimeSpan RememberFor = TimeSpan.FromDays(14);
 
     public static void Configure(CookieAuthenticationOptions options)
     {
-        options.Cookie.Name = "tms_session";
+        options.Cookie.Name = Name;
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         options.LoginPath = "/login";
         options.LogoutPath = "/logout";
-        options.ExpireTimeSpan = Lifetime;
+        options.ExpireTimeSpan = IdleTimeout;
         options.SlidingExpiration = true;
         options.Events.OnValidatePrincipal = ValidateAsync;
-        options.Events.OnRedirectToLogin = context =>
-        {
-            if (context.Request.WantsJson)
-            {
-                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-
-                return context.Response.WriteAsJsonAsync(new { error = Expired });
-            }
-            context.Response.Redirect(context.RedirectUri);
-
-            return Task.CompletedTask;
-        };
-        // autentificat, dar fără voie (Permissions): 403, nu o redirecționare
+        // autentificat, dar fără voie: 403 și pagina de eroare, nu o redirecționare
+        // (pentru API, ASP.NET Core răspunde singur cu 401 sau 403, fără redirecționări)
         options.Events.OnRedirectToAccessDenied = context =>
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
 
-            return context.Request.WantsJson
-                ? context.Response.WriteAsJsonAsync(new { error = Permissions.AdminOnly })
-                : Task.CompletedTask;
+            return Task.CompletedTask;
         };
     }
 
-    /// <summary>Proprietățile cookie-ului la intrare.</summary>
+    /// <summary>Cookie-ul la intrare: al browserului deschis, sau ținut minte <see cref="RememberFor"/>.</summary>
     public static AuthenticationProperties Properties(bool remember, DateTimeOffset now) => remember
-        ? new AuthenticationProperties { IsPersistent = true, IssuedUtc = now, ExpiresUtc = now + RememberFor, AllowRefresh = false }
-        : new AuthenticationProperties { IsPersistent = true };
+        ? new AuthenticationProperties { IsPersistent = true, IssuedUtc = now, ExpiresUtc = now + RememberFor }
+        : new AuthenticationProperties { IsPersistent = false };
 
     /// <summary>
-    /// La fiecare cerere: utilizatorul se citește din bază (un cont șters iese din aplicație,
-    /// un rol schimbat se vede imediat). Un cookie „ținut minte” mai e bun doar cât tokenul
-    /// lui e cel din bază: la ieșirea din cont tokenul se schimbă.
+    /// La fiecare cerere: utilizatorul se citește din bază și amprenta lui de securitate trebuie
+    /// să fie cea din cookie (<see cref="SignInManager{TUser}.ValidateSecurityStampAsync(System.Security.Claims.ClaimsPrincipal)"/>).
+    /// Un cont șters sau cu parola schimbată iese din aplicație; un rol schimbat se vede imediat.
     /// </summary>
     private static async Task ValidateAsync(CookieValidatePrincipalContext context)
     {
-        var users = context.HttpContext.RequestServices.GetRequiredService<UserManager<User>>();
-        var principal = context.Principal;
-        var user = principal is null ? null : await users.GetUserAsync(principal).ConfigureAwait(false);
-        var remembered = principal?.FindFirstValue(UserClaims.RememberToken);
-        if (user is null || (remembered is not null && remembered != user.RememberToken))
+        var signIn = context.HttpContext.RequestServices.GetRequiredService<SignInManager<User>>();
+        var user = await signIn.ValidateSecurityStampAsync(context.Principal).ConfigureAwait(false);
+        if (user is null)
         {
             context.RejectPrincipal();
             await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme).ConfigureAwait(false);
@@ -78,9 +61,7 @@ public static class SessionCookie
             return;
         }
 
-        context.ReplacePrincipal(UserClaims.Principal(user, remembered));
-        // fără „Ține-mă minte”, fiecare cerere mută expirarea cu încă 2 ore (ca sesiunea din Laravel)
-        context.ShouldRenew = remembered is null;
+        context.ReplacePrincipal(await signIn.CreateUserPrincipalAsync(user).ConfigureAwait(false));
         CurrentUser.Set(context.HttpContext, user);
     }
 }

@@ -196,6 +196,6 @@ public sealed class ShipmentsTest(TestDatabase database) : IAsyncLifetime
         var answer = await browser.JsonAsync(method, path, body);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, answer.Status);
 
-        return answer.Body!["error"]!.GetValue<string>();
+        return answer.Body!["detail"]!.GetValue<string>();
     }
 }

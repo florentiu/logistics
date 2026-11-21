@@ -42,7 +42,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("<title>Autentificare · TMS</title>", login, StringComparison.Ordinal);
         Assert.Contains("Intră în cont", login, StringComparison.Ordinal);
         Assert.Contains("<form action=\"/login\" method=\"post\">", login, StringComparison.Ordinal);
-        Assert.Single(Regex.Matches(login, "name=\"_token\""));
+        Assert.Single(Regex.Matches(login, "name=\"__RequestVerificationToken\""));
         Assert.DoesNotContain("id=\"shell\"", login, StringComparison.Ordinal); // fără fereastra aplicației
     }
 
@@ -50,17 +50,18 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
     public async Task TheLoginPageShowsTheMistakeOnceAndKeepsWhatWasTyped()
     {
         using var browser = app.Browser();
-        await browser.LoginAsync("admin@example.com", "gresita-gresita", remember: true, path: "/login?ReturnUrl=%2Fsettings");
+        var answer = await browser.LoginAsync("admin@example.com", "gresita-gresita", remember: true, path: "/login?ReturnUrl=%2Fsettings");
 
-        var refused = await TextAsync(browser, "/login?ReturnUrl=%2Fsettings");
+        Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+        var refused = await answer.Content.ReadAsStringAsync();
         Assert.Contains("<div>Nu te-am putut autentifica. Verifică emailul și parola.</div>", refused, StringComparison.Ordinal);
         Assert.Contains("value=\"admin@example.com\"", refused, StringComparison.Ordinal);
-        Assert.Contains("name=\"remember\" checked=\"checked\"", refused, StringComparison.Ordinal);
+        Assert.Contains("name=\"Remember\" value=\"true\" checked=\"checked\"", refused, StringComparison.Ordinal);
         Assert.Contains("<form action=\"/login?ReturnUrl=%2Fsettings\" method=\"post\">", refused, StringComparison.Ordinal); // tot spre pagina cerută
 
         var again = await TextAsync(browser, "/login");
-        Assert.DoesNotContain("alert-danger", again, StringComparison.Ordinal); // o singură dată, ca în Laravel
-        Assert.Contains("name=\"email\" inputmode=\"email\" autocomplete=\"email\" value=\"\"", again, StringComparison.Ordinal);
+        Assert.DoesNotContain("alert-danger", again, StringComparison.Ordinal); // doar în răspunsul la încercarea greșită
+        Assert.Contains("name=\"Email\" inputmode=\"email\" autocomplete=\"email\" required", again, StringComparison.Ordinal);
         Assert.DoesNotContain("checked", again, StringComparison.Ordinal);
 
         // doar adrese din aplicație
@@ -310,7 +311,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         var head = Between(await TextAsync(browser, "/settings"), "<head>", "</head>");
 
         Assert.Contains("<meta name=\"base-url\" content=\"/\">", head);
-        Assert.Matches("<meta name=\"csrf-token\" content=\"[^\"]{20,}\">", head);
+        Assert.Matches("<meta name=\"request-verification-token\" content=\"[^\"]{20,}\">", head);
         Assert.Contains($"<link rel=\"stylesheet\" href=\"/build/{TmsApp.MainStyle}\"><script type=\"module\" src=\"/build/{TmsApp.MainScript}\"></script>", head);
 
         // fișierele interfeței: și fără cont (pagina de login le folosește)
@@ -353,24 +354,25 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
         Assert.Contains("Pagina asta e doar pentru administrator.", await forbidden.Content.ReadAsStringAsync());
 
-        var expired = await browser.PostAsync("/logout", withToken: false);
-        Assert.Equal(419, (int)expired.StatusCode);
+        var expired = await browser.PostAsync("/logout", withToken: false); // fără tokenul antiforgery
+        Assert.Equal(HttpStatusCode.BadRequest, expired.StatusCode);
         Assert.Contains("Reîncarcă pagina și încearcă din nou.", await expired.Content.ReadAsStringAsync());
         Assert.True(browser.IsSignedIn);
 
-        // în API și din JavaScript, fără pagină
+        // în API, ProblemDetails în loc de pagină
         var api = await browser.JsonAsync(HttpMethod.Get, "/api/nu-exista");
-        Assert.Equal((HttpStatusCode.NotFound, ""), (api.Status, api.Text));
-        Assert.Equal((HttpStatusCode.Forbidden, """{"error":"Doar un administrator poate face asta."}"""), await StatusAndTextAsync(browser, "/test/admin"));
+        Assert.Equal((HttpStatusCode.NotFound, 404), (api.Status, api.Body!["status"]!.GetValue<int>()));
+        var denied = await browser.JsonAsync(HttpMethod.Delete, "/api/settings");
+        Assert.Equal((HttpStatusCode.Forbidden, 403), (denied.Status, denied.Body!["status"]!.GetValue<int>()));
     }
 
     [Fact]
     public async Task TooManyLoginsHaveTheirPage()
     {
         using var browser = app.Browser();
-        for (var attempt = 1; attempt <= 5; attempt++)
+        for (var attempt = 1; attempt <= Tms.Web.Accounts.AccountServices.LoginAttemptsPerMinute; attempt++)
         {
-            await browser.LoginAsync("admin@example.com", "gresita-gresita");
+            await browser.LoginAsync($"nimeni{attempt}@example.com", "gresita-gresita");
         }
 
         var blocked = await browser.LoginAsync("admin@example.com");
@@ -384,15 +386,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task AnInstallationShowsAnErrorPageInsteadOfTheException()
     {
-        // local și în teste, excepția se vede întreagă
-        using (var debugging = await LoginAsync("admin@example.com"))
-        {
-            await Assert.ThrowsAsync<InvalidOperationException>(() => debugging.GetAsync("/test/broken"));
-        }
-
-        await using var installed = new TmsApp(debug: false);
-        using var browser = installed.Browser();
-        await browser.LoginAsync("admin@example.com");
+        using var browser = await LoginAsync("admin@example.com");
 
         var broken = await browser.GetAsync("/test/broken");
         Assert.Equal(HttpStatusCode.InternalServerError, broken.StatusCode);
@@ -401,11 +395,22 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("A apărut o eroare pe server.", page);
         Assert.DoesNotContain("Pagina de test s-a stricat", page);
 
-        // din JavaScript sau din API, fără pagină (API-ul și deschis în browser)
-        var fromScript = await browser.JsonAsync(HttpMethod.Get, "/test/broken");
-        Assert.Equal((HttpStatusCode.InternalServerError, ""), (fromScript.Status, fromScript.Text));
-        var api = await browser.GetAsync("/api/test/broken");
-        Assert.Equal((HttpStatusCode.InternalServerError, ""), (api.StatusCode, await api.Content.ReadAsStringAsync()));
+        // în API, ProblemDetails fără excepție
+        var api = await browser.JsonAsync(HttpMethod.Get, "/api/test/broken");
+        Assert.Equal((HttpStatusCode.InternalServerError, 500), (api.Status, api.Body!["status"]!.GetValue<int>()));
+        Assert.DoesNotContain("Pagina de test s-a stricat", api.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task InDevelopmentTheExceptionIsShownWhole()
+    {
+        await using var development = new TmsApp(environment: "Development");
+        using var browser = development.Browser();
+        await browser.LoginAsync("admin@example.com");
+
+        var broken = await browser.GetAsync("/test/broken");
+        Assert.Equal(HttpStatusCode.InternalServerError, broken.StatusCode);
+        Assert.Contains("Pagina de test s-a stricat", await broken.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -445,13 +450,6 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         return await response.Content.ReadAsStringAsync();
-    }
-
-    private static async Task<(HttpStatusCode, string)> StatusAndTextAsync(TestBrowser browser, string path)
-    {
-        var answer = await browser.JsonAsync(HttpMethod.Get, path);
-
-        return (answer.Status, answer.Text);
     }
 
     private static string Between(string html, string from, string to)

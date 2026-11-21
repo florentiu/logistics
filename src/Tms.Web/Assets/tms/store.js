@@ -28,7 +28,10 @@ function apply(data) {
   return plan;
 }
 
-/** Cerere JSON către API. La eroare aruncă Error cu mesajul de la server, codul (status) și răspunsul (data). */
+/**
+ * Cerere JSON către API. La eroare aruncă Error cu mesajul de la server (`detail` din
+ * ProblemDetails), codul (status), răspunsul (data) și erorile pe câmpuri (fields: câmp → mesaj).
+ */
 export async function api(method, path, body) {
   const response = await http(path, {
     method,
@@ -36,17 +39,21 @@ export async function api(method, path, body) {
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const message = typeof data.error === "string" ? data.error
-      : response.status === 403 ? "Pagina a expirat sau nu ai drepturi pentru asta. Reîncarcă pagina."
-      : `Eroare de la server (${response.status}).`;
-    const error = new Error(message);
-    error.status = response.status;
-    error.data = data;
-    error.fields = data.errors ?? {};
-    throw error;
-  }
+  if (!response.ok) throw problem(response.status, data);
   return data;
+}
+
+/** Eroarea unui răspuns ProblemDetails (RFC 9457), cu mesajul pentru om. */
+export function problem(status, data) {
+  const message = typeof data.detail === "string" ? data.detail
+    : status === 400 ? "Pagina a expirat. Reîncarcă pagina și încearcă din nou."
+    : status === 403 ? "Nu ai drepturi pentru asta."
+    : `Eroare de la server (${status}).`;
+  const error = new Error(message);
+  error.status = status;
+  error.data = data;
+  error.fields = Object.fromEntries(Object.entries(data.errors ?? {}).map(([field, messages]) => [field, [].concat(messages)[0]]));
+  return error;
 }
 
 // Legătura cu serverul: ok = ultima citire a planului a reușit; at = ultima citire reușită

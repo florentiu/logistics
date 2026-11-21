@@ -24,6 +24,7 @@ namespace Tms.Web.Modules.Shipping.Http;
 /// Un refuz e 422 cu <c>{ error }</c>. Când transportatorul n-a dat un răspuns clar, e tot 422,
 /// cu <c>{ error, unanswered: true }</c>: cererea a rămas pe expediere, de lămurit.
 /// </summary>
+[ApiController]
 public sealed class ShipmentsApiController(ShippingService shipping, ISecrets secrets, IUrlGenerator urls) : Controller
 {
     /// <summary>Numele secretului cu tokenul webhook-ului Innoship.</summary>
@@ -129,7 +130,7 @@ public sealed class ShipmentsApiController(ShippingService shipping, ISecrets se
         }
         catch (UncertainGatewayException exception)
         {
-            return new JsonResult(new { error = exception.Message, unanswered = true }) { StatusCode = StatusCodes.Status422UnprocessableEntity };
+            return Unanswered(exception.Message);
         }
         catch (Exception exception) when (exception is InvalidTransitionException or GatewayException)
         {
@@ -149,6 +150,14 @@ public sealed class ShipmentsApiController(ShippingService shipping, ISecrets se
         });
     }
 
-    private static JsonResult Refused(string error) =>
-        new(new { error }) { StatusCode = StatusCodes.Status422UnprocessableEntity };
+    private ObjectResult Refused(string error) => Problem(detail: error, statusCode: StatusCodes.Status422UnprocessableEntity);
+
+    /// <summary>Transportatorul n-a dat un răspuns clar: pagina se ia din nou de la server (<c>unanswered</c>).</summary>
+    private ObjectResult Unanswered(string error)
+    {
+        var problem = ProblemDetailsFactory.CreateProblemDetails(HttpContext, StatusCodes.Status422UnprocessableEntity, detail: error);
+        problem.Extensions["unanswered"] = true;
+
+        return new ObjectResult(problem) { StatusCode = problem.Status };
+    }
 }

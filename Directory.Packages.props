@@ -11,12 +11,14 @@
     <PackageVersion Include="QRCoder" Version="1.9.0" />
   </ItemGroup>
   <!-- Aplicația (Tms.Web): PostgreSQL (Npgsql), interogările (Dapper), migrările schemei (DbUp),
-       parolele bcrypt din Laravel (BCrypt.Net-Next, doar ca să fie recunoscute și refăcute) -->
+       verificarea bazei pentru /health/ready (AspNetCore.HealthChecks.NpgSql) și comenzile din
+       terminal (System.CommandLine) -->
   <ItemGroup>
-    <PackageVersion Include="BCrypt.Net-Next" Version="4.2.0" />
+    <PackageVersion Include="AspNetCore.HealthChecks.NpgSql" Version="9.0.0" />
     <PackageVersion Include="Dapper" Version="2.1.89" />
     <PackageVersion Include="dbup-postgresql" Version="7.0.1" />
     <PackageVersion Include="Npgsql" Version="10.0.3" />
+    <PackageVersion Include="System.CommandLine" Version="2.0.14" />
   </ItemGroup>
   <!-- Testele: xUnit v3, ceasul fix (FakeTimeProvider), Mono.Cecil pentru ArchitectureTest,
        aplicația pornită în memorie (WebApplicationFactory) -->

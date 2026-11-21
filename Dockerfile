@@ -2,7 +2,10 @@
 # dotnet publish, pe imaginea aspnet. La pornire rulează `migrate`, apoi aplicația (docker/entrypoint.sh).
 #
 #   docker build -t tms .
-#   docker run -p 8080:8080 -e ConnectionStrings__Tms=... -e Tms__AppKey=... tms
+#   docker run -p 8080:8080 -v /cale/certificat:/run/secrets/tms:ro \
+#     -e ConnectionStrings__Tms=... \
+#     -e Tms__DataProtection__CertificatePath=/run/secrets/tms/dataprotection.pfx \
+#     -e Tms__DataProtection__CertificatePassword=... tms
 
 # --- interfața: src/Tms.Web/wwwroot/build
 FROM node:22-bookworm-slim AS assets
@@ -44,9 +47,9 @@ ENV ASPNETCORE_HTTP_PORTS=8080 \
 USER app
 EXPOSE 8080
 
-# /up răspunde când aplicația a pornit (după migrate). Swarm pornește versiunea nouă, așteaptă
-# să fie sănătoasă și abia apoi o oprește pe cea veche. Fără curl în imagine: bash, /dev/tcp.
+# /health/live răspunde când aplicația a pornit (după migrate). Swarm pornește versiunea nouă,
+# așteaptă să fie sănătoasă și abia apoi o oprește pe cea veche. Fără curl în imagine: bash, /dev/tcp.
 HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --retries=3 \
-  CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /up HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200 '"]
+  CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/live HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200 '"]
 
 ENTRYPOINT ["/entrypoint.sh"]

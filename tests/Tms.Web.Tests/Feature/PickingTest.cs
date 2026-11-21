@@ -195,7 +195,7 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, stale.Status);
         Assert.Equal(
             $"Lista de culegere a comenzii {first} s-a schimbat între timp: altcineva a lucrat pe ea. Uită-te din nou pe listă și reia pasul.",
-            stale.Body!["error"]!.GetValue<string>());
+            stale.Body!["detail"]!.GetValue<string>());
         Assert.Equal(0, await QuantityAtAsync(Location.DispatchCode)); // nimic mutat
 
         Assert.Equal("Versiunea listei trebuie să fie un număr întreg.", await RefusedAsync($"/api/picks/{id}/pick", new JsonObject { ["version"] = "doi" }));
@@ -246,7 +246,7 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
         var answer = await browser.JsonAsync(HttpMethod.Post, path, body);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, answer.Status);
 
-        return answer.Body!["error"]!.GetValue<string>();
+        return answer.Body!["detail"]!.GetValue<string>();
     }
 
     private Task<double> QuantityAtAsync(string location) =>

@@ -6,7 +6,7 @@ namespace Tms.Web.Tests.Unit;
 
 /// <summary>
 /// Interfața în pagini (<c>vite.config.js</c> → <c>wwwroot</c>): după <c>npm run build</c> din
-/// manifest, cât rulează <c>npm run dev</c> de la serverul Vite (fișierul <c>hot</c>).
+/// manifest; cu <c>Vite:DevServer</c> (în Development), de la serverul Vite.
 /// </summary>
 public sealed class ViteTest : IDisposable
 {
@@ -53,16 +53,15 @@ public sealed class ViteTest : IDisposable
     }
 
     [Fact]
-    public void WhileTheDevServerRunsThePageLoadsFromIt()
+    public void WithTheDevServerThePageLoadsFromIt()
     {
         Manifest("""{"main.js": {"file": "assets/main-1.js"}}"""); // un build vechi nu contează
-        File.WriteAllText(Path.Combine(folder, "hot"), "http://localhost:5173/\n");
 
         var theme = "<link rel=\"stylesheet\" href=\"http://localhost:5173/styles/theme.scss?direct\">";
-        Assert.Equal(theme, new Vite(folder).ThemeTag("/"));
+        Assert.Equal(theme, new Vite(folder, "http://localhost:5173/").ThemeTag("/"));
         Assert.Equal(
             theme + "<script type=\"module\" src=\"http://localhost:5173/@vite/client\"></script><script type=\"module\" src=\"http://localhost:5173/main.js\"></script>",
-            new Vite(folder).Tags("/"));
+            new Vite(folder, "http://localhost:5173/").Tags("/"));
     }
 
     [Fact]
@@ -78,8 +77,8 @@ public sealed class ViteTest : IDisposable
     [Fact]
     public void TheFilesAreInTheWebRootOfTheApp()
     {
-        Assert.Equal(Path.Combine(folder, "www"), Vite.From(new Environment(Path.Combine(folder, "www"), folder)).WebRoot);
-        Assert.Equal(Path.Combine(folder, "wwwroot"), Vite.From(new Environment(null, folder)).WebRoot); // încă fără wwwroot
+        Assert.Equal(Path.Combine(folder, "www"), Vite.From(new Environment(Path.Combine(folder, "www"), folder), null).WebRoot);
+        Assert.Equal(Path.Combine(folder, "wwwroot"), Vite.From(new Environment(null, folder), null).WebRoot); // încă fără wwwroot
     }
 
     private void Manifest(string json)

@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
@@ -7,41 +6,18 @@ import { defineConfig } from "vite";
 // src/Tms.Web/Infrastructure/Vite.cs:
 //  - `npm run build`: fișierele în src/Tms.Web/wwwroot/build, cu manifest.json (ce fișiere are
 //    intrarea main.js); aplicația le servește la /build.
-//  - `npm run dev`: serverul Vite, pe portul 5173; fișierul wwwroot/hot are adresa lui, iar
-//    paginile iau scripturile de acolo (cu reîncărcare la fiecare schimbare).
+//  - `npm run dev`: serverul Vite, pe portul 5173. În Development, aplicația ia scripturile de
+//    aici (Vite:DevServer din appsettings.Development.json), cu reîncărcare la fiecare schimbare.
 
 const root = fileURLToPath(new URL("src/Tms.Web/Assets", import.meta.url));
 const webroot = fileURLToPath(new URL("src/Tms.Web/wwwroot", import.meta.url));
 const devServer = "http://localhost:5173";
-
-// wwwroot/hot: cât rulează serverul Vite, aplicația știe de unde să ia scripturile
-function hotFile() {
-  const file = path.join(webroot, "hot");
-  const remove = () => fs.rmSync(file, { force: true });
-
-  return {
-    name: "tms-hot-file",
-    apply: "serve",
-    configureServer(server) {
-      server.httpServer?.once("listening", () => fs.writeFileSync(file, devServer));
-      server.httpServer?.once("close", remove);
-      for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
-        process.once(signal, () => {
-          remove();
-          process.exit();
-        });
-      }
-      process.once("exit", remove);
-    },
-  };
-}
 
 export default defineConfig(({ command }) => ({
   root,
   // la build, fișierele stau la /build (adresele din CSS, de exemplu fonturile, le includ)
   base: command === "build" ? "/build/" : "/",
   publicDir: false,
-  plugins: [hotFile()],
 
   build: {
     outDir: path.join(webroot, "build"),

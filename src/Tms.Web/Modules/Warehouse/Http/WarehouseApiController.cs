@@ -13,6 +13,7 @@ namespace Tms.Web.Modules.Warehouse.Http;
 /// POST /api/locations/{code}/unblock
 /// </code>
 /// </summary>
+[ApiController]
 public sealed class WarehouseApiController(WarehouseService warehouse) : Controller
 {
     [HttpPost("api/stock/putaway")]
@@ -74,6 +75,5 @@ public sealed class WarehouseApiController(WarehouseService warehouse) : Control
         }
     }
 
-    private static JsonResult Refused(string error) =>
-        new(new { error }) { StatusCode = StatusCodes.Status422UnprocessableEntity };
+    private ObjectResult Refused(string error) => Problem(detail: error, statusCode: StatusCodes.Status422UnprocessableEntity);
 }

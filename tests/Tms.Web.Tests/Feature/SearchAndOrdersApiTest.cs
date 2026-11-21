@@ -96,7 +96,7 @@ public sealed class SearchAndOrdersApiTest(TestDatabase database) : IAsyncLifeti
 
         var missing = await browser.JsonAsync(HttpMethod.Get, "/api/orders");
         Assert.Equal(HttpStatusCode.BadRequest, missing.Status);
-        Assert.Equal("""{"error":"Parametrii from și to trebuie să fie de forma YYYY-MM-DD HH:MM:SS."}""", missing.Text);
+        Assert.Equal("Parametrii from și to trebuie să fie de forma YYYY-MM-DD HH:MM:SS.", missing.Body!["detail"]!.GetValue<string>());
 
         // până la 17.11 seara: comenzile din 18.11 (sunt în datele de test) rămân afară
         var orders = (await browser.JsonAsync(HttpMethod.Get, "/api/orders?from=" + Uri.EscapeDataString("2026-11-17 00:00:00") + "&to=" + Uri.EscapeDataString("2026-11-17 23:59:59"))).Body!.AsArray();

@@ -135,8 +135,8 @@ function swap(doc, scroll) {
     const there = doc.querySelector(selector);
     if (here && there) here.replaceChildren(...there.childNodes);
   }
-  const token = doc.querySelector('meta[name="csrf-token"]')?.content;
-  if (token) document.querySelector('meta[name="csrf-token"]')?.setAttribute("content", token);
+  const token = doc.querySelector('meta[name="request-verification-token"]')?.content;
+  if (token) document.querySelector('meta[name="request-verification-token"]')?.setAttribute("content", token);
 
   content.scrollTop = scroll;
   content.focus({ preventScroll: true });

@@ -9,6 +9,7 @@ namespace Tms.Web.Modules.Orders.Http;
 /// <c>GET /api/orders?from=2026-11-13 00:00:00&amp;to=2026-11-14 23:59:59</c>: toate comenzile
 /// primite în interval (fără paginare).
 /// </summary>
+[ApiController]
 public sealed class OrdersApiController(OrderSearch orders) : Controller
 {
     private const string Format = "yyyy-MM-dd HH:mm:ss";
@@ -18,7 +19,7 @@ public sealed class OrdersApiController(OrderSearch orders) : Controller
     {
         if (Valid(from) is not { } start || Valid(to) is not { } end)
         {
-            return new JsonResult(new { error = "Parametrii from și to trebuie să fie de forma YYYY-MM-DD HH:MM:SS." }) { StatusCode = StatusCodes.Status400BadRequest };
+            return Problem(detail: "Parametrii from și to trebuie să fie de forma YYYY-MM-DD HH:MM:SS.", statusCode: StatusCodes.Status400BadRequest);
         }
 
         var filter = new OrderFilter("received_at >= @from AND received_at <= @to", new Dapper.DynamicParameters(new { from = start, to = end }));

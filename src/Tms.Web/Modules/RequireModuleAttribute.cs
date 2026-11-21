@@ -1,19 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.AspNetCore.Mvc.Filters;
-using Tms.Web.Infrastructure;
 
 namespace Tms.Web.Modules;
 
 /// <summary>
 /// Lasă cererea să treacă doar dacă modulul e pornit. Un modul oprit nu există pentru firmă:
-/// 404, ca orice adresă necunoscută (în API: <c>{"error": "Pagina nu există."}</c>).
+/// 404, ca orice adresă necunoscută (în API, ProblemDetails).
 /// </summary>
 [AttributeUsage(AttributeTargets.Class)]
 public sealed class RequireModuleAttribute(string module) : Attribute, IAsyncResourceFilter
 {
-    public const string NotFound = "Pagina nu există.";
-
     public string Module { get; } = module;
 
     public async Task OnResourceExecutionAsync(ResourceExecutingContext context, ResourceExecutionDelegate next)
@@ -26,16 +23,14 @@ public sealed class RequireModuleAttribute(string module) : Attribute, IAsyncRes
             return;
         }
 
-        context.Result = context.HttpContext.Request.WantsJson
-            ? new JsonResult(new { error = NotFound }) { StatusCode = StatusCodes.Status404NotFound }
-            : new NotFoundResult();
+        context.Result = new NotFoundResult();
     }
 }
 
 /// <summary>
 /// Controller-ele din folderul unui modul (namespace-ul lui) sunt ale lui: primesc
-/// <see cref="RequireModuleAttribute"/>, ca rutele din grupul „module:id” din Laravel. Un
-/// controller dintr-un folder de modul care nu e în listă oprește pornirea.
+/// <see cref="RequireModuleAttribute"/>. Un controller dintr-un folder de modul care nu e în
+/// listă oprește pornirea.
 /// </summary>
 public sealed class ModuleRoutes(ModuleCatalog catalog) : IControllerModelConvention
 {

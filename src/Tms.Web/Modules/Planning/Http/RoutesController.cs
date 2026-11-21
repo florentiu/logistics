@@ -7,6 +7,7 @@ using Tms.Routing;
 namespace Tms.Web.Modules.Planning.Http;
 
 /// <summary><c>GET /api/routes?p=lng,lat;lng,lat;...</c>: drumul real printre puncte (serverul de rutare), pentru hartă.</summary>
+[ApiController]
 public sealed partial class RoutesController(IRoadNetwork roads) : Controller
 {
     private const int MaxPoints = 100;
@@ -17,7 +18,7 @@ public sealed partial class RoutesController(IRoadNetwork roads) : Controller
         var raw = p ?? "";
         if (!Points().IsMatch(raw) || raw.Count(c => c == ';') >= MaxPoints)
         {
-            return new JsonResult(new { error = "Parametrul p: lng,lat;lng,lat;… (2–100 puncte)." }) { StatusCode = StatusCodes.Status400BadRequest };
+            return Problem(detail: "Parametrul p: lng,lat;lng,lat;… (2–100 puncte).", statusCode: StatusCodes.Status400BadRequest);
         }
 
         var points = raw.Split(';').Select(pair =>
@@ -29,7 +30,7 @@ public sealed partial class RoutesController(IRoadNetwork roads) : Controller
 
         return await roads.RouteAsync(points, cancellationToken) is { } route
             ? Json(route.ToJson())
-            : new JsonResult(new { error = "Serverul de rutare nu răspunde." }) { StatusCode = StatusCodes.Status503ServiceUnavailable };
+            : Problem(detail: "Serverul de rutare nu răspunde.", statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 
     // lng,lat;lng,lat... (cel puțin două puncte)

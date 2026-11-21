@@ -30,12 +30,12 @@
         <h1 class="h5 mb-1">Autentificare</h1>
         <p class="text-body-secondary small mb-4">Intră cu emailul și parola contului tău.</p>
 
-        @if (Model.Errors.Count > 0)
+        @if (!ViewData.ModelState.IsValid)
         {
           <div class="alert alert-danger small" role="alert">
-            @foreach (var error in Model.Errors.Values)
+            @foreach (var error in ViewData.ModelState.Values.SelectMany(field => field.Errors))
             {
-              <div>@error</div>
+              <div>@error.ErrorMessage</div>
             }
           </div>
         }
@@ -46,16 +46,16 @@
 
           <div class="mb-3">
             <label class="form-label" for="email">Email</label>
-            <input type="email" class="form-control" id="email" name="email" inputmode="email" autocomplete="email" value="@(Model.Old.GetValueOrDefault("email") ?? "")" required autofocus>
+            <input type="email" class="form-control" id="email" name="Email" inputmode="email" autocomplete="email" value="@Model.Form.Email" required autofocus>
           </div>
 
           <div class="mb-3">
             <label class="form-label" for="password">Parolă</label>
-            <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required>
+            <input type="password" class="form-control" id="password" name="Password" autocomplete="current-password" required>
           </div>
 
           <div class="form-check mb-3">
-            <input type="checkbox" class="form-check-input" id="remember" name="remember" checked="@Model.Old.ContainsKey("remember")">
+            <input type="checkbox" class="form-check-input" id="remember" name="Remember" value="true" checked="@Model.Form.Remember">
             <label class="form-check-label" for="remember">Ține-mă minte</label>
           </div>
 

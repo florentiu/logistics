@@ -1,35 +1,32 @@
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 
 namespace Tms.Web.Accounts;
 
 /// <summary>
-/// Ce ține cookie-ul de autentificare despre utilizator: id-ul, numele, emailul și rolul. Se
-/// refac din bază la fiecare cerere (<see cref="SessionCookie"/>), deci un rol schimbat sau
-/// un cont șters se văd imediat, ca în Laravel.
+/// Ce ține cookie-ul de autentificare despre utilizator: id-ul, numele, emailul, rolul și
+/// amprenta de securitate. Se refac din bază la fiecare cerere (<see cref="SessionCookie"/>),
+/// deci un rol schimbat sau un cont șters se văd imediat.
 /// </summary>
-public sealed class UserClaims : IUserClaimsPrincipalFactory<User>
+public sealed class UserClaims(IOptions<IdentityOptions> options) : IUserClaimsPrincipalFactory<User>
 {
-    /// <summary>Tokenul „Ține-mă minte” de la intrare; doar în cookie-urile „ținute minte”.</summary>
-    public const string RememberToken = "tms:remember";
-
-    public Task<ClaimsPrincipal> CreateAsync(User user) => Task.FromResult(Principal(user));
-
-    public static ClaimsPrincipal Principal(User user, string? rememberToken = null)
+    public Task<ClaimsPrincipal> CreateAsync(User user)
     {
-        List<Claim> claims =
-        [
-            new(ClaimTypes.NameIdentifier, user.Id.ToString(CultureInfo.InvariantCulture)),
-            new(ClaimTypes.Name, user.Name),
-            new(ClaimTypes.Email, user.Email),
-            new(ClaimTypes.Role, user.Role),
-        ];
-        if (rememberToken is not null)
-        {
-            claims.Add(new Claim(RememberToken, rememberToken));
-        }
+        var types = options.Value.ClaimsIdentity;
+        var identity = new ClaimsIdentity(
+            [
+                new Claim(types.UserIdClaimType, user.Id.ToString(CultureInfo.InvariantCulture)),
+                new Claim(ClaimTypes.Name, user.Name),
+                new Claim(types.EmailClaimType, user.Email),
+                new Claim(types.RoleClaimType, user.Role),
+                new Claim(types.SecurityStampClaimType, user.SecurityStamp),
+            ],
+            IdentityConstants.ApplicationScheme,
+            ClaimTypes.Name,
+            types.RoleClaimType);
 
-        return new ClaimsPrincipal(new ClaimsIdentity(claims, IdentityConstants.ApplicationScheme, ClaimTypes.Name, ClaimTypes.Role));
+        return Task.FromResult(new ClaimsPrincipal(identity));
     }
 }

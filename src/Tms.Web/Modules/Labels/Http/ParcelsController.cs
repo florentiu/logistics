@@ -15,6 +15,7 @@ namespace Tms.Web.Modules.Labels.Http;
 /// </code>
 /// Ziua foii: <c>?date=yyyy-MM-dd</c>, implicit mâine.
 /// </summary>
+[ApiController]
 public sealed class ParcelsController(ParcelList parcels, ParcelLabels labels, TimeProvider clock) : Controller
 {
     [HttpGet("api/parcels")]
@@ -25,7 +26,7 @@ public sealed class ParcelsController(ParcelList parcels, ParcelLabels labels, T
     public async Task<IActionResult> ShowAsync(string order, int n, CancellationToken cancellationToken) =>
         await labels.FieldsAsync(order, n, Request.Day(clock), cancellationToken) is { } fields
             ? Json(fields.ToJson())
-            : new JsonResult(new { error = "Coletul nu există." }) { StatusCode = StatusCodes.Status404NotFound };
+            : Problem(detail: "Coletul nu există.", statusCode: StatusCodes.Status404NotFound);
 
     [HttpPut("api/parcels/{order}/{n:int}")]
     public async Task<IActionResult> UpdateAsync(string order, int n, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonNode? body, CancellationToken cancellationToken)
@@ -33,12 +34,7 @@ public sealed class ParcelsController(ParcelList parcels, ParcelLabels labels, T
         var form = CorrectionForm.Submit((body as JsonObject)?["fields"] as JsonObject ?? []);
         if (!form.IsValid)
         {
-            return new JsonResult(new JsonObject
-            {
-                ["error"] = "Verifică câmpurile marcate.",
-                ["errors"] = new JsonObject(form.Errors.Select(e => KeyValuePair.Create(e.Key, (JsonNode?)e.Value))),
-            })
-            { StatusCode = StatusCodes.Status422UnprocessableEntity };
+            return this.FieldErrors("Verifică câmpurile marcate.", form.Errors);
         }
         await labels.SaveAsync(order, n, Request.Day(clock), form.Values, cancellationToken);
 

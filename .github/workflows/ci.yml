@@ -79,6 +79,8 @@ jobs:
       ConnectionStrings__Tms: Host=127.0.0.1;Port=5432;Database=tms_visual;Username=tms;Password=tms-local
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://127.0.0.1:5319
+      # interfața din npm run build, nu de la serverul Vite
+      Vite__DevServer: ''
       Tms__Routing__OsrmUrl: http://127.0.0.1:9
       Tms__Shipping__TrackEveryMinutes: '0'
       TMS_VISUAL_EMAIL: vizual@example.test
@@ -107,14 +109,14 @@ jobs:
         run: |
           dotnet build src/Tms.Web/Tms.Web.csproj --configuration Release
           dotnet run --project src/Tms.Web --configuration Release --no-build -- migrate
-          printf '%s\n' "$TMS_VISUAL_PASSWORD" "$TMS_VISUAL_PASSWORD" | dotnet run --project src/Tms.Web --configuration Release --no-build -- tms:utilizator "$TMS_VISUAL_EMAIL" '--nume=Ana Popescu' --rol=admin
+          printf '%s\n' "$TMS_VISUAL_PASSWORD" "$TMS_VISUAL_PASSWORD" | dotnet run --project src/Tms.Web --configuration Release --no-build -- users create "$TMS_VISUAL_EMAIL" --name 'Ana Popescu' --role admin
           docker exec -i "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U tms -d tms_visual < tests/visual/seed.sql
 
           mkdir -p TestResults
           dotnet run --project src/Tms.Web --configuration Release --no-build > TestResults/web-visual.log 2>&1 &
           app_pid=$!
           trap 'kill "$app_pid" 2>/dev/null || true' EXIT
-          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 "$ASPNETCORE_URLS/up"
+          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 "$ASPNETCORE_URLS/health/ready"
 
           run_browser() {
             docker run --rm --init --ipc=host --network host --platform linux/amd64 \
@@ -140,7 +142,7 @@ jobs:
 
   # Producția (Dokploy, https://logistics.florentiu.me): după un push pe main (de obicei un merge),
   # doar dacă au trecut compilarea, testele și interfața. Dokploy face imaginea din Dockerfile,
-  # rulează migrate și oprește versiunea veche doar după ce cea nouă răspunde la /up.
+  # rulează migrate și oprește versiunea veche doar după ce cea nouă răspunde la /health/live.
   deploy:
     name: Producție (Dokploy)
     needs: [dotnet, frontend]

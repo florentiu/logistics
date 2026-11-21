@@ -7,7 +7,6 @@ node_modules
 **/TestResults
 tests
 src/Tms.Web/wwwroot/build
-src/Tms.Web/wwwroot/hot
 src/Tms.Web/storage
 docker/osrm/data
 docker/postgres/data

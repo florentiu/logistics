@@ -13,7 +13,6 @@ namespace Tms.Web.Tests.Feature;
 [Collection(DatabaseTests.Name)]
 public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
 {
-    private const string AdminOnly = """{"error":"Doar un administrator poate face asta."}""";
 
     private readonly TmsApp app = new();
 
@@ -50,12 +49,14 @@ public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
         using var browser = await LoginAsync("dispecer@example.com");
 
         Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Get, "/api/settings")).Status);
-        foreach (var (method, path) in new[] { (HttpMethod.Put, "/api/settings"), (HttpMethod.Delete, "/api/settings"), (HttpMethod.Delete, "/api/settings/logo"), (HttpMethod.Post, "/api/settings/logo") })
+        foreach (var (method, path) in new[] { (HttpMethod.Put, "/api/settings"), (HttpMethod.Delete, "/api/settings"), (HttpMethod.Delete, "/api/settings/logo") })
         {
             var refused = await browser.JsonAsync(method, path, ValidSettings());
             Assert.Equal(HttpStatusCode.Forbidden, refused.Status);
-            Assert.Equal(AdminOnly, refused.Text);
+            Assert.Equal(403, refused.Body!["status"]!.GetValue<int>()); // ProblemDetails
         }
+        using var logo = new MultipartFormDataContent { { new ByteArrayContent([0x89, 0x50, 0x4E, 0x47]), "logo", "logo.png" } };
+        Assert.Equal(HttpStatusCode.Forbidden, (await browser.SendAsync(HttpMethod.Post, "/api/settings/logo", logo)).Status);
     }
 
     [Fact]
@@ -85,7 +86,7 @@ public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
         withoutKey["carriers"]![1]!.AsObject().Remove("apiKey");
         var missing = await browser.JsonAsync(HttpMethod.Put, "/api/settings", withoutKey);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, missing.Status);
-        Assert.Equal("""{"carriers.1.apiKey":"Pune cheia API de la Innoship."}""", missing.Body!["errors"]!.ToJsonString());
+        Assert.Equal("""{"carriers.1.apiKey":["Pune cheia API de la Innoship."]}""", missing.Body!["errors"]!.ToJsonString());
 
         var saved = await browser.JsonAsync(HttpMethod.Put, "/api/settings", await InnoshipSettingsAsync(browser));
         Assert.Equal(HttpStatusCode.OK, saved.Status);
@@ -191,7 +192,7 @@ public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
         var answer = await UploadAsync(browser, image, name);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, answer.Status);
 
-        return answer.Body!["error"]!.GetValue<string>();
+        return answer.Body!["detail"]!.GetValue<string>();
     }
 
     // un PNG minim: semnătura și antetul IHDR cu lățimea și înălțimea

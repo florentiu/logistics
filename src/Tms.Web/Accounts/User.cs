@@ -5,11 +5,12 @@ using Tms.Shared;
 namespace Tms.Web.Accounts;
 
 /// <summary>
-/// Un utilizator (tabela users). Rolul: admin (inclusiv Setări) sau dispecer.
-/// Emailul e numele cu care intră în cont, cu litere mici.
+/// Un utilizator (tabela users). Rolul: admin (inclusiv Setări) sau dispecer. Emailul e numele
+/// cu care intră în cont; se caută după forma lui normalizată (<see cref="NormalizedEmail"/>).
 /// </summary>
 /// <remarks>
-/// Parola și tokenul „Ține-mă minte” se schimbă doar prin <see cref="DbUserStore"/> (Identity).
+/// Parola, amprenta de securitate și blocarea după parole greșite le schimbă doar ASP.NET Core
+/// Identity, prin <see cref="DbUserStore"/>.
 /// </remarks>
 public sealed partial class User
 {
@@ -27,13 +28,22 @@ public sealed partial class User
 
     public required string Email { get; init; }
 
+    /// <summary>Emailul în forma după care se caută (litere mari, <see cref="Microsoft.AspNetCore.Identity.ILookupNormalizer"/>).</summary>
+    public string NormalizedEmail { get; internal set; } = "";
+
     public required string Role { get; init; }
 
-    /// <summary>Hash-ul parolei: formatul Identity, sau bcrypt dacă a fost pus de Laravel și nu s-a mai intrat de atunci.</summary>
     public string PasswordHash { get; internal set; } = "";
 
-    /// <summary>Tokenul „Ține-mă minte”: se schimbă la ieșire, iar celelalte dispozitive „ținute minte” ies din cont.</summary>
-    public string? RememberToken { get; internal set; }
+    /// <summary>Se schimbă la schimbarea parolei: sesiunile deschise cu amprenta veche se închid.</summary>
+    public string SecurityStamp { get; internal set; } = "";
+
+    /// <summary>Parolele greșite la rând; la prea multe, contul se blochează până la <see cref="LockoutEnd"/>.</summary>
+    public int AccessFailedCount { get; internal set; }
+
+    public DateTimeOffset? LockoutEnd { get; internal set; }
+
+    public bool LockoutEnabled { get; internal set; } = true;
 
     public bool IsAdmin => Role == Admin;
 
