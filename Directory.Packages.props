@@ -12,7 +12,7 @@
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="QRCoder" Version="1.9.0" />
   </ItemGroup>
-  <!-- Aplicația (Tms.Web): PostgreSQL (Npgsql), interogările (Dapper), migrările schemei (DbUp),
+  <!-- Aplicația (Logistics.Web): PostgreSQL (Npgsql), interogările (Dapper), migrările schemei (DbUp),
        verificarea bazei pentru /health/ready (AspNetCore.HealthChecks.NpgSql), intrarea prin
        contul firmei (OpenID Connect) și comenzile din terminal (System.CommandLine) -->
   <ItemGroup>

@@ -1,5 +1,5 @@
 <!--
-  Setările comune ale proiectelor .NET (src/Tms.*, tests/Tms.*).
+  Setările comune ale proiectelor .NET (src/Logistics.*, tests/Logistics.*).
   Avertismentele sunt erori: compilatorul și analizoarele țin locul PHPStan.
 -->
 <Project>

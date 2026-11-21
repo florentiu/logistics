@@ -1,4 +1,4 @@
-# TMS
+# Logistics
 
 Platformă pentru depozitul și transportul unei firme: sosirile de marfă, stocul pe locații,
 culegerea, comenzile zilei, planificarea pe trasee (flota proprie, platformă de curierat,
@@ -6,21 +6,21 @@ curier), cursele pe hartă, încărcarea dubelor în 3D, foile pentru colete și
 transportatori.
 
 - **O instalare e a unei singure firme**, cu o singură bază de date PostgreSQL.
-- **Nucleul** e în [`src/Tms.Core`](src/Tms.Core/README.md) (namespace `Tms.`): C# simplu,
+- **Nucleul** e în [`src/Logistics.Core`](src/Logistics.Core/README.md) (namespace `Logistics.`): C# simplu,
   fără framework.
-- **Aplicația** e ASP.NET Core (.NET 10) în `src/Tms.Web`: pagini Razor, API JSON, conturi cu
+- **Aplicația** e ASP.NET Core (.NET 10) în `src/Logistics.Web`: pagini Razor, API JSON, conturi cu
   ASP.NET Identity (cu parolă sau prin contul firmei, OpenID Connect), baza prin Dapper și Npgsql.
-- **Interfața** e în `src/Tms.Web/Assets` (Vite, Bootstrap, Leaflet, three.js).
+- **Interfața** e în `src/Logistics.Web/Assets` (Vite, Bootstrap, Leaflet, three.js).
 
 ## Pornire locală
 
 ```sh
-docker compose up -d postgres                     # PostgreSQL 17 pe 127.0.0.1:5434, cu baza tms (parola: tms-local)
+docker compose up -d postgres                     # PostgreSQL 17 pe 127.0.0.1:5434, cu baza logistics (parola: logistics-local)
 npm install && npm run build                      # interfața
 export ASPNETCORE_ENVIRONMENT=Development         # setările din appsettings.Development.json
-dotnet run --project src/Tms.Web -- migrate
-dotnet run --project src/Tms.Web -- users create email@firma.ro --name "Nume Prenume" --role admin   # cere parola
-dotnet run --project src/Tms.Web                  # http://localhost:5000
+dotnet run --project src/Logistics.Web -- migrate
+dotnet run --project src/Logistics.Web -- users create email@firma.ro --name "Nume Prenume" --role admin   # cere parola
+dotnet run --project src/Logistics.Web            # http://localhost:5000
 ```
 
 - Instalarea pornește fără comenzi și fără flotă: ele vin din ERP. Nu există date demo.
@@ -29,42 +29,42 @@ dotnet run --project src/Tms.Web                  # http://localhost:5000
 - Numele, CUI-ul și adresa firmei se completează în Setări: apar pe foile coletelor.
 - Paginile iau interfața din `npm run build`. Cât lucrezi la ea, cu reîncărcare la fiecare
   schimbare din `Assets/`: `npm run dev` (serverul Vite, pe portul 5173) și aplicația pornită cu
-  `Vite__DevServer=http://localhost:5173 dotnet run --project src/Tms.Web`. Pentru view-urile
-  Razor și codul C#: `dotnet watch --project src/Tms.Web`.
+  `Vite__DevServer=http://localhost:5173 dotnet run --project src/Logistics.Web`. Pentru view-urile
+  Razor și codul C#: `dotnet watch --project src/Logistics.Web`.
 - În Development, cheile Data Protection pot sta necriptate în bază (fără certificat); oriunde
   altundeva aplicația nu pornește fără certificat (vezi Instalare). Comenzile care nu folosesc
   cheile (`migrate`, `users create`) merg și fără el.
-- Intrarea prin contul firmei, local, cu Keycloak (realm-ul `tms` din `docker/keycloak`):
+- Intrarea prin contul firmei, local, cu Keycloak (realm-ul `logistics` din `docker/keycloak`):
 
   ```sh
-  docker compose up -d keycloak                     # http://localhost:8180, consola: admin / tms-local
-  Tms__Sso__Authority=http://localhost:8180/realms/tms Tms__Sso__ClientId=tms \
-    Tms__Sso__ClientSecret=tms-local-secret dotnet run --project src/Tms.Web
+  docker compose up -d keycloak                     # http://localhost:8180, consola: admin / logistics-local
+  Logistics__Sso__Authority=http://localhost:8180/realms/logistics Logistics__Sso__ClientId=logistics \
+    Logistics__Sso__ClientSecret=logistics-local-secret dotnet run --project src/Logistics.Web
   ```
 
-  Conturile de încercare (parola `tms-local`): `admin@example.com` (admin),
+  Conturile de încercare (parola `logistics-local`): `admin@example.com` (admin),
   `dispecer@example.com` (dispecer) și `fara-rol@example.com` (fără rol: nu intră). Keycloak
-  trimite înapoi doar la `http://localhost:5000`; pentru alt port, adaugă-l în clientul `tms`.
+  trimite înapoi doar la `http://localhost:5000`; pentru alt port, adaugă-l în clientul `logistics`.
 
 ## Configurare
 
 | Setare (variabilă) | Ce e |
 |---|---|
-| `ConnectionStrings__Tms` | baza PostgreSQL (obligatoriu) |
-| `Tms__DataProtection__CertificatePath`, `Tms__DataProtection__CertificatePassword` | certificatul instalării (`.pfx` cu cheie RSA; obligatoriu în afara Development). Criptează cheile Data Protection din bază, cu care se protejează cookie-urile și cheile API; cu alt certificat toată lumea iese din cont, iar cheile API se pun din nou în Setări |
-| `Tms__Sso__Authority`, `Tms__Sso__ClientId`, `Tms__Sso__ClientSecret` | intrarea prin contul firmei (vezi „Intrarea prin contul firmei”): emitentul OpenID Connect (`https`; `http` doar în Development), aplicația înregistrată la furnizor și secretul ei. Toate trei sau niciuna: pe jumătate, aplicația nu pornește |
-| `Tms__Sso__RoleClaim` | claim-ul cu rolurile din ID token (implicit `roles`, ca la Entra ID) |
-| `Tms__Sso__PasswordLogin` | `true` doar în caz de urgență: lângă contul firmei, și intrarea cu emailul și parola |
+| `ConnectionStrings__Logistics` | baza PostgreSQL (obligatoriu) |
+| `Logistics__DataProtection__CertificatePath`, `Logistics__DataProtection__CertificatePassword` | certificatul instalării (`.pfx` cu cheie RSA; obligatoriu în afara Development). Criptează cheile Data Protection din bază, cu care se protejează cookie-urile și cheile API; cu alt certificat toată lumea iese din cont, iar cheile API se pun din nou în Setări |
+| `Logistics__Sso__Authority`, `Logistics__Sso__ClientId`, `Logistics__Sso__ClientSecret` | intrarea prin contul firmei (vezi „Intrarea prin contul firmei”): emitentul OpenID Connect (`https`; `http` doar în Development), aplicația înregistrată la furnizor și secretul ei. Toate trei sau niciuna: pe jumătate, aplicația nu pornește |
+| `Logistics__Sso__RoleClaim` | claim-ul cu rolurile din ID token (implicit `roles`, ca la Entra ID) |
+| `Logistics__Sso__PasswordLogin` | `true` doar în caz de urgență: lângă contul firmei, și intrarea cu emailul și parola |
 | `ASPNETCORE_ENVIRONMENT` | `Development` local: excepțiile întregi în pagină și interfața de la serverul Vite; altfel (implicit `Production`) pagina „Ceva n-a mers” |
 | `Vite__DevServer` | adresa serverului Vite (`npm run dev`), doar cât lucrezi la interfață; fără ea: interfața din `npm run build` |
-| `Tms__Routing__OsrmUrl` | serverul de rutare (implicit `http://localhost:5050`) |
-| `Tms__Url` | adresa aplicației, pentru linkuri făcute fără o cerere (din consolă) |
-| `Tms__StoragePath` | unde stau fișierele aplicației (logo-ul); implicit `storage/` lângă aplicație |
-| `Tms__Shipping__TrackEveryMinutes` | la câte minute se întreabă transportatorii de stări (implicit 15; 0 oprește, de pildă pe a doua instanță) |
-| `Tms__Innoship__ApiUrl`, `Tms__Innoship__QueryUrl` | adresele Innoship (implicit cele de producție) |
-| `Tms__Version` | versiunea din bara de status |
+| `Logistics__Routing__OsrmUrl` | serverul de rutare (implicit `http://localhost:5050`) |
+| `Logistics__Url` | adresa aplicației, pentru linkuri făcute fără o cerere (din consolă) |
+| `Logistics__StoragePath` | unde stau fișierele aplicației (logo-ul); implicit `storage/` lângă aplicație |
+| `Logistics__Shipping__TrackEveryMinutes` | la câte minute se întreabă transportatorii de stări (implicit 15; 0 oprește, de pildă pe a doua instanță) |
+| `Logistics__Innoship__ApiUrl`, `Logistics__Innoship__QueryUrl` | adresele Innoship (implicit cele de producție) |
+| `Logistics__Version` | versiunea din bara de status |
 
-Local, valorile sunt în `src/Tms.Web/appsettings.Development.json`.
+Local, valorile sunt în `src/Logistics.Web/appsettings.Development.json`.
 
 ## Ora
 
@@ -80,7 +80,7 @@ fus, de pildă comenzile din ERP, e ora României; ce vine cu fus (stările de l
 
 Pagina **Istoric** (`/history`) arată, pe zile, cine a făcut ce și la ce oră:
 
-- **mutare:** comanda, de unde → unde („Propunerea automată → Mașina B 02 TMS”);
+- **mutare:** comanda, de unde → unde („Propunerea automată → Mașina B 02 LOG”);
 - **mutări anulate:** câte mutări erau;
 - **plan confirmat:** câte comenzi și câte curse;
 - **foaie corectată / corecturi șterse:** coletul și fiecare câmp schimbat, înainte → după,
@@ -94,7 +94,7 @@ se schimbă. Ce se face din consolă apare pe numele „Sistem”.
 
 ## Module
 
-Platforma e făcută din module (`src/Tms.Web/Modules/<Nume>`). Fiecare declară într-o clasă
+Platforma e făcută din module (`src/Logistics.Web/Modules/<Nume>`). Fiecare declară într-o clasă
 (`<Nume>Module`, care extinde `Module`) tot ce ține de el: legăturile cu nucleul (`Register`),
 paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de rezolvat în el
 (`Attention`), permisiunile, pagina principală (`Home`) și ce pune în bara de status.
@@ -112,7 +112,7 @@ paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de re
 | `loading` | Încărcare: fiecare mașină și fiecare transportator din planul confirmat, cu comenzile în ordinea încărcării și ce e cules; se încarcă dintr-un clic | `warehouse`, `planning` |
 | `history` | Istoric | |
 
-- **Ce module are firma:** `dotnet Tms.Web.dll modules` le arată; `--disable history`
+- **Ce module are firma:** `dotnet Logistics.Web.dll modules` le arată; `--disable history`
   oprește unul; `--enable labels` pornește unul (cu tot ce îi trebuie); `--all` le pornește
   pe toate. O instalare nouă le are pe toate.
 - **Un modul oprit nu există:** paginile și API-ul răspund cu 404 și nu apare în navigare, în
@@ -123,21 +123,21 @@ paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de re
   lui sunt ale lui: cât e oprit, răspund cu 404. Tabelele lui noi sunt un script nou în
   `Infrastructure/Schema` (un script rulat nu se mai schimbă). Paginile lui JS sunt `Assets/pages/<nume>.js` (le găsește singur
   navigatorul), iar ce pune în bara de status, `Assets/status/<nume>.js`.
-- **Modulele nu se folosesc între ele direct,** ci doar prin nucleu (`Tms.`).
+- **Modulele nu se folosesc între ele direct,** ci doar prin nucleu (`Logistics.`).
   `ModuleArchitectureTest` pică dacă un modul folosește clasele altuia.
 - **Un caz de utilizare care scrie se salvează tot sau deloc,** chiar și peste module: la
   recepția unei sosiri, sosirea, istoricul și marfa intrată în stoc (modulul Depozit) sunt o
   singură tranzacție. Serviciile din nucleu pun granița (`IUnitOfWork`), iar repository-urile
-  oricărui modul intră singure în ea (vezi [nucleul](src/Tms.Core/README.md)).
+  oricărui modul intră singure în ea (vezi [nucleul](src/Logistics.Core/README.md)).
 
 ## Utilizatori
 
 - Conturile (ASP.NET Core Identity) se fac în două feluri, după configurarea instalării:
-  - **cu parolă** (fără `Tms__Sso__*`): le face un administrator, din consolă,
-    `dotnet Tms.Web.dll users create <email> --name "…" --role admin|dispecer` (cere parola de
+  - **cu parolă** (fără `Logistics__Sso__*`): le face un administrator, din consolă,
+    `dotnet Logistics.Web.dll users create <email> --name "…" --role admin|dispecer` (cere parola de
     două ori; cel puțin 12 caractere);
-  - **prin contul firmei** (cu `Tms__Sso__*`): cine intră și cu ce rol hotărăște IT-ul firmei,
-    la furnizorul de identitate; contul din TMS se face singur la prima intrare (vezi
+  - **prin contul firmei** (cu `Logistics__Sso__*`): cine intră și cu ce rol hotărăște IT-ul firmei,
+    la furnizorul de identitate; contul din Logistics se face singur la prima intrare (vezi
     „Intrarea prin contul firmei”).
 
   Nu există înregistrare publică.
@@ -148,7 +148,7 @@ paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de re
 - Paginile cer autentificare și duc singure la login când sesiunea expiră; după intrare,
   înapoi la pagina cerută. API-ul (`/api/*`) răspunde cu 401/403, fără redirecționare.
 - Erorile API-ului sunt ProblemDetails (`application/problem+json`, RFC 9457): mesajul pentru om
-  în `detail`, erorile pe câmpuri în `errors`. `api()` din `Assets/tms/store.js` le citește.
+  în `detail`, erorile pe câmpuri în `errors`. `api()` din `Assets/app/store.js` le citește.
 - La email greșit, la parolă greșită și la contul blocat apare același mesaj: nu se află cine
   are cont. După 5 parole greșite contul se blochează 5 minute; pentru același email de la
   aceeași adresă sunt cel mult 10 încercări pe minut (429). Limita nu e doar pe adresă: un
@@ -157,20 +157,20 @@ paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de re
   o păstrează și după, 14 zile de la ultima cerere. O parolă schimbată închide toate sesiunile.
 - Orice formular sau cerere care modifică are nevoie de tokenul antiforgery:
   `@Html.AntiForgeryToken()` în formulare, antetul `RequestVerificationToken` în `fetch`, prin
-  `http()` din `Assets/tms/format.js`. Fără el: 400.
+  `http()` din `Assets/app/format.js`. Fără el: 400.
 
 ## Intrarea prin contul firmei
 
-Cu `Tms__Sso__Authority`, `Tms__Sso__ClientId` și `Tms__Sso__ClientSecret`, în TMS se intră
-doar prin furnizorul de identitate al firmei (OpenID Connect: Entra ID, ADFS, Okta, Keycloak).
+Cu `Logistics__Sso__Authority`, `Logistics__Sso__ClientId` și `Logistics__Sso__ClientSecret`,
+în Logistics se intră doar prin furnizorul de identitate al firmei (OpenID Connect: Entra ID, ADFS, Okta, Keycloak).
 Pagina de login are un singur buton, „Intră cu contul firmei”; formularul cu parolă dispare, iar
 `POST /login` răspunde 404.
 
 - **Cine intră și cu ce rol** hotărăște furnizorul: rolul vine în ID token, în claim-ul
-  `Tms__Sso__RoleClaim` (implicit `roles`), cu valoarea `admin` sau `dispecer`. Cu ambele,
+  `Logistics__Sso__RoleClaim` (implicit `roles`), cu valoarea `admin` sau `dispecer`. Cu ambele,
   contează `admin`. Fără niciunul, omul nu intră și contul nu se face („Contul tău de la firmă
-  nu are acces la TMS”).
-- **Contul din TMS** se face singur la prima intrare, fără parolă. La fiecare intrare se aduc
+  nu are acces la Logistics”).
+- **Contul din Logistics** se face singur la prima intrare, fără parolă. La fiecare intrare se aduc
   la zi numele (`name`), emailul (`email` sau, dacă lipsește, `preferred_username`, adică
   UPN-ul celor fără căsuță de mail) și rolul. Omul e emitentul (`iss`) și subiectul (`sub`),
   păstrați în `user_logins` (`SsoSignIn`).
@@ -179,8 +179,8 @@ Pagina de login are un singur buton, „Intră cu contul firmei”; formularul c
   emitent). Nu se leagă dacă furnizorul spune că emailul e neverificat (`email_verified=false`)
   sau dacă emailul e deja al altui om de la același furnizor („taken”).
 - **Un om refăcut la furnizor** (șters și făcut din nou în Entra ID: alt `sub`, același email)
-  e refuzat („taken”) până când administratorul TMS scoate legătura veche:
-  `dotnet Tms.Web.dll users unlink <email>`. Sesiunile lui deschise se închid, iar la următoarea
+  e refuzat („taken”) până când administratorul aplicației scoate legătura veche:
+  `dotnet Logistics.Web.dll users unlink <email>`. Sesiunile lui deschise se închid, iar la următoarea
   intrare contul se leagă din nou, după email, cu istoricul lui.
 - **Sesiunea** se închide odată cu browserul (fără „Ține-mă minte”), după 2 ore fără cereri și
   oricum după 12 ore de la intrare (`SessionCookie.SsoMaxAge`). Atunci omul trece din nou pe la
@@ -188,35 +188,35 @@ Pagina de login are un singur buton, „Intră cu contul firmei”; formularul c
 - **Ieșirea** închide și sesiunea de la furnizor, apoi duce la login. Pe un calculator folosit de
   mai mulți oameni, următorul nu intră pe contul celui dinainte (cât timp furnizorul nu ține
   minte contul, de pildă „Stay signed in” din Entra ID).
-- **În caz de urgență** (furnizorul nu merge): `Tms__Sso__PasswordLogin=true` și o repornire
+- **În caz de urgență** (furnizorul nu merge): `Logistics__Sso__PasswordLogin=true` și o repornire
   aduc înapoi, sub buton, formularul cu parolă, pentru conturile făcute cu `users create`.
   Altfel, acele conturi nu pot intra.
 
 ### Entra ID (Microsoft 365)
 
 1. **App registrations → New registration:** „Accounts in this organizational directory only”
-   (un singur tenant). Redirect URI (Web): `https://<adresa TMS>/signin-oidc`.
+   (un singur tenant). Redirect URI (Web): `https://<adresa aplicației>/signin-oidc`.
 2. **Authentication → Web → Redirect URIs:** se adaugă și
-   `https://<adresa TMS>/signout-callback-oidc` (întoarcerea după ieșire).
-3. **Certificates & secrets → New client secret:** valoarea e `Tms__Sso__ClientSecret`. Expiră
+   `https://<adresa aplicației>/signout-callback-oidc` (întoarcerea după ieșire).
+3. **Certificates & secrets → New client secret:** valoarea e `Logistics__Sso__ClientSecret`. Expiră
    (cel mult 24 de luni): pune un memento să-l schimbi la timp.
 4. **App roles:** două roluri pentru „Users/Groups”, cu valorile `admin` și `dispecer`.
 5. **Enterprise applications → aplicația → Properties:** „Assignment required?” = Yes. La
    **Users and groups**, asignezi grupurile firmei, fiecare cu rolul lui. Cine nu e asignat nu
-   primește token pentru TMS.
-6. **Token configuration** (opțional): claim-ul `email` în ID token. Fără el, emailul din TMS e
+   primește token pentru Logistics.
+6. **Token configuration** (opțional): claim-ul `email` în ID token. Fără el, emailul din Logistics e
    UPN-ul.
-7. `Tms__Sso__Authority=https://login.microsoftonline.com/<Directory (tenant) ID>/v2.0`,
-   `Tms__Sso__ClientId=<Application (client) ID>`.
+7. `Logistics__Sso__Authority=https://login.microsoftonline.com/<Directory (tenant) ID>/v2.0`,
+   `Logistics__Sso__ClientId=<Application (client) ID>`.
 
 ### Alți furnizori
 
-- **ADFS:** `Tms__Sso__Authority=https://<adfs>/adfs`, un „Application group” cu aplicație
+- **ADFS:** `Logistics__Sso__Authority=https://<adfs>/adfs`, un „Application group” cu aplicație
   server, și o regulă care trimite grupurile AD ca roluri `admin` / `dispecer`.
-  `Tms__Sso__RoleClaim` e tipul claim-ului din regulă (de exemplu `role`).
+  `Logistics__Sso__RoleClaim` e tipul claim-ului din regulă (de exemplu `role`).
 - **Okta, Keycloak:** un client confidențial cu fluxul „authorization code”, aceleași adrese
   de întoarcere și un mapper care pune rolurile în ID token (Keycloak: „User Realm Role”, cu
-  claim-ul `roles`; vezi `docker/keycloak/tms-realm.json`).
+  claim-ul `roles`; vezi `docker/keycloak/logistics-realm.json`).
 
 În spatele unui proxy (HTTPS la proxy, HTTP la aplicație), aplicația trebuie să știe adresa
 publică, altfel trimite furnizorului adrese `http://`. Imaginea Docker are deja
@@ -224,14 +224,14 @@ publică, altfel trimite furnizorului adrese `http://`. Imaginea Docker are deja
 
 ## Design
 
-Tema TMS folosește gri grafit pentru bara de navigare, albastru închis pentru acțiuni și
+Tema aplicației folosește gri grafit pentru bara de navigare, albastru închis pentru acțiuni și
 selecții și gri neutru pentru suprafețe. Panoul principal grupează indicatorii zilei, iar
 listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM Plex Sans,
 încărcat local, iar codurile folosesc IBM Plex Mono.
 
 - Culorile, colțurile și fonturile se editează în `Assets/styles/_tokens.scss`.
   Din aceleași valori se compilează Bootstrap și stylesheet-ul `theme.scss`, încărcat de
-  aplicație și de pagina de print. Bootstrap și harta folosesc variabilele `--tms-*` prin
+  aplicație și de pagina de print. Bootstrap și harta folosesc variabilele `--app-*` prin
   `Assets/styles/_skin.scss`, iar JavaScript și scena 3D le citesc cu `token()`.
 - Formularul comun de dialog este `Views/Shared/_ActionModal.cshtml`. Modulele Sosiri,
   Depozit și Expedieri îi completează titlul, câmpurile și acțiunea de salvare.
@@ -248,8 +248,8 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   paginii (vezi „Navigare”).
 - Bara de sus afișează numele firmei din Setări. Sigla configurată apare pe pagina de login
   (`/company-logo` se vede și fără cont).
-- Pictogramele Tabler Outline sunt în `src/Tms.Web/wwwroot/icons/tabler.svg`. View-urile le
-  folosesc prin `<tms-icon name="…" />`, iar paginile JavaScript prin `icon()` din `Assets/tms/icon.js`.
+- Pictogramele Tabler Outline sunt în `src/Logistics.Web/wwwroot/icons/tabler.svg`. View-urile le
+  folosesc prin `<app-icon name="…" />`, iar paginile JavaScript prin `icon()` din `Assets/app/icon.js`.
 
 ## Expedieri
 
@@ -261,7 +261,7 @@ Livrate, Returnate, Anulate.
 - **AWB:** la transportatorii fără integrare se scrie de mână (butonul „AWB”); la cei cu
   integrare îl generează transportatorul („Generează AWB”), cu eticheta PDF și linkul de
   urmărire.
-- **Stările** trec doar pe drumurile permise (`Tms.Shipping.ShipmentStatus.Next`): fără AWB nu
+- **Stările** trec doar pe drumurile permise (`Logistics.Shipping.ShipmentStatus.Next`): fără AWB nu
   pleacă nimic, iar după predare AWB-ul nu se mai anulează. O trecere nepermisă e refuzată cu
   un mesaj clar.
 - **Reconfirmarea** planului nu dublează expedierile: una fără AWB urmează planul (alt
@@ -292,12 +292,12 @@ curierul și serviciul; fără curier, Innoship alege singur.
   răspuns) se lămurește cu el.
 - **Stările** vin pe două căi: prin webhook (adresa, cu tokenul ei, e în Setări, doar pentru
   administrator; o pui în contul Innoship) și prin urmărirea periodică, din aplicație, la 15
-  minute (`Tms__Shipping__TrackEveryMinutes`; o dată, de mână: `dotnet Tms.Web.dll
+  minute (`Logistics__Shipping__TrackEveryMinutes`; o dată, de mână: `dotnet Logistics.Web.dll
   shipments track`). Codurile Innoship (1 … 110) se traduc în stările noastre într-un singur loc
-  (`Tms.Shipping.Innoship.InnoshipStatus`); o stare veche, venită târziu, se ignoră.
+  (`Logistics.Shipping.Innoship.InnoshipStatus`); o stare veche, venită târziu, se ignoră.
 - Testele folosesc un Innoship simulat (`FakeHttp`).
 - **Altă integrare** (un curier cu API propriu): o clasă care implementează
-  `Tms.Shipping.Gateway.ICarrierGateway` și o intrare în `Gateways`, în
+  `Logistics.Shipping.Gateway.ICarrierGateway` și o intrare în `Gateways`, în
   `ShippingModule.Register`.
 
 ## Transportatori
@@ -326,9 +326,9 @@ Jos, pe toată lățimea ferestrei, mereu vizibilă (ca în editoare):
 - **rutarea**, doar când e o problemă: „Distanțe aproximative · rutarea nu răspunde”
   (kilometrii și costurile din plan sunt atunci estimate);
 - **legătura cu serverul:** ora ultimei actualizări a planului sau „Fără legătură”;
-- în dreapta, firma și versiunea (`Tms__Version`).
+- în dreapta, firma și versiunea (`Logistics__Version`).
 
-Datele vin din planul din `Assets/tms/store.js`, același pe care îl folosesc paginile. Un
+Datele vin din planul din `Assets/app/store.js`, același pe care îl folosesc paginile. Un
 element nou e încă un obiect în `items()` din `Assets/statusbar.js`. Pe telefon rămâne doar
 etapa zilei.
 
@@ -361,7 +361,7 @@ Fără bară laterală: pagina are toată lățimea, iar navigarea stă în dou�
 
 ## Sosiri
 
-Marfa care vine de la furnizori (modulul `inbound`, nucleul `Tms.Inbound`). O sosire e un aviz
+Marfa care vine de la furnizori (modulul `inbound`, nucleul `Logistics.Inbound`). O sosire e un aviz
 al furnizorului (din ERP): ce produse vin, cât, când și pe ce rampă e programat camionul.
 
 - **Drumul unei sosiri:** Programată → La poartă (numărul auto) → În descărcare (la o rampă) →
@@ -378,14 +378,14 @@ al furnizorului (din ERP): ce produse vin, cât, când și pe ce rampă e progra
   deteriorată. Căutarea găsește avizele după număr, furnizor sau produs. Dialogul arată diferențele
   în timp ce scrii nota, iar nota salvată se vede în recepție.
 - **Reguli:** 4 rampe, programări de 60 de minute, toleranță 15 minute, așteptare la poartă 30
-  de minute (`Tms.Inbound.InboundRules`). Deocamdată sunt valorile implicite; urmează să se
+  de minute (`Logistics.Inbound.InboundRules`). Deocamdată sunt valorile implicite; urmează să se
   aleagă în Setări.
 - **De rezolvat:** camioanele întârziate (critic), cele care așteaptă la poartă și recepțiile cu
   diferențe nelămurite.
 
 ## Depozit
 
-Stocul pe locații (modulul `warehouse`, nucleul `Tms.Warehouse`; are nevoie de Sosiri, de unde
+Stocul pe locații (modulul `warehouse`, nucleul `Logistics.Warehouse`; are nevoie de Sosiri, de unde
 intră marfa, și de Comenzi, pentru care se culege).
 
 - **Drumul mărfii:** recepție (`RECEPTIE`) → raft → zona de expediere (`EXPEDIERE`) → încărcată
@@ -409,7 +409,7 @@ intră marfa, și de Comenzi, pentru care se culege).
   vechi întâi). „Culeasă” (cu cantitatea luată de pe fiecare raft, implicit tot) mută marfa în
   zona de expediere. „Încărcată” o scoate din depozit, comandă cu comandă; cu modulul
   Încărcare, se încarcă de obicei pe curse (mai jos). Stările listei: De cules → La expediere →
-  Încărcată (`Tms.Warehouse.PickStatus`); culegerea și încărcarea intră în istoric.
+  Încărcată (`Logistics.Warehouse.PickStatus`); culegerea și încărcarea intră în istoric.
 - **Stoc** (`/warehouse`): pe produs, totalul, cât e în recepție, cât e în zona de expediere și
   pe ce rafturi.
 - **Locații** (`/warehouse/locations`): harta rafturilor pe rânduri și niveluri. Căutarea după
@@ -433,7 +433,7 @@ intră marfa, și de Comenzi, pentru care se culege).
 
 ## Încărcare
 
-Legătura dintre Depozit și Transport (modulul `loading`, nucleul `Tms.Loading`; are nevoie de
+Legătura dintre Depozit și Transport (modulul `loading`, nucleul `Logistics.Loading`; are nevoie de
 Depozit și de Planificare). Planul confirmat seara pleacă a doua zi dimineață.
 
 - **Încărcare** (`/warehouse/loading`, implicit ultimul plan confirmat, `?date=` pentru altă
@@ -459,7 +459,7 @@ Fiecare rând duce la pagina unde se rezolvă.
 | Atenție | de rezolvat azi | camioane care așteaptă la poartă, recepții cu diferențe nelămurite, liste de culegere care se pot completa din stoc, comenzi fără stoc destul, liste de culegere neculese de peste 3 ore, marfă în recepție de peste 2 ore, comenzi neplanificate (înainte de ultima oră), expedieri fără AWB din zilele trecute, expedieri fără veste de 3 zile |
 | De urmărit | de știut | comenzi fără listă de culegere, expedieri întoarse în ultimele 3 zile, locații blocate |
 
-- `GET /api/attention` dă lista și numărătorile; în pagină o citește `Assets/tms/attention.js`
+- `GET /api/attention` dă lista și numărătorile; în pagină o citește `Assets/app/attention.js`
   (la un minut, la fiecare pagină și la deschiderea meniului).
 - Un modul spune ce e de rezolvat în el prin `Attention` → clase `IAttentionSource`, care întorc
   `AttentionItem` (cheie, gravitate, ce e, ce urmează, pagina). Sursele de azi:
@@ -470,7 +470,7 @@ Fiecare rând duce la pagina unde se rezolvă.
 Linkurile interne și formularele GET se deschid fără reîncărcarea paginii
 (`Assets/navigator.js`). Se înlocuiesc doar conținutul, titlul, bara de sus și taburile, iar
 planul rămâne încărcat între pagini. Din cod se navighează cu `visit(href)`; după fiecare
-pagină, pe `document` vine evenimentul `tms:navigated`.
+pagină, pe `document` vine evenimentul `app:navigated`.
 
 - O pagină nouă: modulul ei JS e `Assets/pages/<nume>.js` (îl găsește singur navigatorul,
   după `<div data-module="nume">`).
@@ -483,31 +483,31 @@ pagină, pe `document` vine evenimentul `tms:navigated`.
 ## Instalare
 
 ```sh
-npm ci && npm run build                          # interfața, în src/Tms.Web/wwwroot/build
-dotnet publish src/Tms.Web -c Release -o out
-dotnet out/Tms.Web.dll migrate                   # după fiecare actualizare
-dotnet out/Tms.Web.dll                           # cu ConnectionStrings__Tms și certificatul
+npm ci && npm run build                          # interfața, în src/Logistics.Web/wwwroot/build
+dotnet publish src/Logistics.Web -c Release -o out
+dotnet out/Logistics.Web.dll migrate             # după fiecare actualizare
+dotnet out/Logistics.Web.dll                     # cu ConnectionStrings__Logistics și certificatul
 ```
 
 - Certificatul instalării, o dată, apoi păstrat (cu el se citesc cheile din bază):
 
   ```sh
-  openssl req -x509 -newkey rsa:3072 -sha256 -days 3650 -nodes -subj "/CN=TMS Data Protection" \
+  openssl req -x509 -newkey rsa:3072 -sha256 -days 3650 -nodes -subj "/CN=Logistics Data Protection" \
     -keyout dataprotection.key -out dataprotection.crt
   openssl pkcs12 -export -inkey dataprotection.key -in dataprotection.crt -out dataprotection.pfx
   ```
 
-  `Tms__DataProtection__CertificatePath` e calea la `dataprotection.pfx`, iar
-  `Tms__DataProtection__CertificatePassword` parola dată la export.
+  `Logistics__DataProtection__CertificatePath` e calea la `dataprotection.pfx`, iar
+  `Logistics__DataProtection__CertificatePassword` parola dată la export.
 - Aplicația ascultă HTTP (Kestrel); HTTPS-ul îl face un proxy în față.
 - Pentru firmele cu Entra ID, ADFS sau Okta: intrarea doar prin contul firmei, cu
-  `Tms__Sso__*` (vezi „Intrarea prin contul firmei”). Fără ele, conturile sunt cu parolă.
+  `Logistics__Sso__*` (vezi „Intrarea prin contul firmei”). Fără ele, conturile sunt cu parolă.
 - Baza trebuie să existe; `migrate` face tabelele (o dată) și ce s-a adăugat de la ultima
   versiune. O bază făcută de o schemă mai veche, înlocuită (scripturi pe care aplicația nu le
   mai are), e refuzată fără să se atingă ceva în ea: aplicația se pune pe o bază nouă.
 - `/health/live` răspunde cât rulează aplicația; `/health/ready` și când baza de date răspunde.
 - Urmărirea periodică a expedierilor rulează în aplicație. Cu mai multe instanțe, o lași pornită
-  doar pe una (`Tms__Shipping__TrackEveryMinutes=0` pe celelalte).
+  doar pe una (`Logistics__Shipping__TrackEveryMinutes=0` pe celelalte).
 
 ## Producție
 
@@ -527,22 +527,22 @@ Un `main` roșu nu ajunge în producție. Dokploy nu mai pornește singur la pus
 - Imaginea: `Dockerfile` (Vite, `dotnet publish`, `aspnet:10.0`, portul 8080). Fără argumente
   pornește aplicația, cu argumente rulează doar comanda: `docker run -it --rm <imagine> users create …`.
 - Baza: PostgreSQL 17 din Dokploy. Fișierele (logo-ul) stau în volumul montat la `/app/storage`.
-- Setările (`ConnectionStrings__Tms`, `Tms__DataProtection__CertificatePath`,
-  `Tms__DataProtection__CertificatePassword`, `Tms__Url`, `Tms__Routing__OsrmUrl`) sunt în
+- Setările (`ConnectionStrings__Logistics`, `Logistics__DataProtection__CertificatePath`,
+  `Logistics__DataProtection__CertificatePassword`, `Logistics__Url`, `Logistics__Routing__OsrmUrl`) sunt în
   Environment-ul aplicației din Dokploy; fișierul `.pfx` e montat în container. Serverul de
-  rutare e `tms-osrm` (compose-ul `osrm`).
+  rutare e compose-ul `osrm` din Dokploy, cu adresa în `Logistics__Routing__OsrmUrl`.
 - Comenzile, în containerul care rulează:
-  `docker exec -it <container> dotnet Tms.Web.dll users create email@firma.ro --name "…" --role admin`.
+  `docker exec -it <container> dotnet Logistics.Web.dll users create email@firma.ro --name "…" --role admin`.
 
 ## Structura
 
 ```
-Tms.slnx                  soluția
+Logistics.slnx                  soluția
 global.json               SDK-ul .NET (10.0.4xx) și motorul de teste
 Directory.Build.props     setările comune: net10.0, nullable, avertismente = erori
 Directory.Packages.props  versiunile pachetelor NuGet, într-un singur loc
-src/Tms.Core/             nucleul (straturile și convențiile în README.md)
-src/Tms.Web/              aplicația: Infrastructure/ (baza, schema, setările; Keys/: cheile și
+src/Logistics.Core/             nucleul (straturile și convențiile în README.md)
+src/Logistics.Web/              aplicația: Infrastructure/ (baza, schema, setările; Keys/: cheile și
                           secretele), Accounts/ (conturile, intrarea, sesiunea),
                           Http/Controllers/ (API-ul, paginile platformei, erorile), Shell/
                           (navigarea, fereastra paginilor), Views/ (Razor: layout-ul, bara de sus,
@@ -551,9 +551,9 @@ src/Tms.Web/              aplicația: Infrastructure/ (baza, schema, setările; 
                           Attention/, Assets/ (interfața: JS, SCSS, scena 3D) și wwwroot/ (ce se
                           servește ca atare; build/ îl face Vite)
 package.json, vite.config.js  interfața: Vite, Bootstrap, Leaflet, three.js
-tests/Tms.Testing/        ce folosesc toate testele: instantaneele, datele fixe, ceasul, nucleul în memorie
-tests/Tms.Core.Tests/     testele nucleului, în memorie
-tests/Tms.Web.Tests/      testele aplicației, pe PostgreSQL
+tests/Logistics.Testing/        ce folosesc toate testele: instantaneele, datele fixe, ceasul, nucleul în memorie
+tests/Logistics.Core.Tests/     testele nucleului, în memorie
+tests/Logistics.Web.Tests/      testele aplicației, pe PostgreSQL
 tests/Support/            datele fixe (fixtures/) și instantaneele (snapshots/)
 tests/e2e/, tests/visual/ testele în browser (navigarea, regresiile vizuale, fluxul de depozit)
 ```
@@ -562,8 +562,8 @@ tests/e2e/, tests/visual/ testele în browser (navigarea, regresiile vizuale, fl
 
 ```sh
 dotnet build          # cu analizoarele: avertismentele sunt erori
-dotnet test           # nucleul în memorie și aplicația pe PostgreSQL (baza tms_dotnet_test
-                      # din docker-compose, sau alta în TMS_TEST_DATABASE)
+dotnet test           # nucleul în memorie și aplicația pe PostgreSQL (baza logistics_dotnet_test
+                      # din docker-compose, sau alta în LOGISTICS_TEST_DATABASE)
 npm run build         # interfața
 ```
 
@@ -572,23 +572,23 @@ npm run build         # interfața
 - Testele .NET folosesc date fixe: 3 dube și comenzile din 12–18.11.2026, în
   `tests/Support/fixtures/`, cu ceasul oprit la 18.11.2026, 17:00. Sunt doar pentru teste,
   aplicația nu le încarcă niciodată.
-- `tests/Tms.Core.Tests`: nucleul în memorie (`Unit`), plus testele de arhitectură și cele cu
+- `tests/Logistics.Core.Tests`: nucleul în memorie (`Unit`), plus testele de arhitectură și cele cu
   instantanee (`Snapshots`), care compară rezultatul întreg, ca JSON, cu
   `tests/Support/snapshots/{nume}.json`. La o diferență, testul spune primul rând diferit și
   scrie rezultatul în `{nume}.received.json` (ignorat de git). După o schimbare voită:
-  `TMS_UPDATE_SNAPSHOTS=1 dotnet test`, apoi diferența se citește în git.
-- `tests/Tms.Web.Tests`: aplicația pe PostgreSQL. `Integration` verifică repository-urile și
+  `LOGISTICS_UPDATE_SNAPSHOTS=1 dotnet test`, apoi diferența se citește în git.
+- `tests/Logistics.Web.Tests`: aplicația pe PostgreSQL. `Integration` verifică repository-urile și
   unitatea de lucru (o cădere a bazei la ultimul pas nu lasă nimic pe jumătate), `Feature` face
   cereri HTTP pe aplicația pornită în memorie: pagini, API, acces. `Snapshots` are instantaneele
   citite din tabele (rutarea are același instantaneu ca în nucleu).
-- `tests/Tms.Testing`: ce folosesc amândouă (datele fixe, ceasul, nucleul în memorie,
+- `tests/Logistics.Testing`: ce folosesc amândouă (datele fixe, ceasul, nucleul în memorie,
   instantaneele).
 
 Testul în browser al navigării are nevoie de aplicația pornită, de Chrome și de un
 administrator, pe o bază cu comenzile și planul de azi (de exemplu o copie a unei baze reale):
 
 ```sh
-TMS_URL=http://localhost:5000 TMS_EMAIL=… TMS_PASSWORD=… npm run test:e2e
+LOGISTICS_URL=http://localhost:5000 LOGISTICS_EMAIL=… LOGISTICS_PASSWORD=… npm run test:e2e
 ```
 
 ### Regresii vizuale și fluxul de depozit
@@ -608,11 +608,11 @@ folosi adresa `http://host.docker.internal:5319`, iar pe Linux `--network host` 
 `http://127.0.0.1:5319`.
 
 ```sh
-export TMS_VISUAL_URL=http://host.docker.internal:5319
-export TMS_VISUAL_EMAIL=vizual@example.test TMS_VISUAL_PASSWORD=…
+export LOGISTICS_VISUAL_URL=http://host.docker.internal:5319
+export LOGISTICS_VISUAL_EMAIL=vizual@example.test LOGISTICS_VISUAL_PASSWORD=…
 docker run --rm --init --ipc=host --platform linux/amd64 \
   --user "$(id -u):$(id -g)" --env HOME=/tmp \
-  --env TMS_VISUAL_URL --env TMS_VISUAL_EMAIL --env TMS_VISUAL_PASSWORD \
+  --env LOGISTICS_VISUAL_URL --env LOGISTICS_VISUAL_EMAIL --env LOGISTICS_VISUAL_PASSWORD \
   --volume "$PWD:/work" --workdir /work \
   mcr.microsoft.com/playwright:v1.49.1-noble npm run test:visual
 ```

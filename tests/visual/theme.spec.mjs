@@ -229,13 +229,13 @@ test.describe("Încărcare pe tabletă și telefon", () => {
     const date = page.getByLabel("Planul din");
     expect((await date.boundingBox()).height).toBeGreaterThanOrEqual(44);
 
-    const truck = page.getByRole("region", { name: "B 42 TMS", exact: true });
-    const table = truck.getByRole("region", { name: "Comenzi pentru B 42 TMS" });
+    const truck = page.getByRole("region", { name: "B 42 LOG", exact: true });
+    const table = truck.getByRole("region", { name: "Comenzi pentru B 42 LOG" });
     const first = table.getByRole("row").nth(1);
     await expect(first.getByRole("cell").nth(0)).toHaveText("1");
     await expect(first.getByRole("cell").nth(1)).toHaveText("12");
     await expect(first.getByText("INC-V12", { exact: true })).toBeVisible();
-    const confirm = truck.getByRole("button", { name: "Confirmă încărcarea pentru B 42 TMS" });
+    const confirm = truck.getByRole("button", { name: "Confirmă încărcarea pentru B 42 LOG" });
     await expect(confirm).toBeEnabled();
     expect((await confirm.boundingBox()).height).toBeGreaterThanOrEqual(44);
 

@@ -1,0 +1,130 @@
+@model Logistics.Web.Modules.Orders.Http.OrdersPage
+@using System.Globalization
+@using Logistics.Geo
+@using Logistics.Shared
+@using Logistics.Web.Modules.Orders.Http
+@* Comenzile zilei, cu filtre și paginare; transportul vine din plan (azi) sau din planurile confirmate. *@
+@{
+    var filters = Model.Filters;
+    var filtered = filters.Query.Length > 0 || filters.Zone.Length > 0 || filters.Method.Length > 0;
+    var reset = QueryString.Create("date", filters.Date).Add("per_page", filters.PerPage.ToString(CultureInfo.InvariantCulture));
+    var columns = Model.Labels ? 10 : 9;
+    var summary = Model.Totals.Orders > 0
+        ? $"{RomanianFormat.Count(Model.From)}–{RomanianFormat.Count(Model.To)} din {RomanianFormat.Count(Model.Totals.Orders)} comenzi · {RomanianFormat.Count(Model.Totals.Parcels)} colete · {RomanianFormat.Number(Model.Totals.VolumeM3, 1)} m³"
+        : "0 comenzi";
+}
+<div class="list-page" data-module="orders">
+  <section class="list-panel app-card" aria-label="Lista comenzilor">
+    <form method="get" action="@Url.Content("~/orders")" class="list-filters" data-ref="filters" aria-label="Filtre pentru comenzi">
+      <div class="list-filter list-search">
+        <label for="orders-query">Căutare</label>
+        <input type="search" id="orders-query" name="q" value="@filters.Query" class="form-control form-control-sm" placeholder="Nr. comandă, client sau oraș">
+      </div>
+      <div class="list-filter">
+        <label for="orders-date">Ziua</label>
+        <input type="date" id="orders-date" name="date" value="@filters.Date" class="form-control form-control-sm">
+      </div>
+      <div class="list-filter">
+        <label for="orders-zone">Zonă</label>
+        <select id="orders-zone" name="zone" class="form-select form-select-sm">
+          <option value="">Toate zonele</option>
+          @foreach (var (id, name) in Locations.Zones)
+          {
+            <option value="@id" selected="@(filters.Zone == id)">@name</option>
+          }
+        </select>
+      </div>
+      <div class="list-filter">
+        <label for="orders-method">Transport</label>
+        <select id="orders-method" name="method" class="form-select form-select-sm">
+          <option value="">Toate transporturile</option>
+          @foreach (var (id, name) in Model.Methods)
+          {
+            <option value="@id" selected="@(filters.Method == id)">@name</option>
+          }
+        </select>
+      </div>
+      <div class="list-filter">
+        <label for="orders-page-size">Afișare</label>
+        <select id="orders-page-size" name="per_page" class="form-select form-select-sm">
+          @foreach (var n in OrdersPagesController.PerPageChoices)
+          {
+            <option value="@n" selected="@(filters.PerPage == n)">@n pe pagină</option>
+          }
+        </select>
+      </div>
+      <div class="list-filter-actions">
+        <button type="submit" class="btn btn-sm btn-primary">Caută</button>
+        @if (filtered)
+        {
+          <a class="btn btn-sm btn-outline-secondary" href="@Url.Content("~/orders" + reset)">Resetează filtrele</a>
+        }
+      </div>
+    </form>
+
+    <div class="list-table" role="region" aria-label="Tabel comenzi" tabindex="0">
+      <table class="table table-striped table-hover align-middle app-table orders-table">
+        <thead>
+          <tr>
+            <th scope="col">Nr.</th>
+            <th scope="col">Ora</th>
+            <th scope="col">Client</th>
+            <th scope="col">Localitate</th>
+            <th scope="col">Zonă</th>
+            <th scope="col" class="num">Colete</th>
+            <th scope="col" class="num">Volum</th>
+            <th scope="col">Transport</th>
+            <th scope="col">Motiv</th>
+            @if (Model.Labels)
+            {
+              <th scope="col" class="list-row-actions"><span class="visually-hidden">Acțiuni</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @foreach (var o in Model.Orders)
+          {
+            var t = Model.Transport[o.Number];
+            <tr data-order="@o.Number">
+              <td class="mono fw-medium">@o.Number</td>
+              <td>@o.Time</td>
+              <td>@o.Client</td>
+              <td>@o.City, @o.County</td>
+              <td>@(Locations.Zones.GetValueOrDefault(o.Zone) ?? o.Zone)</td>
+              <td class="num">@RomanianFormat.Count(o.Parcels)</td>
+              <td class="num">@RomanianFormat.Number(o.VolumeM3, 1) m³</td>
+              <td>
+                @if (t.IsTomorrow)
+                {
+                  <span class="badge text-bg-light border">Mâine</span>
+                }
+                else if (t.Method is not null)
+                {
+                  <span class="badge method-badge lane-@t.ColorToken">@t.Label</span>
+                }
+                else
+                {
+                  <span class="cell-muted">—</span>
+                }
+              </td>
+              <td class="cell-muted orders-reason"><span title="@t.Reason">@t.Reason</span></td>
+              @if (Model.Labels)
+              {
+                <td class="list-row-actions">
+                  <a class="btn btn-sm btn-outline-secondary icon-btn" href="@Url.Content("~/labels?parcel=" + o.Number + "-01")" title="Foi colete" aria-label="@("Foi colete pentru " + o.Number)"><app-icon name="tag" /></a>
+                </td>
+              }
+            </tr>
+          }
+
+          @if (Model.Orders.Count == 0)
+          {
+            <tr><td colspan="@columns" class="text-center cell-muted py-4">Nicio comandă pentru filtrele alese.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @await Html.PartialAsync("~/Views/Shared/_ListFooter.cshtml", (summary, (Pager?)Model.Pager))
+  </section>
+</div>

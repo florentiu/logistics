@@ -8,7 +8,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   updateSnapshots: "none",
   use: {
-    baseURL: process.env.TMS_VISUAL_URL ?? "http://127.0.0.1:5319",
+    baseURL: process.env.LOGISTICS_VISUAL_URL ?? "http://127.0.0.1:5319",
     browserName: "chromium",
     trace: "retain-on-failure",
     viewport: { width: 1200, height: 720 },

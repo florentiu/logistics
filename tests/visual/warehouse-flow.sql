@@ -14,7 +14,7 @@ DELETE FROM arrivals WHERE number = 'AV-E2E-DEP';
 
 WITH aviz AS (
   INSERT INTO arrivals (number, supplier, expected_at, slot_minutes, dock, plate, status, announced_at, arrived_at, docked_at)
-  VALUES ('AV-E2E-DEP', 'Ambalaje Central SRL', '2026-11-20 08:00', 45, 1, 'BV 32 TMS', 'unloading',
+  VALUES ('AV-E2E-DEP', 'Ambalaje Central SRL', '2026-11-20 08:00', 45, 1, 'BV 32 LOG', 'unloading',
           '2026-11-20 07:00', '2026-11-20 07:50', '2026-11-20 08:05')
   RETURNING id
 )

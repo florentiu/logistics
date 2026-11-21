@@ -1,31 +1,31 @@
 # Imaginea de producție (Dokploy, logistics.florentiu.me): interfața cu Vite, aplicația cu
 # dotnet publish, pe imaginea aspnet. La pornire rulează `migrate`, apoi aplicația (docker/entrypoint.sh).
 #
-#   docker build -t tms .
-#   docker run -p 8080:8080 -v /cale/certificat:/run/secrets/tms:ro \
-#     -e ConnectionStrings__Tms=... \
-#     -e Tms__DataProtection__CertificatePath=/run/secrets/tms/dataprotection.pfx \
-#     -e Tms__DataProtection__CertificatePassword=... tms
+#   docker build -t logistics .
+#   docker run -p 8080:8080 -v /cale/certificat:/run/secrets/logistics:ro \
+#     -e ConnectionStrings__Logistics=... \
+#     -e Logistics__DataProtection__CertificatePath=/run/secrets/logistics/dataprotection.pfx \
+#     -e Logistics__DataProtection__CertificatePassword=... logistics
 
-# --- interfața: src/Tms.Web/wwwroot/build
+# --- interfața: src/Logistics.Web/wwwroot/build
 FROM node:22-bookworm-slim AS assets
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 COPY vite.config.js ./
-COPY src/Tms.Web/Assets src/Tms.Web/Assets
+COPY src/Logistics.Web/Assets src/Logistics.Web/Assets
 RUN npm run build
 
 # --- aplicația: dotnet publish (avertismentele sunt erori, ca în CI)
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
-COPY src/Tms.Core/Tms.Core.csproj src/Tms.Core/
-COPY src/Tms.Web/Tms.Web.csproj src/Tms.Web/
-RUN dotnet restore src/Tms.Web/Tms.Web.csproj
+COPY src/Logistics.Core/Logistics.Core.csproj src/Logistics.Core/
+COPY src/Logistics.Web/Logistics.Web.csproj src/Logistics.Web/
+RUN dotnet restore src/Logistics.Web/Logistics.Web.csproj
 COPY src ./src
-COPY --from=assets /src/src/Tms.Web/wwwroot/build src/Tms.Web/wwwroot/build
-RUN dotnet publish src/Tms.Web/Tms.Web.csproj --configuration Release --no-restore --output /out
+COPY --from=assets /src/src/Logistics.Web/wwwroot/build src/Logistics.Web/wwwroot/build
+RUN dotnet publish src/Logistics.Web/Logistics.Web.csproj --configuration Release --no-restore --output /out
 
 # --- producție
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
@@ -42,7 +42,7 @@ RUN mkdir -p /app/storage && chown app:app /app/storage
 # HTTPS-ul îl fac Cloudflare și Traefik: X-Forwarded-Proto/For ajung la aplicație
 ENV ASPNETCORE_HTTP_PORTS=8080 \
     ASPNETCORE_FORWARDEDHEADERS_ENABLED=true \
-    Tms__StoragePath=/app/storage
+    Logistics__StoragePath=/app/storage
 
 USER app
 EXPOSE 8080

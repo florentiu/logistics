@@ -1,0 +1,88 @@
+@model Logistics.Web.Accounts.LoginPage
+@inject Vite Vite
+@{
+    Layout = null;
+    var company = Model.Company;
+    // intrarea prin contul firmei (SsoOptions); parola, doar dacă e permisă (Model.PasswordLogin)
+    var sso = Model.SsoAction is not null;
+}
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="base-url" content="@Url.Content("~/")">
+  <title>Autentificare · Logistics</title>
+  @Html.Raw(Vite.Tags(Url.Content("~/")))
+</head>
+<body>
+  <main class="auth-page">
+    <div class="auth-card">
+      <div class="card-body p-4">
+        <div class="auth-brand">
+          @if (company.HasLogo)
+          {
+            <img src="@Url.Content("~/company-logo?v=" + company.LogoVersion)" alt="@(company.Name != "" ? company.Name : "Logo")">
+          }
+          else
+          {
+            <span class="brand-mark">Logistics</span>@company.Name
+          }
+        </div>
+        <h1 class="h5 mb-1">Autentificare</h1>
+        <p class="text-body-secondary small mb-4">@(sso ? "Intră cu contul tău de la firmă." : "Intră cu emailul și parola contului tău.")</p>
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+          <div class="alert alert-danger small" role="alert">
+            @foreach (var error in ViewData.ModelState.Values.SelectMany(field => field.Errors))
+            {
+              <div>@error.ErrorMessage</div>
+            }
+          </div>
+        }
+
+        @if (sso)
+        {
+          @* la furnizorul de identitate al firmei, apoi înapoi la pagina cerută înainte de login *@
+          <form action="@Model.SsoAction" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-primary w-100" autofocus>Intră cu contul firmei</button>
+          </form>
+        }
+
+        @if (Model.PasswordLogin)
+        {
+          @if (sso)
+          {
+            <p class="text-body-secondary small mt-4 mb-3">Cont local, doar în caz de urgență:</p>
+          }
+        @* după o încercare greșită, tot spre pagina cerută înainte de login *@
+        <form action="@Model.Action" method="post">
+          @Html.AntiForgeryToken()
+
+          <div class="mb-3">
+            <label class="form-label" for="email">Email</label>
+            <input type="email" class="form-control" id="email" name="Email" inputmode="email" autocomplete="email" value="@Model.Form.Email" required autofocus="@(!sso)">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="password">Parolă</label>
+            <input type="password" class="form-control" id="password" name="Password" autocomplete="current-password" required>
+          </div>
+
+          <div class="form-check mb-3">
+            <input type="checkbox" class="form-check-input" id="remember" name="Remember" value="true" checked="@Model.Form.Remember">
+            <label class="form-check-label" for="remember">Ține-mă minte</label>
+          </div>
+
+          <button type="submit" class="btn @(sso ? "btn-outline-secondary" : "btn-primary") w-100">Intră în cont</button>
+        </form>
+        }
+
+        <p class="text-body-secondary small mt-4 mb-0">@(sso ? "Accesul ți-l dă IT-ul firmei." : "Nu ai cont? Ți-l face un administrator.")</p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

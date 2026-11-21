@@ -1,3 +1,6 @@
+# Același proiect (containere logistics-*) oricum s-ar numi folderul, și dintr-un git worktree
+name: logistics
+
 services:
   # Server de rutare propriu: distanțe și drumuri reale, fără să trimitem
   # adresele clienților la un serviciu extern. Date: npm run routing:setup
@@ -11,14 +14,14 @@ services:
       - "127.0.0.1:5050:5000"
     restart: unless-stopped
 
-  # Baza de date a instalării locale (tms), plus bazele testelor, făcute de teste.
+  # Baza de date a instalării locale (logistics), plus bazele testelor, făcute de teste.
   # Doar local, nu în rețea.
   postgres:
     image: postgres:17
     environment:
-      POSTGRES_USER: tms
-      POSTGRES_PASSWORD: tms-local
-      POSTGRES_DB: tms
+      POSTGRES_USER: logistics
+      POSTGRES_PASSWORD: logistics-local
+      POSTGRES_DB: logistics
     volumes:
       - ./docker/postgres/data:/var/lib/postgresql/data
     ports:
@@ -26,15 +29,15 @@ services:
     restart: unless-stopped
 
   # Furnizor de identitate local (OpenID Connect), pentru intrarea prin contul firmei în
-  # dezvoltare: realm-ul tms din docker/keycloak/tms-realm.json (clientul tms, rolurile
-  # admin și dispecer, trei conturi de încercare). Consola: http://localhost:8180/admin
-  # (admin / tms-local). Doar local, nu în rețea.
+  # dezvoltare: realm-ul logistics din docker/keycloak/logistics-realm.json (clientul
+  # logistics, rolurile admin și dispecer, trei conturi de încercare).
+  # Consola: http://localhost:8180/admin (admin / logistics-local). Doar local, nu în rețea.
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.1
     command: start-dev --import-realm
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: tms-local
+      KC_BOOTSTRAP_ADMIN_PASSWORD: logistics-local
     volumes:
       - ./docker/keycloak:/opt/keycloak/data/import:ro
     ports:

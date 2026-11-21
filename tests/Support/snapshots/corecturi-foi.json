@@ -37,7 +37,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 03 TMS",
+                "plate": "B 03 LOG",
                 "destination": "Focșani",
                 "stop": 5,
                 "stops": 9,
@@ -85,7 +85,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 03 TMS",
+                "plate": "B 03 LOG",
                 "destination": "Focșani",
                 "stop": 5,
                 "stops": 9,
@@ -131,7 +131,7 @@
             "transport": {
                 "method": "flota",
                 "label": "Mașina proprie",
-                "plate": "B 03 TMS",
+                "plate": "B 03 LOG",
                 "destination": "Focșani",
                 "stop": 5,
                 "stops": 9,

@@ -1,0 +1,44 @@
+@model Pager
+@* Paginarea (Bootstrap + tema aplicației), cu 2 pagini în jurul celei curente *@
+@if (Model.HasPages)
+{
+<nav aria-label="Paginare">
+  <ul class="pagination pagination-sm mb-0">
+    @if (Model.OnFirstPage)
+    {
+      <li class="page-item disabled"><span class="page-link">«</span></li>
+      <li class="page-item disabled"><span class="page-link">‹</span></li>
+    }
+    else
+    {
+      <li class="page-item"><a class="page-link" href="@Model.Url(1)" aria-label="Prima pagină">«</a></li>
+      <li class="page-item"><a class="page-link" href="@Model.Url(Model.Page - 1)" aria-label="Pagina anterioară">‹</a></li>
+    }
+
+    @foreach (var element in Model.Elements)
+    {
+      if (element is not { } number)
+      {
+        <li class="page-item disabled"><span class="page-link">...</span></li>
+      }
+      else
+      {
+        <li class="@(number == Model.Page ? "page-item active" : "page-item")" aria-current="@(number == Model.Page ? "page" : null)">
+          <a class="page-link" href="@Model.Url(number)">@number</a>
+        </li>
+      }
+    }
+
+    @if (Model.HasMorePages)
+    {
+      <li class="page-item"><a class="page-link" href="@Model.Url(Model.Page + 1)" aria-label="Pagina următoare">›</a></li>
+      <li class="page-item"><a class="page-link" href="@Model.Url(Model.LastPage)" aria-label="Ultima pagină">»</a></li>
+    }
+    else
+    {
+      <li class="page-item disabled"><span class="page-link">›</span></li>
+      <li class="page-item disabled"><span class="page-link">»</span></li>
+    }
+  </ul>
+</nav>
+}
