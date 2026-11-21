@@ -105,6 +105,20 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task RoadCacheCanReplaceAnOverlappingMatrixConcurrently()
+    {
+        var cache = new DbRoadCache(database.Database);
+        string[] keys = ["a", "b"];
+        RoadDistance[] fromA = [new("a", "b", 12.4, 14)];
+        RoadDistance[] fromB = [new("b", "a", 12.5, 15)];
+
+        await Task.WhenAll(cache.SaveDistancesAsync(keys, fromA), cache.SaveDistancesAsync(keys, fromB));
+
+        var distance = Assert.Single(await cache.DistancesAsync(keys));
+        Assert.Contains(distance, fromA.Concat(fromB));
+    }
+
+    [Fact]
     public async Task ArrivalsComeBackWithTheirLinesThroughEveryStep()
     {
         var arrivals = new DbArrivalRepository(database.Database);

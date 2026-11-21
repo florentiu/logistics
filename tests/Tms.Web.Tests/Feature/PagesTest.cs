@@ -158,6 +158,8 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
 
         var trips = await TextAsync(browser, "/trips");
         Assert.Contains("<div class=\"trips-page\" data-module=\"trips\">", trips);
+        Assert.Contains("aria-label=\"Vizualizare curse\"", trips);
+        Assert.Contains("id=\"trips-details\"", trips);
         Assert.Contains("<div class=\"trips-map\" data-ref=\"map\"></div>", trips);
         Assert.DoesNotContain("etransport", trips, StringComparison.OrdinalIgnoreCase); // fără e-Transport
 

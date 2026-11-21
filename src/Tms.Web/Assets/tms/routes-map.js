@@ -9,7 +9,7 @@ import { carrierIds, count, esc, http, km, m3, methodBadge, methodDot, methodOf,
 // Dacă rutarea nu răspunde, cursa se desenează drept.
 
 // Culoarea cursei a i-a (0, 1, 2 ...): aceleași culori ca opririle, din temă
-const routeColor = (i) => stopColor(i + 1);
+export const routeColor = (i) => stopColor(i + 1);
 
 const memory = new Map();
 
@@ -78,7 +78,7 @@ const depotIcon = L.divIcon({ className: "", html: '<span class="map-depot">D</s
 
 /**
  * @param {HTMLElement} el
- * @param {{ popup?: (order) => string, onPopupClick?: (event) => void, onRoadKm?: (vehicleId, km) => void }} options
+ * @param {{ popup?: (order) => string, onPopupClick?: (event) => void, keepPopupInView?: boolean, onRoadKm?: (vehicleId, km) => void }} options
  */
 export function createRoutesMap(el, options = {}) {
   const map = L.map(el, { zoomSnap: 0.5 });
@@ -149,9 +149,11 @@ export function createRoutesMap(el, options = {}) {
       const popup = options.popup ? options.popup(o) : null;
       let marker;
       if (o.method === "flota" && o.vehicleId) {
+        const dim = highlight && highlight !== o.vehicleId;
         marker = L.marker([o.lat, o.lng], {
-          icon: stopIcon(o.stop, colorOf(plan, o.vehicleId), highlight && highlight !== o.vehicleId),
-          zIndexOffset: 500,
+          icon: stopIcon(o.stop, colorOf(plan, o.vehicleId), dim),
+          title: `${o.id} · ${o.city}`,
+          zIndexOffset: dim ? 300 : 500,
         });
       } else {
         marker = L.circleMarker([o.lat, o.lng], {
@@ -162,7 +164,7 @@ export function createRoutesMap(el, options = {}) {
           fillOpacity: highlight ? 0.35 : 0.95,
         });
       }
-      if (popup) marker.bindPopup(popup, { minWidth: 280, maxWidth: 320 });
+      if (popup) marker.bindPopup(popup, { minWidth: 280, maxWidth: 320, keepInView: options.keepPopupInView });
       marker.addTo(markersLayer);
     }
 
@@ -171,29 +173,34 @@ export function createRoutesMap(el, options = {}) {
       .addTo(markersLayer);
 
     map.invalidateSize();
-    if (!fitted && plan.orders.length) {
-      map.fitBounds(L.latLngBounds([...plan.orders, depot].map((p) => [p.lat, p.lng])), { padding: [30, 30] });
-      fitted = true;
+    if (!fitted) {
+      if (plan.orders.length) {
+        map.fitBounds(L.latLngBounds([...plan.orders, depot].map((p) => [p.lat, p.lng])), { padding: [30, 30] });
+        fitted = true;
+      } else if (current === 1) {
+        map.setView([depot.lat, depot.lng], 11);
+      }
     }
   }
 
   return {
     map,
-    update: draw,
+    update(plan, vehicleId = null) {
+      highlight = vehicleId;
+      draw(plan);
+    },
     // la plecarea de pe pagină: Leaflet scoate și ascultătorii de pe window
     destroy() {
+      version += 1;
       map.remove();
-    },
-    setHighlight(vehicleId) {
-      highlight = vehicleId;
-      if (lastPlan) draw(lastPlan);
     },
     // Încadrează o cursă (sau tot, dacă vehicleId e null)
     focus(vehicleId) {
       if (!lastPlan) return;
       const v = lastPlan.vehicles.find((x) => x.id === vehicleId);
       const points = v ? [lastPlan.depot, ...v.orders] : [lastPlan.depot, ...lastPlan.orders];
-      if (points.length > 1) map.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng])), { padding: [40, 40] });
+      if (points.length > 1) map.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng])), { padding: [40, 40], animate: false });
+      else map.setView([lastPlan.depot.lat, lastPlan.depot.lng], 11, { animate: false });
     },
     colorOf: (vehicleId) => (lastPlan ? colorOf(lastPlan, vehicleId) : routeColor(0)),
   };

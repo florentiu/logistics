@@ -541,3 +541,140 @@ test.describe("Istoric pe tabletă și telefon", () => {
     await expect(page.getByText("Nicio acțiune în ziua aleasă.")).toBeVisible();
   });
 });
+
+const tripsPlan = (() => {
+  const depot = { name: "Depozit București", lat: 44.43, lng: 26.10 };
+  const stops = [
+    ["Ploiești", "Distribuție Nord SRL", 44.94, 26.03],
+    ["Câmpina", "Ambalaje Central SRL", 45.13, 25.74],
+    ["Sinaia", "Logistica Valea Prahovei SRL", 45.35, 25.55],
+    ["Predeal", "Distribuție Montană SRL", 45.50, 25.56],
+    ["Brașov", "Depozit Regional Brașov SRL", 45.65, 25.60],
+    ["Brașov", "Ambalaje pentru Distribuție și Logistică Transilvania SRL", 45.68, 25.62],
+    ["Sfântu Gheorghe", "Distribuție Centrală SRL", 45.86, 25.79],
+    ["Târgoviște", "Logistica Vest SRL", 44.93, 25.46],
+    ["Pitești", "Ambalaje Argeș SRL", 44.85, 24.87],
+    ["Urziceni", "Distribuție Est SRL", 44.72, 26.64],
+  ].map(([city, client, lat, lng], index) => ({
+    id: "CMD-C" + String(index + 1).padStart(2, "0"), city, client, lat, lng,
+    method: "flota", parcels: index === 1 ? 1 : 4, m3: index === 1 ? 0.1 : 0.8,
+    county: "PH", km: 86, reason: "", onTheWay: index === 1, detour: index === 1 ? 4 : 0,
+  }));
+  const trips = [
+    { id: "viz-c1", plate: "B 81 CUR", type: "Dubă", destination: "Sfântu Gheorghe", km: 336, minutes: 285, m3: 4.9, capacityM3: 12.4, orders: stops.slice(0, 7) },
+    { id: "viz-c2", plate: "B 82 CUR", type: "Dubă", destination: "Pitești", km: 242, minutes: 195, m3: 1.6, capacityM3: 12.4, orders: stops.slice(7, 9) },
+    { id: "viz-c3", plate: "B 83 CUR", type: "Autoutilitară", destination: "Urziceni", km: 124, minutes: 115, m3: 0.8, capacityM3: 9.6, orders: stops.slice(9) },
+    { id: "viz-c4", plate: "B 84 CUR", type: "Autoutilitară", orders: [] },
+    { id: "viz-c5", plate: "B 85 CUR", type: "Dubă", orders: [] },
+  ];
+  for (const vehicle of trips) {
+    vehicle.orders.forEach((order, index) => Object.assign(order, { vehicleId: vehicle.id, stop: index + 1 }));
+  }
+  const unplanned = { id: "CMD-C11", client: "Distribuție Sud SRL", city: "Giurgiu", county: "GR", lat: 43.93, lng: 25.98, method: "neplanificat", parcels: 2, m3: 0.3, km: 65, reason: "" };
+  return {
+    depot, orders: [...stops, unplanned], vehicles: trips, onTheWay: { count: 1, saved: 42 },
+    totals: { neplanificat: { count: 1 }, curier: { count: 4 }, platforma: { count: 2 } },
+    settings: { cutoff: "16:00", planningEnd: "19:00", maxRouteKm: 400, carriers: [
+      { id: "curier", name: "Curier", color: 1 },
+      { id: "platforma", name: "Platformă", color: 2 },
+    ] },
+  };
+})();
+
+async function useTripsPlan(page, plan) {
+  await page.route("**/api/plan", (route) => route.fulfill({ json: plan }));
+  await page.route("**/api/routes?*", (route) => route.fulfill({ status: 204 }));
+  await page.route("https://tile.openstreetmap.org/**", (route) => route.fulfill({ status: 204 }));
+}
+
+test.describe("Curse pe tabletă și telefon", () => {
+  test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true });
+
+  test("cursele păstrează vehiculul selectat între listă și hartă", async ({ page }) => {
+    await useTripsPlan(page, tripsPlan);
+    await page.goto("/trips");
+    const vehicles = page.getByRole("region", { name: "Vehicule" });
+    const first = vehicles.getByRole("button", { name: /B 81 CUR/ });
+    const second = vehicles.getByRole("button", { name: /B 82 CUR/ });
+    const map = page.getByRole("region", { name: "Harta curselor" });
+    const mapView = page.getByRole("button", { name: "Hartă", exact: true });
+    const listView = page.getByRole("button", { name: "Listă", exact: true });
+    await expect(first).toHaveAccessibleName(/B 81 CUR.*7 opriri.*336 km/);
+    const idle = vehicles.locator("summary");
+    await expect(idle).toHaveText(/Fără cursă.*2/);
+    await idle.tap();
+    await expect(vehicles.getByText("B 84 CUR")).toBeVisible();
+    await idle.tap();
+    await expect(map).toBeHidden();
+    await expect(page.locator(".leaflet-container")).toHaveCount(0);
+
+    await first.focus();
+    await first.press("Enter");
+    await expect(first).toBeFocused();
+    await expect(first).toHaveAttribute("aria-pressed", "true");
+    const details = page.getByRole("region", { name: /Opriri.*B 81 CUR/ });
+    const stops = details.getByRole("list", { name: "Opriri în ordinea traseului" }).getByRole("listitem");
+    await expect(stops).toHaveCount(7);
+    await expect(stops.nth(1).getByText("pe drum +4 km")).toBeVisible();
+    await expect(details.getByRole("link", { name: "Foi colete" })).toHaveAttribute("href", "/labels?trip=viz-c1");
+    await expect(details.getByRole("link", { name: "Încărcare 3D" })).toHaveAttribute("href", "/vehicles?v=viz-c1");
+    await page.getByRole("heading", { level: 1, name: "Curse" }).click();
+    await expect(page).toHaveScreenshot("curse-tableta.png");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(first).toHaveAttribute("aria-pressed", "true");
+    expect((await mapView.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    expect(await page.locator("#content").evaluate((el) => el.scrollWidth)).toBe(await page.locator("#content").evaluate((el) => el.clientWidth));
+    await expect(page).toHaveScreenshot("curse-mobil.png");
+
+    await mapView.tap();
+    await expect(mapView).toHaveAttribute("aria-pressed", "true");
+    await expect(vehicles).toBeHidden();
+    await expect(map.getByText("B 81 CUR")).toBeVisible();
+    await expect(map.locator(".map-stop.is-dim")).toHaveCount(3);
+    await expect(map.locator(".leaflet-overlay-pane path")).toHaveCount(4);
+    await map.locator('[title="CMD-C02 · Câmpina"]').press("Enter");
+    const popup = map.locator(".leaflet-popup-content");
+    await expect(popup.getByText("CMD-C02", { exact: true })).toBeVisible();
+    expect(await popup.evaluate((el) => el.scrollHeight)).toBeGreaterThan(await popup.evaluate((el) => el.clientHeight));
+    await map.locator(".leaflet-popup-close-button").tap({ timeout: 5000 });
+    await listView.tap();
+    await expect(first).toHaveAttribute("aria-pressed", "true");
+    await expect(details).toBeVisible();
+
+    await second.tap();
+    await expect(first).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("region", { name: /Opriri.*B 82 CUR/ }).getByText("Pitești", { exact: true })).toBeVisible();
+    await mapView.tap();
+    await expect(map.getByText("B 82 CUR")).toBeVisible();
+    await map.getByRole("button", { name: "Toate cursele" }).tap();
+    await expect(map.locator(".map-stop.is-dim")).toHaveCount(0);
+    await listView.tap();
+    await expect(second).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("#trips-details")).toBeHidden();
+
+    await page.setViewportSize({ width: 1280, height: 760 });
+    await expect(map).toBeInViewport();
+    await expect(mapView).toBeHidden();
+    await first.click();
+    const stopList = details.getByRole("list", { name: "Opriri în ordinea traseului" });
+    const bounds = await vehicles.boundingBox();
+    await stopList.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    expect(await stopList.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect((await vehicles.boundingBox()).y).toBe(bounds.y);
+    await expect(stops.last()).toBeInViewport();
+  });
+});
+
+test("harta curselor afișează depozitul și fără opriri", async ({ page }) => {
+  const empty = {
+    ...tripsPlan, orders: [], vehicles: tripsPlan.vehicles.slice(3),
+    onTheWay: { count: 0, saved: 0 }, totals: { neplanificat: { count: 0 } },
+  };
+  await useTripsPlan(page, empty);
+  await page.goto("/trips");
+  const map = page.getByRole("region", { name: "Harta curselor" });
+  await expect(page.getByText("Nu sunt curse planificate pentru azi.")).toBeVisible();
+  await expect(map.locator(".map-depot.is-legend")).toBeVisible();
+  await expect(map.locator(".leaflet-marker-pane .map-depot")).toBeInViewport();
+});

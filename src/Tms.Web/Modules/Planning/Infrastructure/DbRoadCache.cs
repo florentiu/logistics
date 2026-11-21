@@ -22,6 +22,8 @@ public sealed class DbRoadCache(Database database) : IRoadCache
     public async Task SaveDistancesAsync(IReadOnlyList<string> keys, IReadOnlyList<RoadDistance> rows, CancellationToken cancellationToken = default)
     {
         await using var db = await database.BeginAsync(cancellationToken).ConfigureAwait(false);
+        // Două matrici cu puncte comune se înlocuiesc pe rând, inclusiv la prima scriere.
+        await db.ExecuteAsync("LOCK TABLE road_distances IN SHARE ROW EXCLUSIVE MODE").ConfigureAwait(false);
         await db.ExecuteAsync(
             "DELETE FROM road_distances WHERE from_key = ANY(@keys) AND to_key = ANY(@keys)",
             new { keys = keys.ToArray() }).ConfigureAwait(false);
