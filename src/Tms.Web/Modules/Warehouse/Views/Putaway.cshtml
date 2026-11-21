@@ -1,43 +1,59 @@
 @model Tms.Web.Modules.Warehouse.Http.PutawayPage
 @using Tms.Shared
 @* Ce așteaptă în zona de recepție, cel mai vechi întâi, cu raftul sugerat (Assets/pages/warehouse.js: „Depozitează”). *@
-<div class="putaway-page" data-module="warehouse">
-  <div class="page-toolbar">
-    <span class="small text-body-secondary">@(Model.Items.Count == 1 ? "Un produs așteaptă" : Model.Items.Count + " produse așteaptă") în zona de recepție să fie puse pe rafturi</span>
-  </div>
-
-  <div class="tms-card table-scroll">
-    <table class="table align-middle tms-table putaway-table">
-      <thead>
-        <tr>
-          <th>În recepție de la</th>
-          <th>Cod</th>
-          <th>Produs</th>
-          <th class="num">Cantitate</th>
-          <th>Raft sugerat</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        @foreach (var item in Model.Items)
-        {
-          var suggested = Model.Suggestions.GetValueOrDefault(item.ProductCode);
-          <tr data-product="@item.ProductCode" data-name="@item.ProductName" data-quantity="@Texts.Number(item.Quantity)" data-unit="@item.Unit" data-suggested="@(suggested ?? "")">
-            <td class="mono">@item.Since.Format("dd.MM HH:mm")</td>
-            <td class="mono fw-medium">@item.ProductCode</td>
-            <td>@item.ProductName</td>
-            <td class="num">@Quantity.Format(item.Quantity) @item.Unit</td>
-            <td class="mono">@(suggested ?? "— niciun raft liber")</td>
-            <td class="text-end"><button type="button" class="btn btn-sm btn-primary" data-action="putaway">Depozitează</button></td>
+@{
+    var summary = Model.Items.Count == 1
+        ? "Un produs așteaptă în zona de recepție"
+        : $"{Numbers.Format(Model.Items.Count)} produse așteaptă în zona de recepție";
+}
+<div class="putaway-page list-page" data-module="warehouse">
+  <section class="list-panel tms-card" aria-label="Produse de depozitat">
+    <div class="list-table" role="region" aria-label="Tabel depozitare" tabindex="0">
+      <table class="table table-striped table-hover align-middle tms-table putaway-table">
+        <thead>
+          <tr>
+            <th scope="col">Produs</th>
+            <th scope="col" class="num">Cantitate</th>
+            <th scope="col" class="d-none d-sm-table-cell">Raft sugerat</th>
+            <th scope="col" class="d-none d-sm-table-cell">În recepție de la</th>
+            <th scope="col" class="list-row-actions"><span class="visually-hidden">Acțiuni</span></th>
           </tr>
-        }
-        @if (Model.Items.Count == 0)
-        {
-          <tr><td colspan="6" class="text-center cell-muted py-4">Nimic de depozitat. Marfa recepționată apare aici până o pui pe un raft.</td></tr>
-        }
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          @foreach (var item in Model.Items)
+          {
+            var suggested = Model.Suggestions.GetValueOrDefault(item.ProductCode);
+            var since = item.Since.Format("dd.MM HH:mm");
+            <tr data-product="@item.ProductCode" data-name="@item.ProductName" data-quantity="@Texts.Number(item.Quantity)" data-unit="@item.Unit" data-suggested="@(suggested ?? "")">
+              <td>
+                <div class="quantity-product">
+                  <strong>@item.ProductName</strong>
+                  <span class="quantity-meta mono">@item.ProductCode</span>
+                  <span class="quantity-meta d-sm-none">@(suggested is null ? "Niciun raft liber" : $"Raft sugerat {suggested}")</span>
+                  <span class="quantity-meta d-sm-none">În recepție de la @since</span>
+                </div>
+              </td>
+              <td class="num">@Quantity.Format(item.Quantity) @item.Unit</td>
+              <td class="mono d-none d-sm-table-cell">@(suggested ?? "— niciun raft liber")</td>
+              <td class="mono d-none d-sm-table-cell">@since</td>
+              <td class="list-row-actions">
+                <button type="button" class="btn btn-sm btn-outline-secondary" aria-label="@($"Depozitează {item.ProductName} ({item.ProductCode})")" data-action="putaway">Depozitează</button>
+              </td>
+            </tr>
+          }
+          @if (Model.Items.Count == 0)
+          {
+            <tr><td colspan="5" class="text-center cell-muted py-4">Nimic de depozitat. Marfa recepționată apare aici până o pui pe un raft.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (Model.Items.Count > 0)
+    {
+      @await Html.PartialAsync("~/Views/Shared/_ListFooter.cshtml", (summary, (Pager?)null))
+    }
+  </section>
 
   @await Html.PartialAsync("~/Modules/Warehouse/Views/_Modal.cshtml", Model.Racks)
 </div>

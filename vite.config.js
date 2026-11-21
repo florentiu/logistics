@@ -47,7 +47,7 @@ export default defineConfig(({ command }) => ({
     outDir: path.join(webroot, "build"),
     emptyOutDir: true,
     manifest: "manifest.json",
-    rollupOptions: { input: path.join(root, "main.js") },
+    rollupOptions: { input: [path.join(root, "main.js"), path.join(root, "styles/theme.scss")] },
     // three.js singur are ~560 KB; se încarcă doar pe paginile cu scene 3D
     chunkSizeWarningLimit: 700,
   },

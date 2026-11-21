@@ -12,8 +12,8 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 38px;
-  padding: 0.375rem 0.75rem;
+  min-height: 42px;
+  padding: 0.5rem 0.875rem;
   border-bottom: $border-width solid $line;
 
   &.border-top {
@@ -22,7 +22,7 @@
 
   h2 {
     margin: 0;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 600;
   }
 }
@@ -44,8 +44,7 @@
   }
 }
 
-// O stare: punctul în culoarea ei, numele și câte expedieri are. Cea aleasă are
-// bara de accent la stânga și textul îngroșat (fără fundal plin).
+// O stare: punctul în culoarea ei, numele și numărul de înregistrări.
 .status-menu-item {
   --dot: #{$ink-3};
   position: relative;
@@ -67,6 +66,7 @@
   &.active {
     color: $ink;
     font-weight: 600;
+    background: $accent-soft;
 
     &::before {
       content: "";
@@ -231,45 +231,60 @@
 .dash {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1rem;
+}
+
+.dash-heading {
+  margin: 0 0 0.625rem;
+  font-size: 0.9375rem;
 }
 
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  background: $line;
-  border: $border-width solid $line;
+  gap: 0.75rem;
 
-  @include media-breakpoint-down(xl) {
+  @include media-breakpoint-down(lg) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   @include media-breakpoint-down(sm) {
+    gap: 0.5rem;
+  }
+
+  @media (max-width: 359.98px) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .kpi {
+  position: relative;
   display: block;
-  padding: 0.625rem 0.75rem 0.7rem;
+  min-height: 112px;
+  padding: 0.75rem 1rem;
   color: $ink;
   text-decoration: none;
   background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
+
+  @include media-breakpoint-down(sm) {
+    padding-inline: 0.75rem;
+  }
 
   &-label {
     @include label;
-    font-size: 0.75rem;
-    font-weight: 500;
+    font-size: 0.8125rem;
     color: $ink-2;
   }
 
   &-value {
-    margin: 0.2rem 0 0.1rem;
-    font-size: 1.375rem;
+    margin: 0.375rem 0 0.25rem;
+    font-size: clamp(1.375rem, 2.2vw, 1.875rem);
     font-weight: 600;
     line-height: 1.1;
     letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
   }
 
   &-note {
@@ -277,10 +292,25 @@
     color: $ink-2;
   }
 
-  &.is-link:hover {
-    color: $ink;
-    text-decoration: none;
-    background: $surface-2;
+  &.is-link {
+    .kpi-label {
+      padding-right: 0.75rem;
+    }
+
+    .icon {
+      position: absolute;
+      top: 0.875rem;
+      right: 0.625rem;
+      width: 14px;
+      height: 14px;
+      color: $accent;
+    }
+
+    &:hover {
+      color: $ink;
+      text-decoration: none;
+      background: $surface-2;
+    }
   }
 
   &.is-danger .kpi-value {
@@ -295,10 +325,10 @@
 .dash-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 0.75rem;
+  gap: 1rem;
   align-items: start;
 
-  @include media-breakpoint-down(xl) {
+  @include media-breakpoint-down(lg) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -344,7 +374,7 @@
 
   td,
   th {
-    padding: 0.3125rem 0.625rem;
+    padding: 0.3125rem 0.75rem;
     height: 32px;
     line-height: 1.3;
   }
@@ -361,18 +391,36 @@
 
 // ---------- Comenzi ----------
 
-// Bara de filtre și acțiuni de deasupra unui tabel: un singur rând, câmpuri mici
+// Bara de filtre și acțiuni. Pe ecrane înguste, controalele trec pe rândul următor.
 .page-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem 0.5rem;
-  margin-bottom: 0.625rem;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
+
+  form {
+    flex-grow: 1;
+    min-width: 0;
+  }
+
+  :is(.form-control, .form-select, .btn) {
+    min-height: 30px;
+  }
 
   .form-control,
   .form-select {
     width: auto;
-    min-width: 150px;
+    min-width: min(150px, 100%);
+    max-width: 100%;
+  }
+
+  input[type="search"] {
+    min-width: min(240px, 100%);
   }
 }
 
@@ -401,10 +449,6 @@
     min-width: 320px;
     white-space: normal;
   }
-}
-
-.page-toolbar input[type="search"] {
-  min-width: 240px;
 }
 
 .cell-muted {

@@ -54,6 +54,7 @@ public sealed class OrdersPageTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("<a class=\"page-link\" href=\"/orders?page=2\" aria-label=\"Pagina următoare\">›</a>", first, StringComparison.Ordinal);
         Assert.Contains("<a class=\"page-link\" href=\"/orders?page=3\" aria-label=\"Ultima pagină\">»</a>", first, StringComparison.Ordinal);
         Assert.Contains("value=\"2026-11-18\"", first, StringComparison.Ordinal); // azi
+        Assert.DoesNotContain("Resetează filtrele", first, StringComparison.Ordinal);
 
         var last = await PageAsync("/orders?page=3");
         Assert.Equal(newest.Skip(40), Rows(last));
@@ -91,6 +92,7 @@ public sealed class OrdersPageTest(TestDatabase database) : IAsyncLifetime
         var byZone = await PageAsync($"/orders?zone={zone}&per_page=100");
         Assert.Equal(await NumbersAsync("2026-11-18", "zone = @like", zone!), Rows(byZone));
         Assert.Contains($"<option value=\"{zone}\" selected=\"selected\">", byZone, StringComparison.Ordinal);
+        Assert.Contains("href=\"/orders?date=2026-11-18&amp;per_page=100\">Resetează filtrele</a>", byZone, StringComparison.Ordinal);
         Assert.Equal(20, Rows(await PageAsync("/orders?zone=nicaieri")).Count);
 
         // o zi fără comenzi
@@ -161,7 +163,9 @@ public sealed class OrdersPageTest(TestDatabase database) : IAsyncLifetime
 
         // fără Etichete, fără link
         await new ModuleChoice(database.Database).SaveAsync(["inbound", "warehouse", "orders", "planning", "fleet", "shipping", "history"]);
-        Assert.DoesNotContain("labels?parcel=", await PageAsync("/orders"), StringComparison.Ordinal);
+        var withoutLabels = await PageAsync("/orders");
+        Assert.DoesNotContain("labels?parcel=", withoutLabels, StringComparison.Ordinal);
+        Assert.DoesNotContain("list-row-actions", withoutLabels, StringComparison.Ordinal);
         await new ModuleChoice(database.Database).SaveAsync(["inbound"]);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/orders")).StatusCode);
     }

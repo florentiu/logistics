@@ -42,8 +42,8 @@ public sealed class PlanningModule : Module
 
     public override IReadOnlyList<MenuItem> Menu =>
     [
-        new(Area.Transport, "planning", "Planificare", """<rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/>""", 20, key: "p"),
-        new(Area.Transport, "trips", "Curse", """<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H17a3.5 3.5 0 0 0 0-7H7a3.5 3.5 0 0 1 0-7h8.5"/>""", 30, key: "r"),
+        new(Area.Transport, "planning", "Planificare", "calendar-event", 20, key: "p"),
+        new(Area.Transport, "trips", "Curse", "route", 30, key: "r"),
     ];
 
     public override IReadOnlyList<string> StatusBar => ["planning"];

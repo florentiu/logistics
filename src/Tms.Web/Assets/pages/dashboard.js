@@ -1,5 +1,6 @@
 import { getPlan, ready, subscribe } from "../tms/store.js";
 import { carrierIds, count, dayPhase, esc, hasModule, km, lei, m3, methodDot, methodOf, num, progress, url } from "../tms/format.js";
+import { icon } from "../tms/icon.js";
 
 // Panou principal: unde suntem în zi, câte comenzi, cum sunt împărțite.
 
@@ -40,11 +41,13 @@ export async function mount(root, page) {
          <div class="kpi-note">${count(totalParcels, "colet", "colete")} · ${m3(totalM3)}${plan.tomorrow.length ? ` · ${num(plan.tomorrow.length)} pentru mâine` : ""}</div>
        </div>`,
       `<a class="kpi is-link ${open ? "is-danger" : "is-success"}" href="${url("planning")}">
-         <div class="kpi-label">De rezolvat</div>
+         ${icon("chevron-right")}
+         <div class="kpi-label">Comenzi fără transport</div>
          <div class="kpi-value">${num(open)}</div>
-         <div class="kpi-note">${open ? `${count(open, "comandă", "comenzi")} fără transport → Planificare` : "toate comenzile au transport"}</div>
+         <div class="kpi-note">${open ? "Vezi în Planificare" : "Toate comenzile au transport"}</div>
        </a>`,
       `<a class="kpi is-link${confirmedAt ? " is-success" : ""}" href="${url("planning")}">
+         ${icon("chevron-right")}
          <div class="kpi-label">Planul de azi</div>
          <div class="kpi-value">${confirmedAt ? "Confirmat" : "Neconfirmat"}</div>
          <div class="kpi-note">${confirmedAt ? `la ${confirmedAt}` : `de confirmat până la ${state.settings.planningEnd}`}</div>

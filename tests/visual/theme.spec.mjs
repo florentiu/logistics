@@ -1,0 +1,337 @@
+import { expect, test } from "@playwright/test";
+import { signIn } from "./sign-in.mjs";
+
+const arrivals = "/inbound?date=2026-11-18";
+let cookies;
+
+test.beforeAll(async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL });
+  try {
+    const page = await context.newPage();
+    await signIn(page, arrivals);
+    await expect(page.getByRole("heading", { level: 1, name: "Sosiri" })).toBeVisible();
+    cookies = await context.cookies();
+  } finally {
+    await context.close();
+  }
+});
+
+test.beforeEach(async ({ page }) => {
+  await page.context().addCookies(cookies);
+  await page.goto(arrivals);
+  await expect(page.getByRole("heading", { level: 1, name: "Sosiri" })).toBeVisible();
+  await expect(page.locator(".inbound-table tbody tr")).toHaveCount(3);
+
+  // Păstrăm indicatorii și textul real al stărilor, cu o durată fixă în capturi.
+  await page.locator(".inbound-table .status-chip").evaluateAll((chips) => {
+    for (const chip of chips) {
+      const label = [...chip.childNodes].find((node) => node.nodeType === Node.TEXT_NODE);
+      if (label) label.textContent = label.textContent.replace(/\d+ min\b/g, "45 min");
+    }
+  });
+});
+
+test("lista de sosiri pe desktop", async ({ page }) => {
+  await expect(page).toHaveScreenshot("sosiri-desktop.png");
+});
+
+test("dialogul de alocare a rampei", async ({ page }) => {
+  const row = page.getByRole("row").filter({ hasText: "AV-1701" });
+  await row.getByRole("button", { name: "La rampă" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "AV-1701 trage la rampă" });
+  const dock = dialog.getByLabel("Rampa");
+  await expect(dock).toBeFocused();
+  await expect(dock).toHaveValue("1");
+  await expect(dock.locator("option")).toHaveCount(4);
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("alocare-rampa.png");
+
+  await dialog.getByRole("button", { name: "Renunță" }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test("meniul cu toate paginile pe mobil", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".shell-sections")).toBeHidden();
+  await page.locator(".shell-picker").click();
+
+  const menu = page.locator("#switcher");
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Locații" })).toBeVisible();
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("navigare-mobil.png");
+
+  await menu.getByRole("link", { name: "Locații" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Locații" })).toBeVisible();
+  await page.getByRole("button", { name: /A-01-01/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Raftul A-01-01" });
+  await expect(dialog.getByLabel("Motivul blocării")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Închide" })).toBeFocused();
+  await dialog.getByRole("button", { name: "Închide" }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test("lista expedierilor și acțiunile ei pe mobil", async ({ page }) => {
+  await page.goto("/shipments");
+  const table = page.getByRole("region", { name: "Tabel expedieri" });
+  const rows = table.locator("tbody tr");
+  await expect(rows).toHaveCount(50);
+  await expect(page).toHaveScreenshot("expedieri-desktop.png");
+
+  const header = table.getByRole("columnheader", { name: "Comanda" });
+  const top = (await header.boundingBox()).y;
+  await table.evaluate((el) => { el.scrollTop = 160; });
+  expect(await table.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect((await header.boundingBox()).y).toBe(top);
+
+  await page.getByRole("link", { name: "Pagina următoare" }).click();
+  await expect(rows).toHaveCount(2);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/shipments?status=ready&carrier=curier&q=EXP-V052");
+  await expect(rows).toHaveCount(1);
+  await page.getByRole("link", { name: "Resetează filtrele" }).click();
+  await expect(page).toHaveURL(/\/shipments\?status=ready$/);
+
+  const row = rows.filter({ hasText: "EXP-V052" });
+  const more = row.getByRole("button", { name: "Mai mult pentru EXP-V052" });
+  await expect(more).toBeVisible();
+  const left = (await more.boundingBox()).x;
+  await table.evaluate((el) => { el.scrollLeft = 160; });
+  expect(await table.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  expect((await more.boundingBox()).x).toBe(left);
+  await more.click();
+  await row.getByRole("button", { name: "Pașii expedierii" }).click();
+  const events = page.getByRole("dialog", { name: "Pașii expedierii EXP-V052" });
+  await expect(events).toBeVisible();
+  await events.getByRole("button", { name: "Închide" }).click();
+  await expect(events).toBeHidden();
+
+  await row.getByRole("button", { name: "AWB", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "AWB pentru EXP-V052" }).getByLabel("AWB-ul de la transportator")).toBeFocused();
+});
+
+test.describe("Cantități pe tabletă", () => {
+  test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true });
+
+  async function showKeyboard(page, height = 570) {
+    // Chromium headless nu are tastatură de sistem. Micșorăm numai zona vizibilă.
+    await page.evaluate((height) => {
+      Object.defineProperties(window.visualViewport, {
+        height: { value: height, configurable: true },
+        offsetTop: { value: 16, configurable: true },
+      });
+      window.visualViewport.dispatchEvent(new Event("resize"));
+    }, height);
+  }
+
+  test("recepția cu multe produse", async ({ page }) => {
+    await page.goto("/inbound?date=2026-11-19");
+    await page.getByRole("row", { name: /AV-TAB-01/ }).getByRole("link", { name: "Recepție" }).tap();
+    const form = page.locator('[data-ref="receive-form"]');
+    await expect(form.getByRole("status")).toHaveText("Totul a venit cum s-a anunțat.");
+    const received = form.getByRole("spinbutton", { name: "Primit: Bandă adezivă 01" });
+    await expect(received).toHaveAttribute("inputmode", "decimal");
+    expect((await received.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await received.tap();
+    await received.fill("46");
+    await page.keyboard.press("Tab");
+    const damaged = form.getByRole("spinbutton", { name: "Deteriorat: Bandă adezivă 01" });
+    await expect(damaged).toBeFocused();
+    await damaged.fill("2");
+    await expect(form.getByText("lipsă 2 BUC, deteriorat 2 BUC")).toBeVisible();
+    await expect(page).toHaveScreenshot("receptie-tableta.png");
+
+    const last = form.getByRole("spinbutton", { name: "Primit: Folie stretch 18" });
+    await last.tap();
+    await showKeyboard(page);
+    const confirm = form.getByRole("button", { name: "Confirmă recepția" });
+    const action = await confirm.boundingBox();
+    expect(action.y + action.height).toBeLessThanOrEqual(586);
+    const field = await last.boundingBox();
+    expect(field.y + field.height).toBeLessThan(action.y);
+    await expect(last).toBeFocused();
+  });
+
+  test("culegerea cu confirmarea la vedere", async ({ page }) => {
+    await page.goto("/warehouse/picking");
+    const row = page.getByRole("row", { name: /CMD-TAB-01/ });
+    await row.getByRole("button", { name: "Culeasă" }).tap();
+    const dialog = page.getByRole("dialog", { name: "Culegerea comenzii CMD-TAB-01" });
+    const first = dialog.getByRole("spinbutton", { name: "Cules: Bandă adezivă 01, raft A-01-01" });
+    await expect(first).toBeFocused();
+    await first.fill("2.5");
+    await page.keyboard.press("Tab");
+    const second = dialog.getByRole("spinbutton", { name: "Cules: Cutii carton 02, raft A-01-01" });
+    await expect(second).toBeFocused();
+    await expect(page).toHaveScreenshot("culegere-tableta.png");
+
+    await showKeyboard(page);
+    const confirm = dialog.getByRole("button", { name: "Culeasă" });
+    const initial = await confirm.boundingBox();
+    expect(initial.y + initial.height).toBeLessThanOrEqual(586);
+    await dialog.locator(".modal-body").evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await expect(dialog.getByText("Lipsă stoc · 5 BUC")).toBeInViewport();
+    expect(await confirm.boundingBox()).toEqual(initial);
+  });
+
+  test("depozitarea cu lista derulabilă și câmpuri pentru touch", async ({ page }) => {
+    await page.goto("/warehouse/putaway");
+    const table = page.getByRole("region", { name: "Tabel depozitare" });
+    const row = table.getByRole("row", { name: /AMB-D01/ });
+    const action = row.getByRole("button", { name: "Depozitează" });
+    const header = table.getByRole("columnheader", { name: "Produs" });
+    expect((await action.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await expect(page).toHaveScreenshot("depozitare-tableta.png");
+
+    const top = (await header.boundingBox()).y;
+    await table.evaluate((el) => { el.scrollTop = 180; });
+    expect(await table.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect((await header.boundingBox()).y).toBe(top);
+    await table.evaluate((el) => { el.scrollTop = 0; });
+
+    await action.tap();
+    const dialog = page.getByRole("dialog", { name: "Depozitezi Cutii carton 01" });
+    const location = dialog.getByLabel("Raftul");
+    const quantity = dialog.getByRole("spinbutton", { name: "Cantitatea (BUC)" });
+    await expect(location).toBeFocused();
+    await expect(location).toHaveValue("A-01-01");
+    expect((await location.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await expect(quantity).toHaveAttribute("inputmode", "decimal");
+    expect((await quantity.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press("Tab");
+    await expect(quantity).toBeFocused();
+    await quantity.fill("24");
+    await expect(page).toHaveScreenshot("dialog-depozitare-tableta.png");
+
+    const confirm = dialog.getByRole("button", { name: "Depozitează" });
+    const initial = await confirm.boundingBox();
+    expect(initial.y + initial.height).toBeGreaterThan(266);
+    await showKeyboard(page, 250);
+    const footer = await confirm.boundingBox();
+    expect(footer.y + footer.height).toBeLessThanOrEqual(266);
+    const field = await quantity.boundingBox();
+    const body = await dialog.locator(".modal-body").boundingBox();
+    expect(field.y).toBeGreaterThanOrEqual(body.y);
+    expect(field.y + field.height).toBeLessThanOrEqual(body.y + body.height);
+    await expect(quantity).toBeFocused();
+    await dialog.getByRole("button", { name: "Renunță" }).tap();
+    await expect(dialog).toBeHidden();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    await expect(row.getByText("Raft sugerat A-01-01")).toBeInViewport();
+    await expect(row.getByText("În recepție de la 19.11 09:01")).toBeInViewport();
+    await expect(action).toBeInViewport();
+    expect(await table.evaluate((el) => el.scrollWidth)).toBe(await table.evaluate((el) => el.clientWidth));
+  });
+});
+
+test.describe("Încărcare pe tabletă și telefon", () => {
+  test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true });
+
+  test("încărcarea afișează progresul, ordinea opririlor și lipsurile", async ({ page }) => {
+    await page.goto("/warehouse/loading?date=2026-11-19");
+    await expect(page.getByRole("progressbar", { name: "Încărcături confirmate" })).toHaveAttribute("aria-valuetext", "1 din 3 încărcate");
+    const date = page.getByLabel("Planul din");
+    expect((await date.boundingBox()).height).toBeGreaterThanOrEqual(44);
+
+    const truck = page.getByRole("region", { name: "B 42 TMS", exact: true });
+    const table = truck.getByRole("region", { name: "Comenzi pentru B 42 TMS" });
+    const first = table.getByRole("row").nth(1);
+    await expect(first.getByRole("cell").nth(0)).toHaveText("1");
+    await expect(first.getByRole("cell").nth(1)).toHaveText("12");
+    await expect(first.getByText("INC-V12", { exact: true })).toBeVisible();
+    const confirm = truck.getByRole("button", { name: "Confirmă încărcarea pentru B 42 TMS" });
+    await expect(confirm).toBeEnabled();
+    expect((await confirm.boundingBox()).height).toBeGreaterThanOrEqual(44);
+
+    const waiting = page.getByRole("region", { name: "Platformă curierat", exact: true });
+    await expect(waiting.getByRole("button")).toBeDisabled();
+    await expect(waiting.getByText("O comandă de cules")).toBeVisible();
+    await expect(waiting.getByText("O comandă cu lipsuri")).toBeVisible();
+    await expect(waiting.getByRole("row", { name: /CMD-TAB-01/ }).getByText("Lipsuri la culegere")).toBeVisible();
+
+    const loaded = page.getByRole("region", { name: "Curier", exact: true });
+    await expect(loaded.getByText("Încărcată", { exact: true })).toBeVisible();
+    await expect(loaded.getByText("la 19.11 10:30, Ana Popescu")).toBeVisible();
+    await expect(page).toHaveScreenshot("incarcare-tableta.png");
+
+    const header = table.getByRole("columnheader", { name: "Ordine", exact: true });
+    const top = (await header.boundingBox()).y;
+    await table.evaluate((el) => { el.scrollTop = 130; });
+    expect(await table.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect((await header.boundingBox()).y).toBe(top);
+    await table.evaluate((el) => { el.scrollTop = 0; });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(first.getByText("Oprirea 12")).toBeInViewport();
+    await expect(first.getByText("2 colete")).toBeInViewport();
+    await expect(confirm).toBeInViewport();
+    expect(await table.evaluate((el) => el.scrollWidth)).toBe(await table.evaluate((el) => el.clientWidth));
+    await expect(page).toHaveScreenshot("incarcare-mobil.png");
+
+    await date.fill("2026-11-17");
+    await expect(page.getByText("Planul din 17.11.2026 nu e confirmat", { exact: false })).toBeVisible();
+  });
+});
+
+test.describe("Locații pe tabletă și telefon", () => {
+  test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true });
+
+  test("harta locațiilor, căutarea și detaliile raftului", async ({ page }) => {
+    await page.goto("/warehouse/locations");
+    const aisle = page.getByRole("region", { name: "Rafturi din rândul B" });
+    const blocked = aisle.getByRole("button", { name: "Detalii raft B-03-2, blocată" });
+    await expect(blocked.getByText("Inventar în curs")).toBeInViewport();
+    expect((await blocked.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await expect(page).toHaveScreenshot("locatii-tableta.png");
+
+    const last = aisle.getByRole("button", { name: /Detalii raft B-08-2/ });
+    await expect(last).not.toBeInViewport();
+    await aisle.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+    await expect(last).toBeInViewport();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const query = page.getByRole("searchbox", { name: "Căutare" });
+    await query.fill("folie de protectie");
+    await page.getByRole("button", { name: "Caută", exact: true }).tap();
+    const results = page.getByRole("region", { name: "O locație găsită" });
+    const result = results.getByRole("button");
+    await expect(result).toHaveCount(1);
+    await expect(result.getByText("Folie de protecție")).toBeVisible();
+    await expect(result.getByText("12,50 KG", { exact: false })).toBeVisible();
+    await result.tap();
+
+    const detail = page.getByRole("dialog", { name: "Raftul B-03-2" });
+    const close = detail.getByRole("button", { name: "Închide" });
+    await expect(close).toBeFocused();
+    await expect(detail.getByText("Inventar în curs")).toBeVisible();
+    const stock = detail.getByRole("list", { name: "Produse în raft" });
+    await expect(stock.getByRole("listitem")).toHaveCount(2);
+    await expect(stock.getByText("Cutii carton întărit")).toBeVisible();
+    await expect(detail.getByRole("button", { name: "Deblochează raftul" })).toBeVisible();
+    await expect(page).toHaveScreenshot("locatii-detalii-mobil.png");
+    await page.keyboard.press("Escape");
+    await expect(detail).toBeHidden();
+    await expect(result).toBeFocused();
+
+    await query.fill("b-08-2");
+    await page.getByRole("button", { name: "Caută", exact: true }).tap();
+    await results.getByRole("button", { name: "Detalii raft B-08-2, liberă" }).tap();
+    const editor = page.getByRole("dialog", { name: "Raftul B-08-2" });
+    const reason = editor.getByLabel("Motivul blocării");
+    await expect(reason).toBeVisible();
+    await expect(reason).not.toBeFocused();
+    await reason.fill("Control vizual");
+    await editor.getByRole("button", { name: "Blochează raftul" }).tap();
+    const changed = results.getByRole("button", { name: "Detalii raft B-08-2, blocată" });
+    await expect(changed.getByText("Control vizual")).toBeVisible();
+    await changed.tap();
+    await editor.getByRole("button", { name: "Deblochează raftul" }).tap();
+    await expect(results.getByRole("button", { name: "Detalii raft B-08-2, liberă" })).toBeVisible();
+    await page.getByRole("link", { name: "Resetează căutarea" }).tap();
+    await expect(aisle).toBeVisible();
+  });
+});

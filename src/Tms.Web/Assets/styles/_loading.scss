@@ -3,16 +3,94 @@
 // Încărcare: câte o încărcătură pe mașină sau transportator, cu comenzile în ordinea
 // încărcării și starea culegerii fiecăreia.
 
-.load-card {
-  margin-bottom: 0.75rem;
+.loading-toolbar {
+  justify-content: space-between;
+  column-gap: 1rem;
+}
 
-  .tms-card-head {
-    flex-wrap: wrap;
+.loading-plan {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: end;
+  gap: 0.25rem 0.75rem;
+
+  > .small {
+    padding-block: 0.375rem;
   }
 }
 
-.load-table td {
-  white-space: nowrap;
+.loading-progress {
+  display: grid;
+  gap: 0.25rem;
+  width: 10rem;
+  max-width: 100%;
+  font-size: 0.75rem;
+
+  strong {
+    font-weight: 600;
+  }
+
+  .progress {
+    --#{$prefix}progress-height: 4px;
+  }
+}
+
+.load-card {
+  margin-bottom: 0.75rem;
+}
+
+.load-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1rem;
+  padding: 0.625rem 0.75rem;
+}
+
+.load-identity,
+.load-state {
+  display: grid;
+  gap: 0.125rem;
+  overflow-wrap: anywhere;
+}
+
+.load-activity {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+}
+
+.load-state .status-chip {
+  font-weight: 600;
+  white-space: normal;
+}
+
+.load-action {
+  flex-shrink: 0;
+}
+
+.load-table {
+  .status-chip {
+    white-space: normal;
+  }
+
+  .statusbar-dot {
+    flex-shrink: 0;
+  }
+
+  td {
+    overflow-wrap: anywhere;
+  }
+}
+
+.load-order-number,
+.load-cell-detail {
+  display: block;
+}
+
+.load-cell-detail {
+  font-size: 0.75rem;
+  color: $ink-2;
 }
 
 .load-hint {
@@ -21,4 +99,46 @@
   font-size: 0.75rem;
   color: $ink-2;
   border-top: $border-width solid $line;
+}
+
+@include media-breakpoint-up(sm) {
+  @media (min-height: 560px) {
+    .load-card .list-table {
+      max-block-size: min(26rem, 50vh);
+    }
+  }
+}
+
+@include media-breakpoint-down(sm) {
+  .loading-plan,
+  .load-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .loading-plan > .small {
+    padding-block: 0;
+  }
+
+  .loading-progress {
+    width: min(100%, 8rem);
+  }
+
+  .load-activity {
+    justify-content: space-between;
+  }
+
+  .load-table :is(td, th) {
+    padding-inline: 0.5rem;
+  }
+
+  .load-cell-detail.d-sm-none {
+    white-space: nowrap;
+  }
+}
+
+@media (pointer: coarse) {
+  .loading-toolbar .form-control,
+  .load-action {
+    min-height: 44px;
+  }
 }

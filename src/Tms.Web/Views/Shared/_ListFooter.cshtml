@@ -1,0 +1,8 @@
+@model (string Summary, Pager? Pagination)
+<div class="list-footer">
+  <span class="small text-body-secondary">@Model.Summary</span>
+  @if (Model.Pagination is { HasPages: true } pager)
+  {
+    @await Html.PartialAsync("~/Views/Shared/_Pagination.cshtml", pager)
+  }
+</div>

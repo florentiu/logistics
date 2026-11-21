@@ -1,9 +1,9 @@
 @model Tms.Web.Modules.Labels.Http.LabelSheets
 @using Tms.Web.Modules.Labels.Http
+@inject Vite Vite
 @*
-  Foile din tiplă, gata de printat (A6, sau 4 pe o pagină A4). Pagina nu încarcă interfața
-  aplicației: bara de sus ia culorile temei standard (aceleași valori ca Assets/styles/_tokens.scss),
-  iar foile rămân alb-negru, pentru imprimantă.
+  Foile din tiplă, gata de printat (A6, sau 4 pe o pagină A4). Bara de sus folosește
+  stylesheet-ul comun al temei. Foile sunt alb-negru pentru imprimantă.
 *@
 @{
     Layout = null;
@@ -15,23 +15,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>@Model.Title · TMS</title>
+  @Html.Raw(Vite.ThemeTag(Url.Content("~/")))
   <style>
     /* A6 se dă în milimetri: cuvântul „A6” nu e recunoscut de toate browserele */
     @@page { size: @(format == "a4" ? "210mm 297mm" : "105mm 148mm"); margin: 0; }
-
-    /* tema standard (Assets/styles/_tokens.scss) */
-    :root {
-      --tms-bg: #f5f6f7;
-      --tms-surface: #ffffff;
-      --tms-line: #e5e5e5;
-      --tms-ink: #131e29;
-      --tms-ink-2: #556b82;
-      --tms-ink-3: #758ca4;
-      --tms-accent: #0070f2;
-      --tms-accent-ink: #ffffff;
-      --tms-radius: 0px;
-      --tms-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    }
 
     :root { color-scheme: light; --ink: #111; --muted: #555; --line: #c9c9c9; }
     * { box-sizing: border-box; }

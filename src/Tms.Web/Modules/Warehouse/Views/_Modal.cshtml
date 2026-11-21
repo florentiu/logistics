@@ -1,20 +1,9 @@
 @model IReadOnlyList<Tms.Warehouse.Location>
 @* Fereastra pașilor (Assets/pages/warehouse.js): depozitarea pe un raft, blocarea și deblocarea unei locații. Model: rafturile în care se poate pune marfă. *@
-<div class="modal fade" tabindex="-1" data-ref="modal" aria-hidden="true">
-  <div class="modal-dialog">
-    <form class="modal-content" data-ref="modal-form">
-      <div class="modal-header"><h2 class="modal-title fs-6" data-ref="modal-title"></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Închide"></button></div>
-      <div class="modal-body" data-ref="modal-body"></div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Renunță</button>
-        <button type="submit" class="btn btn-sm btn-primary" data-ref="modal-submit">Salvează</button>
-      </div>
-    </form>
-  </div>
-  <datalist id="racks">
-    @foreach (var rack in Model)
-    {
-      <option value="@rack.Code"></option>
-    }
-  </datalist>
-</div>
+@await Html.PartialAsync("~/Views/Shared/_ActionModal.cshtml")
+<datalist id="racks">
+  @foreach (var rack in Model)
+  {
+    <option value="@rack.Code"></option>
+  }
+</datalist>

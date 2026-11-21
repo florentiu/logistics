@@ -130,22 +130,32 @@ paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de re
 
 ## Design
 
-O singură temă, cea standard: culorile SAP Fiori Horizon (gri rece, albastru doar pe acțiuni),
-colțuri drepte, IBM Plex, fără umbre.
+Tema TMS folosește gri grafit pentru bara de navigare, albastru închis pentru acțiuni și
+selecții și gri neutru pentru suprafețe. Panoul principal grupează indicatorii zilei, iar
+listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM Plex Sans,
+încărcat local, iar codurile folosesc IBM Plex Mono.
 
-- Toate culorile, colțurile și fonturile sunt variabile CSS (`--tms-*`), în
-  `Assets/styles/_tokens.scss`; Bootstrap și harta sunt legate de ele în
-  `Assets/styles/_skin.scss`. JS-ul și scena 3D citesc aceleași variabile (`token()` din
-  `Assets/tms/format.js`). Foile de tipărit le scriu și ele, cu aceleași valori (un test
-  verifică).
+- Culorile, colțurile și fonturile se editează în `Assets/styles/_tokens.scss`.
+  Din aceleași valori se compilează Bootstrap și stylesheet-ul `theme.scss`, încărcat de
+  aplicație și de pagina de print. Bootstrap și harta folosesc variabilele `--tms-*` prin
+  `Assets/styles/_skin.scss`, iar JavaScript și scena 3D le citesc cu `token()`.
+- Formularul comun de dialog este `Views/Shared/_ActionModal.cshtml`. Modulele Sosiri,
+  Depozit și Expedieri îi completează titlul, câmpurile și acțiunea de salvare.
+- Comenzi, Stoc, Sosiri, Depozitare și Expedieri folosesc panoul din `Assets/styles/_list.scss`.
+  Filtrele sunt deasupra tabelului, iar sumarul și paginarea stau în
+  `Views/Shared/_ListFooter.cshtml`.
+- În Recepție, Depozitare și Culegere, câmpurile de cantitate stau lângă produs. Bara de
+  confirmare rămâne vizibilă la derulare și când tastatura virtuală micșorează zona de lucru.
 - Culoarea vine din date (metode de transport, curse), din paletele de grafice ale aceluiași
   design system.
 - Densitatea e de aplicație de lucru: text de 13 px, câmpuri și butoane de ~30 px, rânduri de
-  tabel de 32 px, etichete mici fără majuscule rărite (`@include label` din
-  `Assets/styles/_config.scss`). Pagina are toată lățimea ferestrei: navigarea stă sus (vezi
-  „Navigare”).
-- Sigla firmei din Setări apare în bara de sus și pe pagina de login (`/company-logo` se vede
-  și fără cont).
+  tabel de 32 px și etichete mici (`@include label` din `Assets/styles/_config.scss`). Pagina
+  folosește toată lățimea ferestrei. Navigarea pe secțiuni și taburile stau deasupra titlului
+  paginii (vezi „Navigare”).
+- Bara de sus afișează numele firmei din Setări. Sigla configurată apare pe pagina de login
+  (`/company-logo` se vede și fără cont).
+- Pictogramele Tabler Outline sunt în `src/Tms.Web/wwwroot/icons/tabler.svg`. View-urile le
+  folosesc prin `<tms-icon name="…" />`, iar paginile JavaScript prin `icon()` din `Assets/tms/icon.js`.
 
 ## Expedieri
 
@@ -232,7 +242,7 @@ etapa zilei.
 
 Fără bară laterală: pagina are toată lățimea, iar navigarea stă în două rânduri sus.
 
-- **Bara de sus** (`Views/Shared/_Shell.cshtml`): butonul cu toate paginile, sigla firmei (duce
+- **Bara de sus** (`Views/Shared/_Shell.cshtml`): butonul cu toate paginile, numele firmei (duce
   la panoul principal), **secțiunile**, căutarea și contul. Secțiunile sunt domeniile
   produsului, în ordinea drumului mărfii (`Modules/Area`; azi Sosiri, Depozit și Transport). O
   secțiune apare de îndată ce un modul pornit are pagini în ea. Administrarea (Setări) stă în
@@ -306,9 +316,9 @@ intră marfa, și de Comenzi, pentru care se culege).
   Încărcată (`Tms.Warehouse.PickStatus`); culegerea și încărcarea intră în istoric.
 - **Stoc** (`/warehouse`): pe produs, totalul, cât e în recepție, cât e în zona de expediere și
   pe ce rafturi.
-- **Locații** (`/warehouse/locations`): rafturile pe rânduri (codul: rând-coloană-nivel,
-  „B-04-2”), libere, ocupate sau blocate. Dintr-o locație blocată (cu motiv) nu se mai pune și
-  nu se mai culege.
+- **Locații** (`/warehouse/locations`): harta rafturilor pe rânduri și niveluri. Căutarea după
+  codul raftului, codul produsului sau denumire afișează locațiile găsite. Deschide un raft pentru
+  stoc, motivul blocării și acțiunea de blocare sau deblocare.
 - **Mișcări** (`/warehouse/moves`): registrul de stoc al zilei: intrările din recepție,
   depozitările, culegerile și încărcările, cu avizul sau comanda și cine le-a făcut. Stocul se
   schimbă doar printr-o mișcare, deodată cu registrul.
@@ -333,11 +343,11 @@ Depozit și de Planificare). Planul confirmat seara pleacă a doua zi dimineaț�
   zi): câte o încărcătură pentru fiecare mașină din flotă și pentru fiecare transportator din
   plan, cu comenzile, coletele și starea culegerii fiecărei comenzi.
 - **Ordinea încărcării:** la mașini, ultima oprire intră prima, ca prima livrare să fie la ușă
-  (coloana # e ordinea de încărcare, Oprirea e locul pe traseu).
-- **Stările:** Se culege (mai sunt comenzi neculese sau fără listă) → Gata de încărcare →
-  Încărcată (cu ora și omul). „Încărcată” e permis doar când tot e cules; atunci marfa
-  comenzilor iese din depozit, iar încărcarea intră în istoric. O comandă fără produse din
-  depozit sau încărcată deja din Culegere nu ține încărcătura.
+  (Ordine indică poziția la încărcare, iar Oprirea indică locul pe traseu).
+- **Stările:** fiecare încărcătură arată câte comenzi mai sunt de cules, dacă este gata de
+  încărcare sau cine a confirmat-o și când. Lipsurile apar în rezumatul încărcăturii și lângă
+  comanda afectată. „Confirmă încărcarea” devine disponibil după culegerea comenzilor cu
+  produse din depozit. Marfa culeasă iese atunci din stoc, iar încărcarea intră în istoric.
 - Fără modulul acesta, Depozitul încarcă pe comandă, din Culegere.
 
 ## De rezolvat
@@ -421,9 +431,9 @@ dotnet test           # nucleul în memorie și aplicația pe PostgreSQL (baza t
 npm run build         # interfața
 ```
 
-- **CI** (`.github/workflows/ci.yml`) rulează la fiecare push și pull request: compilarea și
-  toate testele .NET pe PostgreSQL 17, plus build-ul interfeței.
-- Toate testele folosesc aceleași date fixe: 3 dube și comenzile din 12–18.11.2026, în
+- **CI** (`.github/workflows/ci.yml`) compilează aplicația și interfața, rulează testele .NET
+  pe PostgreSQL 17 și rulează testele Playwright la fiecare push și pull request.
+- Testele .NET folosesc date fixe: 3 dube și comenzile din 12–18.11.2026, în
   `tests/Support/fixtures/`, cu ceasul oprit la 18.11.2026, 17:00. Sunt doar pentru teste,
   aplicația nu le încarcă niciodată.
 - `tests/Tms.Core.Tests`: nucleul în memorie (`Unit`), plus testele de arhitectură și cele de
@@ -440,3 +450,36 @@ administrator, pe o bază cu comenzile și planul de azi (de exemplu o copie a u
 ```sh
 TMS_URL=http://localhost:5000 TMS_EMAIL=… TMS_PASSWORD=… npm run test:e2e
 ```
+
+### Regresii vizuale și fluxul de depozit
+
+Playwright compară listele Sosiri și Expedieri, dialogul de alocare a rampei și meniul pe mobil
+cu imaginile din `tests/visual/reference/`. Încărcarea și Locațiile au capturi pe tabletă și telefon.
+Testele pentru Recepție, Depozitare și Culegere verifică și
+editarea pe tabletă, derularea și confirmarea cu zona vizibilă redusă. Testul de flux verifică
+recepția cu diferențe, depozitarea pe raft, culegerea parțială și ieșirea mărfii din stoc la
+încărcarea comenzii. La eșec, CI atașează trasarea
+Playwright, jurnalul aplicației și diferențele de imagine, dacă există.
+
+Pentru a verifica o schimbare local, pornește aplicația pe o bază nouă, migrată, cu un cont
+de administrator de test. Încarcă `tests/visual/seed.sql` pentru capturi. Folosește aceeași
+imagine Chromium ca în CI pentru a compara sau actualiza referințele. Pe Docker Desktop poți
+folosi adresa `http://host.docker.internal:5319`, iar pe Linux `--network host` cu
+`http://127.0.0.1:5319`.
+
+```sh
+export TMS_VISUAL_URL=http://host.docker.internal:5319
+export TMS_VISUAL_EMAIL=vizual@example.test TMS_VISUAL_PASSWORD=…
+docker run --rm --init --ipc=host --platform linux/amd64 \
+  --user "$(id -u):$(id -g)" --env HOME=/tmp \
+  --env TMS_VISUAL_URL --env TMS_VISUAL_EMAIL --env TMS_VISUAL_PASSWORD \
+  --volume "$PWD:/work" --workdir /work \
+  mcr.microsoft.com/playwright:v1.49.1-noble npm run test:visual
+```
+
+După capturi, încarcă `tests/visual/warehouse-flow.sql` și folosește `npm run test:warehouse`
+în aceeași comandă Docker. Încarcă din nou scriptul SQL înainte de fiecare rulare a fluxului.
+Scriptul reface avizul, comanda și stocul fictiv folosite de test.
+
+Adaugă `-- --update-snapshots` după `npm run test:visual` când o modificare de design schimbă
+intenționat referințele. Verifică imaginile actualizate înainte de commit.

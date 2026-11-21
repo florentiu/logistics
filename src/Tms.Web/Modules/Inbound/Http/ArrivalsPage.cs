@@ -24,10 +24,10 @@ public sealed record ArrivalsPage(
 {
     public string Day => Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    /// <summary>Adresa listei cu altă stare (null: toate), pe aceeași zi și cu aceeași căutare.</summary>
-    public string Link(ArrivalStatus? status) =>
+    /// <summary>Adresa listei pe aceeași zi, cu starea și, opțional, căutarea.</summary>
+    public string Link(ArrivalStatus? status, bool keepFilters = true) =>
         "inbound" + QueryString.Create(
-            new[] { ("date", Day), ("status", status?.Value ?? ""), ("q", Query) }
+            new[] { ("date", Day), ("status", status?.Value ?? ""), ("q", keepFilters ? Query : "") }
                 .Where(p => p.Item2.Length > 0)
                 .Select(p => KeyValuePair.Create(p.Item1, (string?)p.Item2)));
 

@@ -1,5 +1,6 @@
 import { Toast } from "bootstrap";
 import { esc } from "./format.js";
+import { icon } from "./icon.js";
 
 let container;
 
@@ -17,7 +18,7 @@ export function toast(message, color = "success") {
   el.innerHTML = `
     <div class="d-flex">
       <div class="toast-body">${esc(message)}</div>
-      <button type="button" class="btn-close${color === "warning" ? "" : " btn-close-white"} me-2 m-auto" data-bs-dismiss="toast" aria-label="Închide"></button>
+      <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Închide">${icon("x")}</button>
     </div>`;
   container.append(el);
   el.addEventListener("hidden.bs.toast", () => el.remove());

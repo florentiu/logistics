@@ -3,7 +3,6 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Tms.Settings;
-using Tms.Tests.Support;
 using Tms.Web.Modules;
 using Tms.Web.Tests.Support;
 
@@ -16,7 +15,7 @@ namespace Tms.Web.Tests.Feature;
 /// <c>AuthTest.php</c> și <c>CompanyModulesTest.php</c>, plus teste noi pentru ce scrie pe foi.
 /// </summary>
 [Collection(DatabaseTests.Name)]
-public sealed partial class LabelsPagesTest(TestDatabase database) : IAsyncLifetime
+public sealed class LabelsPagesTest(TestDatabase database) : IAsyncLifetime
 {
     private readonly TmsApp app = new();
 
@@ -203,18 +202,17 @@ public sealed partial class LabelsPagesTest(TestDatabase database) : IAsyncLifet
     }
 
     [Fact]
-    public async Task TheSheetsUseTheStandardTheme()
+    public async Task TheSheetsLoadOnlyTheSharedStylesheet()
     {
         var (order, _) = await OrderAsync();
-        var page = await PageAsync($"/labels/order/{order}");
-        var tokens = await File.ReadAllTextAsync(Path.Combine(Repository.Root, "src", "Tms.Web", "Assets", "styles", "_tokens.scss"));
+        var sheet = await PageAsync($"/labels/order/{order}");
+        var appPage = await PageAsync("/labels");
+        var stylesheet = $"<link rel=\"stylesheet\" href=\"/build/{TmsApp.ThemeStyle}\">";
 
-        // aceleași valori ca interfața (pagina de tipărit n-o încarcă)
-        foreach (Match token in TokenPattern().Matches(Between(page, "/* tema standard", "}")))
-        {
-            Assert.Contains($"{token.Groups[1].Value}: {token.Groups[2].Value};", tokens, StringComparison.Ordinal);
-        }
-        Assert.Equal(10, TokenPattern().Count(Between(page, "/* tema standard", "}")));
+        Assert.Contains(stylesheet, appPage, StringComparison.Ordinal);
+        Assert.Contains(stylesheet, sheet, StringComparison.Ordinal);
+        Assert.DoesNotContain(TmsApp.MainStyle, sheet, StringComparison.Ordinal);
+        Assert.DoesNotContain(TmsApp.MainScript, sheet, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -266,7 +264,4 @@ public sealed partial class LabelsPagesTest(TestDatabase database) : IAsyncLifet
 
         return text[start..text.IndexOf(to, start, StringComparison.Ordinal)];
     }
-
-    [GeneratedRegex("(--tms-[a-z0-9-]+): ([^;]+);")]
-    private static partial Regex TokenPattern();
 }

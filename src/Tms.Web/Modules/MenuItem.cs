@@ -4,7 +4,7 @@ namespace Tms.Web.Modules;
 
 /// <summary>
 /// O pagină din meniu: secțiunea, adresa (o cale fără „/” la capete, relativă la aplicație),
-/// numele, iconița (SVG, doar conținutul), locul în secțiune și scurtătura (G + literă).
+/// numele, numele pictogramei Tabler, locul în secțiune și scurtătura (G + literă).
 /// </summary>
 public sealed record MenuItem
 {

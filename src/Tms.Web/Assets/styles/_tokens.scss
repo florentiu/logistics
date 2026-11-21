@@ -1,59 +1,54 @@
-// Tokenurile de design: tema standard, singura (culorile SAP Horizon, bara de sus deschisă).
-// Foile de tipărit (Modules/Labels/Views/Print.cshtml) le scriu și ele, cu aceleași valori.
+// Valorile temei TMS, folosite de Bootstrap la compilare și de stylesheet-ul comun.
 
-:root {
-  --tms-bg: #f5f6f7;
-  --tms-surface: #ffffff;
-  --tms-surface-2: #eff1f2;
-  --tms-line: #e5e5e5;
-  --tms-line-strong: #d9d9d9;
-  --tms-ink: #131e29;
-  --tms-ink-2: #556b82;
-  --tms-ink-3: #758ca4;
+$values: (
+  bg: #f3f4f4,
+  surface: #ffffff,
+  surface-2: #eceeef,
+  line: #d9dcdf,
+  line-strong: #b7bcc1,
+  ink: #26292d,
+  ink-2: #494e54,
+  ink-3: #5e646b,
 
-  --tms-accent: #0070f2;
-  --tms-accent-ink: #ffffff;
+  accent: #244f79,
+  accent-ink: #ffffff,
 
-  --tms-danger: #aa0808;
-  --tms-warning: #e76500;
-  --tms-success: #256f3a;
+  danger: #a92832,
+  warning: #8b4b12,
+  success: #246746,
 
   // metodele de transport
-  --tms-flota: #30914c;
-  --tms-carrier-1: #168eff; // transportatorii, în ordinea culorilor alese în Setări
-  --tms-carrier-2: #c87b00;
-  --tms-carrier-3: #8b47d7;
-  --tms-carrier-4: #049f9a;
-  --tms-carrier-5: #df1278;
-  --tms-carrier-6: #75980b;
-  --tms-neplanificat: #f53232;
+  flota: #30914c,
+  carrier-1: #168eff, // transportatorii, în ordinea culorilor alese în Setări
+  carrier-2: #c87b00,
+  carrier-3: #8b47d7,
+  carrier-4: #049f9a,
+  carrier-5: #df1278,
+  carrier-6: #75980b,
+  neplanificat: #f53232,
 
   // cursele și opririle (hartă, 3D, liste)
-  --tms-stop-1: #168eff;
-  --tms-stop-2: #c87b00;
-  --tms-stop-3: #75980b;
-  --tms-stop-4: #df1278;
-  --tms-stop-5: #8b47d7;
-  --tms-stop-6: #049f9a;
-  --tms-stop-7: #0070f2;
-  --tms-stop-8: #cc00dc;
-  --tms-stop-9: #798c77;
-  --tms-stop-10: #da6c6c;
-  --tms-on-stop: #ffffff; // textul pe culorile curselor
+  stop-1: #168eff,
+  stop-2: #c87b00,
+  stop-3: #75980b,
+  stop-4: #df1278,
+  stop-5: #8b47d7,
+  stop-6: #049f9a,
+  stop-7: #0070f2,
+  stop-8: #cc00dc,
+  stop-9: #798c77,
+  stop-10: #da6c6c,
+  on-stop: #ffffff, // textul pe culorile curselor
 
-  // bara de sus (implicit deschisă: aceleași culori ca pagina)
-  --tms-shell-bg: #ffffff;
-  --tms-shell-ink: #131e29;
-  --tms-shell-ink-2: #556b82;
-  --tms-shell-line: #e5e5e5;
-  --tms-shell-hover: #eff1f2;
-  --tms-shell-accent: #0070f2;
+  shell-bg: #292d32,
+  shell-ink: #ffffff,
+  shell-ink-2: #d2d5d8,
+  shell-line: #575d64,
+  shell-hover: #3b4045,
+  shell-accent: #eef0f1,
 
-  --tms-radius: 0px;
-  --tms-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --tms-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  // derivate (nu se aleg separat)
-  --tms-accent-soft: color-mix(in srgb, var(--tms-accent) 9%, var(--tms-surface));
-  --tms-focus: color-mix(in srgb, var(--tms-accent) 55%, transparent);
-}
+  radius: 4px,
+  overlay-shadow: 0 8px 24px #26292d26,
+  font: ("IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif),
+  font-mono: ("IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace),
+);

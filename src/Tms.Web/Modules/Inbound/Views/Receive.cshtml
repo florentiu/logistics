@@ -34,49 +34,67 @@
     <div class="alert alert-success small">Diferențe lămurite la @resolvedAt.Format("dd.MM HH:mm"): @arrival.Resolution</div>
   }
 
-  <form class="tms-card table-scroll" data-ref="receive-form" data-arrival="@arrival.Id" data-back="@back" novalidate>
-    <table class="table align-middle tms-table receive-table">
-      <thead>
-        <tr>
-          <th>Cod</th>
-          <th>Produs</th>
-          <th>UM</th>
-          <th class="num">Anunțat</th>
-          <th class="num">Primit</th>
-          <th class="num">Deteriorat</th>
-          <th>Diferență</th>
-        </tr>
-      </thead>
-      <tbody>
+  @if (open)
+  {
+    <form class="tms-card receive-entry" data-ref="receive-form" data-arrival="@arrival.Id" data-back="@back" novalidate>
+      <ul class="quantity-lines" role="list" aria-label="Produse de recepționat">
         @foreach (var line in arrival.Lines)
         {
-          <tr data-line="@line.Code" data-expected="@Texts.Number(line.Expected)" data-unit="@line.Unit">
-            <td class="mono">@line.Code</td>
-            <td>@line.Name</td>
-            <td>@line.Unit</td>
-            <td class="num">@Quantity.Format(line.Expected)</td>
-            @if (open)
-            {
-              <td class="num"><input type="number" class="form-control form-control-sm num-input" name="received" value="@Texts.Number(line.Expected)" min="0" step="any" required aria-label="@("Primit: " + line.Name)"></td>
-              <td class="num"><input type="number" class="form-control form-control-sm num-input" name="damaged" value="0" min="0" step="any" aria-label="@("Deteriorat: " + line.Name)"></td>
-              <td class="cell-muted" data-ref="issue">—</td>
-            }
-            else
-            {
+          <li class="quantity-line receive-line" data-line="@line.Code" data-expected="@Texts.Number(line.Expected)" data-unit="@line.Unit">
+            <div class="quantity-product">
+              <strong>@line.Name</strong>
+              <span class="quantity-meta"><span class="mono">@line.Code</span> · Anunțat @Quantity.Format(line.Expected) @line.Unit</span>
+            </div>
+            <div class="quantity-fields">
+              <label class="quantity-field">
+                <span>Primit</span>
+                <input type="number" inputmode="decimal" name="received" value="@Texts.Number(line.Expected)" min="0" step="any" class="form-control" required aria-label="@("Primit: " + line.Name)">
+              </label>
+              <label class="quantity-field">
+                <span>Deteriorat</span>
+                <input type="number" inputmode="decimal" name="damaged" value="0" min="0" step="any" class="form-control" aria-label="@("Deteriorat: " + line.Name)">
+              </label>
+            </div>
+            <span class="receive-difference cell-muted" data-ref="issue">—</span>
+          </li>
+        }
+      </ul>
+      <div class="receive-actions quantity-actions">
+        <span class="small text-body-secondary" data-ref="summary" role="status"></span>
+        <button type="submit" class="btn btn-primary btn-sm">Confirmă recepția</button>
+      </div>
+    </form>
+  }
+  else
+  {
+    <div class="tms-card table-scroll">
+      <table class="table align-middle tms-table receive-table">
+        <thead>
+          <tr>
+            <th>Cod</th>
+            <th>Produs</th>
+            <th>UM</th>
+            <th class="num">Anunțat</th>
+            <th class="num">Primit</th>
+            <th class="num">Deteriorat</th>
+            <th>Diferență</th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach (var line in arrival.Lines)
+          {
+            <tr data-line="@line.Code" data-expected="@Texts.Number(line.Expected)" data-unit="@line.Unit">
+              <td class="mono">@line.Code</td>
+              <td>@line.Name</td>
+              <td>@line.Unit</td>
+              <td class="num">@Quantity.Format(line.Expected)</td>
               <td class="num">@(line.Received is { } received ? Quantity.Format(received) : "—")</td>
               <td class="num">@Quantity.Format(line.Damaged)</td>
               <td class="@(line.HasIssue ? "text-danger" : "cell-muted")">@(line.HasIssue ? line.Issue() : "—")</td>
-            }
-          </tr>
-        }
-      </tbody>
-    </table>
-    @if (open)
-    {
-      <div class="receive-actions">
-        <span class="small text-body-secondary" data-ref="summary"></span>
-        <button type="submit" class="btn btn-primary btn-sm">Confirmă recepția</button>
-      </div>
-    }
-  </form>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
 </div>

@@ -19,6 +19,6 @@ public sealed class HistoryModule : Module
 
     public override IReadOnlyList<MenuItem> Menu =>
     [
-        new(Area.Transport, "history", "Istoric", """<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>""", 50, key: "i"),
+        new(Area.Transport, "history", "Istoric", "history", 50, key: "i"),
     ];
 }

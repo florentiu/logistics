@@ -1,6 +1,7 @@
 import { Modal } from "bootstrap";
 import { api } from "../tms/store.js";
 import { esc, num } from "../tms/format.js";
+import { fitEditorViewport } from "../tms/editor-viewport.js";
 import { toast } from "../tms/toast.js";
 import { visit } from "../navigator.js";
 
@@ -30,7 +31,7 @@ export function mount(root, page) {
 function actions(root, page, modalEl, ref) {
   const modal = new Modal(modalEl);
   page.cleanup(() => modal.dispose());
-  const docks = (modalEl.dataset.docks ?? "").split(",").filter(Boolean);
+  const docks = (root.dataset.docks ?? "").split(",").filter(Boolean);
   let submit = null;
 
   function open(title, body, label, onSubmit) {
@@ -113,6 +114,7 @@ function actions(root, page, modalEl, ref) {
 
 /** Recepția: diferența fiecărui produs, pe loc, și trimiterea cantităților. */
 function receiving(form, ref, page) {
+  fitEditorViewport(form, page);
   const rows = [...form.querySelectorAll("[data-line]")];
   const value = (row, name) => Number(row.querySelector(`[name="${name}"]`).value || 0);
   const qty = (n) => num(n, Number.isInteger(n) ? 0 : 2); // ca Tms\Shared\Quantity::format

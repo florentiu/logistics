@@ -9,6 +9,9 @@
 //  Bootstrap 5.3 încă folosește @import, de aceea și aici e @import.
 // =============================================================
 
+@use "sass:map";
+@use "tokens";
+
 @import "bootstrap/scss/functions";
 
 // ---------- Bootstrap: valori neutre la compilare ----------
@@ -18,14 +21,14 @@ $enable-dark-mode: false;
 $enable-shadows: false;
 $enable-gradients: false;
 
-$primary: #0070f2;
-$body-bg: #f5f6f7;
-$body-color: #131e29;
-$body-secondary-color: #556b82;
-$border-color: #e5e5e5;
+$primary: map.get(tokens.$values, accent);
+$body-bg: map.get(tokens.$values, bg);
+$body-color: map.get(tokens.$values, ink);
+$body-secondary-color: map.get(tokens.$values, ink-2);
+$border-color: map.get(tokens.$values, line);
 
-$font-family-sans-serif: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-$font-family-monospace: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+$font-family-sans-serif: map.get(tokens.$values, font);
+$font-family-monospace: map.get(tokens.$values, font-mono);
 $headings-font-weight: 600;
 
 // Densitate de aplicație de lucru: text de 13 px, câmpuri și butoane de ~30 px,
@@ -65,15 +68,15 @@ $pagination-font-size: 0.8125rem;
 $toast-font-size: 0.8125rem;
 $modal-inner-padding: 1rem;
 
-// Colțuri drepte; la rulare: var(--tms-radius)
-$border-radius: 0;
-$border-radius-sm: 0;
-$border-radius-lg: 0;
-$border-radius-xl: 0;
-$border-radius-xxl: 0;
-$border-radius-pill: 0;
+// Colțurile Bootstrap la compilare; la rulare: var(--tms-radius).
+$border-radius: map.get(tokens.$values, radius);
+$border-radius-sm: $border-radius;
+$border-radius-lg: $border-radius;
+$border-radius-xl: $border-radius;
+$border-radius-xxl: $border-radius;
+$border-radius-pill: $border-radius;
 
-// Fără umbre (nici la focus: focusul e un contur, vezi _skin.scss)
+// Umbrele implicite Bootstrap sunt oprite. _skin.scss le adaugă pe meniuri și ferestre.
 $box-shadow: none;
 $box-shadow-sm: none;
 $box-shadow-lg: none;
@@ -120,8 +123,7 @@ $success: var(--tms-success);
 $radius: var(--tms-radius);
 $font-mono: var(--tms-font-mono);
 
-$shell-height: 44px;  // bara de sus: secțiunile, căutarea, contul
-$tabbar-height: 40px; // taburile secțiunii curente
+$shell-height: 50px;
 
 // Coloanele planului: flota, neplanificat și transportatorii (culorile 1 … 6 ale temei,
 // --tms-carrier-N). Pe element, clasa lane-<culoare> pune --method-color.

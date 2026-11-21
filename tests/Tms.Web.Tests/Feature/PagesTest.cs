@@ -112,7 +112,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
             Assert.Contains($"href=\"/{sibling}\" class=\"tab\" data-label=", tabs);
         }
         Assert.Contains("href=\"/planning\" class=\"tab\" data-label=\"Planificare\" aria-current=\"page\" title=\"Planificare · G P\">Planificare</a>", tabs);
-        Assert.Contains("<h1 class=\"visually-hidden\">Planificare</h1>", tabs);
+        Assert.Contains("<h1 class=\"tabbar-title\">Planificare</h1>", tabs);
         Assert.Contains("<title>Planificare · TMS</title>", page);
 
         // Administrarea are taburile ei
@@ -222,12 +222,15 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
             Assert.DoesNotContain("data-ref=\"phase\"", html); // etapa zilei nu mai e dublată în pagini
         }
 
-        // în bara de sus, firma fără logo: semnul și numele
+        // Antetul afișează numele firmei, inclusiv când are o siglă configurată.
         var shell = Between(await TextAsync(browser, "/settings"), "id=\"shell\"", "class=\"shell-sections\"");
         Assert.Contains("aria-label=\"Panou principal · Firma Test SRL\" title=\"Panou principal · G A\"", shell);
         Assert.Contains("<span class=\"shell-company\" aria-hidden=\"true\">Firma Test SRL</span>", shell);
+        Assert.DoesNotContain("brand-mark", shell, StringComparison.Ordinal);
         await CompanyAsync(new Company(Name: "Firma Test SRL", LogoFile: "logo-firma.png", LogoVersion: 3));
-        Assert.Contains("<span class=\"shell-logo\"><img src=\"/company-logo?v=3\" alt=\"\"></span>", await TextAsync(browser, "/settings"));
+        var shellWithLogoConfigured = Between(await TextAsync(browser, "/settings"), "id=\"shell\"", "class=\"shell-sections\"");
+        Assert.Contains("<span class=\"shell-company\" aria-hidden=\"true\">Firma Test SRL</span>", shellWithLogoConfigured);
+        Assert.DoesNotContain("company-logo", shellWithLogoConfigured, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -252,7 +255,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("data-providers=\"\"", bar);
         Assert.DoesNotContain("Se încarcă", bar);
         Assert.Equal(1, Count(bar, "class=\"statusbar-item\"")); // doar versiunea
-        Assert.Contains("aria-label=\"Panou principal\" title=", html);
+        Assert.DoesNotContain("class=\"shell-brand\"", html);
         Assert.DoesNotContain("shell-company", html);
     }
 

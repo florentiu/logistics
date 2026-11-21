@@ -1,0 +1,5 @@
+/* Ceasul și sumarul zilei depind de momentul rulării. */
+#statusbar .statusbar-left,
+.attention-count {
+  visibility: hidden !important;
+}

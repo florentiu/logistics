@@ -114,10 +114,10 @@ public sealed record ShipmentsPage(
     /// <summary>Rândul are o cerere către transportator al cărei rezultat nu mai vine de la sine: o lămurește omul.</summary>
     public bool IsUnanswered(ShipmentRow row) => row.Pending?.IsUnanswered(Now) == true;
 
-    /// <summary>Adresa listei cu altă stare (null: toate), cu aceeași căutare și același transportator.</summary>
-    public string Link(ShipmentStatus? status) =>
+    /// <summary>Adresa listei cu starea și, opțional, căutarea și transportatorul.</summary>
+    public string Link(ShipmentStatus? status, bool keepFilters = true) =>
         "shipments" + QueryString.Create(
-            new[] { ("status", status?.Value ?? ""), ("q", Query), ("carrier", Carrier) }
+            new[] { ("status", status?.Value ?? ""), ("q", keepFilters ? Query : ""), ("carrier", keepFilters ? Carrier : "") }
                 .Where(p => p.Item2.Length > 0)
                 .Select(p => KeyValuePair.Create(p.Item1, (string?)p.Item2)));
 

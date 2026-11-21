@@ -41,6 +41,8 @@ public sealed class TmsApp(
 
     public const string MainStyle = "assets/main-test.css";
 
+    public const string ThemeStyle = "assets/theme-test.css";
+
     /// <summary>Fișierele aplicației (logo-ul), într-un folder doar al testului.</summary>
     public string Storage { get; } = Directory.CreateTempSubdirectory("tms-test-").FullName;
 
@@ -91,8 +93,14 @@ public sealed class TmsApp(
         Directory.CreateDirectory(Path.Combine(folder, "build", "assets"));
         File.WriteAllText(
             Path.Combine(folder, "build", "manifest.json"),
-            $$$"""{"{{{Vite.Entry}}}": {"file": "{{{MainScript}}}", "src": "{{{Vite.Entry}}}", "isEntry": true, "css": ["{{{MainStyle}}}"]}}""");
+            $$$"""
+                {
+                  "{{{Vite.Entry}}}": {"file": "{{{MainScript}}}", "isEntry": true, "css": ["{{{MainStyle}}}"]},
+                  "{{{Vite.ThemeEntry}}}": {"file": "{{{ThemeStyle}}}", "isEntry": true}
+                }
+                """);
         File.WriteAllText(Path.Combine(folder, "build", MainStyle), ".app{display:grid}");
+        File.WriteAllText(Path.Combine(folder, "build", ThemeStyle), ":root{--tms-bg:#fff}");
 
         return folder;
     }

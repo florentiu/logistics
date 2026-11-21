@@ -78,8 +78,8 @@ public sealed class RackRow(string name)
 
     public int ColumnCount => columns.Count;
 
-    /// <summary>Nivelurile, de sus în jos, după prima coloană (ca în Blade).</summary>
-    public IReadOnlyList<int> Levels => [.. columns.GetAt(0).Value.Keys.Reverse()];
+    /// <summary>Nivelurile, de sus în jos, inclusiv cele prezente doar în unele coloane.</summary>
+    public IReadOnlyList<int> Levels => [.. columns.Values.SelectMany(levels => levels.Keys).Distinct().OrderDescending()];
 
     /// <summary>Raftul de pe nivelul dat, din fiecare coloană (null: coloana n-are nivelul).</summary>
     public IEnumerable<Location?> At(int level) => columns.Values.Select(levels => levels.GetValueOrDefault(level));
@@ -94,19 +94,23 @@ public sealed class RackRow(string name)
     }
 }
 
+/// <summary>Stocul unui raft și produsul afișat pe card.</summary>
+public sealed record RackCell(Location Location, IReadOnlyList<StockItem> Stock, StockItem? Preview);
+
 /// <summary>Pagina Locații: rafturile pe rânduri, ce e în fiecare, câte sunt blocate și ce se potrivește cu căutarea.</summary>
 public sealed class LocationsPage
 {
     private readonly IReadOnlyDictionary<string, List<StockItem>> stock;
     private readonly string needle;
 
-    private LocationsPage(IReadOnlyList<RackRow> rows, IReadOnlyDictionary<string, List<StockItem>> stock, int blocked, string query)
+    private LocationsPage(IReadOnlyList<RackRow> rows, IReadOnlyList<Location> racks, IReadOnlyDictionary<string, List<StockItem>> stock, int blocked, string query)
     {
         Rows = rows;
         this.stock = stock;
         Blocked = blocked;
         Query = query;
         needle = AppSearch.Normalize(query);
+        Results = IsSearching ? [.. racks.Where(Matches)] : [];
     }
 
     public IReadOnlyList<RackRow> Rows { get; }
@@ -115,6 +119,10 @@ public sealed class LocationsPage
     public int Blocked { get; }
 
     public string Query { get; }
+
+    public bool IsSearching => needle.Length > 0;
+
+    public IReadOnlyList<Location> Results { get; }
 
     public static LocationsPage Of(IReadOnlyList<Location> locations, IReadOnlyList<StockItem> stock, string query)
     {
@@ -128,7 +136,8 @@ public sealed class LocationsPage
             items.Add(item);
         }
         var rows = new OrderedDictionary<string, RackRow>();
-        foreach (var location in locations.Where(l => l.IsRack))
+        var racks = locations.Where(l => l.IsRack).ToList();
+        foreach (var location in racks)
         {
             if (!rows.TryGetValue(location.Row, out var row))
             {
@@ -137,26 +146,26 @@ public sealed class LocationsPage
             row.Add(location);
         }
 
-        return new LocationsPage([.. rows.Values], byLocation, locations.Count(l => l.IsBlocked), query);
+        return new LocationsPage([.. rows.Values], racks, byLocation, locations.Count(l => l.IsBlocked), query);
     }
 
-    /// <summary>Ce e în locație.</summary>
-    public IReadOnlyList<StockItem> In(Location location) => stock.TryGetValue(location.Code, out var items) ? items : [];
-
-    /// <summary>Se potrivește locația (codul ei sau un produs din ea) cu căutarea?</summary>
-    public bool Matches(Location location) =>
-        needle.Length > 0 && (AppSearch.Normalize(location.Code).Contains(needle, StringComparison.Ordinal)
-            || In(location).Any(i => AppSearch.Normalize($"{i.ProductCode} {i.ProductName}").Contains(needle, StringComparison.Ordinal)));
-
-    /// <summary>Ce spune locația la trecerea cu mouse-ul: codul, de ce e blocată, ce e în ea.</summary>
-    public string TitleOf(Location location)
+    public RackCell CellFor(Location location)
     {
-        var items = In(location);
-        var blocked = location.IsBlocked ? $" · blocată: {location.BlockedReason}" : "";
-        var what = items.Count > 0 ? " · " + string.Join(", ", items.Select(i => $"{i.ProductName} {Tms.Shared.Quantity.Format(i.Quantity)} {i.Unit}")) : "";
+        if (!stock.TryGetValue(location.Code, out var items))
+        {
+            return new RackCell(location, [], null);
+        }
 
-        return location.Code + blocked + what;
+        var preview = IsSearching ? items.Find(MatchesProduct) : null;
+        return new RackCell(location, items, preview ?? items[0]);
     }
+
+    private bool Matches(Location location) =>
+        AppSearch.Normalize(location.Code).Contains(needle, StringComparison.Ordinal)
+        || (stock.TryGetValue(location.Code, out var items) && items.Exists(MatchesProduct));
+
+    private bool MatchesProduct(StockItem item) =>
+        AppSearch.Normalize($"{item.ProductCode} {item.ProductName}").Contains(needle, StringComparison.Ordinal);
 }
 
 /// <summary>Pagina Mișcări: registrul de stoc al zilei, cele mai noi întâi.</summary>

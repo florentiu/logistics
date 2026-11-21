@@ -3,7 +3,7 @@ import { toast } from "../tms/toast.js";
 import { visit } from "../navigator.js";
 
 // Încărcare: pagina vine gata de pe server. Aici: ziua planului se aplică singură, iar
-// „Încărcată” trimite încărcătura (comenzile ei ies din depozit) și ia pagina din nou.
+// „Confirmă încărcarea” trimite încărcătura și ia pagina din nou.
 
 export function mount(root) {
   const filters = root.querySelector('[data-ref="filters"]');
@@ -18,7 +18,8 @@ export function mount(root) {
     button.disabled = true;
     try {
       const { load: done } = await api("POST", "api/loads/load", { date, load });
-      toast(`${title}: încărcată, ${done.orders === 1 ? "o comandă" : `${done.orders} comenzi`} au ieșit din depozit.`, "success");
+      const orders = done.orders === 1 ? "o comandă a ieșit" : `${done.orders} comenzi au ieșit`;
+      toast(`${title}: încărcată, ${orders} din depozit.`, "success");
       visit(window.location.href);
     } catch (error) {
       toast(error.message, "danger");

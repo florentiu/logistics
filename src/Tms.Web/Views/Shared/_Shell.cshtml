@@ -12,25 +12,16 @@
 }
 <header class="shell" id="shell">
   <button type="button" class="shell-btn" data-shell-toggle="switcher" aria-controls="switcher" aria-expanded="false" title="Toate paginile">
-    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>
+    <tms-icon name="apps" />
     <span class="visually-hidden">Toate paginile</span>
   </button>
 
-  @* Firma (din Setări): logo-ul, dacă e încărcat, altfel semnul și numele *@
-  <a href="@Url.Content("~/")" class="shell-brand" aria-label="@(company.Name != "" ? "Panou principal · " + company.Name : "Panou principal")" title="@("Panou principal · " + PageFrame.HomeShortcut)">
-    @if (company.HasLogo)
-    {
-      <span class="shell-logo"><img src="@Url.Content("~/company-logo?v=" + company.LogoVersion)" alt=""></span>
-    }
-    else
-    {
-      <span class="brand-mark" aria-hidden="true">TMS</span>
-      @if (company.Name != "")
-      {
-        <span class="shell-company" aria-hidden="true">@company.Name</span>
-      }
-    }
-  </a>
+  @if (company.Name != "")
+  {
+    <a href="@Url.Content("~/")" class="shell-brand" aria-label="@($"Panou principal · {company.Name}")" title="@("Panou principal · " + PageFrame.HomeShortcut)">
+      <span class="shell-company" aria-hidden="true">@company.Name</span>
+    </a>
+  }
 
   <nav class="shell-sections" aria-label="Secțiunile aplicației">
     @foreach (var item in Model.Navigation.Bar)
@@ -42,11 +33,11 @@
   @* Pe ecrane înguste, secțiunile stau în panou: butonul arată unde ești *@
   <button type="button" class="shell-picker" data-shell-toggle="switcher" aria-controls="switcher" aria-expanded="false">
     <span>@(section?.Area.Title ?? Model.Title ?? "Panou principal")</span>
-    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    <tms-icon name="chevron-down" />
   </button>
 
   <button type="button" class="shell-search" data-palette aria-label="Caută o pagină sau un cod" aria-keyshortcuts="Control+K Meta+K /">
-    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+    <tms-icon name="search" />
     <span class="shell-search-text">Caută o pagină sau un cod</span>
     <kbd class="kbd" data-ref="palette-key">Ctrl K</kbd>
   </button>
@@ -54,7 +45,7 @@
   @* Ce e de rezolvat acum, din toate modulele (Assets/attention.js, GET api/attention) *@
   <div class="dropdown" data-attention>
     <button type="button" class="shell-btn shell-attention" data-bs-toggle="dropdown" aria-expanded="false" aria-label="De rezolvat" title="De rezolvat">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.5M12 17v.6"/></svg>
+      <tms-icon name="alert-triangle" />
       <span class="attention-count" data-ref="attention-count" hidden></span>
     </button>
     <div class="dropdown-menu dropdown-menu-end attention-menu">
@@ -67,7 +58,7 @@
     <button type="button" class="shell-user" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Contul meu">
       <span class="avatar" aria-hidden="true">@user?.Initials</span>
       <span class="shell-user-text"><strong>@user?.DisplayName</strong><span>@user?.RoleTitle</span></span>
-      <svg class="icon shell-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      <tms-icon name="chevron-down" class="shell-chevron" />
     </button>
     <div class="dropdown-menu dropdown-menu-end account-menu">
       <div class="account-who">
@@ -82,7 +73,7 @@
         {
           var here = current?.Url == link.Url;
           <a href="@Url.Content("~/" + link.Url)" class="@(here ? "dropdown-item is-current" : "dropdown-item")" aria-current="@(here ? "page" : "false")">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">@Html.Raw(link.Icon)</svg>
+            <tms-icon name="@link.Icon" />
             @link.Label
           </a>
         }
@@ -103,7 +94,7 @@
         <h2>Acasă</h2>
         <p>Ce e de urmărit azi</p>
         <a href="@Url.Content("~/")" data-page="Panou principal" data-key="@MenuItem.HomeKey" aria-current="@(Model.IsHome ? "page" : "false")">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+          <tms-icon name="layout-dashboard" />
           <span>Panou principal</span>
           <kbd class="kbd">@PageFrame.HomeShortcut</kbd>
         </a>
@@ -118,7 +109,7 @@
         {
           @* data-key lipsește la paginile fără scurtătură *@
           <a href="@Url.Content("~/" + link.Url)" data-page="@link.Label" data-section="@item.Area.Title" data-key="@link.Key" aria-current="@(current?.Url == link.Url ? "page" : "false")">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">@Html.Raw(link.Icon)</svg>
+            <tms-icon name="@link.Icon" />
             <span>@link.Label</span>
             @if (link.Key is not null)
             {

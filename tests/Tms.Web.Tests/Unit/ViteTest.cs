@@ -20,6 +20,7 @@ public sealed class ViteTest : IDisposable
         Manifest("""
             {
               "main.js": {"file": "assets/main-1.js", "isEntry": true, "imports": ["_shared.js"], "css": ["assets/main-1.css"], "dynamicImports": ["pages/orders.js"]},
+              "styles/theme.scss": {"file": "assets/theme-1.css", "isEntry": true},
               "_shared.js": {"file": "assets/shared-1.js", "imports": ["_base.js"], "css": ["assets/shared-1.css", "assets/main-1.css"]},
               "_base.js": {"file": "assets/base-1.js", "imports": ["_shared.js"]},
               "pages/orders.js": {"file": "assets/orders-1.js", "isDynamicEntry": true}
@@ -27,24 +28,28 @@ public sealed class ViteTest : IDisposable
             """);
 
         Assert.Equal(
-            "<link rel=\"modulepreload\" href=\"/tms/build/assets/shared-1.js\">"
+            "<link rel=\"stylesheet\" href=\"/tms/build/assets/theme-1.css\">"
+            + "<link rel=\"modulepreload\" href=\"/tms/build/assets/shared-1.js\">"
             + "<link rel=\"modulepreload\" href=\"/tms/build/assets/base-1.js\">"
             + "<link rel=\"stylesheet\" href=\"/tms/build/assets/main-1.css\">"
             + "<link rel=\"stylesheet\" href=\"/tms/build/assets/shared-1.css\">"
             + "<script type=\"module\" src=\"/tms/build/assets/main-1.js\"></script>",
             new Vite(folder).Tags("/tms/"));
+        Assert.Equal("<link rel=\"stylesheet\" href=\"/tms/build/assets/theme-1.css\">", new Vite(folder).ThemeTag("/tms/"));
     }
 
     [Fact]
     public void ANewBuildIsReadAgain()
     {
         var vite = new Vite(folder);
-        Manifest("""{"main.js": {"file": "assets/main-1.js"}}""");
-        Assert.Equal("<script type=\"module\" src=\"/build/assets/main-1.js\"></script>", vite.Tags("/"));
+        Manifest("""{"main.js": {"file": "assets/main-1.js"}, "styles/theme.scss": {"file": "assets/theme-1.css"}}""");
+        Assert.Contains("/build/assets/main-1.js", vite.Tags("/"), StringComparison.Ordinal);
+        Assert.Contains("/build/assets/theme-1.css", vite.ThemeTag("/"), StringComparison.Ordinal);
 
-        Manifest("""{"main.js": {"file": "assets/main-2.js"}}""");
+        Manifest("""{"main.js": {"file": "assets/main-2.js"}, "styles/theme.scss": {"file": "assets/theme-2.css"}}""");
         File.SetLastWriteTimeUtc(Path.Combine(folder, "build", "manifest.json"), DateTime.UtcNow.AddMinutes(1));
-        Assert.Equal("<script type=\"module\" src=\"/build/assets/main-2.js\"></script>", vite.Tags("/"));
+        Assert.Contains("/build/assets/theme-2.css", vite.ThemeTag("/"), StringComparison.Ordinal);
+        Assert.Contains("/build/assets/main-2.js", vite.Tags("/"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -53,8 +58,10 @@ public sealed class ViteTest : IDisposable
         Manifest("""{"main.js": {"file": "assets/main-1.js"}}"""); // un build vechi nu contează
         File.WriteAllText(Path.Combine(folder, "hot"), "http://localhost:5173/\n");
 
+        var theme = "<link rel=\"stylesheet\" href=\"http://localhost:5173/styles/theme.scss?direct\">";
+        Assert.Equal(theme, new Vite(folder).ThemeTag("/"));
         Assert.Equal(
-            "<script type=\"module\" src=\"http://localhost:5173/@vite/client\"></script><script type=\"module\" src=\"http://localhost:5173/main.js\"></script>",
+            theme + "<script type=\"module\" src=\"http://localhost:5173/@vite/client\"></script><script type=\"module\" src=\"http://localhost:5173/main.js\"></script>",
             new Vite(folder).Tags("/"));
     }
 

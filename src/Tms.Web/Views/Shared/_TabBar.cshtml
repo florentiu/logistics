@@ -1,9 +1,5 @@
 @model PageFrame
-@*
-  Sub bara de sus: paginile secțiunii curente, ca taburi, sau, pe o pagină din afara secțiunilor
-  (panoul principal), titlul ei. Titlul paginii e mereu <h1>; lângă taburi e ascuns, pentru că
-  îl arată deja tabul activ.
-*@
+@* Sub bara de sus: paginile secțiunii și titlul paginii deschise. *@
 @{
     var section = Model.Section;
     var current = Model.Current;
@@ -11,7 +7,6 @@
 <div class="tabbar" id="tabbar">
   @if (section is not null)
   {
-    <h1 class="visually-hidden">@(Model.Title ?? current?.Label)</h1>
     <nav class="tabs" aria-label="@("Paginile din " + section.Area.Title)">
       @foreach (var link in section.Pages)
       {
@@ -19,8 +14,5 @@
       }
     </nav>
   }
-  else
-  {
-    <h1 class="tabbar-title">@Model.Title</h1>
-  }
+  <h1 class="tabbar-title">@(Model.Title ?? current?.Label)</h1>
 </div>

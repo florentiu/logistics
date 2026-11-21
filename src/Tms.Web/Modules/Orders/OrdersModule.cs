@@ -18,7 +18,7 @@ public sealed class OrdersModule : Module
 
     public override IReadOnlyList<MenuItem> Menu =>
     [
-        new(Area.Transport, "orders", "Comenzi", """<rect x="5" y="4" width="14" height="17"/><rect x="9" y="2" width="6" height="4"/><path d="M9 11h6M9 15h4"/>""", 10, key: "c"),
+        new(Area.Transport, "orders", "Comenzi", "clipboard-list", 10, key: "c"),
     ];
 
     public override IReadOnlyList<Type> Search => [typeof(OrderSearchSource)];

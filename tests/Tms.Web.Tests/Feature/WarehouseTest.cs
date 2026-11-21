@@ -157,6 +157,7 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         // căutarea: codul, denumirea sau raftul, fără diacritice
         var byRack = await PageAsync("/warehouse?q=+b-04+");
         Assert.Contains("1 din 2 produse", byRack, StringComparison.Ordinal);
+        Assert.Contains("href=\"/warehouse\">Resetează filtrele</a>", byRack, StringComparison.Ordinal);
         Assert.Contains("<td>Tricouri din bumbac</td>", byRack, StringComparison.Ordinal);
         Assert.Contains("value=\"b-04\"", byRack, StringComparison.Ordinal);
         Assert.Contains("<td>Prosoape din bumbac</td>", await PageAsync("/warehouse?q=prosoape"), StringComparison.Ordinal);
@@ -172,7 +173,7 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         await ReceiveAsync("AVZ-1", ("SKU-1", 10, 0));
         var one = await PageAsync("/warehouse/putaway");
         Assert.Contains("Un produs așteaptă în zona de recepție", one, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"mono\">18.11 13:50</td>", one, StringComparison.Ordinal);
+        Assert.Contains("În recepție de la 18.11 13:50", one, StringComparison.Ordinal);
         Assert.Contains("<td class=\"num\">10 BUC</td>", one, StringComparison.Ordinal);
         Assert.Contains("<option value=\"A-01-1\"></option>", one, StringComparison.Ordinal);
         Assert.Contains("data-action=\"putaway\">Depozitează</button>", one, StringComparison.Ordinal);
@@ -185,14 +186,16 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         var none = await PageAsync("/warehouse/putaway");
         Assert.Contains("2 produse așteaptă", none, StringComparison.Ordinal);
         Assert.Contains("data-suggested=\"\"", none, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"mono\">— niciun raft liber</td>", none, StringComparison.Ordinal);
+        Assert.Contains("Niciun raft liber", none, StringComparison.Ordinal);
         Assert.DoesNotContain("<option", none, StringComparison.Ordinal); // rafturile blocate nu se oferă
     }
 
     [Fact]
     public async Task TheLocationsPageShowsTheRacksByRow()
     {
-        await app.Services.GetRequiredService<IWarehouseRepository>().SaveLocationAsync(Location.Rack("A", 2, 1)); // coloana 2 are doar nivelul 1
+        var warehouse = app.Services.GetRequiredService<IWarehouseRepository>();
+        await warehouse.SaveLocationAsync(Location.Rack("A", 2, 1));
+        await warehouse.SaveLocationAsync(Location.Rack("A", 2, 3));
         await ReceiveAsync("AVZ-1", ("SKU-1", 10, 0), ("SKU-2", 5, 0));
         await PutAsync("SKU-1", 10, "A-01-1");
         await PutAsync("SKU-2", 5, "A-01-1");
@@ -202,21 +205,20 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("O locație blocată", page, StringComparison.Ordinal);
         Assert.Equal(["A", "B"], Regex.Matches(page, "<h2>Rândul ([^<]+)</h2>").Select(m => m.Groups[1].Value));
         Assert.Contains("style=\"--columns: 2\"", page, StringComparison.Ordinal);
-        // de sus în jos: nivelul 2 (A-01-2 și un loc gol în coloana 2), apoi nivelul 1
-        Assert.Equal(["A-01-2", "-", "A-01-1", "A-02-1", "B-04-2"], Regex.Matches(page, "data-code=\"([^\"]+)\"|rack-cell is-none").Select(m => m.Groups[1].Success ? m.Groups[1].Value : "-"));
-        Assert.Contains(
-            "<button type=\"button\" class=\"rack-cell is-used\"\n                data-action=\"location\" data-code=\"A-01-1\" data-reason=\"\"\n                title=\"A-01-1 · Tricouri din bumbac 10 BUC, Prosoape din bumbac 5 BUC\">",
-            page,
-            StringComparison.Ordinal);
-        Assert.Contains("<span class=\"rack-what\"><span class=\"mono\">SKU-1</span> · 10 +1</span>", page, StringComparison.Ordinal);
-        Assert.Contains("class=\"rack-cell is-blocked\"\n                data-action=\"location\" data-code=\"B-04-2\" data-reason=\"Raft deteriorat\"\n                title=\"B-04-2 · blocată: Raft deteriorat\">", page, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"rack-what\">Blocată</span>", page, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"rack-what\">liberă</span>", page, StringComparison.Ordinal);
-        Assert.DoesNotContain("is-match", page, StringComparison.Ordinal);
+        // nivelurile coboară de la 3 la 1, păstrând golurile din fiecare coloană
+        Assert.Equal(["-", "A-02-3", "A-01-2", "-", "A-01-1", "A-02-1", "B-04-2"], Regex.Matches(page, "data-code=\"([^\"]+)\"|rack-cell is-none").Select(m => m.Groups[1].Success ? m.Groups[1].Value : "-"));
+        Assert.Contains("data-code=\"A-01-1\" data-blocked=\"false\"", page, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"rack-what\"><span class=\"mono\">SKU-1</span> · 10 BUC</span>", page, StringComparison.Ordinal);
+        Assert.Contains("data-code=\"B-04-2\" data-blocked=\"true\"", page, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"rack-what text-danger\">Raft deteriorat</span>", page, StringComparison.Ordinal);
 
-        // căutarea marchează locațiile: după cod sau după un produs din ele
-        Assert.Contains("class=\"rack-cell is-used is-match\"", await PageAsync("/warehouse/locations?q=prosoape"), StringComparison.Ordinal);
-        Assert.Contains("class=\"rack-cell is-blocked is-match\"", await PageAsync("/warehouse/locations?q=b-04"), StringComparison.Ordinal);
+        // căutarea afișează doar locațiile potrivite și arată produsul căutat pe card
+        var product = await PageAsync("/warehouse/locations?q=prosoape");
+        Assert.Equal(["A-01-1"], Regex.Matches(product, "data-code=\"([^\"]+)\"").Select(m => m.Groups[1].Value));
+        Assert.Contains("<span class=\"rack-what\">Prosoape din bumbac</span>", product, StringComparison.Ordinal);
+        var blocked = await PageAsync("/warehouse/locations?q=b-04");
+        Assert.Equal(["B-04-2"], Regex.Matches(blocked, "data-code=\"([^\"]+)\"").Select(m => m.Groups[1].Value));
+        Assert.Contains("Nicio locație pentru", await PageAsync("/warehouse/locations?q=inexistent"), StringComparison.Ordinal);
 
         await database.ExecuteAsync("DELETE FROM locations");
         Assert.Contains("Depozitul nu are încă locații.", await PageAsync("/warehouse/locations"), StringComparison.Ordinal);

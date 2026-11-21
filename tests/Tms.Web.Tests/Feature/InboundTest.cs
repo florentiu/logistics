@@ -208,6 +208,7 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("data-number=\"AVZ-1\"", bySupplier, StringComparison.Ordinal);
         Assert.Contains("value=\"TèXTIL\"", bySupplier, StringComparison.Ordinal);
         Assert.Contains("href=\"/inbound?date=2026-11-18&amp;q=T%C3%A8XTIL\" class=\"status-menu-item\"", bySupplier, StringComparison.Ordinal); // „Toate”, cu aceeași căutare
+        Assert.Contains("href=\"/inbound?date=2026-11-18&amp;status=scheduled\">Resetează filtrele</a>", bySupplier, StringComparison.Ordinal);
         Assert.Contains("Nicio sosire pentru filtrele alese.", await PageAsync(browser, "/inbound?q=nimic"), StringComparison.Ordinal);
 
         // altă zi; o zi care nu există e azi
@@ -296,6 +297,7 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         await StepAsync(browser, id, "dock", new JsonObject { ["dock"] = 2 });
         var open = await PageAsync(browser, $"/inbound/receive/{id}");
         Assert.Contains("name=\"received\" value=\"96\"", open, StringComparison.Ordinal);
+        Assert.Contains("inputmode=\"decimal\" name=\"received\"", open, StringComparison.Ordinal);
         Assert.Contains("aria-label=\"Primit: Tricouri din bumbac\"", open, StringComparison.Ordinal);
         Assert.Contains("Confirmă recepția", open, StringComparison.Ordinal);
         Assert.Contains($"data-arrival=\"{id}\" data-back=\"/inbound?date=2026-11-18\"", open, StringComparison.Ordinal);

@@ -9,6 +9,7 @@
 
 import { Modal } from "bootstrap";
 import { esc, http, url } from "./tms/format.js";
+import { icon } from "./tms/icon.js";
 import { visit } from "./navigator.js";
 
 const MIN_LENGTH = 2; // ca App\Search\Search::MIN_LENGTH
@@ -186,7 +187,7 @@ function build() {
     <div class="modal-dialog palette-dialog">
       <div class="modal-content">
         <div class="palette-field">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+          ${icon("search")}
           <input type="text" class="palette-input" role="combobox" aria-expanded="true" aria-controls="palette-results" aria-autocomplete="list"
             aria-label="Caută o pagină sau un cod" placeholder="Caută o pagină, o comandă, un AWB, un număr auto…" autocomplete="off" spellcheck="false">
           <span class="palette-busy" hidden>Se caută…</span>

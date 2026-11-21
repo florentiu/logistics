@@ -1,6 +1,7 @@
 import { Modal } from "bootstrap";
 import { api } from "../tms/store.js";
 import { esc } from "../tms/format.js";
+import { fitEditorViewport } from "../tms/editor-viewport.js";
 import { toast } from "../tms/toast.js";
 import { visit } from "../navigator.js";
 
@@ -10,6 +11,22 @@ import { visit } from "../navigator.js";
 // încărcarea, direct.
 
 const reload = () => visit(window.location.href);
+
+function rackDetails(items, blocked, reason) {
+  const state = blocked ? "Blocată" : items.length ? "Ocupată" : "Liberă";
+  const tone = blocked ? "is-danger" : items.length ? "is-accent" : "";
+  const status = `<p class="rack-status">
+    <strong class="status-chip ${tone}"><span class="statusbar-dot" aria-hidden="true"></span>${state}</strong>
+    ${reason ? `<span>${esc(reason)}</span>` : ""}
+  </p>`;
+  if (items.length === 0) return `${status}<p class="text-body-secondary">Niciun produs în raft.</p>`;
+
+  const rows = items.map(({ code, name, quantity, unit }) => `<li class="quantity-line">
+    <div class="quantity-product"><strong>${esc(name)}</strong><span class="quantity-meta mono">${esc(code)}</span></div>
+    <span class="stock-quantity">${esc(quantity)} ${esc(unit)}</span>
+  </li>`);
+  return `${status}<ul class="quantity-lines rack-stock-list" role="list" aria-label="Produse în raft">${rows.join("")}</ul>`;
+}
 
 export function mount(root, page) {
   const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
@@ -21,32 +38,51 @@ export function mount(root, page) {
 
   const modalEl = ref("modal");
   if (!modalEl) return;
+  if (root.matches(".locations-page, .picking-page, .putaway-page")) {
+    modalEl.querySelector(".modal-dialog").classList.add("modal-dialog-scrollable");
+    fitEditorViewport(modalEl, page);
+  }
   const modal = new Modal(modalEl);
   page.cleanup(() => modal.dispose());
   let submit = null;
 
-  function open(title, body, label, onSubmit) {
+  function open(title, body, label, onSubmit, focus = "input") {
     ref("modal-title").textContent = title;
     ref("modal-body").innerHTML = body;
     ref("modal-submit").textContent = label;
+    ref("modal-submit").disabled = false;
     submit = onSubmit;
     modal.show();
-    modalEl.addEventListener("shown.bs.modal", () => modalEl.querySelector("input")?.focus(), { once: true });
+    modalEl.addEventListener("shown.bs.modal", () => modalEl.querySelector(focus)?.focus(), { once: true });
   }
 
   // după pas, pagina se ia din nou de pe server, abia după ce fereastra s-a închis de tot;
   // la fel după un 409 (altcineva a lucrat între timp pe listă), ca să se vadă ce e acum
   async function step(request, message) {
+    const button = ref("modal-submit");
+    const feedback = ref("modal-error");
+    button.disabled = true;
+    if (feedback) feedback.hidden = true;
+
     try {
       await request;
       toast(message, "success");
       modalEl.addEventListener("hidden.bs.modal", reload, { once: true });
       modal.hide();
     } catch (error) {
-      toast(error.message, "danger");
       if (error.status === 409) {
+        toast(error.message, "danger");
         modalEl.addEventListener("hidden.bs.modal", reload, { once: true });
         modal.hide();
+      } else {
+        button.disabled = false;
+        if (feedback) {
+          feedback.textContent = error.message;
+          feedback.hidden = false;
+          feedback.scrollIntoView({ block: "nearest" });
+        } else {
+          toast(error.message, "danger");
+        }
       }
     }
   }
@@ -60,7 +96,7 @@ export function mount(root, page) {
 
   ref("modal-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    submit?.(new FormData(e.target));
+    if (!ref("modal-submit").disabled) submit?.(new FormData(e.target));
   });
 
   root.addEventListener("click", async (e) => {
@@ -94,20 +130,33 @@ export function mount(root, page) {
     } else if (button.dataset.action === "pick") {
       const row = button.closest("[data-pick]");
       const lines = JSON.parse(row.dataset.lines);
+      const items = lines.map((line, i) => {
+        const name = esc(line.name);
+        const quantity = Number(line.quantity).toLocaleString("ro-RO", { maximumFractionDigits: 3 });
+        const expected = `${quantity} ${esc(line.unit)}`;
+        if (!line.location) {
+          return `<li class="quantity-line">
+            <div class="quantity-product"><strong>${name}</strong><span class="quantity-meta mono">${esc(line.sku)}</span></div>
+            <span class="text-danger">Lipsă stoc · ${expected}</span>
+          </li>`;
+        }
+
+        const location = esc(line.location);
+        return `<li class="quantity-line">
+          <div class="quantity-product">
+            <strong>${name}</strong>
+            <span class="quantity-meta">Raft <span class="mono">${location}</span> · De cules ${expected}</span>
+          </div>
+          <label class="quantity-field">
+            <span>Cules</span>
+            <input type="number" inputmode="decimal" class="form-control" name="picked-${i}" value="${line.quantity}" min="0" max="${line.quantity}" step="any" aria-label="Cules: ${name}, raft ${location}">
+          </label>
+        </li>`;
+      }).join("");
       open(
         `Culegerea comenzii ${row.dataset.order}`,
-        `<table class="table table-sm align-middle mb-0 pick-form">
-           <thead><tr><th>Raft</th><th>Produs</th><th class="num">Cules</th></tr></thead>
-           <tbody>${lines
-             .map((l, i) =>
-               l.location
-                 ? `<tr><td class="mono">${esc(l.location)}</td><td>${esc(l.name)}</td>
-                      <td class="num"><input type="number" class="form-control form-control-sm" name="picked-${i}" value="${l.quantity}" min="0" max="${l.quantity}" step="any" aria-label="Cules: ${esc(l.name)}"> <span class="cell-muted">din ${l.quantity} ${esc(l.unit)}</span></td></tr>`
-                 : `<tr class="text-danger"><td>lipsă stoc</td><td>${esc(l.name)}</td><td class="num">${l.quantity} ${esc(l.unit)}</td></tr>`,
-             )
-             .join("")}</tbody>
-         </table>
-         <div class="form-text">Marfa culeasă trece de pe raft în zona de expediere.</div>`,
+        `<ul class="quantity-lines" role="list" aria-label="Produse de cules">${items}</ul>
+         <p class="form-text pick-note">Marfa culeasă trece de pe raft în zona de expediere.</p>`,
         "Culeasă",
         (data) => {
           const picked = Object.fromEntries(lines.flatMap((l, i) => (l.location ? [[i, Number(data.get(`picked-${i}`))]] : [])));
@@ -128,19 +177,27 @@ export function mount(root, page) {
       }
     } else if (button.dataset.action === "putaway") {
       const { product, name, quantity, unit, suggested = "" } = button.closest("[data-product]").dataset;
+      const available = Number(quantity).toLocaleString("ro-RO", { maximumFractionDigits: 3 });
       open(
         `Depozitezi ${name}`,
-        `<div class="row g-2">
-           <div class="col-7">
-             <label class="form-label" for="location">Raftul</label>
-             <input type="text" class="form-control mono" id="location" name="location" list="racks" value="${esc(suggested)}" autocomplete="off" required>
-             <div class="form-text">${suggested ? "Sugerat: unde e deja produsul sau primul raft liber." : "Niciun raft liber; alege unul."}</div>
-           </div>
-           <div class="col-5">
-             <label class="form-label" for="quantity">Cantitatea (${esc(unit)})</label>
-             <input type="number" class="form-control" id="quantity" name="quantity" value="${esc(quantity)}" min="0" max="${esc(quantity)}" step="any" required>
-           </div>
-         </div>`,
+        `<p class="putaway-available">
+           <span class="mono">${esc(product)}</span>
+           <span>Disponibil în recepție <strong>${available} ${esc(unit)}</strong></span>
+         </p>
+         <div class="putaway-fields">
+           <label class="quantity-field">
+             <span>Raftul</span>
+             <input type="text" class="form-control mono" name="location" list="racks" value="${esc(suggested)}"
+                    autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+           </label>
+           <label class="quantity-field">
+             <span>Cantitatea (${esc(unit)})</span>
+             <input type="number" inputmode="decimal" class="form-control" name="quantity"
+                    value="${esc(quantity)}" min="0" max="${esc(quantity)}" step="any" required>
+           </label>
+         </div>
+         <p class="form-text mb-0">${suggested ? `Raft sugerat: ${esc(suggested)}.` : "Alege un raft disponibil."}</p>
+         <p class="alert alert-danger mt-3 mb-0" role="alert" data-ref="modal-error" hidden></p>`,
         "Depozitează",
         (data) =>
           step(
@@ -149,21 +206,28 @@ export function mount(root, page) {
           ),
       );
     } else if (button.dataset.action === "location") {
-      const { code, reason = "" } = button.dataset;
-      if (reason) {
-        open(`Deblochezi ${code}?`, `<p class="mb-0">Blocată acum: ${esc(reason)}. După deblocare, se poate pune din nou marfă aici.</p>`, "Deblochează", () =>
-          step(api("POST", `api/locations/${encodeURIComponent(code)}/unblock`), `${code} deblocată.`),
-        );
-      } else {
-        open(
-          `Blochezi ${code}?`,
-          `<label class="form-label" for="reason">De ce</label>
-           <input type="text" class="form-control" id="reason" name="reason" maxlength="120" placeholder="de exemplu: raft deteriorat, inventar în curs" required>
-           <div class="form-text">În locația blocată nu se mai pune marfă; ce e deja în ea rămâne.</div>`,
-          "Blochează",
-          (data) => step(api("POST", `api/locations/${encodeURIComponent(code)}/block`, { reason: data.get("reason") }), `${code} blocată.`),
-        );
-      }
+      const { code, reason, stock } = button.dataset;
+      const blocked = button.dataset.blocked === "true";
+      const details = rackDetails(JSON.parse(stock), blocked, reason);
+      const editor = blocked ? "" : `<div class="mt-3">
+        <label class="form-label" for="rack-reason">Motivul blocării</label>
+        <input type="text" class="form-control" id="rack-reason" name="reason" minlength="3" maxlength="120"
+               aria-describedby="rack-reason-help" required>
+        <p class="form-text mb-0" id="rack-reason-help">Blocarea împiedică depozitarea și culegerea de pe acest raft.</p>
+      </div>`;
+      const feedback = '<p class="alert alert-danger mt-3 mb-0" role="alert" data-ref="modal-error" hidden></p>';
+      const action = blocked ? "unblock" : "block";
+      modalEl.addEventListener("hidden.bs.modal", () => button.focus({ preventScroll: true }), { once: true });
+      open(
+        `Raftul ${code}`,
+        details + editor + feedback,
+        blocked ? "Deblochează raftul" : "Blochează raftul",
+        (data) => step(
+          api("POST", `api/locations/${encodeURIComponent(code)}/${action}`, blocked ? undefined : { reason: data.get("reason") }),
+          `${code} ${blocked ? "deblocată" : "blocată"}.`,
+        ),
+        ".btn-close",
+      );
     }
   });
 }

@@ -1,12 +1,13 @@
 @use "config" as *;
 
-// Fereastra, pe rânduri: bara de sus, taburile secțiunii, pagina (singura care se
+// Fereastra, pe rânduri: bara de sus, taburile și titlul, pagina (singura care se
 // derulează) și bara de status. Pagina are toată lățimea ferestrei.
 .app {
+  --tms-page-gutter: clamp(0.75rem, 2vw, 2rem);
   display: grid;
-  grid-template-rows: $shell-height $tabbar-height minmax(0, 1fr) auto;
+  grid-template-rows: $shell-height auto minmax(0, 1fr) auto;
   height: 100vh;
-  height: 100dvh;
+  height: var(--tms-editor-bottom, 100dvh);
 }
 
 // Navigarea fără reîncărcare (Assets/navigator.js): o linie sub taburi cât se încarcă pagina
@@ -55,7 +56,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 0.75rem 1rem 1rem;
+  padding: 1rem var(--tms-page-gutter) 1.25rem;
   overflow: auto;
 
   &:focus {
@@ -63,7 +64,7 @@
   }
 
   @include media-breakpoint-down(md) {
-    padding: 0.75rem;
+    padding-block: 0.75rem;
   }
 }
 

@@ -26,6 +26,6 @@ public sealed class LabelsModule : Module
 
     public override IReadOnlyList<MenuItem> Menu =>
     [
-        new(Area.Transport, "labels", "Foi colete", """<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>""", 40, key: "f"),
+        new(Area.Transport, "labels", "Foi colete", "tag", 40, key: "f"),
     ];
 }

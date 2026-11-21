@@ -3,25 +3,12 @@
 // Sosiri: lista zilei (meniul de stări în stânga, ca la Expedieri), rampele pe ore,
 // recepția unei sosiri și neconformitățile.
 
-.inbound-page {
-  display: grid;
-  grid-template-columns: 184px minmax(0, 1fr);
-  gap: 0.75rem;
-  align-items: start;
-
-  @include media-breakpoint-down(lg) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .inbound-table td,
 .issues-table td {
   white-space: nowrap;
 }
 
 // pasul următor rămâne la vedere (la poartă se lucrează și de pe tabletă sau telefon), lipit de marginea din dreapta
-.inbound-table td:last-child,
-.inbound-table th:last-child,
 .issues-table td:last-child,
 .issues-table th:last-child {
   position: sticky;
@@ -30,7 +17,6 @@
   background: linear-gradient(to right, var(--tms-line) 1px, var(--tms-surface) 1px);
 }
 
-.inbound-table thead th:last-child,
 .issues-table thead th:last-child {
   z-index: 2;
   background: linear-gradient(to right, var(--tms-line) 1px, var(--tms-surface-2) 1px);
@@ -204,20 +190,48 @@
   color: $ink-2;
 }
 
-.receive-table .num-input {
-  width: 110px;
-  margin-left: auto;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+.receive-line {
+  grid-template-columns: minmax(0, 1fr) auto minmax(8rem, 0.5fr);
+
+  @include media-breakpoint-down(md) {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .receive-difference {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @include media-breakpoint-down(sm) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.receive-difference {
+  overflow-wrap: anywhere;
+}
+
+// Lasă loc pentru confirmare când browserul aduce un câmp în vedere.
+.content:has(.receive-entry) {
+  padding-bottom: 0;
+  scroll-padding-bottom: 5.5rem;
 }
 
 .receive-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: 0.75rem;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
   padding: 0.625rem 0.75rem;
+  background: $surface;
   border-top: $border-width solid $line;
+
+  button {
+    margin-inline-start: auto;
+  }
 }
 
 // ---------- Neconformitățile ----------

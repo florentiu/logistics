@@ -14,8 +14,11 @@ namespace Tms.Web.Infrastructure;
 /// </summary>
 public sealed class Vite(string webRoot)
 {
-    /// <summary>Intrarea interfeței (<c>Assets/main.js</c>): tot JS-ul și stilurile pornesc de aici.</summary>
+    /// <summary>Intrarea interfeței (<c>Assets/main.js</c>): JavaScript și stilurile aplicației.</summary>
     public const string Entry = "main.js";
+
+    /// <summary>Stylesheet-ul comun cu variabilele temei.</summary>
+    public const string ThemeEntry = "styles/theme.scss";
 
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
@@ -40,34 +43,39 @@ public sealed class Vite(string webRoot)
     /// <exception cref="InvalidOperationException">Nu rulează <c>npm run dev</c> și nici nu s-a făcut <c>npm run build</c>.</exception>
     public string Tags(string root)
     {
-        if (File.Exists(HotFile))
+        if (DevServer() is { } server)
         {
-            var server = File.ReadAllText(HotFile).Trim().TrimEnd('/');
-
-            return Script($"{server}/@vite/client") + Script($"{server}/{Entry}");
+            return DevTheme(server) + Script($"{server}/@vite/client") + Script($"{server}/{Entry}");
         }
 
         var chunks = Manifest();
-        if (!chunks.TryGetValue(Entry, out var entry))
-        {
-            throw new InvalidOperationException($"Manifestul Vite ({ManifestFile}) nu are intrarea {Entry}: rulează npm run build.");
-        }
-
-        var build = root.TrimEnd('/') + "/build/";
+        var entry = RequireEntry(chunks, Entry);
+        var build = BuildPath(root);
         var imports = new List<Chunk>();
         Collect(entry, chunks, imports);
-        var tags = new StringBuilder();
+        var tags = new StringBuilder(Stylesheet(build + RequireEntry(chunks, ThemeEntry).File));
         foreach (var chunk in imports)
         {
             tags.Append(CultureInfo.InvariantCulture, $"<link rel=\"modulepreload\" href=\"{Encode(build + chunk.File)}\">");
         }
         foreach (var css in new[] { entry }.Concat(imports).SelectMany(c => c.Css).Distinct())
         {
-            tags.Append(CultureInfo.InvariantCulture, $"<link rel=\"stylesheet\" href=\"{Encode(build + css)}\">");
+            tags.Append(Stylesheet(build + css));
         }
 
         return tags.Append(Script(build + entry.File)).ToString();
     }
+
+    /// <summary>Doar stylesheet-ul temei, pentru paginile de tipărit.</summary>
+    public string ThemeTag(string root) => DevServer() is { } server
+        ? DevTheme(server)
+        : Stylesheet(BuildPath(root) + RequireEntry(Manifest(), ThemeEntry).File);
+
+    private string? DevServer() => File.Exists(HotFile) ? File.ReadAllText(HotFile).Trim().TrimEnd('/') : null;
+
+    private Chunk RequireEntry(Dictionary<string, Chunk> chunks, string name) => chunks.TryGetValue(name, out var entry)
+        ? entry
+        : throw new InvalidOperationException($"Manifestul Vite ({ManifestFile}) nu are intrarea {name}: rulează npm run build.");
 
     // ce importă intrarea, fiecare o dată, în ordine (modulepreload)
     private static void Collect(Chunk chunk, Dictionary<string, Chunk> chunks, List<Chunk> found)
@@ -104,6 +112,12 @@ public sealed class Vite(string webRoot)
     }
 
     private static string Script(string src) => $"<script type=\"module\" src=\"{Encode(src)}\"></script>";
+
+    private static string Stylesheet(string href) => $"<link rel=\"stylesheet\" href=\"{Encode(href)}\">";
+
+    private static string DevTheme(string server) => Stylesheet($"{server}/{ThemeEntry}?direct");
+
+    private static string BuildPath(string root) => root.TrimEnd('/') + "/build/";
 
     private static string Encode(string value) => WebUtility.HtmlEncode(value);
 

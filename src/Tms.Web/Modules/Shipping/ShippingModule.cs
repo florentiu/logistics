@@ -65,7 +65,7 @@ public sealed class ShippingModule : Module
 
     public override IReadOnlyList<MenuItem> Menu =>
     [
-        new(Area.Transport, "shipments", "Expedieri", """<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>""", 35, key: "e"),
+        new(Area.Transport, "shipments", "Expedieri", "package", 35, key: "e"),
     ];
 
     public override IReadOnlyList<Type> Search => [typeof(ShipmentSearchSource)];

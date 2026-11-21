@@ -1,5 +1,6 @@
 import { clearMoves, confirmPlan, getPlan, moveOrder, moveOrders, ready, subscribe } from "../tms/store.js";
 import { toast } from "../tms/toast.js";
+import { icon } from "../tms/icon.js";
 import { assignPopup, createRoutesMap } from "../tms/routes-map.js";
 import {
   METHODS,
@@ -21,11 +22,6 @@ import {
 // Planificare: fiecare comandă de azi stă într-o coloană (metoda de transport).
 // Aplicația propune singură; dispecerul mută ce trebuie (drag & drop sau meniul ⋯)
 // și confirmă planul până la ora de sfârșit a planificării.
-
-const ICON_BACK =
-  '<svg class="icon" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
-const ICON_MORE =
-  '<svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>';
 
 export async function mount(root, page) {
   const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
@@ -107,7 +103,7 @@ export async function mount(root, page) {
            </div>`;
     } else if (list.length) {
       actions = `<div class="board-col-actions">
-             <button type="button" class="btn btn-outline-secondary" data-move-back="${method}">${ICON_BACK} Toate → Neplanificate</button>
+             <button type="button" class="btn btn-outline-secondary" data-move-back="${method}">${icon("arrow-back-up")} Toate → Neplanificate</button>
            </div>`;
     }
 
@@ -167,7 +163,7 @@ export async function mount(root, page) {
 
     return `
       <div class="dropdown${o.method === "neplanificat" ? " ms-auto" : ""}">
-        <button type="button" class="btn btn-sm order-menu" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Mută comanda ${o.id}">${ICON_MORE}</button>
+        <button type="button" class="btn btn-sm order-menu" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Mută comanda ${o.id}">${icon("dots")}</button>
         <ul class="dropdown-menu dropdown-menu-end">
           <li><h6 class="dropdown-header">Mută la</h6></li>
           ${state.fleet.map((v) => item(`vehicle:${v.id}`, `Flotă · ${esc(v.plate)}`)).join("")}
@@ -192,7 +188,7 @@ export async function mount(root, page) {
           <span class="order-time">${o.time}</span>
           ${o.big ? '<span class="order-tag is-big">mare</span>' : ""}
           ${o.onTheWay ? `<span class="order-tag is-way" title="${esc(o.reason)}">pe drum</span>` : ""}
-          ${o.method !== "neplanificat" ? `<button type="button" class="btn btn-sm order-back ms-auto" data-move="neplanificat" title="Trimite înapoi în Neplanificate" aria-label="Trimite ${o.id} înapoi în Neplanificate">${ICON_BACK}</button>` : ""}
+          ${o.method !== "neplanificat" ? `<button type="button" class="btn btn-sm order-back ms-auto" data-move="neplanificat" title="Trimite înapoi în Neplanificate" aria-label="Trimite ${o.id} înapoi în Neplanificate">${icon("arrow-back-up")}</button>` : ""}
           ${moveMenu(o, state)}
         </div>
         <div class="order-client"><span>${esc(o.client)}</span><span class="order-qty">${count(o.parcels, "colet", "colete")} · ${m3(o.m3)}</span></div>

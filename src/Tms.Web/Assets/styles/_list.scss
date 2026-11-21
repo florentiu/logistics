@@ -1,0 +1,155 @@
+@use "config" as *;
+
+.list-with-status {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+
+  @include media-breakpoint-down(lg) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Filtrele, tabelul și sumarul folosesc marginile aceluiași panou.
+.list-filters,
+.list-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  padding: 0.625rem 0.75rem;
+  flex-shrink: 0;
+}
+
+.list-filters {
+  align-items: end;
+  border-bottom: $border-width solid $line;
+
+  :is(.form-control, .form-select, .btn) {
+    min-height: 30px;
+  }
+
+  @include media-breakpoint-down(md) {
+    :is(.form-control, .form-select, .btn) {
+      min-height: 36px;
+    }
+  }
+}
+
+.list-filter {
+  display: grid;
+  flex: 0 1 auto;
+  min-width: 0;
+
+  label {
+    margin-bottom: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: $ink-2;
+  }
+
+  &.list-search {
+    flex: 0 1 17rem;
+
+    @include media-breakpoint-down(sm) {
+      flex-basis: 100%;
+    }
+  }
+}
+
+.list-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.list-tools {
+  margin-inline-start: auto;
+}
+
+.list-table {
+  min-height: 0;
+  overflow: auto;
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .list-row-actions {
+    position: sticky;
+    right: 0;
+    width: 1%;
+    text-align: right;
+    border-left: $border-width solid $line;
+  }
+
+  thead .list-row-actions {
+    z-index: 2;
+  }
+
+  .list-row-actions:has(.dropdown-menu.show) {
+    z-index: 3;
+  }
+
+  @include media-breakpoint-down(md) {
+    .list-row-actions .btn {
+      min-height: 32px;
+    }
+
+    .list-row-actions .icon-btn {
+      width: 32px;
+    }
+  }
+}
+
+// În tabel rămâne un rând, iar titlul celulei arată textul complet.
+.cell-clip {
+  display: block;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  &.is-short {
+    max-width: 100px;
+  }
+}
+
+.list-footer {
+  align-items: center;
+  justify-content: space-between;
+  border-top: $border-width solid $line;
+
+  .pagination {
+    flex-wrap: wrap;
+  }
+}
+
+// Cu suficient loc pe desktop se derulează doar tabelul, cu antetul și paginarea vizibile.
+@include media-breakpoint-up(md) {
+  @media (min-height: 560px) {
+    .list-page:not(.list-with-status),
+    .list-panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .list-page {
+      flex: 1;
+      min-height: 0;
+    }
+
+    .list-with-status {
+      grid-template-rows: auto minmax(0, 1fr);
+
+      > .list-panel {
+        max-height: 100%;
+      }
+
+      @include media-breakpoint-up(lg) {
+        grid-template-rows: minmax(0, 1fr);
+      }
+    }
+  }
+}

@@ -145,6 +145,8 @@ public sealed class ShipmentsTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(await database.ValueAsync<int>("SELECT count(*) FROM shipments WHERE carrier_id = @carrierId", new { carrierId }), Orders(byCarrier).Count);
         Assert.Equal(total, Orders(await PageAsync("/shipments?carrier=nimeni")).Count);
         Assert.Contains("href=\"/shipments?status=booked&amp;q=gls\"", await PageAsync("/shipments?q=gls"), StringComparison.Ordinal); // meniul păstrează căutarea
+        var filtered = await PageAsync($"/shipments?status=booked&q=gls&carrier={carrierId}&page=2");
+        Assert.Contains("href=\"/shipments?status=booked\">Resetează filtrele</a>", filtered, StringComparison.Ordinal);
 
         // o comandă ștearsă: fără client și localitate; o stare necunoscută e „Anulată”
         await database.ExecuteAsync("DELETE FROM orders WHERE number = @order", new { order });

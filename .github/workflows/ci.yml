@@ -1,8 +1,8 @@
 # La fiecare push (pe orice branch) și la fiecare pull request:
 #  - aplicația .NET: compilarea cu analizoarele (avertismentele sunt erori) și toate testele,
 #    pe PostgreSQL 17
-#  - interfața: build-ul Vite (JS, SCSS, fonturile)
-# Testul în browser (tests/e2e) nu rulează aici: are nevoie de aplicația pornită și de date.
+#  - interfața: build-ul Vite, capturile și fluxul de depozit în Playwright
+# Testul extins de navigare (tests/e2e) se poate rula separat, pe o bază cu planul zilei.
 # Pe main, dacă au trecut amândouă: deploy în producție (jobul deploy, la sfârșit).
 name: CI
 
@@ -57,10 +57,39 @@ jobs:
         run: dotnet test --configuration Release --no-build
 
   frontend:
-    name: Interfața (build)
+    name: Interfața (build, capturi și flux depozit)
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: tms
+          POSTGRES_PASSWORD: tms-local
+          POSTGRES_DB: tms_visual
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tms -d tms_visual"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      ConnectionStrings__Tms: Host=127.0.0.1;Port=5432;Database=tms_visual;Username=tms;Password=tms-local
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://127.0.0.1:5319
+      Tms__Routing__OsrmUrl: http://127.0.0.1:9
+      Tms__Shipping__TrackEveryMinutes: '0'
+      TMS_VISUAL_EMAIL: vizual@example.test
+      TMS_VISUAL_PASSWORD: numai-pentru-capturi
+
     steps:
       - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
 
       - uses: actions/setup-node@v7
         with:
@@ -71,6 +100,43 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm run build
+
+      - name: Teste Playwright
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          dotnet build src/Tms.Web/Tms.Web.csproj --configuration Release
+          dotnet run --project src/Tms.Web --configuration Release --no-build -- migrate
+          printf '%s\n' "$TMS_VISUAL_PASSWORD" "$TMS_VISUAL_PASSWORD" | dotnet run --project src/Tms.Web --configuration Release --no-build -- tms:utilizator "$TMS_VISUAL_EMAIL" '--nume=Ana Popescu' --rol=admin
+          docker exec -i "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U tms -d tms_visual < tests/visual/seed.sql
+
+          mkdir -p TestResults
+          dotnet run --project src/Tms.Web --configuration Release --no-build > TestResults/web-visual.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 "$ASPNETCORE_URLS/up"
+
+          run_browser() {
+            docker run --rm --init --ipc=host --network host --platform linux/amd64 \
+              --user "$(id -u):$(id -g)" --env HOME=/tmp --env CI=true \
+              --env TMS_VISUAL_EMAIL --env TMS_VISUAL_PASSWORD \
+              --volume "$PWD:/work" --workdir /work \
+              mcr.microsoft.com/playwright:v1.49.1-noble npm run "$1"
+          }
+
+          run_browser test:visual
+          docker exec -i "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U tms -d tms_visual < tests/visual/warehouse-flow.sql
+          run_browser test:warehouse
+
+      - name: Rapoarte Playwright și jurnal la eșec
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rezultate-playwright
+          path: |
+            TestResults/visual/
+            TestResults/warehouse-flow/
+            TestResults/web-visual.log
 
   # Producția (Dokploy, https://logistics.florentiu.me): după un push pe main (de obicei un merge),
   # doar dacă au trecut compilarea, testele și interfața. Dokploy face imaginea din Dockerfile,

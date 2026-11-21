@@ -82,7 +82,7 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
 
         var page = await PageAsync("/warehouse/loading"); // implicit: ultimul plan confirmat
         Assert.Contains("confirmat la 18.11 16:30", page, StringComparison.Ordinal);
-        Assert.Contains($"<h2>{plate}</h2>", page, StringComparison.Ordinal);
+        Assert.Contains($"<h2 id=\"load-title-{Trip}\">{plate}</h2>", page, StringComparison.Ordinal);
         Assert.Contains("Platformă curierat", page, StringComparison.Ordinal);
         Assert.True(page.IndexOf($">{second}<", StringComparison.Ordinal) < page.IndexOf($">{first}<", StringComparison.Ordinal), "ultima oprire intră prima");
 
@@ -136,15 +136,15 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
         var trip = Card(page, Trip);
         Assert.Contains($"data-load=\"{Trip}\" data-date=\"2026-11-18\" data-title=\"{plate}\"", trip, StringComparison.Ordinal);
         Assert.Matches("Ion Pop\\s*· 2 comenzi\\s*· \\d+ colete", trip);
-        Assert.Contains("<span class=\"statusbar-dot\" aria-hidden=\"true\"></span>Se culege: 2 de cules", trip, StringComparison.Ordinal);
+        Assert.Contains("2 comenzi de cules", trip, StringComparison.Ordinal);
         Assert.Contains("class=\"status-chip is-warning\"", trip, StringComparison.Ordinal);
-        Assert.Contains("data-action=\"load\" disabled=\"disabled\">Încărcată</button>", trip, StringComparison.Ordinal);
-        Assert.Contains("<th class=\"num\">Oprirea</th>", trip, StringComparison.Ordinal);
-        Assert.Matches($"<td class=\"num cell-muted\">1</td>\\s*<td class=\"num\">2</td>\\s*<td class=\"mono fw-medium\">{second}</td>", trip); // întâi oprirea 2
+        Assert.Contains("data-action=\"load\" disabled=\"disabled\">Confirmă încărcarea</button>", trip, StringComparison.Ordinal);
+        Assert.Contains(">Oprirea</th>", trip, StringComparison.Ordinal);
+        Assert.Matches($"<td class=\"num cell-muted\">1</td>\\s*<td class=\"num d-none d-sm-table-cell\">2</td>\\s*<td>\\s*<span class=\"load-order-number mono fw-medium\">{second}</span>", trip);
         Assert.Contains("Se încarcă în ordinea de sus", trip, StringComparison.Ordinal);
 
         var carrierLoad = Card(page, "platforma");
-        Assert.Contains("Transportator\n          · o comandă\n          · 3 colete", carrierLoad, StringComparison.Ordinal);
+        Assert.Matches("Transportator\\s*· o comandă\\s*· 3 colete", carrierLoad);
         Assert.DoesNotContain("Oprirea", carrierLoad, StringComparison.Ordinal);
         Assert.DoesNotContain("Se încarcă în ordinea de sus", carrierLoad, StringComparison.Ordinal);
 
@@ -157,7 +157,7 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
         var readyPage = await PageAsync("/warehouse/loading");
         Assert.Contains("0 din 2 încărcate", readyPage, StringComparison.Ordinal); // gata nu înseamnă încărcată
         var ready = Card(readyPage, Trip);
-        Assert.Contains("data-action=\"load\">Încărcată</button>", ready, StringComparison.Ordinal);
+        Assert.Contains("data-action=\"load\">Confirmă încărcarea</button>", ready, StringComparison.Ordinal);
         Assert.Contains("class=\"status-chip is-accent\"", ready, StringComparison.Ordinal);
         await browser.JsonAsync(HttpMethod.Post, "/api/loads/load", new JsonObject { ["date"] = "2026-11-18", ["load"] = Trip });
         var gone = Card(await PageAsync("/warehouse/loading"), Trip);
