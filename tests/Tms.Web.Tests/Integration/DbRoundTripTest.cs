@@ -144,7 +144,8 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
 
         await warehouse.RecordAsync(Move("11:00:00", MoveKind.Putaway, 6.667, "RECEPTIE", "B-01-1"));
         Assert.Empty(await warehouse.StockAtAsync("RECEPTIE")); // ajuns la zero: nu mai e în stoc
-        Assert.Equal([("A-01-2", At("2026-11-18 10:30:00")), ("B-01-1", At("2026-11-18 11:00:00"))], (await warehouse.StockOfAsync("SKU-1")).Select(i => (i.Location, i.Since)));
+        // marfa își păstrează ora recepției (10:00), nu pe a depozitării (10:30, 11:00)
+        Assert.Equal([("A-01-2", At("2026-11-18 10:00:00")), ("B-01-1", At("2026-11-18 10:00:00"))], (await warehouse.StockOfAsync("SKU-1")).Select(i => (i.Location, i.Since)));
 
         Assert.True(await warehouse.HasReceiptAsync("AVZ-1", "SKU-1"));
         Assert.False(await warehouse.HasReceiptAsync("AVZ-2", "SKU-1"));

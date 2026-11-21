@@ -3,12 +3,18 @@ using Tms.Warehouse;
 
 namespace Tms.Tests.Support.InMemory;
 
+/// <summary>
+/// Depozitul în memorie, cu același stoc pe loturi ca în bază (<c>DbWarehouseRepository</c>):
+/// marfa își păstrează ora recepției când se mută, iar dintr-o locație pleacă întâi cea mai veche.
+/// </summary>
 public sealed class InMemoryWarehouse : IWarehouseRepository
 {
+    private const double Epsilon = 0.0005;
+
     private readonly Dictionary<string, Location> locations = [];
 
-    /// <summary>(locație, produs) → stoc.</summary>
-    private readonly Dictionary<(string Location, string Product), StockItem> stock = [];
+    /// <summary>Loturile: marfa unui produs dintr-o locație, intrată în depozit la aceeași oră (Since).</summary>
+    private readonly List<StockItem> lots = [];
 
     private readonly List<StockMove> moves = [];
 
@@ -49,23 +55,22 @@ public sealed class InMemoryWarehouse : IWarehouseRepository
     public Task<IReadOnlyList<StockItem>> StockOfAsync(string productCode, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<StockItem>>(
         [
-            .. stock.Values.Where(i => i.ProductCode == productCode).OrderBy(i => i.Since).ThenBy(i => i.Location, StringComparer.Ordinal),
+            .. Items().Where(i => i.ProductCode == productCode).OrderBy(i => i.Since).ThenBy(i => i.Location, StringComparer.Ordinal),
         ]);
 
-    /// <summary>Ca în bază: ce ar lăsa From negativ e refuzat, fără să se schimbe ceva.</summary>
+    /// <summary>
+    /// Ca în bază: din From pleacă întâi loturile cele mai vechi și ajung în To cu ora lor; ce ar
+    /// lăsa From negativ e refuzat, fără să se schimbe ceva.
+    /// </summary>
     public Task RecordAsync(StockMove move, CancellationToken cancellationToken = default)
     {
-        if (move.From is not null && (stock.TryGetValue((move.From, move.ProductCode), out var item) ? item.Quantity : 0.0) - move.Quantity < -0.0005)
+        var taken = move.From is { } from ? Take(from, move) : [(move.At, move.Quantity)];
+        if (move.To is { } to)
         {
-            throw new InvalidStockMoveException($"Pe {move.From} sunt doar {Texts.Number(item?.Quantity ?? 0.0)} {move.Unit} de {move.ProductName}: nu se pot scoate {Texts.Number(move.Quantity)}.");
-        }
-        if (move.From is not null)
-        {
-            Change(move.From, move, -move.Quantity);
-        }
-        if (move.To is not null)
-        {
-            Change(move.To, move, move.Quantity);
+            foreach (var (since, quantity) in taken)
+            {
+                Put(to, move, since, quantity);
+            }
         }
         moves.Add(move);
 
@@ -89,17 +94,67 @@ public sealed class InMemoryWarehouse : IWarehouseRepository
         Task.FromResult<IReadOnlyList<StockMove>>([.. moves.Where(m => DateOnly.FromDateTime(m.At.DateTime) == day).Reverse()]);
 
     private IEnumerable<StockItem> Sorted() =>
-        stock.Values.OrderBy(i => i.ProductCode, StringComparer.Ordinal).ThenBy(i => i.Location, StringComparer.Ordinal);
+        Items().OrderBy(i => i.ProductCode, StringComparer.Ordinal).ThenBy(i => i.Location, StringComparer.Ordinal);
 
-    private void Change(string location, StockMove move, double delta)
-    {
-        var key = (location, move.ProductCode);
-        var quantity = (stock.TryGetValue(key, out var item) ? item.Quantity : 0.0) + delta;
-        if (quantity <= 0.0005)
+    /// <summary>Loturile adunate pe locație și produs: ora celui mai vechi, numele și unitatea celui mai nou.</summary>
+    private IEnumerable<StockItem> Items() =>
+        lots.GroupBy(l => (l.Location, l.ProductCode)).Select(group =>
         {
-            stock.Remove(key);
+            var newest = group.MaxBy(l => l.Since)!;
+
+            return new StockItem(group.Key.Location, group.Key.ProductCode, newest.ProductName, newest.Unit, Rounding.Round(group.Sum(l => l.Quantity), 3), group.Min(l => l.Since));
+        });
+
+    private List<(DateTimeOffset Since, double Quantity)> Take(string location, StockMove move)
+    {
+        var here = lots.Where(l => l.Location == location && l.ProductCode == move.ProductCode).OrderBy(l => l.Since).ToList();
+        var available = here.Sum(l => l.Quantity);
+        if (available - move.Quantity < -Epsilon)
+        {
+            throw new InvalidStockMoveException($"Pe {location} sunt doar {Texts.Number(available)} {move.Unit} de {move.ProductName}: nu se pot scoate {Texts.Number(move.Quantity)}.");
+        }
+
+        var taken = new List<(DateTimeOffset Since, double Quantity)>();
+        var need = move.Quantity;
+        foreach (var lot in here)
+        {
+            if (need <= Epsilon)
+            {
+                break;
+            }
+            var take = Math.Min(need, lot.Quantity);
+            lots.Remove(lot);
+            if (lot.Quantity - take <= Epsilon)
+            {
+                take = lot.Quantity;
+            }
+            else
+            {
+                lots.Add(lot with { Quantity = Rounding.Round(lot.Quantity - take, 3) });
+            }
+            taken.Add((lot.Since, take));
+            need -= take;
+        }
+
+        return taken;
+    }
+
+    private void Put(string location, StockMove move, DateTimeOffset since, double quantity)
+    {
+        quantity = Rounding.Round(quantity, 3);
+        if (quantity <= Epsilon)
+        {
             return;
         }
-        stock[key] = new StockItem(location, move.ProductCode, move.ProductName, move.Unit, Rounding.Round(quantity, 3), move.At);
+        var same = lots.FindIndex(l => l.Location == location && l.ProductCode == move.ProductCode && l.Since == since);
+        var lot = new StockItem(location, move.ProductCode, move.ProductName, move.Unit, same < 0 ? quantity : Rounding.Round(lots[same].Quantity + quantity, 3), since);
+        if (same < 0)
+        {
+            lots.Add(lot);
+        }
+        else
+        {
+            lots[same] = lot;
+        }
     }
 }

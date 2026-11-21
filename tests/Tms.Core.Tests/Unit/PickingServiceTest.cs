@@ -192,6 +192,17 @@ public sealed class PickingServiceTest : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AfterAPartialPickTheNextListStillTakesTheOldestFirst()
+    {
+        var service = Service();
+        await service.PrepareAsync(await Order("CMD-1")); // 5 de pe A-01-1, marfa cea mai veche (16.11)
+        await service.PickAsync(1);                       // pe A-01-1 rămân 25, tot din 16.11
+
+        var next = await service.PrepareAsync(await Order("CMD-4")); // 40
+        Assert.Equal([("SKU-1", "A-01-1", 25.0), ("SKU-1", "A-02-1", 15.0)], Lines(next.Lines));
+    }
+
+    [Fact]
     public async Task AListChangedSinceItWasSeenIsNotPicked()
     {
         var service = Service();

@@ -16,12 +16,16 @@ public interface IWarehouseRepository
     /// <summary>Stocul dintr-o locație.</summary>
     Task<IReadOnlyList<StockItem>> StockAtAsync(string location, CancellationToken cancellationToken = default);
 
-    /// <summary>Unde e un produs, cel mai vechi stoc întâi.</summary>
+    /// <summary>
+    /// Unde e un produs, locația cu marfa cea mai veche întâi (după <see cref="StockItem.Since"/>,
+    /// ora recepției): de acolo se culege întâi.
+    /// </summary>
     Task<IReadOnlyList<StockItem>> StockOfAsync(string productCode, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Pune mișcarea în registru și schimbă stocul locațiilor (din From scade, în To crește;
-    /// null = în afara depozitului), deodată.
+    /// null = în afara depozitului), deodată. Din From pleacă întâi marfa cea mai veche, iar în
+    /// To ajunge cu ora ei de recepție; o recepție (From null) aduce marfă cu ora mișcării.
     /// </summary>
     /// <exception cref="InvalidStockMoveException">
     /// În From nu e cât se scoate: stocul nu iese niciodată negativ. Nu se schimbă nimic.

@@ -274,6 +274,10 @@ intră marfa, și de Comenzi, pentru care se culege).
 
 - **Drumul mărfii:** recepție (`RECEPTIE`) → raft → zona de expediere (`EXPEDIERE`) → încărcată
   (iese din depozit). Fiecare pas e o mișcare în registru.
+- **Întâi marfa cea mai veche (FIFO):** marfa își păstrează ora recepției oricât s-ar muta
+  (stocul e ținut pe loturi de intrare). Dintr-o locație pleacă întâi marfa cea mai veche, iar
+  o listă de culegere ia întâi de pe raftul cu marfa cea mai veche, și după ce din el s-a
+  cules doar o parte. Lângă un produs se vede ora recepției celei mai vechi mărfi din locație.
 - **De unde vine marfa:** la recepția unei sosiri, marfa bună (primită, fără cea deteriorată)
   intră în **zona de recepție** (`RECEPTIE`). Depozitul se înscrie la Sosiri ca observator al
   recepției (`IReceiptObserver`), deci Sosirile nu știu de el; fără modulul pornit, recepția nu

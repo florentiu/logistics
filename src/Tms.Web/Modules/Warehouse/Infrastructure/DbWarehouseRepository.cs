@@ -7,9 +7,19 @@ namespace Tms.Web.Modules.Warehouse.Infrastructure;
 
 /// <summary>Locațiile (locations), stocul pe locații (stock) și registrul mișcărilor (stock_moves).</summary>
 /// <remarks>
+/// <para>
+/// Stocul e ținut pe loturi de intrare: un rând din <c>stock</c> e marfa unui produs dintr-o
+/// locație intrată în depozit la aceeași oră (<c>since</c>, ora recepției). O recepție face un
+/// lot nou; o mișcare ia din locația de plecare loturile cele mai vechi întâi și le duce, cu ora
+/// lor, în locația de sosire. Afară se vede un singur <see cref="StockItem"/> pe locație și
+/// produs, cu ora celui mai vechi lot: după ea se culege întâi (FIFO), oricât s-ar fi mutat
+/// marfa și oricât s-ar fi luat dintr-un raft.
+/// </para>
+/// <para>
 /// Stocul unui produs se ține pe loc cu o blocare PostgreSQL pe tranzacție
 /// (<c>pg_advisory_xact_lock</c>): <see cref="LockSpace"/> și numărul produsului
 /// (<see cref="LockKey"/>). Se termină singură la commit sau la anulare.
+/// </para>
 /// </remarks>
 public sealed class DbWarehouseRepository(Database database) : IWarehouseRepository
 {
@@ -18,6 +28,19 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
 
     /// <summary>Sub cât o cantitate e zero (3 zecimale, ca în tabele).</summary>
     private const double Epsilon = 0.0005;
+
+    /// <summary>
+    /// Loturile adunate pe locație și produs: cantitatea lor, ora celui mai vechi și numele și
+    /// unitatea celui mai nou (cum le știe acum ERP-ul).
+    /// </summary>
+    private const string Items =
+        """
+        SELECT location, product_code,
+            (array_agg(product_name ORDER BY since DESC))[1] AS product_name,
+            (array_agg(unit ORDER BY since DESC))[1] AS unit,
+            SUM(quantity) AS quantity, MIN(since) AS since
+        FROM stock
+        """;
 
     /// <summary>
     /// Numărul blocării unui produs: același cod dă mereu același număr (FNV-1a pe UTF-8), pe
@@ -84,24 +107,27 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
     }
 
     public Task<IReadOnlyList<StockItem>> StockAsync(CancellationToken cancellationToken = default) =>
-        ItemsAsync("SELECT * FROM stock ORDER BY product_code, location", null, cancellationToken);
+        ItemsAsync($"{Items} GROUP BY location, product_code ORDER BY product_code, location", null, cancellationToken);
 
     public Task<IReadOnlyList<StockItem>> StockAtAsync(string location, CancellationToken cancellationToken = default) =>
-        ItemsAsync("SELECT * FROM stock WHERE location = @location ORDER BY product_code", new { location }, cancellationToken);
+        ItemsAsync($"{Items} WHERE location = @location GROUP BY location, product_code ORDER BY product_code", new { location }, cancellationToken);
 
     public Task<IReadOnlyList<StockItem>> StockOfAsync(string productCode, CancellationToken cancellationToken = default) =>
-        ItemsAsync("SELECT * FROM stock WHERE product_code = @productCode ORDER BY since, location", new { productCode }, cancellationToken);
+        ItemsAsync($"{Items} WHERE product_code = @productCode GROUP BY location, product_code ORDER BY MIN(since), location", new { productCode }, cancellationToken);
 
     public async Task RecordAsync(StockMove move, CancellationToken cancellationToken = default)
     {
         await using var db = await database.BeginAsync(cancellationToken).ConfigureAwait(false);
-        if (move.From is not null)
+        // o recepție aduce un lot nou, de acum; altfel marfa pleacă de undeva, cu loturile ei
+        IReadOnlyList<Lot> lots = move.From is { } from
+            ? await TakeAsync(db, from, move).ConfigureAwait(false)
+            : [new Lot(move.At, move.Quantity)];
+        if (move.To is { } to)
         {
-            await ChangeAsync(db, move.From, move, -move.Quantity).ConfigureAwait(false);
-        }
-        if (move.To is not null)
-        {
-            await ChangeAsync(db, move.To, move, move.Quantity).ConfigureAwait(false);
+            foreach (var lot in lots)
+            {
+                await PutAsync(db, to, move, lot).ConfigureAwait(false);
+            }
         }
         await db.ExecuteAsync(
             """
@@ -174,34 +200,63 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
     }
 
     /// <summary>
-    /// Schimbă cât e dintr-un produs într-o locație; ce ajunge la zero dispare din stoc. Ce ar
-    /// ieși negativ e refuzat: nu se scoate ce nu e.
+    /// Scoate cantitatea mișcării din locație, din loturile cele mai vechi întâi, și le dă înapoi:
+    /// cât s-a luat din fiecare, cu ora lui de recepție. Un lot golit dispare. Ce ar lăsa locația
+    /// pe minus e refuzat: nu se scoate ce nu e.
     /// </summary>
-    private static async Task ChangeAsync(DbSession db, string location, StockMove move, double delta)
+    private static async Task<List<Lot>> TakeAsync(DbSession db, string location, StockMove move)
     {
-        var key = new { location, productCode = move.ProductCode };
-        var current = await db.ValueAsync<double?>(
-            "SELECT quantity FROM stock WHERE location = @location AND product_code = @productCode FOR UPDATE",
-            key).ConfigureAwait(false);
-        var quantity = (current ?? 0.0) + delta;
-        if (quantity < -Epsilon)
+        var rows = await db.RowsAsync(
+            "SELECT id, quantity, since FROM stock WHERE location = @location AND product_code = @productCode ORDER BY since FOR UPDATE",
+            new { location, productCode = move.ProductCode }).ConfigureAwait(false);
+        var available = rows.Sum(row => row.GetDouble("quantity"));
+        if (available - move.Quantity < -Epsilon)
         {
             throw new InvalidStockMoveException(
-                $"Pe {location} sunt doar {Texts.Number(current ?? 0.0)} {move.Unit} de {move.ProductName}: nu se pot scoate {Texts.Number(-delta)}.");
+                $"Pe {location} sunt doar {Texts.Number(available)} {move.Unit} de {move.ProductName}: nu se pot scoate {Texts.Number(move.Quantity)}.");
         }
 
+        var taken = new List<Lot>();
+        var need = move.Quantity;
+        foreach (var row in rows)
+        {
+            if (need <= Epsilon)
+            {
+                break;
+            }
+            var id = row["id"];
+            var quantity = row.GetDouble("quantity");
+            var take = Math.Min(need, quantity);
+            if (quantity - take <= Epsilon)
+            {
+                take = quantity; // tot lotul (și praful de sub o miime)
+                await db.ExecuteAsync("DELETE FROM stock WHERE id = @id", new { id }).ConfigureAwait(false);
+            }
+            else
+            {
+                await db.ExecuteAsync("UPDATE stock SET quantity = @rest WHERE id = @id", new { id, rest = Rounding.Round(quantity - take, 3) }).ConfigureAwait(false);
+            }
+            taken.Add(new Lot(row.GetTime("since"), take));
+            need -= take;
+        }
+
+        return taken;
+    }
+
+    /// <summary>Pune lotul în locație, cu ora lui de recepție: lângă un lot de aceeași oră se adună.</summary>
+    private static async Task PutAsync(DbSession db, string location, StockMove move, Lot lot)
+    {
+        var quantity = Rounding.Round(lot.Quantity, 3);
         if (quantity <= Epsilon)
         {
-            await db.ExecuteAsync("DELETE FROM stock WHERE location = @location AND product_code = @productCode", key).ConfigureAwait(false);
-
             return;
         }
         await db.ExecuteAsync(
             """
             INSERT INTO stock (location, product_code, product_name, unit, quantity, since)
             VALUES (@location, @productCode, @productName, @unit, @quantity, @since)
-            ON CONFLICT (location, product_code) DO UPDATE SET product_name = EXCLUDED.product_name, unit = EXCLUDED.unit,
-                quantity = EXCLUDED.quantity, since = EXCLUDED.since
+            ON CONFLICT (location, product_code, since) DO UPDATE SET quantity = stock.quantity + EXCLUDED.quantity,
+                product_name = EXCLUDED.product_name, unit = EXCLUDED.unit
             """,
             new
             {
@@ -209,8 +264,8 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
                 productCode = move.ProductCode,
                 productName = move.ProductName,
                 unit = move.Unit,
-                quantity = Rounding.Round(quantity, 3),
-                since = DbValues.Local(move.At),
+                quantity,
+                since = DbValues.Local(lot.Since),
             }).ConfigureAwait(false);
     }
 
@@ -233,4 +288,7 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
 
     private static Location ToLocation(Row row) =>
         new(row.GetString("code"), row.GetString("rack_row"), row.GetInt32("rack_column"), row.GetInt32("rack_level"), row.GetStringOrNull("blocked_reason"));
+
+    /// <summary>Marfa unui lot luată dintr-o locație: ora recepției ei și cât.</summary>
+    private readonly record struct Lot(DateTimeOffset Since, double Quantity);
 }
