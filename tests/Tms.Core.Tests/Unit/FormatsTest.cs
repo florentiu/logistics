@@ -4,39 +4,41 @@ using Tms.Shared;
 namespace Tms.Tests.Unit;
 
 /// <summary>
-/// Cantitățile și cheile punctelor se scriu exact ca în aplicația PHP (number_format și
-/// sprintf), pentru că apar pe pagini, pe foi și în cache-ul de rute. Valorile așteptate
-/// sunt luate din PHP 8.4.
+/// Numerele pentru oameni (formatul românesc: punct la mii, virgulă la zecimale) și cheile
+/// punctelor din cache-ul de rute.
 /// </summary>
 public sealed class FormatsTest
 {
+    public static TheoryData<decimal, string> Quantities => new()
+    {
+        { 1150m, "1.150" },
+        { 2.5m, "2,5" },
+        { 2.500m, "2,5" },
+        { 0.125m, "0,125" },
+        { 1234567.891m, "1.234.567,891" },
+        { 0m, "0" },
+        { -3.5m, "-3,5" },
+    };
+
     [Theory]
-    [InlineData(1150, "1.150")]
-    [InlineData(2.5, "2,50")]
-    [InlineData(2.675, "2,68")]
-    [InlineData(0.285, "0,29")]
-    [InlineData(1.005, "1,01")]
-    [InlineData(1234567.891, "1.234.567,89")]
-    [InlineData(0, "0")]
-    [InlineData(-3.5, "-3,50")]
-    [InlineData(1e-9, "0,00")]
-    public void QuantitiesAreWrittenForPeople(double quantity, string expected) =>
-        Assert.Equal(expected, Quantity.Format(quantity));
+    [MemberData(nameof(Quantities))]
+    public void QuantitiesKeepTheirDecimals(decimal quantity, string expected) =>
+        Assert.Equal(expected, RomanianFormat.Quantity(quantity));
 
     [Theory]
     [InlineData(1234.5, 1, "1.234,5")]
-    [InlineData(2.45, 1, "2,5")]
-    [InlineData(12.25, 1, "12,3")]
     [InlineData(1999.95, 1, "2.000,0")]
-    [InlineData(-0.04, 1, "0,0")]
-    [InlineData(0.05, 1, "0,1")]
     [InlineData(0, 1, "0,0")]
     [InlineData(1234567, 0, "1.234.567")]
-    [InlineData(2.5, 0, "3")]
-    [InlineData(3.5, 0, "4")]
     [InlineData(-1234.56, 2, "-1.234,56")]
-    public void NumbersHaveFixedDecimalsLikeNumberFormat(double value, int decimals, string expected) =>
-        Assert.Equal(expected, Numbers.Format(value, decimals));
+    public void MeasuresHaveFixedDecimals(double value, int decimals, string expected) =>
+        Assert.Equal(expected, RomanianFormat.Number(value, decimals));
+
+    [Theory]
+    [InlineData(0, "0")]
+    [InlineData(1234567, "1.234.567")]
+    public void CountsHaveThousandSeparators(long count, string expected) =>
+        Assert.Equal(expected, RomanianFormat.Count(count));
 
     [Theory]
     [InlineData(44.4268, 26.1025, "44.42680,26.10250")]

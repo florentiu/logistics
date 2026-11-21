@@ -152,7 +152,7 @@ public sealed class DbArrivalRepository(Database database) : IArrivalRepository
                 new { ids = rows.Select(r => r.Id).ToArray() }).ConfigureAwait(false))
             .ToLookup(
                 line => line.ArrivalId,
-                line => new ArrivalLine(line.Code, line.Name, line.Unit, (double)line.Expected, (double?)line.Received, (double)line.Damaged));
+                line => new ArrivalLine(line.Code, line.Name, line.Unit, line.Expected, line.Received, line.Damaged));
 
         List<Arrival> arrivals = [];
         foreach (var row in rows)

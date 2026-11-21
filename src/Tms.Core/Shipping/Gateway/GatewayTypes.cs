@@ -32,19 +32,7 @@ public sealed record LabelFile(ReadOnlyMemory<byte> Content, string ContentType 
 /// <param name="Contents">Ce e în colete, pe scurt.</param>
 public sealed record ShipmentRequest(Shipment Shipment, Address From, Address To, IReadOnlyList<Package> Parcels, string Contents)
 {
-    public double TotalKg
-    {
-        get
-        {
-            var sum = 0.0;
-            foreach (var parcel in Parcels)
-            {
-                sum += parcel.Kg;
-            }
-
-            return sum;
-        }
-    }
+    public double TotalKg => Parcels.Sum(p => p.Kg);
 }
 
 /// <summary>

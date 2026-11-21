@@ -48,13 +48,13 @@ public sealed class AllOrNothingTest(TestDatabase database) : IAsyncLifetime
         }
 
         // marfa e tot pe raft, iar lista e tot de cules
-        Assert.Equal((10.0, 0.0), (await QuantityAtAsync("A-01-1"), await QuantityAtAsync(Location.DispatchCode)));
+        Assert.Equal((10.0m, 0.0m), (await QuantityAtAsync("A-01-1"), await QuantityAtAsync(Location.DispatchCode)));
         Assert.Equal(0, await MovesAsync(MoveKind.Pick));
         Assert.Equal(PickStatus.Open.Value, await database.ValueAsync<string>("SELECT status FROM picks WHERE id = @id", new { id }));
 
         // după ce baza își revine, culegerea se face o singură dată
         await picking.PickAsync(id);
-        Assert.Equal((6.0, 4.0), (await QuantityAtAsync("A-01-1"), await QuantityAtAsync(Location.DispatchCode)));
+        Assert.Equal((6.0m, 4.0m), (await QuantityAtAsync("A-01-1"), await QuantityAtAsync(Location.DispatchCode)));
         Assert.Equal(1, await MovesAsync(MoveKind.Pick));
     }
 
@@ -95,18 +95,18 @@ public sealed class AllOrNothingTest(TestDatabase database) : IAsyncLifetime
             await Assert.ThrowsAsync<PostgresException>(() => warehouse.PutawayAsync("SKU-1", 10, "A-01-1"));
         }
 
-        Assert.Equal((10.0, 0.0), (await QuantityAtAsync(Location.ReceivingCode), await QuantityAtAsync("A-01-1")));
+        Assert.Equal((10.0m, 0.0m), (await QuantityAtAsync(Location.ReceivingCode), await QuantityAtAsync("A-01-1")));
         Assert.Equal(0, await MovesAsync(MoveKind.Putaway));
     }
 
     private static DateTimeOffset At(string local) => RomanianClock.At(DateTime.Parse(local, CultureInfo.InvariantCulture));
 
     /// <summary>Marfă intrată în zona de recepție, fără să treacă printr-un caz de utilizare.</summary>
-    private Task ReceiveAsync(string sku, double quantity) =>
+    private Task ReceiveAsync(string sku, decimal quantity) =>
         app.Services.GetRequiredService<IWarehouseRepository>().RecordAsync(
             new StockMove(At("2026-11-17 10:00:00"), MoveKind.Receipt, sku, "Tricouri din bumbac", "BUC", quantity, null, Location.ReceivingCode, "AVZ-0", "Ana Test"));
 
-    private async Task ShelveAsync(string sku, double quantity, string rack)
+    private async Task ShelveAsync(string sku, decimal quantity, string rack)
     {
         await ReceiveAsync(sku, quantity);
         await app.Services.GetRequiredService<IWarehouseRepository>().RecordAsync(
@@ -124,7 +124,7 @@ public sealed class AllOrNothingTest(TestDatabase database) : IAsyncLifetime
     }
 
     /// <summary>Un camion la rampa 1, cu marfa avizată, gata de recepție.</summary>
-    private async Task<int> UnloadingAsync(string number, params (string Sku, double Quantity)[] products)
+    private async Task<int> UnloadingAsync(string number, params (string Sku, decimal Quantity)[] products)
     {
         var arrivals = app.Services.GetRequiredService<IArrivalRepository>();
         var announced = await arrivals.SaveAsync(Arrival.Announce(
@@ -136,8 +136,8 @@ public sealed class AllOrNothingTest(TestDatabase database) : IAsyncLifetime
         return (await arrivals.SaveAsync(unloading)).Id!.Value;
     }
 
-    private Task<double> QuantityAtAsync(string location) =>
-        database.ValueAsync<double>("SELECT COALESCE(SUM(quantity), 0)::float8 FROM stock WHERE location = @location", new { location });
+    private Task<decimal> QuantityAtAsync(string location) =>
+        database.ValueAsync<decimal>("SELECT COALESCE(SUM(quantity), 0) FROM stock WHERE location = @location", new { location });
 
     private Task<int> MovesAsync(MoveKind kind) =>
         database.ValueAsync<int>("SELECT count(*)::int FROM stock_moves WHERE kind = @kind", new { kind = kind.Value });

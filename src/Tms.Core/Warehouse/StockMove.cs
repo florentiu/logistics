@@ -10,7 +10,7 @@ public sealed record StockMove(
     string ProductCode,
     string ProductName,
     string Unit,
-    double Quantity,
+    decimal Quantity,
     string? From,
     string? To,
     string Reference,

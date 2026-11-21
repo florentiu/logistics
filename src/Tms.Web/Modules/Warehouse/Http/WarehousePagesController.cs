@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Mvc;
-using Tms.Shared;
 using Tms.Warehouse;
 using Tms.Web.Infrastructure;
 
@@ -18,7 +17,7 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
     {
         ViewData["Title"] = "Stoc";
 
-        return View("~/Modules/Warehouse/Views/Index.cshtml", StockPage.Of(await warehouse.StockAsync(cancellationToken).ConfigureAwait(false), Texts.Trim(q ?? "")));
+        return View("~/Modules/Warehouse/Views/Index.cshtml", StockPage.Of(await warehouse.StockAsync(cancellationToken).ConfigureAwait(false), (q ?? "").Trim()));
     }
 
     /// <summary>Ce așteaptă în zona de recepție, cu raftul sugerat pentru fiecare produs.</summary>
@@ -60,7 +59,7 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
         var page = LocationsPage.Of(
             await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false),
             await warehouse.StockAsync(cancellationToken).ConfigureAwait(false),
-            Texts.Trim(q ?? ""));
+            (q ?? "").Trim());
 
         ViewData["Title"] = "Locații";
 

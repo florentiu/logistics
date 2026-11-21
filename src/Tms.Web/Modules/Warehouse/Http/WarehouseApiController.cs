@@ -77,7 +77,7 @@ public sealed class WarehouseApiController(WarehouseService warehouse) : Control
 }
 
 /// <summary>Marfa de pus pe raft: produsul, cantitatea și locația (fără ea, cea propusă).</summary>
-public sealed record PutawayRequest(string? Product, double? Quantity, string? Location);
+public sealed record PutawayRequest(string? Product, decimal? Quantity, string? Location);
 
 /// <summary>De ce se blochează locația.</summary>
 public sealed record BlockRequest(string? Reason);

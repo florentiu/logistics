@@ -10,7 +10,7 @@
     var reset = QueryString.Create("date", filters.Date).Add("per_page", filters.PerPage.ToString(CultureInfo.InvariantCulture));
     var columns = Model.Labels ? 10 : 9;
     var summary = Model.Totals.Orders > 0
-        ? $"{Numbers.Format(Model.From)}–{Numbers.Format(Model.To)} din {Numbers.Format(Model.Totals.Orders)} comenzi · {Numbers.Format(Model.Totals.Parcels)} colete · {Numbers.Format(Model.Totals.VolumeM3, 1)} m³"
+        ? $"{RomanianFormat.Count(Model.From)}–{RomanianFormat.Count(Model.To)} din {RomanianFormat.Count(Model.Totals.Orders)} comenzi · {RomanianFormat.Count(Model.Totals.Parcels)} colete · {RomanianFormat.Number(Model.Totals.VolumeM3, 1)} m³"
         : "0 comenzi";
 }
 <div class="list-page" data-module="orders">
@@ -91,8 +91,8 @@
               <td>@o.Client</td>
               <td>@o.City, @o.County</td>
               <td>@(Locations.Zones.GetValueOrDefault(o.Zone) ?? o.Zone)</td>
-              <td class="num">@Numbers.Format(o.Parcels)</td>
-              <td class="num">@Numbers.Format(o.VolumeM3, 1) m³</td>
+              <td class="num">@RomanianFormat.Count(o.Parcels)</td>
+              <td class="num">@RomanianFormat.Number(o.VolumeM3, 1) m³</td>
               <td>
                 @if (t.IsTomorrow)
                 {

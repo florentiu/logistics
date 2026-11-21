@@ -46,6 +46,7 @@ public sealed class ArrivalTest
             ["numărul de înmatriculare"] = () => scheduled.CheckIn("  ", now),
             ["Lipsește cantitatea"] = () => scheduled.CheckIn("B 1 ABC", now).DockAt(1, now).Receive(Counts(("SKU-1", 1, 0)), now),
             ["cel mult cele primite"] = () => scheduled.CheckIn("B 1 ABC", now).DockAt(1, now).Receive(Counts(("SKU-1", 2, 3), ("SKU-2", 30, 0)), now),
+            ["cel mult 3 zecimale"] = () => scheduled.CheckIn("B 1 ABC", now).DockAt(1, now).Receive(Counts(("SKU-1", 1.2345m, 0), ("SKU-2", 30, 0)), now),
             ["nu are niciun produs"] = () => Arrival.Announce("AVZ-0", "X", null, now, 60, 1, null, [], now),
         };
 
@@ -82,6 +83,8 @@ public sealed class ArrivalTest
 
         var empty = Assert.Throws<InvalidArrivalStepException>(() => received.Resolve(" ", At("12:00")));
         Assert.Contains("Scrie pe scurt", empty.Message, StringComparison.Ordinal);
+        var tooLong = Assert.Throws<InvalidArrivalStepException>(() => received.Resolve(new string('a', Arrival.ResolutionMaxLength + 1), At("12:00")));
+        Assert.Contains("cel mult 200 de caractere", tooLong.Message, StringComparison.Ordinal);
 
         var resolved = received.Resolve("Furnizorul trimite diferența", At("12:00"));
         Assert.False(resolved.HasOpenIssues);
@@ -103,6 +106,6 @@ public sealed class ArrivalTest
     private static DateTimeOffset At(string time) =>
         RomanianClock.At(DateTime.ParseExact($"2026-11-18 {time}", "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
 
-    private static Dictionary<string, LineCount> Counts(params (string Code, double Received, double Damaged)[] counts) =>
+    private static Dictionary<string, LineCount> Counts(params (string Code, decimal Received, decimal Damaged)[] counts) =>
         counts.ToDictionary(c => c.Code, c => new LineCount(c.Received, c.Damaged));
 }

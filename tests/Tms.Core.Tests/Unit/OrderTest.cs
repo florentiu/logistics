@@ -63,7 +63,7 @@ public sealed class OrderTest
             """;
         var order = Erp(lines: lines);
 
-        Assert.Equal([new OrderProduct("P-1", "Încălțăminte sport", 160), new OrderProduct("P-2", "P-2", 2.5)], order.Products());
+        Assert.Equal([new OrderProduct("P-1", "Încălțăminte sport", 160), new OrderProduct("P-2", "P-2", 2.5m)], order.Products());
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(lines), order.ToJson(RomanianClock.At(new DateTime(2026, 11, 18, 17, 0, 0)))["lines"]));
         var extra = Erp(lines: """[{"sku": "P-1", "qty": 1, "lot": "L-7"}]""");
         Assert.Equal("""[{"sku":"P-1","qty":1,"lot":"L-7"}]""", extra.ToJson(RomanianClock.At(new DateTime(2026, 11, 18, 17, 0, 0)))["lines"]!.ToJsonString()); // câmpurile în plus rămân

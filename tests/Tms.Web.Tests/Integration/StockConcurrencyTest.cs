@@ -65,7 +65,7 @@ public sealed class StockConcurrencyTest(TestDatabase database) : IAsyncLifetime
         }
 
         Assert.Equal([Done, ChangedMeanwhile], (await Task.WhenAll(first, second)).Order(StringComparer.Ordinal));
-        Assert.Equal((6.0, 4.0), (await QuantityAtAsync("A-01-1"), await QuantityAtAsync(Location.DispatchCode)));
+        Assert.Equal((6.0m, 4.0m), (await QuantityAtAsync("A-01-1"), await QuantityAtAsync(Location.DispatchCode)));
         Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*)::int FROM stock_moves WHERE kind = 'pick'"));
         Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*)::int FROM history WHERE action = 'pick.done'"));
     }
@@ -87,8 +87,8 @@ public sealed class StockConcurrencyTest(TestDatabase database) : IAsyncLifetime
 
         Assert.Equal([Done, Done], await Task.WhenAll(first, second));
         // pe raft sunt 10: 8 uneia, 2 celeilalte; restul de 6 e lipsă, nu promis de două ori
-        Assert.Equal(10.0, await database.ValueAsync<double>("SELECT SUM(quantity)::float8 FROM pick_lines WHERE location = 'A-01-1'"));
-        Assert.Equal(6.0, await database.ValueAsync<double>("SELECT SUM(quantity)::float8 FROM pick_lines WHERE location IS NULL"));
+        Assert.Equal(10.0m, await database.ValueAsync<decimal>("SELECT SUM(quantity) FROM pick_lines WHERE location = 'A-01-1'"));
+        Assert.Equal(6.0m, await database.ValueAsync<decimal>("SELECT SUM(quantity) FROM pick_lines WHERE location IS NULL"));
     }
 
     [Fact]
@@ -105,8 +105,8 @@ public sealed class StockConcurrencyTest(TestDatabase database) : IAsyncLifetime
         }
 
         Assert.Equal(["Produsul SKU-1 nu e în zona de recepție.", Done], (await Task.WhenAll(first, second)).Order(StringComparer.Ordinal));
-        Assert.Equal(0.0, await QuantityAtAsync(Location.ReceivingCode));
-        Assert.Equal(10.0, await QuantityAtAsync("A-01-1") + await QuantityAtAsync("A-02-1"));
+        Assert.Equal(0.0m, await QuantityAtAsync(Location.ReceivingCode));
+        Assert.Equal(10.0m, await QuantityAtAsync("A-01-1") + await QuantityAtAsync("A-02-1"));
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public sealed class StockConcurrencyTest(TestDatabase database) : IAsyncLifetime
         var refused = await Assert.ThrowsAsync<InvalidStockMoveException>(() => Warehouse.RecordAsync(
             new StockMove(At("2026-11-18 12:00:00"), MoveKind.Pick, "SKU-1", "Tricouri din bumbac", "BUC", 12, "A-01-1", Location.DispatchCode, "CMD-1", "Ana Test")));
         Assert.Equal("Pe A-01-1 sunt doar 10 BUC de Tricouri din bumbac: nu se pot scoate 12.", refused.Message);
-        Assert.Equal((10.0, 0.0), (await QuantityAtAsync("A-01-1"), await QuantityAtAsync(Location.DispatchCode)));
+        Assert.Equal((10.0m, 0.0m), (await QuantityAtAsync("A-01-1"), await QuantityAtAsync(Location.DispatchCode)));
         Assert.Equal(2, await database.ValueAsync<int>("SELECT count(*)::int FROM stock_moves")); // doar intrarea și depozitarea
 
         // și baza, sub aplicație
@@ -146,13 +146,13 @@ public sealed class StockConcurrencyTest(TestDatabase database) : IAsyncLifetime
     {
         var picks = app.Services.GetRequiredService<IPickRepository>();
         var made = await picks.SaveAsync(Pick.Prepare("CMD-1", "Client CMD-1", [new PickLine("SKU-1", "Tricouri din bumbac", "BUC", 4, "A-01-1")], At("2026-11-18 12:00:00")));
-        var picked = await picks.SaveAsync(made.Collect(new Dictionary<int, double>(), "Ana Test", At("2026-11-18 12:10:00")));
+        var picked = await picks.SaveAsync(made.Collect(new Dictionary<int, decimal>(), "Ana Test", At("2026-11-18 12:10:00")));
         Assert.Equal((1, 2), (made.Version, picked.Version));
 
         await Assert.ThrowsAsync<ConcurrentChangeException>(() => picks.SaveAsync(made.Refilled(made.Lines))); // peste versiunea 1
 
         var saved = (await picks.FindAsync(made.Id!.Value))!;
-        Assert.Equal((PickStatus.Picked, 2, 4.0), (saved.Status, saved.Version, saved.Lines[0].Picked));
+        Assert.Equal((PickStatus.Picked, 2, 4.0m), (saved.Status, saved.Version, saved.Lines[0].Picked));
     }
 
     private static DateTimeOffset At(string local) => RomanianClock.At(DateTime.Parse(local, CultureInfo.InvariantCulture));
@@ -186,17 +186,17 @@ public sealed class StockConcurrencyTest(TestDatabase database) : IAsyncLifetime
         return scope.ServiceProvider.GetRequiredService<T>();
     }
 
-    private Task ReceiveAsync(string sku, double quantity) =>
+    private Task ReceiveAsync(string sku, decimal quantity) =>
         Warehouse.RecordAsync(new StockMove(At("2026-11-17 10:00:00"), MoveKind.Receipt, sku, "Tricouri din bumbac", "BUC", quantity, null, Location.ReceivingCode, "AVZ-0", "Ana Test"));
 
-    private async Task ShelveAsync(string sku, double quantity, string rack)
+    private async Task ShelveAsync(string sku, decimal quantity, string rack)
     {
         await ReceiveAsync(sku, quantity);
         await Warehouse.RecordAsync(new StockMove(At("2026-11-17 11:00:00"), MoveKind.Putaway, sku, "Tricouri din bumbac", "BUC", quantity, Location.ReceivingCode, rack, "AVZ-0", "Ana Test"));
     }
 
     /// <summary>Cele mai noi comenzi din datele fixe, fiecare cu cantitatea dată de SKU-1 (rândurile din ERP).</summary>
-    private async Task<List<Order>> OrdersAsync(params double[] quantities)
+    private async Task<List<Order>> OrdersAsync(params decimal[] quantities)
     {
         await database.LoadFixtureAsync();
         var numbers = (await database.RowsAsync("SELECT number FROM orders ORDER BY received_at DESC LIMIT @count", new { count = quantities.Length }))
@@ -214,6 +214,6 @@ public sealed class StockConcurrencyTest(TestDatabase database) : IAsyncLifetime
         return orders;
     }
 
-    private Task<double> QuantityAtAsync(string location) =>
-        database.ValueAsync<double>("SELECT COALESCE(SUM(quantity), 0)::float8 FROM stock WHERE location = @location", new { location });
+    private Task<decimal> QuantityAtAsync(string location) =>
+        database.ValueAsync<decimal>("SELECT COALESCE(SUM(quantity), 0) FROM stock WHERE location = @location", new { location });
 }

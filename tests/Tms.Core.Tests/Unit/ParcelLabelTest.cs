@@ -28,6 +28,23 @@ public sealed class ParcelLabelTest
         Assert.Equal("Client Corectat", form.Values["recipient.name"]);
         Assert.Equal("9,5", form.Values["content.kg"]);
         Assert.False(form.Values.ContainsKey("necunoscut"));
+        Assert.False(form.Values.ContainsKey("date")); // cele greșite rămân doar în Errors
+    }
+
+    [Fact]
+    public void GoodValuesAreAlwaysWrittenTheSameWay()
+    {
+        var form = CorrectionForm.Submit(new Dictionary<string, string>
+        {
+            ["content.kg"] = "9.50",
+            ["content.qty"] = "1200",
+            ["transport.stop"] = "007",
+        });
+
+        Assert.True(form.IsValid);
+        Assert.Equal([("content.qty", "1200"), ("content.kg", "9,5"), ("transport.stop", "7")], form.Values.Select(v => (v.Key, v.Value)).OrderBy(v => v.Key == "transport.stop"));
+        var label = Label().With(form.Values);
+        Assert.Equal(((decimal?)9.5m, (decimal?)1200, (int?)7), (label.Content.Kg, label.Content.Qty, label.Transport.Stop));
     }
 
     [Fact]
@@ -48,13 +65,22 @@ public sealed class ParcelLabelTest
 
         foreach (var field in Enum.GetValues<LabelField>())
         {
-            var corrected = label.With(Values((field.Value, "scris de mână")));
+            // o valoare bună pentru tipul câmpului
+            var value = field switch
+            {
+                LabelField.Date => "2026-11-21",
+                LabelField.TransportStop => "7",
+                LabelField.ContentQty => "2,5",
+                LabelField.ContentKg => "9,5",
+                _ => "scris de mână",
+            };
+            var corrected = label.With(Values((field.Value, value)));
 
-            Assert.Equal("scris de mână", corrected.Get(field));
+            Assert.Equal(value, corrected.Get(field));
             Assert.Equal([field.Value], corrected.Edited);
         }
         // foaia de la care am plecat a rămas cum era
-        Assert.Equal(("", (LabelValue?)null, 0), (label.Notes, label.Transport.Stop, label.Edited.Count));
+        Assert.Equal(("", (int?)null, 0), (label.Notes, label.Transport.Stop, label.Edited.Count));
     }
 
     [Fact]
@@ -95,7 +121,7 @@ public sealed class ParcelLabelTest
             "<svg/>",
             new LabelTransport(OrderTransport.ByCarrier(new Carrier("curier", "Curier", 16), "")),
             new Sender("Firma Test SRL", null, "Str. Depozitului 7", "București", "București"),
-            "2026-11-19");
+            new DateOnly(2026, 11, 19));
     }
 
     private static Dictionary<string, string> Values(params (string Key, string Value)[] values) => values.ToDictionary(v => v.Key, v => v.Value);

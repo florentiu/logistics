@@ -3,7 +3,6 @@ using System.Text.Json.Nodes;
 using Tms.Geo;
 using Tms.Orders;
 using Tms.Settings;
-using Tms.Shared;
 using Tms.Transport;
 
 namespace Tms.Labels;
@@ -20,7 +19,7 @@ public sealed record Recipient(string Name, string? Cui, string Street, string C
     public static Recipient Of(Order order) => new(
         Name: order.Client,
         Cui: order.ClientCui,
-        Street: Texts.Trim($"{order.Street} {order.StreetNo}"),
+        Street: $"{order.Street} {order.StreetNo}".Trim(),
         City: order.City,
         County: Locations.CountyNames.GetValueOrDefault(order.County, order.County),
         Postal: order.PostalCode);
@@ -42,7 +41,7 @@ public sealed record Sender(string Name, string? Cui, string Street, string City
     public static Sender Of(Company company, Depot depot) => new(
         Name: company.Name,
         Cui: company.Cui is "" ? null : company.Cui,
-        Street: Texts.Trim($"{company.Street} {company.Number}"),
+        Street: $"{company.Street} {company.Number}".Trim(),
         City: depot.Name,
         County: Locations.CountyNames.GetValueOrDefault(depot.County, depot.County));
 
@@ -64,7 +63,7 @@ public sealed record Sender(string Name, string? Cui, string Street, string City
 /// <param name="Label">Cum scrie pe foaie.</param>
 /// <param name="Plate">Mașina, la flotă.</param>
 /// <param name="Destination">Capătul cursei, la flotă.</param>
-/// <param name="Stop">Automat, a câta oprire e; corectat, ce s-a scris.</param>
+/// <param name="Stop">A câta oprire e pe cursă.</param>
 /// <param name="Stops">Câte opriri are cursa.</param>
 /// <param name="UitRequired">Partida trece de pragul e-Transport.</param>
 /// <param name="Uit">Codul UIT, scris de mână.</param>
@@ -74,7 +73,7 @@ public sealed record TransportBlock(
     string Label,
     string? Plate,
     string? Destination,
-    LabelValue? Stop,
+    int? Stop,
     int? Stops,
     bool UitRequired,
     string Uit = "",
@@ -92,7 +91,7 @@ public sealed record TransportBlock(
         ["label"] = Label,
         ["plate"] = Plate,
         ["destination"] = Destination,
-        ["stop"] = Stop?.ToJson(),
+        ["stop"] = Stop,
         ["stops"] = Stops,
         ["uitRequired"] = UitRequired,
         ["uit"] = Uit,
@@ -105,13 +104,13 @@ public sealed record TransportBlock(
 /// ERP), așa că până atunci se scrie de mână. Se poate corecta.
 /// </summary>
 /// <param name="Name">Produsul.</param>
-/// <param name="Qty">Cantitatea.</param>
+/// <param name="Qty">Cantitatea (fără ea, până vine din ERP).</param>
 /// <param name="Unit">Unitatea.</param>
 /// <param name="Dims">Dimensiunile.</param>
-/// <param name="Kg">Automat, din comandă; corectat, ce s-a scris („9,5”).</param>
-public sealed record Content(string Name, string Qty, string Unit, string Dims, LabelValue Kg)
+/// <param name="Kg">Greutatea coletului.</param>
+public sealed record Content(string Name, decimal? Qty, string Unit, string Dims, decimal? Kg)
 {
-    public static Content Of(Package package) => new("", "", "", $"{package.L} × {package.W} × {package.H} cm", package.Kg);
+    public static Content Of(Package package) => new("", null, "", $"{package.L} × {package.W} × {package.H} cm", (decimal)package.Kg);
 
     public JsonObject ToJson() => new()
     {
@@ -119,6 +118,6 @@ public sealed record Content(string Name, string Qty, string Unit, string Dims, 
         ["qty"] = Qty,
         ["unit"] = Unit,
         ["dims"] = Dims,
-        ["kg"] = Kg.ToJson(),
+        ["kg"] = Kg,
     };
 }

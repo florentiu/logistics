@@ -17,7 +17,7 @@ public interface IPickRepository
     Task<IReadOnlyList<Pick>> WithStatusAsync(PickStatus status, CancellationToken cancellationToken = default);
 
     /// <summary>Ce e promis listelor încă de cules, pe raft și produs: nu se mai dă altei comenzi.</summary>
-    Task<IReadOnlyDictionary<(string Location, string Sku), double>> ReservedAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyDictionary<(string Location, string Sku), decimal>> ReservedAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Salvează și o întoarce cu id (una nouă îl primește acum) și cu versiunea următoare.

@@ -2,7 +2,7 @@
 @using Tms.Shared
 @* Stocul pe produse: totalul, ce așteaptă în recepție, ce e cules și pe ce rafturi. *@
 @{
-    var summary = $"{Numbers.Format(Model.Products.Count)} din {Numbers.Format(Model.Total)} produse";
+    var summary = $"{RomanianFormat.Count(Model.Products.Count)} din {RomanianFormat.Count(Model.Total)} produse";
 }
 <div class="stock-page list-page" data-module="warehouse">
   <section class="list-panel tms-card" aria-label="Lista produselor din stoc">
@@ -40,11 +40,11 @@
               <td class="mono fw-medium">@p.Code</td>
               <td>@p.Name</td>
               <td>@p.Unit</td>
-              <td class="num fw-medium">@Quantity.Format(p.Total)</td>
+              <td class="num fw-medium">@RomanianFormat.Quantity(p.Total)</td>
               <td class="num">
                 @if (p.Receiving > 0)
                 {
-                  <a href="@Url.Content("~/warehouse/putaway")" class="status-chip is-warning" title="De depozitat"><span class="statusbar-dot" aria-hidden="true"></span>@Quantity.Format(p.Receiving)</a>
+                  <a href="@Url.Content("~/warehouse/putaway")" class="status-chip is-warning" title="De depozitat"><span class="statusbar-dot" aria-hidden="true"></span>@RomanianFormat.Quantity(p.Receiving)</a>
                 }
                 else
                 {
@@ -54,7 +54,7 @@
               <td class="num">
                 @if (p.Dispatch > 0)
                 {
-                  <a href="@Url.Content("~/warehouse/picking")" title="Culeasă, așteaptă încărcarea">@Quantity.Format(p.Dispatch)</a>
+                  <a href="@Url.Content("~/warehouse/picking")" title="Culeasă, așteaptă încărcarea">@RomanianFormat.Quantity(p.Dispatch)</a>
                 }
                 else
                 {
@@ -65,7 +65,7 @@
                 <span class="stock-places">
                   @foreach (var (code, quantity) in p.Racks)
                   {
-                    <a class="stock-place" href="@Url.Content("~/warehouse/locations" + QueryString.Create("q", code))"><span class="mono">@code</span> @Quantity.Format(quantity)</a>
+                    <a class="stock-place" href="@Url.Content("~/warehouse/locations" + QueryString.Create("q", code))"><span class="mono">@code</span> @RomanianFormat.Quantity(quantity)</a>
                   }
                 </span>
               </td>

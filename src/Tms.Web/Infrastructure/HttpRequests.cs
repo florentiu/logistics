@@ -9,9 +9,9 @@ public static class HttpRequests
 
     extension(HttpRequest request)
     {
-        /// <summary>Ziua din <c>?date=yyyy-MM-dd</c> (livrarea, transportul); fără ea, sau cu una care nu există, mâine.</summary>
-        public string Day(TimeProvider clock) =>
-            (request.AskedDay ?? DateOnly.FromDateTime(clock.GetLocalNow().DateTime).AddDays(1)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        /// <summary>Ziua livrării din <c>?date=yyyy-MM-dd</c> (foile coletelor); fără ea, sau cu una care nu există, mâine.</summary>
+        public DateOnly DeliveryDay(TimeProvider clock) =>
+            request.AskedDay ?? DateOnly.FromDateTime(clock.GetLocalNow().DateTime).AddDays(1);
 
         /// <summary>Ziua din <c>?date=yyyy-MM-dd</c> (sosirile, rampele); fără ea, sau cu una care nu există, azi.</summary>
         public DateOnly DayOrToday(TimeProvider clock) =>

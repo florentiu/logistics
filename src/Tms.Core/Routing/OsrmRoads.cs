@@ -88,9 +88,9 @@ public sealed class OsrmRoads(Uri server, IHttpTransport http, IRoadCache cache,
         var value = new RoadRoute(
             Coords: Geometry.Simplify([.. (route.Geometry?.Coordinates ?? [])
                 .Where(c => c.Count >= 2)
-                .Select(c => new Point(Rounding.Round(c[1], 5), Rounding.Round(c[0], 5)))]),
-            Km: Rounding.Round(route.Distance / 1000, 1),
-            Minutes: Rounding.Round(route.Duration / 60));
+                .Select(c => new Point(Math.Round(c[1], 5, MidpointRounding.AwayFromZero), Math.Round(c[0], 5, MidpointRounding.AwayFromZero)))]),
+            Km: Math.Round(route.Distance / 1000, 1, MidpointRounding.AwayFromZero),
+            Minutes: Math.Round(route.Duration / 60, MidpointRounding.AwayFromZero));
         await cache.SaveRouteAsync(hash, value, clock.GetLocalNow(), cancellationToken).ConfigureAwait(false);
 
         return value;

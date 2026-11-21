@@ -2,7 +2,6 @@ using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Tms.Geo;
 using Tms.Planning;
-using Tms.Shared;
 using Tms.Transport;
 using Tms.Web.Infrastructure;
 using Tms.Web.Modules.Orders.Infrastructure;
@@ -37,7 +36,7 @@ public sealed class OrdersPagesController(
         var methods = OrderTransport.Filters(day.Settings.Rules.Carriers);
 
         var date = Request.DayOrToday(clock);
-        var text = Texts.Trim(q ?? "");
+        var text = (q ?? "").Trim();
         var chosenZone = zone is not null && Locations.Zones.ContainsKey(zone) ? zone : "";
         var chosenMethod = method is not null && methods.ContainsKey(method) ? method : "";
         var per = int.TryParse(perPage, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n) && PerPageChoices.Contains(n) ? n : PerPageChoices[0];

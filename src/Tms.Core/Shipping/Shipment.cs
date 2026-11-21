@@ -39,7 +39,7 @@ public sealed partial record Shipment(
     /// </summary>
     public Shipment Book(string awb, DateTimeOffset at)
     {
-        var code = Texts.UpperAscii(Texts.Trim(awb));
+        var code = awb.Trim().ToUpperInvariant();
         if (Status != ShipmentStatus.Ready)
         {
             throw new InvalidTransitionException($"Expedierea e „{Status.Title}”: AWB-ul se pune doar când e „De expediat”.");

@@ -27,16 +27,16 @@ public sealed class InMemoryPicks : IPickRepository
     public Task<IReadOnlyList<Pick>> WithStatusAsync(PickStatus status, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Pick>>([.. WithStatus(status)]);
 
-    public Task<IReadOnlyDictionary<(string Location, string Sku), double>> ReservedAsync(CancellationToken cancellationToken = default)
+    public Task<IReadOnlyDictionary<(string Location, string Sku), decimal>> ReservedAsync(CancellationToken cancellationToken = default)
     {
-        var reserved = new OrderedDictionary<(string Location, string Sku), double>();
+        var reserved = new OrderedDictionary<(string Location, string Sku), decimal>();
         foreach (var line in WithStatus(PickStatus.Open).SelectMany(p => p.Lines).Where(l => !l.IsMissing))
         {
             var key = (line.Location!, line.Sku);
             reserved[key] = reserved.GetValueOrDefault(key) + line.Quantity;
         }
 
-        return Task.FromResult<IReadOnlyDictionary<(string Location, string Sku), double>>(reserved);
+        return Task.FromResult<IReadOnlyDictionary<(string Location, string Sku), decimal>>(reserved);
     }
 
     /// <summary>Ca în bază: versiunea următoare, iar peste o versiune veche, refuz.</summary>

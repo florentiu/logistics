@@ -14,7 +14,7 @@ namespace Tms.Web.Modules.Warehouse.Http;
 /// <param name="Receiving">Cât așteaptă în zona de recepție.</param>
 /// <param name="Dispatch">Cât e cules și așteaptă încărcarea, în zona de expediere.</param>
 /// <param name="Racks">Raft → cantitate, în ordinea locațiilor.</param>
-public sealed record StockProduct(string Code, string Name, string Unit, double Total, double Receiving, double Dispatch, IReadOnlyDictionary<string, double> Racks);
+public sealed record StockProduct(string Code, string Name, string Unit, decimal Total, decimal Receiving, decimal Dispatch, IReadOnlyDictionary<string, decimal> Racks);
 
 /// <summary>Pagina Stoc: produsele, după căutare.</summary>
 /// <param name="Products">Produsele care se potrivesc cu căutarea.</param>
@@ -35,7 +35,7 @@ public sealed record StockPage(IReadOnlyList<StockProduct> Products, int Total, 
                 items.Sum(i => i.Quantity),
                 items.Where(i => i.Location == Location.ReceivingCode).Sum(i => i.Quantity),
                 items.Where(i => i.Location == Location.DispatchCode).Sum(i => i.Quantity),
-                new OrderedDictionary<string, double>(items
+                new OrderedDictionary<string, decimal>(items
                     .Where(i => i.Location is not (Location.ReceivingCode or Location.DispatchCode))
                     .Select(i => KeyValuePair.Create(i.Location, i.Quantity))))),
         ];
@@ -64,7 +64,7 @@ public sealed record PutawayPage(IReadOnlyList<StockItem> Items, IReadOnlyDictio
 /// <param name="Refill">Listele cu lipsuri care se pot completa acum din stoc.</param>
 public sealed record PickingPage(IReadOnlyList<Order> Pending, IReadOnlyList<Pick> Open, IReadOnlyList<Pick> Picked, IReadOnlyList<int> Refill)
 {
-    /// <summary>Rândurile listei, pentru fereastra „Culeasă” (<c>data-lines</c>, ca <c>json_encode</c> din PHP).</summary>
+    /// <summary>Rândurile listei, pentru fereastra „Culeasă” (<c>data-lines</c>, JSON).</summary>
     public static string LinesJson(Pick pick) =>
         JsonSerializer.Serialize(pick.Lines.Select(l => new { sku = l.Sku, name = l.Name, unit = l.Unit, quantity = l.Quantity, location = l.Location }));
 }

@@ -15,7 +15,7 @@ namespace Tms.Tests.Characterization;
 /// </summary>
 public sealed class LabelsCharacterizationTest : IAsyncLifetime
 {
-    private const string Date = "2026-11-19";
+    private static readonly DateOnly Date = new(2026, 11, 19);
 
     private readonly InMemoryTms tms = new();
     private PlanService planning = null!;

@@ -93,6 +93,8 @@ public sealed class ShippingTest
         await shipping.ChangeStatusAsync(id, S.InTransit);
         await shipping.ChangeStatusAsync(id, S.Issue, "Adresă greșită");
         await Assert.ThrowsAsync<InvalidTransitionException>(() => shipping.ChangeStatusAsync(id, S.Ready));
+        var tooLong = await Assert.ThrowsAsync<InvalidTransitionException>(() => shipping.ChangeStatusAsync(id, S.Delivered, new string('a', ShippingService.NoteMaxLength + 1)));
+        Assert.Contains("cel mult 200 de caractere", tooLong.Message, StringComparison.Ordinal);
 
         Assert.Equal(["ready", "booked", "in_transit", "issue"], (await shipping.EventsAsync(id)).Select(e => e.Status.Value));
         var counts = await shipping.CountsAsync();

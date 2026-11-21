@@ -10,7 +10,7 @@ namespace Tms.Web.Modules.Orders.Infrastructure;
 public sealed record OrderFilter(string Where, DynamicParameters Parameters);
 
 /// <summary>Comenzile filtrate, pe toate paginile: câte sunt, câte colete au și ce volum (m³).</summary>
-public sealed record OrderTotals(int Orders, double Parcels, double VolumeM3);
+public sealed record OrderTotals(int Orders, long Parcels, double VolumeM3);
 
 /// <summary>Căutarea din pagina Comenzi (și din Ctrl K) și forma comenzilor în <c>/api/orders</c>.</summary>
 public sealed class OrderSearch(Database database)
@@ -67,7 +67,7 @@ public sealed class OrderSearch(Database database)
 
         // pe constructorul lui OrderTotals: coloanele cu numele parametrilor
         return (await db.FirstOrDefaultAsync<OrderTotals>(
-            $"SELECT COUNT(*)::int AS orders, COALESCE(SUM(parcels), 0)::float8 AS parcels, COALESCE(SUM(volume_m3), 0) AS volumem3 FROM orders WHERE {filter.Where}",
+            $"SELECT COUNT(*)::int AS orders, COALESCE(SUM(parcels), 0)::bigint AS parcels, COALESCE(SUM(volume_m3), 0) AS volumem3 FROM orders WHERE {filter.Where}",
             filter.Parameters).ConfigureAwait(false))!;
     }
 

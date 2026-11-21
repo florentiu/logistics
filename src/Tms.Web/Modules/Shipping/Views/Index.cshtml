@@ -4,13 +4,13 @@
 @using Tms.Web.Modules.Shipping.Http
 @* Expedierile: meniul stărilor, lista cu filtre și paginare, AWB-ul, eticheta și pașii fiecăreia (Assets/pages/shipments.js). *@
 @{
-    var summary = $"{Model.Status?.MenuTitle ?? "Toate expedierile"} · {Numbers.Format(Model.Pager.Total)}";
+    var summary = $"{Model.Status?.MenuTitle ?? "Toate expedierile"} · {RomanianFormat.Count(Model.Pager.Total)}";
 }
 <div class="list-page list-with-status" data-module="shipments">
   @* Meniul de stări: câte expedieri are fiecare stare *@
   <nav class="status-menu tms-card" aria-label="Stările expedierilor">
     <a href="@Url.Content("~/" + Model.Link(null))" class="@Css.Classes("status-menu-item", ("active", Model.Status is null))" aria-current="@(Model.Status is null ? "page" : null)">
-      <span>Toate</span><span class="status-menu-count">@Numbers.Format(Model.Total)</span>
+      <span>Toate</span><span class="status-menu-count">@RomanianFormat.Count(Model.Total)</span>
     </a>
     @foreach (var s in Enum.GetValues<ShipmentStatus>())
     {
@@ -18,7 +18,7 @@
       <a href="@Url.Content("~/" + Model.Link(s))" class="@Css.Classes("status-menu-item", ("is-" + s.Tone, s.Tone != ""), ("active", Model.Status == s), ("is-empty", count == 0))" aria-current="@(Model.Status == s ? "page" : null)">
         <span class="statusbar-dot" aria-hidden="true"></span>
         <span>@s.MenuTitle</span>
-        <span class="status-menu-count">@Numbers.Format(count)</span>
+        <span class="status-menu-count">@RomanianFormat.Count(count)</span>
       </a>
     }
   </nav>
@@ -83,7 +83,7 @@
               <td><span class="cell-clip" title="@(r.Client ?? "")">@(r.Client ?? "—")</span></td>
               <td><span class="cell-clip is-short" title="@(r.Place ?? "")">@(r.Place ?? "—")</span></td>
               <td><span class="badge method-badge lane-@carrier.ColorToken">@carrier.Name</span></td>
-              <td class="num">@Numbers.Format(r.Parcels)</td>
+              <td class="num">@RomanianFormat.Count(r.Parcels)</td>
               <td class="mono">
                 @if (!string.IsNullOrEmpty(r.Awb) && !string.IsNullOrEmpty(r.TrackingUrl))
                 {

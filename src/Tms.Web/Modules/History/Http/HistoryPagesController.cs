@@ -1,7 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Tms.History;
-using Tms.Shared;
 using Tms.Web.Infrastructure;
 
 namespace Tms.Web.Modules.History.Http;
@@ -13,7 +12,7 @@ public sealed class HistoryPagesController(HistoryLog history, TimeProvider cloc
     public async Task<IActionResult> IndexAsync([FromQuery] string? q, CancellationToken cancellationToken)
     {
         var day = Request.DayOrToday(clock);
-        var text = Texts.Trim(q ?? "");
+        var text = (q ?? "").Trim();
 
         ViewData["Title"] = "Istoric";
 

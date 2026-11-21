@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using Tms.Shared;
 using Tms.Web.Modules;
 
 namespace Tms.Web.Search;
@@ -27,7 +26,7 @@ public sealed partial class AppSearch(EnabledModules modules, IServiceProvider s
     public async Task<IReadOnlyList<SearchGroup>> FindAsync(string query, CancellationToken cancellationToken = default)
     {
         query = Clean(query);
-        if (Texts.Length(query) < MinLength)
+        if (query.Length < MinLength)
         {
             return [];
         }
@@ -43,11 +42,16 @@ public sealed partial class AppSearch(EnabledModules modules, IServiceProvider s
             }
         }
 
-        return [.. groups.OrderByDescending(g => g.StartsWith(query))]; // OrderBy e stabil, ca usort
+        return [.. groups.OrderByDescending(g => g.StartsWith(query))]; // OrderByDescending e stabil: în rest, ordinea surselor
     }
 
-    /// <summary>Textul căutat: fără spații în plus, cel mult <see cref="MaxLength"/> caractere.</summary>
-    public static string Clean(string query) => Texts.Left(Texts.Trim(Spaces().Replace(query, " ")), MaxLength);
+    /// <summary>Textul căutat: fără spații în plus, cel mult <see cref="MaxLength"/> caractere (tăiat între litere, nu în mijlocul uneia).</summary>
+    public static string Clean(string query)
+    {
+        var text = new StringInfo(Spaces().Replace(query, " ").Trim());
+
+        return text.LengthInTextElements <= MaxLength ? text.String : text.SubstringByTextElements(0, MaxLength);
+    }
 
     /// <summary>
     /// Forma în care se compară: litere mici, fără diacritice, fără spații și cratime („B 01-TMS”

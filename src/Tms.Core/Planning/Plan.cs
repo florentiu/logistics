@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using Tms.Geo;
 using Tms.Settings;
-using Tms.Shared;
 using Tms.Transport;
 
 namespace Tms.Planning;
@@ -65,7 +64,7 @@ public sealed class Plan(
         ["vehicles"] = new JsonArray([.. Trips.Select(t => (JsonNode?)t.ToJson(now))]),
         ["totals"] = Totals(),
         ["byZone"] = ByZone(),
-        ["onTheWay"] = new JsonObject { ["count"] = OnTheWay().Count, ["saved"] = Rounding.Round(SavedOnTheWay) },
+        ["onTheWay"] = new JsonObject { ["count"] = OnTheWay().Count, ["saved"] = Math.Round(SavedOnTheWay, MidpointRounding.AwayFromZero) },
         ["distances"] = RealDistances ? "reale" : "estimate",
     };
 
@@ -79,10 +78,10 @@ public sealed class Plan(
             totals[lane] = new JsonObject
             {
                 ["count"] = list.Count,
-                ["kg"] = Sum(list.Select(o => o.Order.Kg)),
-                ["m3"] = Sum(list.Select(o => o.Order.M3)),
+                ["kg"] = list.Sum(o => o.Order.Kg),
+                ["m3"] = list.Sum(o => o.Order.M3),
                 ["parcels"] = list.Sum(o => o.Order.Parcels),
-                ["cost"] = lane == Method.Flota.Value ? Sum(Trips.Select(t => t.Cost)) : Sum(list.Select(o => o.Cost)),
+                ["cost"] = lane == Method.Flota.Value ? Trips.Sum(t => t.Cost) : list.Sum(o => o.Cost),
             };
         }
 
@@ -107,15 +106,4 @@ public sealed class Plan(
         return rows;
     }
 
-    /// <summary>Suma, adunată în ordine (ca în PHP), ca rezultatul să fie același până la ultima zecimală.</summary>
-    private static double Sum(IEnumerable<double> values)
-    {
-        var sum = 0.0;
-        foreach (var value in values)
-        {
-            sum += value;
-        }
-
-        return sum;
-    }
 }

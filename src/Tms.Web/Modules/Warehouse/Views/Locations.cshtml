@@ -1,8 +1,8 @@
 @model Tms.Web.Modules.Warehouse.Http.LocationsPage
 @using Tms.Shared
 @{
-    var blocked = Model.Blocked == 1 ? "O locație blocată" : $"{Numbers.Format(Model.Blocked)} locații blocate";
-    var found = Model.Results.Count == 1 ? "O locație găsită" : $"{Numbers.Format(Model.Results.Count)} locații găsite";
+    var blocked = Model.Blocked == 1 ? "O locație blocată" : $"{RomanianFormat.Count(Model.Blocked)} locații blocate";
+    var found = Model.Results.Count == 1 ? "O locație găsită" : $"{RomanianFormat.Count(Model.Results.Count)} locații găsite";
 }
 <div class="locations-page" data-module="warehouse">
   <section class="tms-card rack-toolbar" aria-label="Căutare locații">
@@ -49,8 +49,8 @@
     foreach (var row in Model.Rows)
     {
       var levels = row.Levels;
-      var columnsLabel = row.ColumnCount == 1 ? "O coloană" : $"{Numbers.Format(row.ColumnCount)} coloane";
-      var levelsLabel = levels.Count == 1 ? "un nivel" : $"{Numbers.Format(levels.Count)} niveluri";
+      var columnsLabel = row.ColumnCount == 1 ? "O coloană" : $"{RomanianFormat.Count(row.ColumnCount)} coloane";
+      var levelsLabel = levels.Count == 1 ? "un nivel" : $"{RomanianFormat.Count(levels.Count)} niveluri";
       <section class="tms-card rack-row">
         <header class="tms-card-head">
           <h2>Rândul @row.Name</h2>

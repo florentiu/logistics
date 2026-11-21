@@ -35,8 +35,8 @@ public sealed class PickingApiController(PickingService picking) : Controller
     [HttpPost("api/picks/{id:int}/pick")]
     public async Task<IActionResult> PickAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] PickRequest? request, CancellationToken cancellationToken)
     {
-        var picked = new Dictionary<int, double>();
-        foreach (var (position, quantity) in request?.Picked ?? new Dictionary<int, double?>())
+        var picked = new Dictionary<int, decimal>();
+        foreach (var (position, quantity) in request?.Picked ?? new Dictionary<int, decimal?>())
         {
             if (quantity is not { } value)
             {
@@ -72,4 +72,4 @@ public sealed class PickingApiController(PickingService picking) : Controller
 }
 
 /// <summary>Ce s-a cules: poziția rândului din lista văzută → cantitatea; și versiunea listei văzute.</summary>
-public sealed record PickRequest(IReadOnlyDictionary<int, double?>? Picked, int? Version);
+public sealed record PickRequest(IReadOnlyDictionary<int, decimal?>? Picked, int? Version);

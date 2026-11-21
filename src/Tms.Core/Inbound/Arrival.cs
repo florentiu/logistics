@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using Tms.Shared;
 
 namespace Tms.Inbound;
 
@@ -27,6 +26,9 @@ public sealed partial record Arrival(
     DateTimeOffset? ResolvedAt = null,
     string Resolution = "")
 {
+    /// <summary>Câte caractere are cel mult rezolvarea diferențelor (cât coloana arrivals.resolution).</summary>
+    public const int ResolutionMaxLength = 200;
+
     /// <summary>Un aviz nou, primit acum, pentru un camion așteptat la <paramref name="expectedAt"/> pe rampa <paramref name="dock"/>.</summary>
     public static Arrival Announce(
         string number,
@@ -106,13 +108,17 @@ public sealed partial record Arrival(
         {
             throw new InvalidArrivalStepException($"Avizul {Number} nu are diferențe de rezolvat.");
         }
-        var text = Texts.Trim(note);
-        if (Texts.Length(text) < 3)
+        var text = note.Trim();
+        if (text.Length < 3)
         {
             throw new InvalidArrivalStepException("Scrie pe scurt cum s-a rezolvat (de exemplu: furnizorul trimite diferența).");
         }
+        if (text.Length > ResolutionMaxLength)
+        {
+            throw new InvalidArrivalStepException($"Rezolvarea are cel mult {ResolutionMaxLength} de caractere.");
+        }
 
-        return this with { ResolvedAt = at, Resolution = Texts.Left(text, 200) };
+        return this with { ResolvedAt = at, Resolution = text };
     }
 
     /// <summary>Ora până la care e programată rampa.</summary>
@@ -132,10 +138,10 @@ public sealed partial record Arrival(
     /// <summary>Are diferențe de la recepție nelămurite încă?</summary>
     public bool HasOpenIssues => Issues.Count > 0 && ResolvedAt is null;
 
-    public double TotalExpected => Lines.Sum(l => l.Expected);
+    public decimal TotalExpected => Lines.Sum(l => l.Expected);
 
     /// <summary>Numărul de înmatriculare scris la fel: litere mari, spații simple („B 214 MKD”).</summary>
-    public static string NormalizePlate(string plate) => Texts.UpperAscii(Texts.Trim(Spaces().Replace(plate, " ")));
+    public static string NormalizePlate(string plate) => Spaces().Replace(plate.Trim(), " ").ToUpperInvariant();
 
     private void Expect(ArrivalStatus status, string what)
     {

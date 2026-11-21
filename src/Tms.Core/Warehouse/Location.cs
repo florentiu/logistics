@@ -1,5 +1,4 @@
 using System.Globalization;
-using Tms.Shared;
 
 namespace Tms.Warehouse;
 
@@ -15,6 +14,9 @@ public sealed record Location(string Code, string Row, int Column, int Level, st
     public const string ReceivingCode = "RECEPTIE";
 
     public const string DispatchCode = "EXPEDIERE";
+
+    /// <summary>Câte caractere are cel mult motivul blocării (cât coloana locations.blocked_reason).</summary>
+    public const int ReasonMaxLength = 120;
 
     public static Location Rack(string row, int column, int level) =>
         new(string.Create(CultureInfo.InvariantCulture, $"{row}-{column:00}-{level}"), row, column, level);
@@ -50,13 +52,17 @@ public sealed record Location(string Code, string Row, int Column, int Level, st
         {
             throw new InvalidStockMoveException($"Zona de {Title.ToLowerInvariant()} nu se blochează.");
         }
-        var text = Texts.Trim(reason);
-        if (Texts.Length(text) < 3)
+        var text = reason.Trim();
+        if (text.Length < 3)
         {
             throw new InvalidStockMoveException("Scrie de ce e blocată locația (de exemplu: raft deteriorat).");
         }
+        if (text.Length > ReasonMaxLength)
+        {
+            throw new InvalidStockMoveException($"Motivul are cel mult {ReasonMaxLength} de caractere.");
+        }
 
-        return this with { BlockedReason = Texts.Left(text, 120) };
+        return this with { BlockedReason = text };
     }
 
     public Location Unblock() => this with { BlockedReason = null };

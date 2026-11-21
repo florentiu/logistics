@@ -46,7 +46,7 @@
             }
             @if (Model.ShowsNow)
             {
-              <span class="dock-now" style="left: @(Tms.Shared.Texts.Number(Model.X(Model.Now)))%" aria-hidden="true"></span>
+              <span class="dock-now" style="left: @(Model.NowLeft)%" aria-hidden="true"></span>
             }
           </div>
         </div>

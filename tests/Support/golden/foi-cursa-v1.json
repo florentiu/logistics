@@ -2,13 +2,13 @@
     "vehicle": "B 01 TMS",
     "labels": [
         {
-            "qr": "f482b340feb4c407ddcefc9bb979b91f81534830",
+            "qr": "0d4d1d138b9d605b0b4b6c075706f08db9b29cd9",
             "code": "CMD-30338-01",
             "n": 1,
             "total": 9,
             "link": "http://example.com/labels/parcel/CMD-30338/1",
             "order": "CMD-30338",
-            "received": "2026-11-17 18:29:00",
+            "received": "2026-11-17T18:29:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Prima Horeca SRL",
@@ -40,20 +40,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "40 × 30 × 30 cm",
                 "kg": 3
             }
         },
         {
-            "qr": "a72c85cc6eedcc7980d5fe6a78ab4fe04f4f3fcd",
+            "qr": "5d99890dcb804c90559edfc8304cccdb19b6dcc8",
             "code": "CMD-30338-02",
             "n": 2,
             "total": 9,
             "link": "http://example.com/labels/parcel/CMD-30338/2",
             "order": "CMD-30338",
-            "received": "2026-11-17 18:29:00",
+            "received": "2026-11-17T18:29:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Prima Horeca SRL",
@@ -85,20 +85,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 35 cm",
                 "kg": 11
             }
         },
         {
-            "qr": "25f55c01a3baa572c75963b4defd909b4860ad5d",
+            "qr": "027fdc6e067a223f3624870765f4aa13e2f4fb72",
             "code": "CMD-30338-03",
             "n": 3,
             "total": 9,
             "link": "http://example.com/labels/parcel/CMD-30338/3",
             "order": "CMD-30338",
-            "received": "2026-11-17 18:29:00",
+            "received": "2026-11-17T18:29:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Prima Horeca SRL",
@@ -130,20 +130,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "40 × 30 × 30 cm",
                 "kg": 3
             }
         },
         {
-            "qr": "60b96b07718a74d6b7bb89bd548e08bf55e776d0",
+            "qr": "0bc2e23a7d5c0d157b09191e0102ef065c1d3d3c",
             "code": "CMD-30338-04",
             "n": 4,
             "total": 9,
             "link": "http://example.com/labels/parcel/CMD-30338/4",
             "order": "CMD-30338",
-            "received": "2026-11-17 18:29:00",
+            "received": "2026-11-17T18:29:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Prima Horeca SRL",
@@ -175,20 +175,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "50 × 40 × 30 cm",
                 "kg": 2
             }
         },
         {
-            "qr": "71db7b0730dbbeb61a1961cc9c9f39e39d6833a1",
+            "qr": "2a6ed57e871798c63369a6fb07dce2e27cf849c2",
             "code": "CMD-30338-05",
             "n": 5,
             "total": 9,
             "link": "http://example.com/labels/parcel/CMD-30338/5",
             "order": "CMD-30338",
-            "received": "2026-11-17 18:29:00",
+            "received": "2026-11-17T18:29:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Prima Horeca SRL",
@@ -220,20 +220,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 35 cm",
                 "kg": 9
             }
         },
         {
-            "qr": "f1c7f4b4b048f6a45b542d8f19bbd1a0a5386d6f",
+            "qr": "eb21af46e00ad662fdca51cbc94d44b897086121",
             "code": "CMD-30338-06",
             "n": 6,
             "total": 9,
             "link": "http://example.com/labels/parcel/CMD-30338/6",
             "order": "CMD-30338",
-            "received": "2026-11-17 18:29:00",
+            "received": "2026-11-17T18:29:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Prima Horeca SRL",
@@ -265,20 +265,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 35 cm",
                 "kg": 9
             }
         },
         {
-            "qr": "14b886062292c9c47d24b2c5cc2ac899411313f8",
+            "qr": "34f4fb887637a40efd0e9dd31433647ed30b27ab",
             "code": "CMD-30338-07",
             "n": 7,
             "total": 9,
             "link": "http://example.com/labels/parcel/CMD-30338/7",
             "order": "CMD-30338",
-            "received": "2026-11-17 18:29:00",
+            "received": "2026-11-17T18:29:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Prima Horeca SRL",
@@ -310,20 +310,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 35 cm",
                 "kg": 8
             }
         },
         {
-            "qr": "d2f7b399f28f3b64f1baa104509e4fe4c01f536e",
+            "qr": "296f7344ac8e05db74ddc313fd2a7d50fa553f20",
             "code": "CMD-30338-08",
             "n": 8,
             "total": 9,
             "link": "http://example.com/labels/parcel/CMD-30338/8",
             "order": "CMD-30338",
-            "received": "2026-11-17 18:29:00",
+            "received": "2026-11-17T18:29:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Prima Horeca SRL",
@@ -355,20 +355,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 40 cm",
                 "kg": 9
             }
         },
         {
-            "qr": "e1401068bd0e9111068e82d3693cfcd7ba6edcdc",
+            "qr": "dcbaf0baa2c8e49fa7c84dbf81d923ccff42b5ef",
             "code": "CMD-30338-09",
             "n": 9,
             "total": 9,
             "link": "http://example.com/labels/parcel/CMD-30338/9",
             "order": "CMD-30338",
-            "received": "2026-11-17 18:29:00",
+            "received": "2026-11-17T18:29:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Prima Horeca SRL",
@@ -400,20 +400,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "50 × 40 × 30 cm",
                 "kg": 4
             }
         },
         {
-            "qr": "297aa3a7a66c64aa4ec27ee40f7059f1f865f6ea",
+            "qr": "71e5fde9eb45b81505ad3c045a115bcc9cda1b61",
             "code": "CMD-30334-01",
             "n": 1,
             "total": 1,
             "link": "http://example.com/labels/parcel/CMD-30334/1",
             "order": "CMD-30334",
-            "received": "2026-11-17 17:43:00",
+            "received": "2026-11-17T17:43:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Carpați Trading SRL",
@@ -445,20 +445,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 35 cm",
                 "kg": 11
             }
         },
         {
-            "qr": "f5718407965ce8b111a0a27d16b394f3449ce42d",
+            "qr": "650283b01c08bb3e1a591a3df08dbd0c954244f2",
             "code": "CMD-30373-01",
             "n": 1,
             "total": 2,
             "link": "http://example.com/labels/parcel/CMD-30373/1",
             "order": "CMD-30373",
-            "received": "2026-11-18 15:15:00",
+            "received": "2026-11-18T15:15:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Siret Horeca SRL",
@@ -490,20 +490,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 40 cm",
                 "kg": 8
             }
         },
         {
-            "qr": "c9aec1e9f3d3442aeaa790242ca3dbc998a9be5c",
+            "qr": "580825274621430335d2861ffc83db9961aa85f6",
             "code": "CMD-30373-02",
             "n": 2,
             "total": 2,
             "link": "http://example.com/labels/parcel/CMD-30373/2",
             "order": "CMD-30373",
-            "received": "2026-11-18 15:15:00",
+            "received": "2026-11-18T15:15:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Siret Horeca SRL",
@@ -535,20 +535,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 40 cm",
                 "kg": 7
             }
         },
         {
-            "qr": "1e3b2daaa659d3a511b425a02f2ba48c4313d528",
+            "qr": "d0a66087d4da4a103625572c0bf1cff6cd0c2399",
             "code": "CMD-30365-01",
             "n": 1,
             "total": 9,
             "link": "http://example.com/labels/parcel/CMD-30365/1",
             "order": "CMD-30365",
-            "received": "2026-11-18 13:13:00",
+            "received": "2026-11-18T13:13:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Olt Comerț SRL",
@@ -580,20 +580,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 35 cm",
                 "kg": 12
             }
         },
         {
-            "qr": "b5b448a1ef595ee96708addaa265c029d30ba959",
+            "qr": "d360140e62b8cc534fccb7c4cd6778b254764909",
             "code": "CMD-30365-02",
             "n": 2,
             "total": 9,
             "link": "http://example.com/labels/parcel/CMD-30365/2",
             "order": "CMD-30365",
-            "received": "2026-11-18 13:13:00",
+            "received": "2026-11-18T13:13:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Olt Comerț SRL",
@@ -625,20 +625,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "50 × 40 × 30 cm",
                 "kg": 2
             }
         },
         {
-            "qr": "679ec153e146700849cde530834826991484fbaa",
+            "qr": "9da39e1f974ea59d34aa2cd40c8f760f835bb635",
             "code": "CMD-30365-03",
             "n": 3,
             "total": 9,
             "link": "http://example.com/labels/parcel/CMD-30365/3",
             "order": "CMD-30365",
-            "received": "2026-11-18 13:13:00",
+            "received": "2026-11-18T13:13:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Olt Comerț SRL",
@@ -670,20 +670,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "40 × 30 × 30 cm",
                 "kg": 3
             }
         },
         {
-            "qr": "c3164afeeb11b03c45831b4062acf14b143020a8",
+            "qr": "58188bf98e357c43ddf44f4946ba45ad86fb35b5",
             "code": "CMD-30365-04",
             "n": 4,
             "total": 9,
             "link": "http://example.com/labels/parcel/CMD-30365/4",
             "order": "CMD-30365",
-            "received": "2026-11-18 13:13:00",
+            "received": "2026-11-18T13:13:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Olt Comerț SRL",
@@ -715,20 +715,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 40 cm",
                 "kg": 9
             }
         },
         {
-            "qr": "3040c3b99d7690bf54218f6d31f1faf52a9da3f6",
+            "qr": "f708214d7293f3d628864c388f6a590c40f3f244",
             "code": "CMD-30365-05",
             "n": 5,
             "total": 9,
             "link": "http://example.com/labels/parcel/CMD-30365/5",
             "order": "CMD-30365",
-            "received": "2026-11-18 13:13:00",
+            "received": "2026-11-18T13:13:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Olt Comerț SRL",
@@ -760,20 +760,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "40 × 30 × 30 cm",
                 "kg": 5
             }
         },
         {
-            "qr": "be5f4b009969c9fcfab2eb8e3917ba36a6a8c422",
+            "qr": "800728db3d335079b033b517e3717177d5a1089e",
             "code": "CMD-30365-06",
             "n": 6,
             "total": 9,
             "link": "http://example.com/labels/parcel/CMD-30365/6",
             "order": "CMD-30365",
-            "received": "2026-11-18 13:13:00",
+            "received": "2026-11-18T13:13:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Olt Comerț SRL",
@@ -805,20 +805,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 40 cm",
                 "kg": 7
             }
         },
         {
-            "qr": "531c50311a351124f7e451c06b78a1b3126b0262",
+            "qr": "94e9cb9cf7d8910c3235ab8de1f75e5e09990325",
             "code": "CMD-30365-07",
             "n": 7,
             "total": 9,
             "link": "http://example.com/labels/parcel/CMD-30365/7",
             "order": "CMD-30365",
-            "received": "2026-11-18 13:13:00",
+            "received": "2026-11-18T13:13:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Olt Comerț SRL",
@@ -850,20 +850,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "50 × 40 × 30 cm",
                 "kg": 3
             }
         },
         {
-            "qr": "2020e9fa36efc3bb126a4f62071d92d8da0d9489",
+            "qr": "a2e8a9aac66e6d19047870c47ec8ae572598c380",
             "code": "CMD-30365-08",
             "n": 8,
             "total": 9,
             "link": "http://example.com/labels/parcel/CMD-30365/8",
             "order": "CMD-30365",
-            "received": "2026-11-18 13:13:00",
+            "received": "2026-11-18T13:13:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Olt Comerț SRL",
@@ -895,20 +895,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 40 cm",
                 "kg": 5
             }
         },
         {
-            "qr": "6c65be8362c016403119b1ea14a6a30c75219095",
+            "qr": "2cfb289db6dbe442ef9af41c27179b7c5c789f31",
             "code": "CMD-30365-09",
             "n": 9,
             "total": 9,
             "link": "http://example.com/labels/parcel/CMD-30365/9",
             "order": "CMD-30365",
-            "received": "2026-11-18 13:13:00",
+            "received": "2026-11-18T13:13:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Olt Comerț SRL",
@@ -940,20 +940,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 35 cm",
                 "kg": 11
             }
         },
         {
-            "qr": "d908828fa6d6f5892e92774cd0a53465009d0960",
+            "qr": "d1b9f517b5d9de424dc8f141fd79a56f0110b68d",
             "code": "CMD-30367-01",
             "n": 1,
             "total": 2,
             "link": "http://example.com/labels/parcel/CMD-30367/1",
             "order": "CMD-30367",
-            "received": "2026-11-18 13:40:00",
+            "received": "2026-11-18T13:40:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Alfa Logistic SRL",
@@ -985,20 +985,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "50 × 40 × 30 cm",
                 "kg": 4
             }
         },
         {
-            "qr": "d9ae6efa81d661846c7f0a70c59798f5ab3a73c7",
+            "qr": "1ec98de340f9d9f6ecc29818b8a9e366c0c3994a",
             "code": "CMD-30367-02",
             "n": 2,
             "total": 2,
             "link": "http://example.com/labels/parcel/CMD-30367/2",
             "order": "CMD-30367",
-            "received": "2026-11-18 13:40:00",
+            "received": "2026-11-18T13:40:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Alfa Logistic SRL",
@@ -1030,20 +1030,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 40 cm",
                 "kg": 5
             }
         },
         {
-            "qr": "d7e2e8721139eb16ead88398607fac9f0b58bbc1",
+            "qr": "14229e9d20d7e06cce11a35919680a3e2fe1ccc1",
             "code": "CMD-30349-01",
             "n": 1,
             "total": 3,
             "link": "http://example.com/labels/parcel/CMD-30349/1",
             "order": "CMD-30349",
-            "received": "2026-11-18 10:40:00",
+            "received": "2026-11-18T10:40:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Est Market SRL",
@@ -1075,20 +1075,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 40 cm",
                 "kg": 7
             }
         },
         {
-            "qr": "7def86b971424b42f713dc99bef2103f6797e000",
+            "qr": "7ec2b30c914ddd4e885bfef17b567e4f178b1285",
             "code": "CMD-30349-02",
             "n": 2,
             "total": 3,
             "link": "http://example.com/labels/parcel/CMD-30349/2",
             "order": "CMD-30349",
-            "received": "2026-11-18 10:40:00",
+            "received": "2026-11-18T10:40:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Est Market SRL",
@@ -1120,20 +1120,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "50 × 40 × 30 cm",
                 "kg": 4
             }
         },
         {
-            "qr": "118dd3cfdd889e09d78d1dff985f278e6eed118c",
+            "qr": "b2f85c5466df158ec45efc017bea275ee564fce1",
             "code": "CMD-30349-03",
             "n": 3,
             "total": 3,
             "link": "http://example.com/labels/parcel/CMD-30349/3",
             "order": "CMD-30349",
-            "received": "2026-11-18 10:40:00",
+            "received": "2026-11-18T10:40:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Est Market SRL",
@@ -1165,20 +1165,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 40 cm",
                 "kg": 8
             }
         },
         {
-            "qr": "017cad2d981affc811d6812b10894ef82182f913",
+            "qr": "1e08f157f89712a26996ab33348a02edd9d31503",
             "code": "CMD-30331-01",
             "n": 1,
             "total": 2,
             "link": "http://example.com/labels/parcel/CMD-30331/1",
             "order": "CMD-30331",
-            "received": "2026-11-17 16:53:00",
+            "received": "2026-11-17T16:53:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Siret Comerț SRL",
@@ -1210,20 +1210,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 35 cm",
                 "kg": 12
             }
         },
         {
-            "qr": "36c5859884b36424b31ac3bd46a561dee3f616f3",
+            "qr": "024955eb68290e02bb8854a7007fd350d912e0b4",
             "code": "CMD-30331-02",
             "n": 2,
             "total": 2,
             "link": "http://example.com/labels/parcel/CMD-30331/2",
             "order": "CMD-30331",
-            "received": "2026-11-17 16:53:00",
+            "received": "2026-11-17T16:53:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Siret Comerț SRL",
@@ -1255,20 +1255,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "50 × 40 × 30 cm",
                 "kg": 4
             }
         },
         {
-            "qr": "150695db89a723c1c787ec5f9ff4fbd6def71428",
+            "qr": "785a8a11142b81062b225a091e9e4ae4078ebd07",
             "code": "CMD-30343-01",
             "n": 1,
             "total": 3,
             "link": "http://example.com/labels/parcel/CMD-30343/1",
             "order": "CMD-30343",
-            "received": "2026-11-18 08:28:00",
+            "received": "2026-11-18T08:28:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Nord Trading SRL",
@@ -1300,20 +1300,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 40 cm",
                 "kg": 5
             }
         },
         {
-            "qr": "944a5fe15e211a659c5cbbde8dce1edcb2f4a426",
+            "qr": "5f947bc868274015b341c890f699630fe35a1c7e",
             "code": "CMD-30343-02",
             "n": 2,
             "total": 3,
             "link": "http://example.com/labels/parcel/CMD-30343/2",
             "order": "CMD-30343",
-            "received": "2026-11-18 08:28:00",
+            "received": "2026-11-18T08:28:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Nord Trading SRL",
@@ -1345,20 +1345,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 35 cm",
                 "kg": 10
             }
         },
         {
-            "qr": "896175aff36e3c3c58b93a84b8c3a4dddc377eea",
+            "qr": "eb6622104366aa2c6679f6e59ade24200dc36662",
             "code": "CMD-30343-03",
             "n": 3,
             "total": 3,
             "link": "http://example.com/labels/parcel/CMD-30343/3",
             "order": "CMD-30343",
-            "received": "2026-11-18 08:28:00",
+            "received": "2026-11-18T08:28:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Nord Trading SRL",
@@ -1390,20 +1390,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 35 cm",
                 "kg": 8
             }
         },
         {
-            "qr": "3e754f97b8fcaff1dc4ae34aca0a8bacf4a789f3",
+            "qr": "17ed4d26dbb9f653e78b58ff3e98e6b0204cfe00",
             "code": "CMD-30329-01",
             "n": 1,
             "total": 3,
             "link": "http://example.com/labels/parcel/CMD-30329/1",
             "order": "CMD-30329",
-            "received": "2026-11-17 16:37:00",
+            "received": "2026-11-17T16:37:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Olt Grup SRL",
@@ -1435,20 +1435,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "50 × 40 × 30 cm",
                 "kg": 3
             }
         },
         {
-            "qr": "374fac12caf062ca1f7bcdf4f22fba8cbb7b1356",
+            "qr": "951dde247600813a247e26ad00730f55d4993b5f",
             "code": "CMD-30329-02",
             "n": 2,
             "total": 3,
             "link": "http://example.com/labels/parcel/CMD-30329/2",
             "order": "CMD-30329",
-            "received": "2026-11-17 16:37:00",
+            "received": "2026-11-17T16:37:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Olt Grup SRL",
@@ -1480,20 +1480,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "50 × 40 × 30 cm",
                 "kg": 3
             }
         },
         {
-            "qr": "be789163d065530cedc9fcb6157a18153ed89d0a",
+            "qr": "3eb9b655a1901dd1f9b3d0333cce226888acaedb",
             "code": "CMD-30329-03",
             "n": 3,
             "total": 3,
             "link": "http://example.com/labels/parcel/CMD-30329/3",
             "order": "CMD-30329",
-            "received": "2026-11-17 16:37:00",
+            "received": "2026-11-17T16:37:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Olt Grup SRL",
@@ -1525,20 +1525,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "50 × 40 × 30 cm",
                 "kg": 4
             }
         },
         {
-            "qr": "ca3361fda26f6224a71c624faa516afdcf47327d",
+            "qr": "a68d5857eaca57a7034da8ae3bc9226adc434d45",
             "code": "CMD-30341-01",
             "n": 1,
             "total": 3,
             "link": "http://example.com/labels/parcel/CMD-30341/1",
             "order": "CMD-30341",
-            "received": "2026-11-18 08:18:00",
+            "received": "2026-11-18T08:18:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Central Horeca SRL",
@@ -1570,20 +1570,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 40 cm",
                 "kg": 5
             }
         },
         {
-            "qr": "b7edc7c3b17f2fce9b4e3cea7a103ec3fe4a14e9",
+            "qr": "4e6f3990d8236ddd6b303ee405c7076492dd1f4b",
             "code": "CMD-30341-02",
             "n": 2,
             "total": 3,
             "link": "http://example.com/labels/parcel/CMD-30341/2",
             "order": "CMD-30341",
-            "received": "2026-11-18 08:18:00",
+            "received": "2026-11-18T08:18:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Central Horeca SRL",
@@ -1615,20 +1615,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 40 cm",
                 "kg": 8
             }
         },
         {
-            "qr": "08ff8bed9ad621d0386593928f5f031335d3bf1a",
+            "qr": "0d09d8c37bfe4525b918bcf515824a79053eb4ab",
             "code": "CMD-30341-03",
             "n": 3,
             "total": 3,
             "link": "http://example.com/labels/parcel/CMD-30341/3",
             "order": "CMD-30341",
-            "received": "2026-11-18 08:18:00",
+            "received": "2026-11-18T08:18:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Central Horeca SRL",
@@ -1660,7 +1660,7 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "50 × 40 × 30 cm",
                 "kg": 2

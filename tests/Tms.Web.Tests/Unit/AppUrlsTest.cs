@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Time.Testing;
@@ -38,7 +39,7 @@ public sealed class AppUrlsTest
         context.Request.QueryString = new QueryString(query);
         FakeTimeProvider clock = TestClock.At(TestData.Now); // 18.11.2026, 17:00
 
-        Assert.Equal(day, context.Request.Day(clock));
+        Assert.Equal(DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture), context.Request.DeliveryDay(clock));
     }
 
     [Fact]
@@ -47,7 +48,7 @@ public sealed class AppUrlsTest
         var context = new DefaultHttpContext();
         FakeTimeProvider clock = TestClock.At(new DateTime(2026, 11, 19, 0, 30, 0)); // în UTC e încă 18.11, 22:30
 
-        Assert.Equal("2026-11-20", context.Request.Day(clock));
+        Assert.Equal(new DateOnly(2026, 11, 20), context.Request.DeliveryDay(clock));
     }
 
     private static AppUrls Urls(HttpContext? context, string? setting) =>

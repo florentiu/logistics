@@ -97,7 +97,7 @@ public sealed record DockRequest(int? Dock);
 /// <summary>Ce s-a primit: cod produs → cât a venit și cât e deteriorat.</summary>
 public sealed record ReceiveRequest(IReadOnlyDictionary<string, LineCountRequest>? Lines);
 
-public sealed record LineCountRequest(double? Received, double? Damaged);
+public sealed record LineCountRequest(decimal? Received, decimal? Damaged);
 
 /// <summary>Cum s-au lămurit diferențele.</summary>
 public sealed record ResolveRequest(string? Note);

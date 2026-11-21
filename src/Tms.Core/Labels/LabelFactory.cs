@@ -6,7 +6,7 @@ namespace Tms.Labels;
 /// <summary>Foile unei comenzi, câte una pe colet, completate automat (cu adresa și codul QR al coletului).</summary>
 public sealed class LabelFactory(IUrlGenerator urls)
 {
-    public IReadOnlyList<ParcelLabel> ForOrder(Order order, LabelTransport transport, Sender sender, string date) =>
+    public IReadOnlyList<ParcelLabel> ForOrder(Order order, LabelTransport transport, Sender sender, DateOnly date) =>
     [
         .. order.Packages.Select((package, i) =>
         {

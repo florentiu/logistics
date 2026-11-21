@@ -27,7 +27,7 @@ public sealed record LabelTransport(OrderTransport Transport, int? Stop = null, 
         Label: Label,
         Plate: Trip?.Vehicle.Plate,
         Destination: Trip?.Destination,
-        Stop: Stop is { } stop ? stop : null,
+        Stop: Stop,
         Stops: Trip?.Stops.Count,
         UitRequired: Transport.Method == Method.Flota && UitRequirement.IsRequired(order));
 }

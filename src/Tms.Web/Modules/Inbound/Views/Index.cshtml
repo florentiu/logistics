@@ -4,7 +4,7 @@
 @using Tms.Shared
 @* Sosirile zilei, după filtre (Assets/pages/inbound.js face pașii: a sosit, la rampă, a plecat, anularea). *@
 @{
-    var summary = $"{Numbers.Format(Model.Arrivals.Count)} din {Numbers.Format(Model.Total)} · rampele 1–{Model.Rules.Docks}";
+    var summary = $"{RomanianFormat.Count(Model.Arrivals.Count)} din {RomanianFormat.Count(Model.Total)} · rampele 1–{Model.Rules.Docks}";
 }
 <div class="list-page list-with-status" data-module="inbound" data-docks="@(string.Join(',', Model.Rules.DockNumbers))">
   @* Stările zilei: câte sosiri are fiecare *@

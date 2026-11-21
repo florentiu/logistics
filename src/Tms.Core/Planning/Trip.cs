@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using Tms.Fleet;
 using Tms.Settings;
-using Tms.Shared;
 
 namespace Tms.Planning;
 
@@ -34,7 +33,7 @@ public sealed record Trip(
     /// <param name="results">Rezultatul fiecărei comenzi (aceleași obiecte ca în <see cref="Plan"/>).</param>
     public static Trip Of(Route route, PlanningRules rules, IReadOnlyDictionary<Assignment, PlannedOrder> results)
     {
-        var km = (int)Rounding.Round(route.Km);
+        var km = (int)Math.Round(route.Km, MidpointRounding.AwayFromZero);
 
         return new Trip(
             Vehicle: route.Vehicle,
@@ -43,7 +42,7 @@ public sealed record Trip(
             M3: route.M3,
             CapacityM3: route.CapacityM3,
             Km: km,
-            Minutes: (int)Rounding.Round(route.Minutes),
+            Minutes: (int)Math.Round(route.Minutes, MidpointRounding.AwayFromZero),
             Cost: km * rules.CostPerKm,
             Overloaded: route.IsOverloaded,
             TooLong: km > rules.MaxRouteKm);

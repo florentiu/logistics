@@ -42,7 +42,7 @@ public sealed class InnoshipGateway(IHttpTransport http, InnoshipConfig config) 
         body["content"] = new JsonObject
         {
             ["parcelsCount"] = request.Parcels.Count,
-            ["totalWeight"] = Rounding.Round(request.TotalKg, 2),
+            ["totalWeight"] = Math.Round(request.TotalKg, 2, MidpointRounding.AwayFromZero),
             ["contents"] = request.Contents,
             ["parcels"] = new JsonArray([.. request.Parcels.Select((p, i) => (JsonNode?)new JsonObject
             {

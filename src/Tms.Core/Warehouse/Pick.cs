@@ -37,12 +37,12 @@ public sealed record Pick(
 
     /// <summary>
     /// Culegerea: cât s-a luat din fiecare rând cu raft (după poziția lui în listă). Un rând
-    /// fără cantitate se ia întreg. (În PHP: pick(); în C# o metodă nu poate purta numele tipului.)
+    /// fără cantitate se ia întreg.
     /// </summary>
     /// <param name="picked">Poziția rândului → cât s-a cules.</param>
     /// <param name="picker">Cine a cules.</param>
     /// <param name="at">Când.</param>
-    public Pick Collect(IReadOnlyDictionary<int, double> picked, string picker, DateTimeOffset at)
+    public Pick Collect(IReadOnlyDictionary<int, decimal> picked, string picker, DateTimeOffset at)
     {
         if (Status != PickStatus.Open)
         {
@@ -54,13 +54,17 @@ public sealed record Pick(
             var line = Lines[i];
             if (line.IsMissing)
             {
-                lines.Add(line.WithPicked(0.0));
+                lines.Add(line.WithPicked(0));
                 continue;
             }
             var quantity = picked.TryGetValue(i, out var taken) ? taken : line.Quantity;
+            if (!Quantities.IsExact(quantity))
+            {
+                throw new InvalidStockMoveException($"{line.Name}: cantitatea are cel mult {Quantities.Decimals} zecimale.");
+            }
             if (quantity < 0 || quantity > line.Quantity)
             {
-                throw new InvalidStockMoveException($"{line.Name} de pe {line.Location}: se culeg între 0 și {Texts.Number(line.Quantity)} {line.Unit}.");
+                throw new InvalidStockMoveException($"{line.Name} de pe {line.Location}: se culeg între 0 și {RomanianFormat.Quantity(line.Quantity)} {line.Unit}.");
             }
             lines.Add(line.WithPicked(quantity));
         }

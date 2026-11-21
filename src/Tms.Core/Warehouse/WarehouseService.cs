@@ -24,8 +24,6 @@ public sealed class WarehouseService(
     ICurrentUser user)
 {
     /// <summary>Cât se rotunjesc cantitățile (3 zecimale, ca în tabele).</summary>
-    private const double Epsilon = 0.0005;
-
     /// <summary>
     /// Recepția unei sosiri: marfa bună (primită, fără cea deteriorată) intră în zona de
     /// recepție, toată sau deloc. Un produs al unui aviz intră o singură dată, oricâte ori s-ar
@@ -40,7 +38,7 @@ public sealed class WarehouseService(
                 var count = 0;
                 foreach (var line in arrival.Lines)
                 {
-                    var good = (line.Received ?? 0.0) - line.Damaged;
+                    var good = (line.Received ?? 0) - line.Damaged;
                     if (good <= 0 || await warehouse.HasReceiptAsync(arrival.Number, line.Code, cancellationToken).ConfigureAwait(false))
                     {
                         continue;
@@ -79,7 +77,7 @@ public sealed class WarehouseService(
     }
 
     /// <summary>Mută din zona de recepție pe raftul dat cantitatea dată dintr-un produs.</summary>
-    public Task<StockMove> PutawayAsync(string productCode, double quantity, string to, CancellationToken cancellationToken = default) =>
+    public Task<StockMove> PutawayAsync(string productCode, decimal quantity, string to, CancellationToken cancellationToken = default) =>
         unitOfWork.RunAsync(
             async () =>
             {
@@ -96,9 +94,13 @@ public sealed class WarehouseService(
                 }
                 var item = (await warehouse.StockAtAsync(Location.ReceivingCode, cancellationToken).ConfigureAwait(false)).FirstOrDefault(i => i.ProductCode == productCode)
                     ?? throw new InvalidStockMoveException($"Produsul {productCode} nu e în zona de recepție.");
-                if (quantity <= 0 || quantity > item.Quantity + Epsilon)
+                if (!Quantities.IsExact(quantity))
                 {
-                    throw new InvalidStockMoveException($"Din {item.ProductName} poți depozita cel mult {Texts.Number(item.Quantity)} {item.Unit}.");
+                    throw new InvalidStockMoveException($"Cantitatea are cel mult {Quantities.Decimals} zecimale.");
+                }
+                if (quantity <= 0 || quantity > item.Quantity)
+                {
+                    throw new InvalidStockMoveException($"Din {item.ProductName} poți depozita cel mult {RomanianFormat.Quantity(item.Quantity)} {item.Unit}.");
                 }
 
                 var move = new StockMove(clock.GetLocalNow(), MoveKind.Putaway, item.ProductCode, item.ProductName, item.Unit, quantity, Location.ReceivingCode, target.Code, "", user.Actor.Name);

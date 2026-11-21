@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Tms.Planning;
-using Tms.Shared;
 using Tms.Shipping;
 using Tms.Shipping.Gateway;
 using Tms.Transport;
@@ -25,7 +24,7 @@ public sealed class ShipmentsPagesController(ShippingService shipping, ShipmentS
         var chosen = ShipmentStatus.TryFrom(status ?? "");
         var carriers = (await planning.SettingsAsync(cancellationToken).ConfigureAwait(false)).Rules.Carriers;
         var chosenCarrier = carrier is not null && carriers.Ids.Contains(carrier) ? carrier : "";
-        var text = Texts.Trim(q ?? "");
+        var text = (q ?? "").Trim();
 
         var filter = ShipmentSearch.Filter(chosen?.Value, text, chosenCarrier);
         var pager = new Pager(Pager.CurrentPage(Request), PerPage, await search.CountAsync(filter, cancellationToken).ConfigureAwait(false), Url.Content("~/shipments"), Request.Query);

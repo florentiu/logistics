@@ -128,7 +128,7 @@ public sealed class UnitOfWorkTest(TestDatabase database) : IAsyncLifetime
             (await database.RowsAsync("SELECT order_number FROM picks ORDER BY id")).ToJsonString());
     }
 
-    private static StockMove Receipt(string sku, double quantity) =>
+    private static StockMove Receipt(string sku, decimal quantity) =>
         new(Now, MoveKind.Receipt, sku, $"Produs {sku}", "BUC", quantity, null, Location.ReceivingCode, "AVZ-1", "Ana Test");
 
     private static Pick PickFor(string order) =>

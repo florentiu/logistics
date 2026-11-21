@@ -26,9 +26,6 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
     /// <summary>Primul număr al blocărilor de stoc (al doilea e produsul), ca să nu se amestece cu altele.</summary>
     internal const int LockSpace = 0x53544B; // „STK”
 
-    /// <summary>Sub cât o cantitate e zero (3 zecimale, ca în tabele).</summary>
-    private const double Epsilon = 0.0005;
-
     /// <summary>
     /// Loturile adunate pe locație și produs: cantitatea lor, ora celui mai vechi și numele și
     /// unitatea celui mai nou (cum le știe acum ERP-ul).
@@ -188,7 +185,7 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
                     row.ProductCode,
                     row.ProductName,
                     row.Unit,
-                    (double)row.Quantity,
+                    row.Quantity,
                     row.FromLocation,
                     row.ToLocation,
                     row.Reference,
@@ -209,32 +206,30 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
         var rows = await db.QueryAsync<(long Id, decimal Quantity, DateTimeOffset Since)>(
             "SELECT id, quantity, since FROM stock WHERE location = @location AND product_code = @productCode ORDER BY since FOR UPDATE",
             new { location, productCode = move.ProductCode }).ConfigureAwait(false);
-        var available = rows.Sum(row => (double)row.Quantity);
-        if (available - move.Quantity < -Epsilon)
+        var available = rows.Sum(row => row.Quantity);
+        if (available < move.Quantity)
         {
             throw new InvalidStockMoveException(
-                $"Pe {location} sunt doar {Texts.Number(available)} {move.Unit} de {move.ProductName}: nu se pot scoate {Texts.Number(move.Quantity)}.");
+                $"Pe {location} sunt doar {RomanianFormat.Quantity(available)} {move.Unit} de {move.ProductName}: nu se pot scoate {RomanianFormat.Quantity(move.Quantity)}.");
         }
 
         var taken = new List<Lot>();
         var need = move.Quantity;
         foreach (var row in rows)
         {
-            if (need <= Epsilon)
+            if (need <= 0)
             {
                 break;
             }
             var id = row.Id;
-            var quantity = (double)row.Quantity;
-            var take = Math.Min(need, quantity);
-            if (quantity - take <= Epsilon)
+            var take = Math.Min(need, row.Quantity);
+            if (take == row.Quantity)
             {
-                take = quantity; // tot lotul (și praful de sub o miime)
                 await db.ExecuteAsync("DELETE FROM stock WHERE id = @id", new { id }).ConfigureAwait(false);
             }
             else
             {
-                await db.ExecuteAsync("UPDATE stock SET quantity = @rest WHERE id = @id", new { id, rest = Rounding.Round(quantity - take, 3) }).ConfigureAwait(false);
+                await db.ExecuteAsync("UPDATE stock SET quantity = @rest WHERE id = @id", new { id, rest = row.Quantity - take }).ConfigureAwait(false);
             }
             taken.Add(new Lot(row.Since, take));
             need -= take;
@@ -246,8 +241,7 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
     /// <summary>Pune lotul în locație, cu ora lui de recepție: lângă un lot de aceeași oră se adună.</summary>
     private static async Task PutAsync(DbSession db, string location, StockMove move, Lot lot)
     {
-        var quantity = Rounding.Round(lot.Quantity, 3);
-        if (quantity <= Epsilon)
+        if (lot.Quantity <= 0)
         {
             return;
         }
@@ -264,7 +258,7 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
                 productCode = move.ProductCode,
                 productName = move.ProductName,
                 unit = move.Unit,
-                quantity,
+                quantity = lot.Quantity,
                 since = lot.Since,
             }).ConfigureAwait(false);
     }
@@ -274,11 +268,11 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         var rows = await db.QueryAsync<(string Location, string ProductCode, string ProductName, string Unit, decimal Quantity, DateTimeOffset Since)>(sql, parameters).ConfigureAwait(false);
 
-        return [.. rows.Select(row => new StockItem(row.Location, row.ProductCode, row.ProductName, row.Unit, (double)row.Quantity, row.Since))];
+        return [.. rows.Select(row => new StockItem(row.Location, row.ProductCode, row.ProductName, row.Unit, row.Quantity, row.Since))];
     }
 
     /// <summary>Marfa unui lot luată dintr-o locație: ora recepției ei și cât.</summary>
-    private readonly record struct Lot(DateTimeOffset Since, double Quantity);
+    private readonly record struct Lot(DateTimeOffset Since, decimal Quantity);
 
     /// <summary>Un rând din locations.</summary>
     private sealed record LocationRow

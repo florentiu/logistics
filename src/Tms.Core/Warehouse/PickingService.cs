@@ -40,8 +40,6 @@ public sealed class PickingService(
     /// <summary>Din câte zile în urmă se caută comenzile fără listă.</summary>
     public const int HorizonDays = 2;
 
-    private const double Epsilon = 0.0005;
-
     /// <summary>Comenzile recente cu produse de cules și fără listă, cele mai vechi întâi.</summary>
     public async Task<IReadOnlyList<Order>> PendingAsync(CancellationToken cancellationToken = default)
     {
@@ -93,7 +91,7 @@ public sealed class PickingService(
                     throw new InvalidStockMoveException($"Comanda {pick.OrderNumber} nu are lipsuri.");
                 }
                 var lines = await FilledAsync(pick, await ReservedAsync(cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
-                if (Located(lines) - Located(pick.Lines) <= Epsilon)
+                if (Located(lines) <= Located(pick.Lines))
                 {
                     throw new InvalidStockMoveException($"Încă nu e stoc liber pentru: {string.Join(", ", Missing(pick.Lines))}.");
                 }
@@ -144,7 +142,7 @@ public sealed class PickingService(
         foreach (var pick in await picks.WithStatusAsync(PickStatus.Open, cancellationToken).ConfigureAwait(false))
         {
             if (pick.Lines.Any(l => l.IsMissing)
-                && Located(await FilledAsync(pick, reserved, cancellationToken).ConfigureAwait(false)) - Located(pick.Lines) > Epsilon)
+                && Located(await FilledAsync(pick, reserved, cancellationToken).ConfigureAwait(false)) > Located(pick.Lines))
             {
                 found.Add(pick);
             }
@@ -175,18 +173,18 @@ public sealed class PickingService(
     /// e refuzată. Null: fără verificarea asta.
     /// </param>
     /// <param name="cancellationToken">Oprește culegerea.</param>
-    public Task<Pick> PickAsync(int id, IReadOnlyDictionary<int, double>? picked = null, int? seenVersion = null, CancellationToken cancellationToken = default) =>
+    public Task<Pick> PickAsync(int id, IReadOnlyDictionary<int, decimal>? picked = null, int? seenVersion = null, CancellationToken cancellationToken = default) =>
         unitOfWork.RunAsync(
             async () =>
             {
-                var pick = (await ChangingAsync(id, seenVersion, cancellationToken).ConfigureAwait(false)).Collect(picked ?? new Dictionary<int, double>(), user.Actor.Name, clock.GetLocalNow());
-                var taken = pick.Lines.Where(l => l.Location is not null && (l.Picked ?? 0.0) > 0).ToList();
+                var pick = (await ChangingAsync(id, seenVersion, cancellationToken).ConfigureAwait(false)).Collect(picked ?? new Dictionary<int, decimal>(), user.Actor.Name, clock.GetLocalNow());
+                var taken = pick.Lines.Where(l => l.Location is not null && (l.Picked ?? 0) > 0).ToList();
                 foreach (var line in taken)
                 {
                     var onShelf = (await warehouse.StockAtAsync(line.Location!, cancellationToken).ConfigureAwait(false)).FirstOrDefault(i => i.ProductCode == line.Sku);
-                    if (onShelf is null || onShelf.Quantity + Epsilon < line.Picked)
+                    if (onShelf is null || onShelf.Quantity < line.Picked)
                     {
-                        throw new InvalidStockMoveException($"Pe {line.Location} sunt doar {Texts.Number(onShelf?.Quantity ?? 0)} {line.Unit} de {line.Name}.");
+                        throw new InvalidStockMoveException($"Pe {line.Location} sunt doar {RomanianFormat.Quantity(onShelf?.Quantity ?? 0)} {line.Unit} de {line.Name}.");
                     }
                 }
                 foreach (var line in taken)
@@ -196,8 +194,8 @@ public sealed class PickingService(
                 var saved = await picks.SaveAsync(pick, cancellationToken).ConfigureAwait(false);
                 await history.RecordAsync(HistoryAction.PickDone, pick.OrderNumber, new JsonObject
                 {
-                    ["lines"] = pick.Lines.Count(l => (l.Picked ?? 0.0) > 0),
-                    ["short"] = new JsonArray([.. pick.Lines.Where(l => (l.Picked ?? 0.0) < l.Quantity).Select(l => (JsonNode?)l.Name)]),
+                    ["lines"] = pick.Lines.Count(l => (l.Picked ?? 0) > 0),
+                    ["short"] = new JsonArray([.. pick.Lines.Where(l => (l.Picked ?? 0) < l.Quantity).Select(l => (JsonNode?)l.Name)]),
                 }, cancellationToken).ConfigureAwait(false);
 
                 return saved;
@@ -210,7 +208,7 @@ public sealed class PickingService(
             async () =>
             {
                 var pick = (await ChangingAsync(id, null, cancellationToken).ConfigureAwait(false)).Load(clock.GetLocalNow());
-                foreach (var line in pick.Lines.Where(l => (l.Picked ?? 0.0) > 0))
+                foreach (var line in pick.Lines.Where(l => (l.Picked ?? 0) > 0))
                 {
                     await MoveAsync(MoveKind.Dispatch, line, Location.DispatchCode, null, pick, cancellationToken).ConfigureAwait(false);
                 }
@@ -222,7 +220,7 @@ public sealed class PickingService(
             cancellationToken);
 
     /// <summary>Ce e promis listelor de cules, ca o copie care se poate completa pe parcurs.</summary>
-    private async Task<Dictionary<(string Location, string Sku), double>> ReservedAsync(CancellationToken cancellationToken) =>
+    private async Task<Dictionary<(string Location, string Sku), decimal>> ReservedAsync(CancellationToken cancellationToken) =>
         new(await picks.ReservedAsync(cancellationToken).ConfigureAwait(false));
 
     /// <summary>
@@ -234,8 +232,8 @@ public sealed class PickingService(
         string sku,
         string name,
         string unit,
-        double need,
-        Dictionary<(string Location, string Sku), double> reserved,
+        decimal need,
+        Dictionary<(string Location, string Sku), decimal> reserved,
         CancellationToken cancellationToken)
     {
         var stock = await warehouse.StockOfAsync(sku, cancellationToken).ConfigureAwait(false);
@@ -243,25 +241,25 @@ public sealed class PickingService(
         var lines = new List<PickLine>();
         foreach (var item in stock)
         {
-            if (need <= Epsilon)
+            if (need <= 0)
             {
                 break;
             }
             var location = await warehouse.LocationAsync(item.Location, cancellationToken).ConfigureAwait(false);
             var key = (item.Location, item.ProductCode);
             var free = item.Quantity - reserved.GetValueOrDefault(key);
-            if (location is not { IsRack: true, IsBlocked: false } || free <= Epsilon)
+            if (location is not { IsRack: true, IsBlocked: false } || free <= 0)
             {
                 continue;
             }
             var take = Math.Min(need, free);
-            lines.Add(new PickLine(sku, name, unit, Rounding.Round(take, 3), item.Location));
+            lines.Add(new PickLine(sku, name, unit, take, item.Location));
             reserved[key] = reserved.GetValueOrDefault(key) + take;
             need -= take;
         }
-        if (need > Epsilon)
+        if (need > 0)
         {
-            lines.Add(new PickLine(sku, name, unit, Rounding.Round(need, 3), null)); // fără stoc
+            lines.Add(new PickLine(sku, name, unit, need, null)); // fără stoc
         }
 
         return lines;
@@ -271,7 +269,7 @@ public sealed class PickingService(
     /// Rândurile listei cu lipsurile căutate din nou în stoc. Un raft găsit pentru un produs care
     /// se ia deja de acolo se adună la rândul lui (ca și lipsurile aceluiași produs).
     /// </summary>
-    private async Task<List<PickLine>> FilledAsync(Pick pick, Dictionary<(string Location, string Sku), double> reserved, CancellationToken cancellationToken)
+    private async Task<List<PickLine>> FilledAsync(Pick pick, Dictionary<(string Location, string Sku), decimal> reserved, CancellationToken cancellationToken)
     {
         var lines = new List<PickLine>();
         foreach (var line in pick.Lines)
@@ -296,24 +294,15 @@ public sealed class PickingService(
         return lines;
     }
 
-    /// <summary>Cât din listă are raft (adunat în ordine).</summary>
-    private static double Located(IEnumerable<PickLine> lines)
-    {
-        var sum = 0.0;
-        foreach (var line in lines)
-        {
-            sum += line.IsMissing ? 0.0 : line.Quantity;
-        }
-
-        return sum;
-    }
+    /// <summary>Cât din listă are raft.</summary>
+    private static decimal Located(IEnumerable<PickLine> lines) => lines.Where(l => !l.IsMissing).Sum(l => l.Quantity);
 
     /// <summary>Produsele care lipsesc.</summary>
     private static List<string> Missing(IEnumerable<PickLine> lines) => [.. lines.Where(l => l.IsMissing).Select(l => l.Name)];
 
     private Task MoveAsync(MoveKind kind, PickLine line, string from, string? to, Pick pick, CancellationToken cancellationToken) =>
         warehouse.RecordAsync(
-            new StockMove(clock.GetLocalNow(), kind, line.Sku, line.Name, line.Unit, line.Picked ?? 0.0, from, to, pick.OrderNumber, user.Actor.Name),
+            new StockMove(clock.GetLocalNow(), kind, line.Sku, line.Name, line.Unit, line.Picked ?? 0, from, to, pick.OrderNumber, user.Actor.Name),
             cancellationToken);
 
     /// <summary>

@@ -48,7 +48,7 @@ public sealed class CorrectionForm
         Errors = errors;
     }
 
-    /// <summary>Câmp → valoare curățată (doar câmpurile cunoscute, în ordinea lor).</summary>
+    /// <summary>Câmp → valoarea bună, scrisă mereu la fel (doar câmpurile cunoscute, în ordinea lor; cele greșite sunt în <see cref="Errors"/>).</summary>
     public IReadOnlyDictionary<string, string> Values { get; }
 
     /// <summary>Câmp → ce nu e în regulă.</summary>
@@ -71,8 +71,9 @@ public sealed class CorrectionForm
             if ((value.Length > MaxLength ? $"Cel mult {MaxLength} de caractere." : field.Error(value)) is { } error)
             {
                 errors[field.Value] = error;
+                continue;
             }
-            values[field.Value] = value;
+            values[field.Value] = field.Normalized(value);
         }
 
         return new CorrectionForm(new ReadOnlyDictionary<string, string>(values), new ReadOnlyDictionary<string, string>(errors));

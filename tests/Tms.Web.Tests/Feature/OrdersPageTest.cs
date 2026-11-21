@@ -47,7 +47,7 @@ public sealed class OrdersPageTest(TestDatabase database) : IAsyncLifetime
         var first = await PageAsync("/orders");
         Assert.Contains("<title>Comenzi · TMS</title>", first, StringComparison.Ordinal);
         Assert.Equal(newest.Take(20), Rows(first));
-        Assert.Contains($"1–20 din {count} comenzi · {Numbers.Format(parcels)} colete · {Numbers.Format(volume, 1)} m³", first, StringComparison.Ordinal);
+        Assert.Contains($"1–20 din {count} comenzi · {RomanianFormat.Count(parcels)} colete · {RomanianFormat.Number(volume, 1)} m³", first, StringComparison.Ordinal);
         Assert.Contains("<li class=\"page-item disabled\"><span class=\"page-link\">«</span></li>", first, StringComparison.Ordinal);
         Assert.Contains("<li class=\"page-item active\" aria-current=\"page\">\n          <a class=\"page-link\" href=\"/orders?page=1\">1</a>", first, StringComparison.Ordinal);
         Assert.Contains("<a class=\"page-link\" href=\"/orders?page=3\">3</a>", first, StringComparison.Ordinal);
@@ -157,7 +157,7 @@ public sealed class OrdersPageTest(TestDatabase database) : IAsyncLifetime
 
         Assert.Contains($"<td>{order["city"]}, {order["county"]}</td>", row, StringComparison.Ordinal);
         Assert.Contains($"<td>{Tms.Geo.Locations.Zones[order["zone"]!.GetValue<string>()]}</td>", row, StringComparison.Ordinal); // numele zonei, nu cheia
-        Assert.Contains($"<td class=\"num\">{Numbers.Format(order["volume_m3"]!.GetValue<double>(), 1)} m³</td>", row, StringComparison.Ordinal);
+        Assert.Contains($"<td class=\"num\">{RomanianFormat.Number(order["volume_m3"]!.GetValue<double>(), 1)} m³</td>", row, StringComparison.Ordinal);
         Assert.Contains($"<td>{DateTime.Parse(order["received_at"]!.GetValue<string>(), System.Globalization.CultureInfo.InvariantCulture):HH:mm}</td>", row, StringComparison.Ordinal);
         Assert.Contains($"href=\"/labels?parcel={number}-01\" title=\"Foi colete\" aria-label=\"Foi colete pentru {number}\"", row, StringComparison.Ordinal);
 
@@ -197,11 +197,11 @@ public sealed class OrdersPageTest(TestDatabase database) : IAsyncLifetime
         return page[start..page.IndexOf("</tr>", start, StringComparison.Ordinal)];
     }
 
-    private async Task<(int Count, double Parcels, double Volume)> TotalsAsync(string day)
+    private async Task<(int Count, long Parcels, double Volume)> TotalsAsync(string day)
     {
-        var row = (await database.RowsAsync("SELECT count(*)::int AS n, COALESCE(sum(parcels), 0)::float8 AS p, COALESCE(sum(volume_m3), 0)::float8 AS v FROM orders WHERE received_at::date = @day::date", new { day }))[0]!;
+        var row = (await database.RowsAsync("SELECT count(*)::int AS n, COALESCE(sum(parcels), 0)::bigint AS p, COALESCE(sum(volume_m3), 0)::float8 AS v FROM orders WHERE received_at::date = @day::date", new { day }))[0]!;
 
-        return (row["n"]!.GetValue<int>(), row["p"]!.GetValue<double>(), row["v"]!.GetValue<double>());
+        return (row["n"]!.GetValue<int>(), row["p"]!.GetValue<long>(), row["v"]!.GetValue<double>());
     }
 
     private async Task<List<string>> NumbersAsync(string day, string where = "TRUE", string? like = null, string[]? numbers = null) =>

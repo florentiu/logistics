@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Tms.Inbound;
-using Tms.Shared;
 using Tms.Web.Infrastructure;
 using Tms.Web.Search;
 
@@ -19,7 +18,7 @@ public sealed class InboundPagesController(IArrivalRepository arrivals, InboundS
         var date = Request.DayOrToday(clock);
         var all = await arrivals.OfDayAsync(date, cancellationToken).ConfigureAwait(false);
         var chosen = ArrivalStatus.TryFrom(status ?? "");
-        var query = Texts.Trim(q ?? "");
+        var query = (q ?? "").Trim();
         var text = AppSearch.Normalize(query);
         IReadOnlyList<Arrival> shown =
         [

@@ -43,7 +43,7 @@ public sealed class WarehouseServiceTest : IAsyncLifetime
         Assert.Equal(1, await service.ReceiveAsync(arrival));
         Assert.Equal(0, await service.ReceiveAsync(arrival)); // a doua oară: nimic
         var item = Assert.Single(await service.WaitingAsync());
-        Assert.Equal(("RECEPTIE", "SKU-1", 94.0, "10:50"), (item.Location, item.ProductCode, item.Quantity, item.Since.ToString("HH:mm", CultureInfo.InvariantCulture)));
+        Assert.Equal(("RECEPTIE", "SKU-1", 94m, "10:50"), (item.Location, item.ProductCode, item.Quantity, item.Since.ToString("HH:mm", CultureInfo.InvariantCulture)));
         var move = Assert.Single(await warehouse.MovesOnAsync(DateOnly.FromDateTime(item.Since.DateTime)));
         Assert.Equal((MoveKind.Receipt, (string?)null, "AVZ-1", "Ana Test"), (move.Kind, move.From, move.Reference, move.UserName));
     }
@@ -77,13 +77,13 @@ public sealed class WarehouseServiceTest : IAsyncLifetime
         await service.ReceiveAsync(Received(("SKU-1", 40, 0)));
         var move = await service.PutawayAsync("SKU-1", 25, "A-01-1");
 
-        Assert.Equal((MoveKind.Putaway, "RECEPTIE", "A-01-1", 25.0), (move.Kind, move.From, move.To, move.Quantity));
-        Assert.Equal(("RECEPTIE", 15.0), ((await service.WaitingAsync())[0].Location, (await service.WaitingAsync())[0].Quantity));
-        Assert.Equal(25.0, (await warehouse.StockAtAsync("A-01-1"))[0].Quantity);
+        Assert.Equal((MoveKind.Putaway, "RECEPTIE", "A-01-1", 25m), (move.Kind, move.From, move.To, move.Quantity));
+        Assert.Equal(("RECEPTIE", 15m), ((await service.WaitingAsync())[0].Location, (await service.WaitingAsync())[0].Quantity));
+        Assert.Equal(25m, (await warehouse.StockAtAsync("A-01-1"))[0].Quantity);
 
         await service.PutawayAsync("SKU-1", 15, "A-01-1");
         Assert.Empty(await service.WaitingAsync()); // recepția se golește
-        Assert.Equal(40.0, (await warehouse.StockAtAsync("A-01-1"))[0].Quantity);
+        Assert.Equal(40m, (await warehouse.StockAtAsync("A-01-1"))[0].Quantity);
 
         var putaway = history.All.First(e => e.Action == HistoryAction.StockPutaway);
         Assert.Equal(("SKU-1", "Tricouri: 25 BUC → A-01-1"), (putaway.Subject, putaway.Description()));
@@ -103,8 +103,10 @@ public sealed class WarehouseServiceTest : IAsyncLifetime
             ["nu e în zona de recepție"] = () => service.PutawayAsync("SKU-9", 1, "A-01-1"),
             ["cel mult 40"] = () => service.PutawayAsync("SKU-1", 41, "A-01-1"),
             ["cel mult"] = () => service.PutawayAsync("SKU-1", 0, "A-01-1"),
+            ["cel mult 3 zecimale"] = () => service.PutawayAsync("SKU-1", 1.0005m, "A-01-1"),
             ["nu se blochează"] = () => service.BlockAsync("RECEPTIE", "motiv"),
             ["Scrie de ce"] = () => service.BlockAsync("A-01-1", " "),
+            ["cel mult 120 de caractere"] = () => service.BlockAsync("A-01-1", new string('a', Location.ReasonMaxLength + 1)),
             ["nu e blocată"] = () => service.UnblockAsync("A-01-1"),
         };
         foreach (var (message, step) in steps)
@@ -117,7 +119,7 @@ public sealed class WarehouseServiceTest : IAsyncLifetime
     }
 
     /// <summary>O sosire recepționată la 10:50, cu produsele date (cod, primit, deteriorat), din câte 100 anunțate.</summary>
-    private static Arrival Received(params (string Code, double Received, double Damaged)[] counts)
+    private static Arrival Received(params (string Code, decimal Received, decimal Damaged)[] counts)
     {
         var at = RomanianClock.At(new DateTime(2026, 11, 18, 10, 0, 0));
 

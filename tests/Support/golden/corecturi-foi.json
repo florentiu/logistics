@@ -2,8 +2,6 @@
     "clean": [
         {
             "recipient.name": "Client Corectat",
-            "date": "mâine",
-            "transport.stop": "2a",
             "content.kg": "9,5",
             "notes": "Fragil"
         },
@@ -14,13 +12,13 @@
     ],
     "edited": [
         {
-            "qr": "ad9666ae93f02b8c7f00aa0fcd739f13dd7b9612",
+            "qr": "960d031245d961ced620722de5b8f889d94e56fd",
             "code": "CMD-30326-01",
             "n": 1,
             "total": 3,
             "link": "http://example.com/labels/parcel/CMD-30326/1",
             "order": "CMD-30326",
-            "received": "2026-11-17 16:27:00",
+            "received": "2026-11-17T16:27:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Client Corectat",
@@ -56,20 +54,20 @@
             ],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "50 × 40 × 30 cm",
-                "kg": "9.5"
+                "kg": 9.5
             }
         },
         {
-            "qr": "5521e886487f4e03405e58301fb066cec5083d50",
+            "qr": "1b4b0e0ac247f660702dc8fa627f36c3246b7bb6",
             "code": "CMD-30326-02",
             "n": 2,
             "total": 3,
             "link": "http://example.com/labels/parcel/CMD-30326/2",
             "order": "CMD-30326",
-            "received": "2026-11-17 16:27:00",
+            "received": "2026-11-17T16:27:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Client Corectat",
@@ -103,20 +101,20 @@
             ],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "40 × 30 × 30 cm",
                 "kg": 2
             }
         },
         {
-            "qr": "f0e76b9f18bc1ddaf461283db870c8230c4aadef",
+            "qr": "f48d3fa82183b18b7a9706963f1169f7d11b1616",
             "code": "CMD-30326-03",
             "n": 3,
             "total": 3,
             "link": "http://example.com/labels/parcel/CMD-30326/3",
             "order": "CMD-30326",
-            "received": "2026-11-17 16:27:00",
+            "received": "2026-11-17T16:27:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Client Corectat",
@@ -150,7 +148,7 @@
             ],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "40 × 30 × 30 cm",
                 "kg": 4

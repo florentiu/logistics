@@ -1,5 +1,4 @@
 using Tms.Orders;
-using Tms.Shared;
 using Tms.Transport;
 
 namespace Tms.Planning;
@@ -54,7 +53,7 @@ public sealed class Assignment(Order order, int km, bool big, bool manual, strin
         Method = Method.Flota;
         Carrier = null;
         IsOnTheWay = true;
-        Detour = (int)Rounding.Round(detourKm);
+        Detour = (int)Math.Round(detourKm, MidpointRounding.AwayFromZero);
     }
 
     public void LeaveUnplanned(string why)

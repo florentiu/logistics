@@ -22,13 +22,13 @@ public sealed class ParcelLabels(
     private DayPlan? day;
 
     /// <summary>Foile tuturor coletelor unei comenzi, cu corecturile salvate (null dacă nu există).</summary>
-    public async Task<IReadOnlyList<ParcelLabel>?> ForOrderAsync(string number, string date, CancellationToken cancellationToken = default) =>
+    public async Task<IReadOnlyList<ParcelLabel>?> ForOrderAsync(string number, DateOnly date, CancellationToken cancellationToken = default) =>
         await AutomaticAsync(number, date, cancellationToken).ConfigureAwait(false) is { } labels
             ? await corrections.ApplyToAsync(labels, cancellationToken).ConfigureAwait(false)
             : null;
 
     /// <summary>Foile tuturor coletelor unei curse, în ordinea opririlor (null dacă duba nu are cursă).</summary>
-    public async Task<TripLabels?> ForTripAsync(string vehicleId, string date, CancellationToken cancellationToken = default)
+    public async Task<TripLabels?> ForTripAsync(string vehicleId, DateOnly date, CancellationToken cancellationToken = default)
     {
         var trip = (await DayAsync(cancellationToken).ConfigureAwait(false)).Plan.Trip(vehicleId);
         if (trip is null || trip.IsEmpty)
@@ -48,7 +48,7 @@ public sealed class ParcelLabels(
     }
 
     /// <summary>Câmpurile foii unui colet: valoarea de acum și cea automată (null dacă nu există).</summary>
-    public async Task<LabelFields?> FieldsAsync(string order, int n, string date, CancellationToken cancellationToken = default)
+    public async Task<LabelFields?> FieldsAsync(string order, int n, DateOnly date, CancellationToken cancellationToken = default)
     {
         var sheets = await AutomaticAsync(order, date, cancellationToken).ConfigureAwait(false) ?? [];
         if (n < 1 || n > sheets.Count)
@@ -66,7 +66,7 @@ public sealed class ParcelLabels(
     }
 
     /// <summary>Foaia unui colet cu valorile din formular, fără să le salveze (null dacă nu există).</summary>
-    public async Task<ParcelLabel?> PreviewAsync(string order, int n, string date, IReadOnlyDictionary<string, string> input, CancellationToken cancellationToken = default)
+    public async Task<ParcelLabel?> PreviewAsync(string order, int n, DateOnly date, IReadOnlyDictionary<string, string> input, CancellationToken cancellationToken = default)
     {
         var sheets = await AutomaticAsync(order, date, cancellationToken).ConfigureAwait(false) ?? [];
 
@@ -79,7 +79,7 @@ public sealed class ParcelLabels(
     /// <param name="date">Data livrării de pe foaie.</param>
     /// <param name="values">Câmp → valoare (vezi <see cref="CorrectionForm"/>).</param>
     /// <param name="cancellationToken">Oprește salvarea.</param>
-    public async Task SaveAsync(string order, int n, string date, IReadOnlyDictionary<string, string> values, CancellationToken cancellationToken = default)
+    public async Task SaveAsync(string order, int n, DateOnly date, IReadOnlyDictionary<string, string> values, CancellationToken cancellationToken = default)
     {
         var sheets = await AutomaticAsync(order, date, cancellationToken).ConfigureAwait(false) ?? [];
         if (n < 1 || n > sheets.Count)
@@ -93,7 +93,7 @@ public sealed class ParcelLabels(
     }
 
     /// <summary>Șterge corecturile coletului și pe cele ale comenzii lui.</summary>
-    public async Task ResetAsync(string order, int n, string date, CancellationToken cancellationToken = default)
+    public async Task ResetAsync(string order, int n, DateOnly date, CancellationToken cancellationToken = default)
     {
         var sheets = await AutomaticAsync(order, date, cancellationToken).ConfigureAwait(false) ?? [];
         var before = n >= 1 && n <= sheets.Count ? (await corrections.ApplyToAsync(sheets, cancellationToken).ConfigureAwait(false))[n - 1] : null;
@@ -132,7 +132,7 @@ public sealed class ParcelLabels(
     }
 
     /// <summary>Foile completate automat, fără corecturi (null dacă nu există comanda).</summary>
-    private async Task<IReadOnlyList<ParcelLabel>?> AutomaticAsync(string number, string date, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<ParcelLabel>?> AutomaticAsync(string number, DateOnly date, CancellationToken cancellationToken)
     {
         var order = await orders.FindAsync(number, cancellationToken).ConfigureAwait(false);
         if (order is null)

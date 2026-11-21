@@ -3,7 +3,6 @@ using Tms.Geo;
 using Tms.Orders;
 using Tms.Routing;
 using Tms.Settings;
-using Tms.Shared;
 using Tms.Transport;
 
 namespace Tms.Planning;
@@ -35,7 +34,7 @@ public sealed class Planner(PlanningRules rules, IReadOnlyList<Vehicle> fleet, D
         var saved = Charge(assignments);
 
         // de aici planul e gata: fiecare comandă devine un rezultat care nu se mai schimbă
-        // (Assignment nu are Equals propriu: cheia e chiar obiectul, ca spl_object_id în PHP)
+        // (Assignment nu are Equals propriu: cheia e chiar obiectul, după referință)
         var results = assignments.ToDictionary(a => a, a => a.Result());
 
         return new Plan(
@@ -51,7 +50,7 @@ public sealed class Planner(PlanningRules rules, IReadOnlyList<Vehicle> fleet, D
     /// <summary>1. Propunerea de pornire pentru o comandă.</summary>
     private Assignment Propose(Order order, MoveTarget? move)
     {
-        var km = (int)Rounding.Round(distances.Km(depot.Point, order.Point));
+        var km = (int)Math.Round(distances.Km(depot.Point, order.Point), MidpointRounding.AwayFromZero);
         var big = rules.IsBig(order);
 
         if (move is not null)

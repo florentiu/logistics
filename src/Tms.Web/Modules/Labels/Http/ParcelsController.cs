@@ -24,7 +24,7 @@ public sealed class ParcelsController(ParcelList parcels, ParcelLabels labels, T
 
     [HttpGet("api/parcels/{order}/{n:int}")]
     public async Task<IActionResult> ShowAsync(string order, int n, CancellationToken cancellationToken) =>
-        await labels.FieldsAsync(order, n, Request.Day(clock), cancellationToken) is { } fields
+        await labels.FieldsAsync(order, n, Request.DeliveryDay(clock), cancellationToken) is { } fields
             ? Json(fields.ToJson())
             : Problem(detail: "Coletul nu există.", statusCode: StatusCodes.Status404NotFound);
 
@@ -36,7 +36,7 @@ public sealed class ParcelsController(ParcelList parcels, ParcelLabels labels, T
         {
             return this.FieldErrors("Verifică câmpurile marcate.", form.Errors);
         }
-        await labels.SaveAsync(order, n, Request.Day(clock), form.Values, cancellationToken);
+        await labels.SaveAsync(order, n, Request.DeliveryDay(clock), form.Values, cancellationToken);
 
         return await ShowAsync(order, n, cancellationToken);
     }
@@ -44,7 +44,7 @@ public sealed class ParcelsController(ParcelList parcels, ParcelLabels labels, T
     [HttpDelete("api/parcels/{order}/{n:int}")]
     public async Task<IActionResult> ResetAsync(string order, int n, CancellationToken cancellationToken)
     {
-        await labels.ResetAsync(order, n, Request.Day(clock), cancellationToken);
+        await labels.ResetAsync(order, n, Request.DeliveryDay(clock), cancellationToken);
 
         return await ShowAsync(order, n, cancellationToken);
     }

@@ -33,7 +33,7 @@
             <td>@m.Kind.Title</td>
             <td class="mono">@m.ProductCode</td>
             <td>@m.ProductName</td>
-            <td class="num">@Quantity.Format(m.Quantity) @m.Unit</td>
+            <td class="num">@RomanianFormat.Quantity(m.Quantity) @m.Unit</td>
             <td class="mono">@(m.From is not null ? Location.TitleOf(m.From) : "—")</td>
             <td class="mono">@Location.TitleOf(m.To)</td>
             <td class="mono">@(m.Reference != "" ? m.Reference : "—")</td>

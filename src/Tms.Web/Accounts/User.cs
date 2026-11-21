@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Tms.Shared;
 
@@ -63,7 +64,7 @@ public sealed partial class User
                 return "?";
             }
 
-            return (Texts.Left(parts[0], 1) + (parts.Count > 1 ? Texts.Left(parts[1], 1) : "")).ToUpperInvariant();
+            return (StringInfo.GetNextTextElement(parts[0]) + (parts.Count > 1 ? StringInfo.GetNextTextElement(parts[1]) : "")).ToUpperInvariant();
         }
     }
 

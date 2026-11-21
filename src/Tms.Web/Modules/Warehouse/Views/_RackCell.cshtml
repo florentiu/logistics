@@ -10,7 +10,7 @@
     {
         code = entry.ProductCode,
         name = entry.ProductName,
-        quantity = Quantity.Format(entry.Quantity),
+        quantity = RomanianFormat.Quantity(entry.Quantity),
         unit = entry.Unit,
     }));
 }
@@ -29,10 +29,10 @@
   @if (Model.Preview is { } item)
   {
     <span class="rack-what">@item.ProductName</span>
-    <span class="rack-what"><span class="mono">@item.ProductCode</span> · @Quantity.Format(item.Quantity) @item.Unit</span>
+    <span class="rack-what"><span class="mono">@item.ProductCode</span> · @RomanianFormat.Quantity(item.Quantity) @item.Unit</span>
   }
   @if (Model.Stock.Count > 1)
   {
-    <span class="rack-what">@(Model.Stock.Count == 2 ? "Încă un produs" : $"Încă {Numbers.Format(Model.Stock.Count - 1)} produse")</span>
+    <span class="rack-what">@(Model.Stock.Count == 2 ? "Încă un produs" : $"Încă {RomanianFormat.Count(Model.Stock.Count - 1)} produse")</span>
   }
 </button>

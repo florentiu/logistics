@@ -37,7 +37,7 @@ public sealed class StockSearchSource(IWarehouseRepository warehouse) : ISearchS
                 Title: p.Key,
                 Url: $"warehouse?q={WebUtility.UrlEncode(p.Key)}",
                 Detail: $"{p.Value.Name} · {string.Join(", ", p.Value.Places.Take(4))}{(p.Value.Places.Count > 4 ? " …" : "")}",
-                Hint: $"{Quantity.Format(p.Value.Total)} {p.Value.Unit}")),
+                Hint: $"{RomanianFormat.Quantity(p.Value.Total)} {p.Value.Unit}")),
         ];
         foreach (var location in await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false))
         {
@@ -58,7 +58,7 @@ public sealed class StockSearchSource(IWarehouseRepository warehouse) : ISearchS
 
         public string Unit { get; } = unit;
 
-        public double Total { get; set; }
+        public decimal Total { get; set; }
 
         public List<string> Places { get; } = [];
     }

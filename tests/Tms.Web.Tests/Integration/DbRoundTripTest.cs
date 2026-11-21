@@ -94,7 +94,7 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
         var arrivals = new DbArrivalRepository(database.Database);
         var announced = Arrival.Announce(
             "AVZ-1", "Furnizor SRL", "12345678", At("2026-11-18 09:00:00"), 30, null, null,
-            [new ArrivalLine("P-2", "Produs doi", "buc", 10), new ArrivalLine("P-1", "Produs unu", "kg", 5.5)],
+            [new ArrivalLine("P-2", "Produs doi", "buc", 10), new ArrivalLine("P-1", "Produs unu", "kg", 5.5m)],
             At("2026-11-17 15:00:00"));
 
         var saved = await arrivals.SaveAsync(announced);
@@ -107,9 +107,9 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
         Assert.Null(await arrivals.UnloadingAtAsync(1));
 
         var received = await arrivals.SaveAsync(unloading.Receive(
-            new Dictionary<string, LineCount> { ["P-2"] = new(8, 1), ["P-1"] = new(5.5, 0) },
+            new Dictionary<string, LineCount> { ["P-2"] = new(8, 1), ["P-1"] = new(5.5m, 0) },
             At("2026-11-18 10:00:00")));
-        Assert.Equal([new ArrivalLine("P-2", "Produs doi", "buc", 10, 8, 1), new ArrivalLine("P-1", "Produs unu", "kg", 5.5, 5.5, 0)], received.Lines);
+        Assert.Equal([new ArrivalLine("P-2", "Produs doi", "buc", 10, 8, 1), new ArrivalLine("P-1", "Produs unu", "kg", 5.5m, 5.5m, 0)], received.Lines);
         Assert.Equal(2, await database.ValueAsync<int>("SELECT count(*) FROM arrival_lines"));
         Assert.Equal([1], (await arrivals.WithOpenIssuesAsync()).Select(a => a.Id));
 
@@ -134,20 +134,20 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(["A-01-2", "A-02-1", "B-01-1", "RECEPTIE"], (await warehouse.LocationsAsync()).Select(l => l.Code));
         Assert.Equal("Raft rupt", (await warehouse.LocationAsync("A-02-1"))?.BlockedReason);
 
-        StockMove Move(string at, MoveKind kind, double quantity, string? from, string? to) =>
+        StockMove Move(string at, MoveKind kind, decimal quantity, string? from, string? to) =>
             new(At($"2026-11-18 {at}"), kind, "SKU-1", "Produs", "buc", quantity, from, to, "AVZ-1", "Ana Test");
         await warehouse.RecordAsync(Move("10:00:00", MoveKind.Receipt, 10, null, "RECEPTIE"));
-        await warehouse.RecordAsync(Move("10:30:00", MoveKind.Putaway, 3.3335, "RECEPTIE", "A-01-2"));
-        Assert.Equal([("A-01-2", 3.334), ("RECEPTIE", 6.667)], (await warehouse.StockAsync()).Select(i => (i.Location, i.Quantity)));
+        await warehouse.RecordAsync(Move("10:30:00", MoveKind.Putaway, 3.3335m, "RECEPTIE", "A-01-2"));
+        Assert.Equal([("A-01-2", 3.334m), ("RECEPTIE", 6.667m)], (await warehouse.StockAsync()).Select(i => (i.Location, i.Quantity)));
 
-        await warehouse.RecordAsync(Move("11:00:00", MoveKind.Putaway, 6.667, "RECEPTIE", "B-01-1"));
+        await warehouse.RecordAsync(Move("11:00:00", MoveKind.Putaway, 6.667m, "RECEPTIE", "B-01-1"));
         Assert.Empty(await warehouse.StockAtAsync("RECEPTIE")); // ajuns la zero: nu mai e în stoc
         // marfa își păstrează ora recepției (10:00), nu pe a depozitării (10:30, 11:00)
         Assert.Equal([("A-01-2", At("2026-11-18 10:00:00")), ("B-01-1", At("2026-11-18 10:00:00"))], (await warehouse.StockOfAsync("SKU-1")).Select(i => (i.Location, i.Since)));
 
         Assert.True(await warehouse.HasReceiptAsync("AVZ-1", "SKU-1"));
         Assert.False(await warehouse.HasReceiptAsync("AVZ-2", "SKU-1"));
-        Assert.Equal([10.0], (await warehouse.ReceiptsBetweenAsync(At("2026-11-18 09:00:00"), At("2026-11-18 10:00:00"))).Select(m => m.Quantity));
+        Assert.Equal([10.0m], (await warehouse.ReceiptsBetweenAsync(At("2026-11-18 09:00:00"), At("2026-11-18 10:00:00"))).Select(m => m.Quantity));
         Assert.Empty(await warehouse.ReceiptsBetweenAsync(At("2026-11-18 10:00:00"), At("2026-11-18 12:00:00")));
         Assert.Equal(["11:00", "10:30", "10:00"], (await warehouse.MovesOnAsync(Day)).Select(m => m.At.ToString("HH:mm", CultureInfo.InvariantCulture))); // cele mai noi întâi
         Assert.Empty(await warehouse.MovesOnAsync(Day.AddDays(1)));
@@ -161,10 +161,10 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
         var open = await picks.SaveAsync(Pick.Prepare("CMD-1", "Client SRL", [new PickLine("SKU-1", "Produs", "buc", 3, "A-01-2"), new PickLine("SKU-2", "Lipsă", "buc", 2, null)], at));
 
         Assert.Equal((1, PickStatus.Open, 2), (open.Id, open.Status, open.Lines.Count));
-        Assert.Equal(new Dictionary<(string, string), double> { [("A-01-2", "SKU-1")] = 3 }, await picks.ReservedAsync());
+        Assert.Equal(new Dictionary<(string, string), decimal> { [("A-01-2", "SKU-1")] = 3 }, await picks.ReservedAsync());
 
-        var picked = await picks.SaveAsync(open.Collect(new Dictionary<int, double> { [0] = 2.5 }, "Ion", at.AddHours(1)));
-        Assert.Equal([2.5, 0.0], picked.Lines.Select(l => l.Picked));
+        var picked = await picks.SaveAsync(open.Collect(new Dictionary<int, decimal> { [0] = 2.5m }, "Ion", at.AddHours(1)));
+        Assert.Equal([2.5m, 0.0m], picked.Lines.Select(l => l.Picked));
         Assert.Equal((PickStatus.Picked, "Ion", at.AddHours(1)), (picked.Status, picked.Picker, picked.PickedAt));
         Assert.Empty(await picks.ReservedAsync()); // culeasă: nu mai ține stocul
         Assert.Equal(2, await database.ValueAsync<int>("SELECT count(*) FROM pick_lines"));

@@ -12,4 +12,4 @@ namespace Tms.Warehouse;
 /// <param name="Unit">Unitatea de măsură.</param>
 /// <param name="Quantity">Cât e în locație.</param>
 /// <param name="Since">Ora recepției celei mai vechi mărfi din locație.</param>
-public sealed record StockItem(string Location, string ProductCode, string ProductName, string Unit, double Quantity, DateTimeOffset Since);
+public sealed record StockItem(string Location, string ProductCode, string ProductName, string Unit, decimal Quantity, DateTimeOffset Since);

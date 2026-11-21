@@ -40,6 +40,9 @@ public sealed class ShippingService(
     IOrderRepository orders,
     SettingsStore settings) : IPlanObserver
 {
+    /// <summary>Câte caractere are cel mult nota scrisă de om la o schimbare de stare.</summary>
+    public const int NoteMaxLength = 200;
+
     /// <summary>
     /// Planul zilei s-a confirmat: câte o expediere „De expediat” pentru fiecare comandă trimisă
     /// printr-un transportator. Se poate confirma de mai multe ori: o comandă nu primește a doua
@@ -192,6 +195,10 @@ public sealed class ShippingService(
         ShipmentEventSource source = ShipmentEventSource.Manual,
         CancellationToken cancellationToken = default)
     {
+        if (source == ShipmentEventSource.Manual && note.Trim().Length > NoteMaxLength)
+        {
+            throw new InvalidTransitionException($"Nota are cel mult {NoteMaxLength} de caractere.");
+        }
         if (to == ShipmentStatus.Ready && source == ShipmentEventSource.Manual
             && await IsAutomaticAsync(await GetAsync(id, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false))
         {
@@ -331,7 +338,7 @@ public sealed class ShippingService(
         }
         var current = await settings.LoadAsync(cancellationToken).ConfigureAwait(false);
         var company = current.Company;
-        static string Street(string? street, string? number) => Texts.Trim($"{street} {number}");
+        static string Street(string? street, string? number) => $"{street} {number}".Trim();
 
         return new ShipmentRequest(
             Shipment: shipment,
@@ -388,7 +395,7 @@ public sealed class ShippingService(
     private async Task<Shipment> StatusAsync(Shipment before, ShipmentStatus to, string note, ShipmentEventSource source, CancellationToken cancellationToken)
     {
         var saved = await shipments.SaveAsync(before.MoveTo(to, clock.GetLocalNow()), cancellationToken).ConfigureAwait(false);
-        var text = Texts.Left(Texts.Trim(note), 200);
+        var text = note.Trim();
         await EventAsync(saved, text, source, cancellationToken).ConfigureAwait(false);
         await history.RecordAsync(HistoryAction.ShipmentStatus, saved.OrderNumber, new JsonObject
         {
@@ -411,7 +418,7 @@ public sealed class ShippingService(
             async () =>
             {
                 var saved = await shipments.SaveAsync(asked.Unanswered(clock.GetLocalNow()), CancellationToken.None).ConfigureAwait(false);
-                await EventAsync(saved, Texts.Left(message, 200), ShipmentEventSource.Carrier, CancellationToken.None).ConfigureAwait(false);
+                await EventAsync(saved, message, ShipmentEventSource.Carrier, CancellationToken.None).ConfigureAwait(false);
 
                 return saved;
             },
@@ -426,7 +433,7 @@ public sealed class ShippingService(
             async () =>
             {
                 var saved = await shipments.SaveAsync(asked.Settled(clock.GetLocalNow()), CancellationToken.None).ConfigureAwait(false);
-                await EventAsync(saved, Texts.Left(exception.Message, 200), ShipmentEventSource.Carrier, CancellationToken.None).ConfigureAwait(false);
+                await EventAsync(saved, exception.Message, ShipmentEventSource.Carrier, CancellationToken.None).ConfigureAwait(false);
 
                 return saved;
             },

@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Globalization;
+using Tms.Shared;
 
 namespace Tms.Labels;
 
@@ -78,10 +79,18 @@ public static class LabelFieldExtensions
         /// <summary>Ce nu e în regulă cu valoarea (null = e bună). Câmpurile goale sunt voie, în afară de dată.</summary>
         public string? Error(string value) => true switch
         {
-            _ when labelField == LabelField.Date && !DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _) => "Alege o dată.",
-            _ when labelField is LabelField.ContentQty or LabelField.ContentKg && value != "" && !IsNonNegativeNumber(value) => "Trebuie să fie un număr.",
-            _ when labelField == LabelField.TransportStop && value != "" && !value.All(char.IsAsciiDigit) => "Trebuie să fie un număr întreg.",
+            _ when labelField == LabelField.Date && !DateOnly.TryParseExact(value, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out _) => "Alege o dată.",
+            _ when labelField is LabelField.ContentQty or LabelField.ContentKg && value != "" && !TryNumber(value, out _) => "Trebuie să fie un număr.",
+            _ when labelField == LabelField.TransportStop && value != "" && !int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out _) => "Trebuie să fie un număr întreg.",
             _ => null,
+        };
+
+        /// <summary>Valoarea bună scrisă mereu la fel: numerele cu virgulă și fără zerouri în plus („9.50” → „9,5”), oprirea fără zerouri în față.</summary>
+        public string Normalized(string value) => labelField switch
+        {
+            LabelField.ContentQty or LabelField.ContentKg => NumberText(ParseNumber(value)),
+            LabelField.TransportStop when value != "" => int.Parse(value, NumberStyles.None, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture),
+            _ => value,
         };
     }
 
@@ -90,10 +99,19 @@ public static class LabelFieldExtensions
         public static LabelField? TryFrom(string value) => ByValue.TryGetValue(value, out var field) ? field : null;
     }
 
-    /// <summary>Număr pozitiv, cu punct sau virgulă („9,5”), fără separator de mii.</summary>
-    private static bool IsNonNegativeNumber(string value) =>
-        decimal.TryParse(value.Replace(',', '.'), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number)
-        && number >= 0;
+    /// <summary>Data de pe foaie, în formular și în corecturile salvate.</summary>
+    public const string DateFormat = "yyyy-MM-dd";
+
+    /// <summary>Un număr din formular (cantitatea, greutatea): gol = fără.</summary>
+    public static decimal? ParseNumber(string value) =>
+        value == "" ? null : TryNumber(value, out var number) ? number : throw new FormatException($"„{value}” nu e un număr.");
+
+    /// <summary>Un număr cum apare în formular: virgulă la zecimale, fără separator de mii („9,5”); gol = fără.</summary>
+    public static string NumberText(decimal? value) => value?.ToString("0.###", RomanianFormat.Culture) ?? "";
+
+    /// <summary>Număr pozitiv, cu virgulă sau punct la zecimale („9,5”, „9.5”), fără separator de mii.</summary>
+    private static bool TryNumber(string value, out decimal number) =>
+        decimal.TryParse(value.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out number);
 }
 
 public static class LabelLevelExtensions

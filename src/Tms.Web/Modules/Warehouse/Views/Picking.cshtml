@@ -46,7 +46,7 @@
                     <li class="@(line.IsMissing ? "is-missing" : null)">
                       <span class="mono pick-where">@(line.Location ?? "lipsă stoc")</span>
                       <span>@line.Name</span>
-                      <span class="pick-qty">@Quantity.Format(line.Quantity) @line.Unit</span>
+                      <span class="pick-qty">@RomanianFormat.Quantity(line.Quantity) @line.Unit</span>
                     </li>
                   }
                 </ul>

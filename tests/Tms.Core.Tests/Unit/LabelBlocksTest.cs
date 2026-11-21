@@ -41,8 +41,8 @@ public sealed class LabelBlocksTest
     {
         var content = Content.Of(new Package(60, 40, 35, 9));
 
-        Assert.Equal(("", "", "", "60 × 40 × 35 cm", "9"), (content.Name, content.Qty, content.Unit, content.Dims, content.Kg.ToString()));
-        Assert.Equal(JsonValueKind.Number, content.Kg.ToJson().GetValueKind()); // din comandă: număr
+        Assert.Equal(("", (decimal?)null, "", "60 × 40 × 35 cm", (decimal?)9), (content.Name, content.Qty, content.Unit, content.Dims, content.Kg));
+        Assert.Equal(JsonValueKind.Number, content.ToJson()["kg"]!.GetValueKind());
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class LabelBlocksTest
         var trip = new Trip(new Vehicle("v1", "B 01 TST", "Dubă", 430, 175, 190), stops, "Brașov", 0.2, 14.3, 340, 300, 850, false, false);
         var block = LabelTransport.OnTrip(trip, stops[1]).Block(stops[1].Order);
 
-        Assert.Equal(("Mașina proprie", "B 01 TST", "Brașov", "2", (int?)2), (block.Label, block.Plate, block.Destination, block.Stop?.ToString(), block.Stops));
+        Assert.Equal(("Mașina proprie", "B 01 TST", "Brașov", (int?)2, (int?)2), (block.Label, block.Plate, block.Destination, block.Stop, block.Stops));
         Assert.Equal((true, false), (block.IsFleet, block.IsCourier));
     }
 
@@ -82,7 +82,7 @@ public sealed class LabelBlocksTest
             Order("A", "Brașov", boxes: 3),
             new LabelTransport(OrderTransport.ByCarrier(new Carrier("curier", "Curier", 16), "")),
             Sender.Of(TestData.Company(), Depot.Locate("București")),
-            "2026-11-19");
+            new DateOnly(2026, 11, 19));
 
         Assert.Equal(["A-01", "A-02", "A-03"], sheets.Select(s => s.Code));
         Assert.Equal([(1, 3), (2, 3), (3, 3)], sheets.Select(s => (s.N, s.Total)));

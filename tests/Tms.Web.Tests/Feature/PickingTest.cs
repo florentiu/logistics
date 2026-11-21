@@ -35,7 +35,7 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
         {
             await warehouse.SaveLocationAsync(location);
         }
-        foreach (var (quantity, rack, hour) in new[] { (6.0, "A-01-1", 10), (20.0, "A-02-1", 11) })
+        foreach (var (quantity, rack, hour) in new[] { (6m, "A-01-1", 10), (20m, "A-02-1", 11) })
         {
             var at = RomanianClock.At(new DateTime(2026, 11, 17, hour, 0, 0));
             await warehouse.RecordAsync(new StockMove(at, MoveKind.Receipt, "SKU-1", "Tricouri din bumbac", "BUC", quantity, null, Location.ReceivingCode, "AVZ-1", "Ana Test"));
@@ -85,9 +85,9 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
             page,
             StringComparison.Ordinal);
         Assert.Contains("<li class=\"is-missing\">\n                      <span class=\"mono pick-where\">lipsă stoc</span>\n                      <span>Prosoape din bumbac</span>", page, StringComparison.Ordinal);
-        // rândurile listei, pentru fereastra „Culeasă” (ca json_encode din PHP: diacriticele escapate)
+        // rândurile listei, pentru fereastra „Culeasă”: JSON, cantitatea cum e în tabel (numeric cu 3 zecimale)
         Assert.Contains(
-            "data-lines=\"[{&quot;sku&quot;:&quot;SKU-1&quot;,&quot;name&quot;:&quot;Tricouri din bumbac&quot;,&quot;unit&quot;:&quot;BUC&quot;,&quot;quantity&quot;:6,&quot;location&quot;:&quot;A-01-1&quot;},",
+            "data-lines=\"[{&quot;sku&quot;:&quot;SKU-1&quot;,&quot;name&quot;:&quot;Tricouri din bumbac&quot;,&quot;unit&quot;:&quot;BUC&quot;,&quot;quantity&quot;:6.000,&quot;location&quot;:&quot;A-01-1&quot;},",
             page,
             StringComparison.Ordinal);
         Assert.Contains("&quot;location&quot;:null}]\"", page, StringComparison.Ordinal);
@@ -250,6 +250,6 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
         return answer.Body!["detail"]!.GetValue<string>();
     }
 
-    private Task<double> QuantityAtAsync(string location) =>
-        database.ValueAsync<double>("SELECT COALESCE(SUM(quantity), 0)::float8 FROM stock WHERE location = @location", new { location });
+    private Task<decimal> QuantityAtAsync(string location) =>
+        database.ValueAsync<decimal>("SELECT COALESCE(SUM(quantity), 0) FROM stock WHERE location = @location", new { location });
 }

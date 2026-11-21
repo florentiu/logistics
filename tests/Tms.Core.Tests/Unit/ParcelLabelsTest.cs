@@ -10,7 +10,7 @@ namespace Tms.Tests.Unit;
 /// </summary>
 public sealed class ParcelLabelsTest
 {
-    private const string Day = "2026-11-19";
+    private static readonly DateOnly Day = new(2026, 11, 19);
 
     private readonly InMemoryTms tms = new();
 
@@ -43,7 +43,7 @@ public sealed class ParcelLabelsTest
         var block = (await tms.Labels(service).ForOrderAsync(stop.Order.Number, Day))![0].Transport;
 
         Assert.Equal(("flota", "Mașina proprie"), (block.Transport.Key, block.Label));
-        Assert.Equal((trip.Vehicle.Plate, trip.Destination, "3", (int?)trip.Stops.Count), (block.Plate, block.Destination, block.Stop?.ToString(), block.Stops));
+        Assert.Equal((trip.Vehicle.Plate, trip.Destination, (int?)3, (int?)trip.Stops.Count), (block.Plate, block.Destination, block.Stop, block.Stops));
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public sealed class ParcelLabelsTest
 
         var block = (await tms.Labels(service).ForOrderAsync(late.Number, Day))![0].Transport;
 
-        Assert.Equal(("maine", "Planul de mâine", (string?)null, (LabelValue?)null), (block.Transport.Key, block.Label, block.Plate, block.Stop));
+        Assert.Equal(("maine", "Planul de mâine", (string?)null, (int?)null), (block.Transport.Key, block.Label, block.Plate, block.Stop));
     }
 
     [Fact]

@@ -4,7 +4,7 @@
 @{
     var summary = Model.Items.Count == 1
         ? "Un produs așteaptă în zona de recepție"
-        : $"{Numbers.Format(Model.Items.Count)} produse așteaptă în zona de recepție";
+        : $"{RomanianFormat.Count(Model.Items.Count)} produse așteaptă în zona de recepție";
 }
 <div class="putaway-page list-page" data-module="warehouse">
   <section class="list-panel tms-card" aria-label="Produse de depozitat">
@@ -24,7 +24,7 @@
           {
             var suggested = Model.Suggestions.GetValueOrDefault(item.ProductCode);
             var since = item.Since.Format("dd.MM HH:mm");
-            <tr data-product="@item.ProductCode" data-name="@item.ProductName" data-quantity="@Texts.Number(item.Quantity)" data-unit="@item.Unit" data-suggested="@(suggested ?? "")">
+            <tr data-product="@item.ProductCode" data-name="@item.ProductName" data-quantity="@(item.Quantity.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" data-unit="@item.Unit" data-suggested="@(suggested ?? "")">
               <td>
                 <div class="quantity-product">
                   <strong>@item.ProductName</strong>
@@ -33,7 +33,7 @@
                   <span class="quantity-meta d-sm-none">În recepție de la @since</span>
                 </div>
               </td>
-              <td class="num">@Quantity.Format(item.Quantity) @item.Unit</td>
+              <td class="num">@RomanianFormat.Quantity(item.Quantity) @item.Unit</td>
               <td class="mono d-none d-sm-table-cell">@(suggested ?? "— niciun raft liber")</td>
               <td class="mono d-none d-sm-table-cell">@since</td>
               <td class="list-row-actions">

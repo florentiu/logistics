@@ -92,7 +92,7 @@ public sealed class LoadingServiceTest : IAsyncLifetime
         await Refused("B 02 TMS: comanda CMD-2 nu e culeasă. Culege-o întâi.", () => service.LoadAsync(Plan, "flota:V2"));
         await PickOrder("CMD-2");
         Assert.Equal(LoadStatus.Ready, (await service.LoadsAsync(Plan))[1].Status);
-        Assert.Equal(8.0, (await warehouse.StockAtAsync(Location.DispatchCode))[0].Quantity);
+        Assert.Equal(8m, (await warehouse.StockAtAsync(Location.DispatchCode))[0].Quantity);
 
         clock.MoveTo(new DateTime(2026, 11, 20, 7, 0, 0));
         var load = await service.LoadAsync(Plan, "flota:V2");

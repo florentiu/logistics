@@ -1,4 +1,5 @@
 @model Tms.Web.Modules.Labels.Http.LabelSheets
+@using Tms.Shared
 @using Tms.Web.Modules.Labels.Http
 @inject Vite Vite
 @*
@@ -112,7 +113,7 @@
         @foreach (var l in sheet)
         {
           var t = l.Transport;
-          var stop = t.Stop?.ToString();
+          var stop = t.Stop?.ToString(System.Globalization.CultureInfo.InvariantCulture);
           <article class="label">
             <div class="head">
               <div class="brand"><strong>@l.Sender.Name.ToUpperInvariant()</strong></div>
@@ -139,9 +140,9 @@
                 <div class="caption">Cod colet</div>
                 <div class="code">@l.Code</div>
                 <div class="caption">Comanda</div>
-                <div>@l.Order@(!string.IsNullOrEmpty(l.Received) ? " din " + LabelSheets.Day(l.Received) : "")</div>
+                <div>@l.Order din @LabelSheets.Day(DateOnly.FromDateTime(l.Received.DateTime))</div>
                 <div class="caption">Colet</div>
-                <div>@l.Content.Dims · @LabelSheets.Kg(l.Content.Kg) kg</div>
+                <div>@l.Content.Dims@(l.Content.Kg is { } kg ? $" · {RomanianFormat.Quantity(kg)} kg" : "")</div>
               </div>
             </div>
 
@@ -173,7 +174,7 @@
               <div class="caption">Conținut</div>
               @if (l.Content.Name != "")
               {
-                <div class="what">@l.Content.Name@(l.Content.Qty != "" ? " — " + l.Content.Qty + " " + l.Content.Unit : "")</div>
+                <div class="what">@l.Content.Name@(l.Content.Qty is { } qty ? $" — {RomanianFormat.Quantity(qty)} {l.Content.Unit}" : "")</div>
               }
               else
               {

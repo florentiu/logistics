@@ -1,13 +1,13 @@
 {
     "flota": [
         {
-            "qr": "ad9666ae93f02b8c7f00aa0fcd739f13dd7b9612",
+            "qr": "960d031245d961ced620722de5b8f889d94e56fd",
             "code": "CMD-30326-01",
             "n": 1,
             "total": 3,
             "link": "http://example.com/labels/parcel/CMD-30326/1",
             "order": "CMD-30326",
-            "received": "2026-11-17 16:27:00",
+            "received": "2026-11-17T16:27:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Est Distribuție SRL",
@@ -39,20 +39,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "50 × 40 × 30 cm",
                 "kg": 3
             }
         },
         {
-            "qr": "5521e886487f4e03405e58301fb066cec5083d50",
+            "qr": "1b4b0e0ac247f660702dc8fa627f36c3246b7bb6",
             "code": "CMD-30326-02",
             "n": 2,
             "total": 3,
             "link": "http://example.com/labels/parcel/CMD-30326/2",
             "order": "CMD-30326",
-            "received": "2026-11-17 16:27:00",
+            "received": "2026-11-17T16:27:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Est Distribuție SRL",
@@ -84,20 +84,20 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "40 × 30 × 30 cm",
                 "kg": 2
             }
         },
         {
-            "qr": "f0e76b9f18bc1ddaf461283db870c8230c4aadef",
+            "qr": "f48d3fa82183b18b7a9706963f1169f7d11b1616",
             "code": "CMD-30326-03",
             "n": 3,
             "total": 3,
             "link": "http://example.com/labels/parcel/CMD-30326/3",
             "order": "CMD-30326",
-            "received": "2026-11-17 16:27:00",
+            "received": "2026-11-17T16:27:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Est Distribuție SRL",
@@ -129,7 +129,7 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "40 × 30 × 30 cm",
                 "kg": 4
@@ -138,13 +138,13 @@
     ],
     "platforma": [
         {
-            "qr": "a37124a074d643582265840475df4747499cab03",
+            "qr": "b3cae22b524377304fb967ad71170b8445d5b118",
             "code": "CMD-30322-01",
             "n": 1,
             "total": 1,
             "link": "http://example.com/labels/parcel/CMD-30322/1",
             "order": "CMD-30322",
-            "received": "2026-11-17 16:04:00",
+            "received": "2026-11-17T16:04:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Est Distribuție SRL",
@@ -176,7 +176,7 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 40 cm",
                 "kg": 9
@@ -185,13 +185,13 @@
     ],
     "curier": [
         {
-            "qr": "2981416386b86d26bedb8a368125f26f6075b183",
+            "qr": "9d88105cf1553c5e33a203ade2b8326b143655a5",
             "code": "CMD-30325-01",
             "n": 1,
             "total": 1,
             "link": "http://example.com/labels/parcel/CMD-30325/1",
             "order": "CMD-30325",
-            "received": "2026-11-17 16:27:00",
+            "received": "2026-11-17T16:27:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Carpați Market SRL",
@@ -223,7 +223,7 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 40 cm",
                 "kg": 6
@@ -232,13 +232,13 @@
     ],
     "tomorrow": [
         {
-            "qr": "f84de7c66281fbab94b267e58beac5d6f7f5edb3",
+            "qr": "de4d849a06343ac7017d04ab08c244095d004e40",
             "code": "CMD-30381-01",
             "n": 1,
             "total": 1,
             "link": "http://example.com/labels/parcel/CMD-30381/1",
             "order": "CMD-30381",
-            "received": "2026-11-18 16:18:00",
+            "received": "2026-11-18T16:18:00+02:00",
             "date": "2026-11-19",
             "recipient": {
                 "name": "Carpați Horeca SRL",
@@ -270,7 +270,7 @@
             "edited": [],
             "content": {
                 "name": "",
-                "qty": "",
+                "qty": null,
                 "unit": "",
                 "dims": "60 × 40 × 40 cm",
                 "kg": 9

@@ -27,7 +27,7 @@ public sealed class VehicleSearchSource(IFleetRepository fleet) : ISearchSource
                 Title: v.Plate,
                 Url: $"vehicles?v={WebUtility.UrlEncode(v.Id)}",
                 Detail: string.Join(" · ", new[] { v.Type, v.Driver ?? "" }.Where(f => f.Length > 0)),
-                Hint: Numbers.Format(v.CapacityM3, 1) + " m³")),
+                Hint: RomanianFormat.Number(v.CapacityM3, 1) + " m³")),
         ];
     }
 }

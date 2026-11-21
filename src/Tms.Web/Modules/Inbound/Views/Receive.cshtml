@@ -40,15 +40,15 @@
       <ul class="quantity-lines" role="list" aria-label="Produse de recepționat">
         @foreach (var line in arrival.Lines)
         {
-          <li class="quantity-line receive-line" data-line="@line.Code" data-expected="@Texts.Number(line.Expected)" data-unit="@line.Unit">
+          <li class="quantity-line receive-line" data-line="@line.Code" data-expected="@(line.Expected.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" data-unit="@line.Unit">
             <div class="quantity-product">
               <strong>@line.Name</strong>
-              <span class="quantity-meta"><span class="mono">@line.Code</span> · Anunțat @Quantity.Format(line.Expected) @line.Unit</span>
+              <span class="quantity-meta"><span class="mono">@line.Code</span> · Anunțat @RomanianFormat.Quantity(line.Expected) @line.Unit</span>
             </div>
             <div class="quantity-fields">
               <label class="quantity-field">
                 <span>Primit</span>
-                <input type="number" inputmode="decimal" name="received" value="@Texts.Number(line.Expected)" min="0" step="any" class="form-control" required aria-label="@("Primit: " + line.Name)">
+                <input type="number" inputmode="decimal" name="received" value="@(line.Expected.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" min="0" step="any" class="form-control" required aria-label="@("Primit: " + line.Name)">
               </label>
               <label class="quantity-field">
                 <span>Deteriorat</span>
@@ -83,13 +83,13 @@
         <tbody>
           @foreach (var line in arrival.Lines)
           {
-            <tr data-line="@line.Code" data-expected="@Texts.Number(line.Expected)" data-unit="@line.Unit">
+            <tr data-line="@line.Code" data-expected="@(line.Expected.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" data-unit="@line.Unit">
               <td class="mono">@line.Code</td>
               <td>@line.Name</td>
               <td>@line.Unit</td>
-              <td class="num">@Quantity.Format(line.Expected)</td>
-              <td class="num">@(line.Received is { } received ? Quantity.Format(received) : "—")</td>
-              <td class="num">@Quantity.Format(line.Damaged)</td>
+              <td class="num">@RomanianFormat.Quantity(line.Expected)</td>
+              <td class="num">@(line.Received is { } received ? RomanianFormat.Quantity(received) : "—")</td>
+              <td class="num">@RomanianFormat.Quantity(line.Damaged)</td>
               <td class="@(line.HasIssue ? "text-danger" : "cell-muted")">@(line.HasIssue ? line.Issue() : "—")</td>
             </tr>
           }

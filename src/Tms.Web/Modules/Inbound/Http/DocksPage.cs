@@ -1,3 +1,4 @@
+using System.Globalization;
 using Tms.Inbound;
 using Tms.Shared;
 
@@ -6,7 +7,7 @@ namespace Tms.Web.Modules.Inbound.Http;
 /// <summary>
 /// Pagina Rampe: o linie pe rampă (și una „Fără rampă”, dacă e cazul), cu programările zilei
 /// pe ore. Fereastra e 06:00–20:00, lărgită la ore întregi dacă o programare iese din ea.
-/// Pozițiile sunt procente din fereastră (stiluri inline, ca în Blade).
+/// Pozițiile sunt procente din fereastră, în stilurile elementelor.
 /// </summary>
 public sealed class DocksPage
 {
@@ -71,16 +72,19 @@ public sealed class DocksPage
 
     public IReadOnlyList<Arrival> Lane(int dock) => lanes.TryGetValue(dock, out var lane) ? lane : [];
 
-    /// <summary>Unde e ora în fereastră, în procente (0–100, cu 3 zecimale).</summary>
+    /// <summary>Unde e ora în fereastră, în procente (0–100).</summary>
     public double X(DateTimeOffset time) =>
-        Rounding.Round(Math.Max(0, Math.Min(1, (double)(time.ToUnixTimeSeconds() - Start.ToUnixTimeSeconds()) / Span)) * 100, 3);
+        Math.Clamp((double)(time.ToUnixTimeSeconds() - Start.ToUnixTimeSeconds()) / Span, 0, 1) * 100;
 
     /// <summary>Unde e eticheta orei <paramref name="hour"/> (de la începutul ferestrei), în procente.</summary>
-    public string HourLeft(int hour) => Texts.Number(Rounding.Round((double)hour / Hours * 100, 3));
+    public string HourLeft(int hour) => Percent((double)hour / Hours * 100);
+
+    /// <summary>Unde e linia „acum”, în procente.</summary>
+    public string NowLeft => Percent(X(Now));
 
     /// <summary>Locul și lățimea programării (cel puțin 0,5%, ca să se vadă).</summary>
     public string SlotStyle(Arrival arrival) =>
-        $"left: {Texts.Number(X(arrival.ExpectedAt))}%; width: {Texts.Number(Math.Max(0.5, X(arrival.SlotEnd) - X(arrival.ExpectedAt)))}%";
+        $"left: {Percent(X(arrival.ExpectedAt))}%; width: {Percent(Math.Max(0.5, X(arrival.SlotEnd) - X(arrival.ExpectedAt)))}%";
 
     /// <summary>Culoarea programării: întârziată, recepționată (sau plecată), altfel starea ei.</summary>
     public string StateOf(Arrival arrival) =>
@@ -93,4 +97,7 @@ public sealed class DocksPage
     // ora întreagă a momentului (plus câteva ore), ora României
     private static DateTimeOffset Hour(DateTimeOffset time, int plus) =>
         RomanianClock.At(time.DateTime.Date.AddHours(time.Hour + plus));
+
+    /// <summary>Un procent pentru CSS: cu punct, cel mult 3 zecimale („42.857”).</summary>
+    private static string Percent(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
 }

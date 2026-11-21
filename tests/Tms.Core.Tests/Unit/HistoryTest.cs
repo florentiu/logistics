@@ -80,10 +80,10 @@ public sealed class HistoryTest
         var order = (await service.PlanAsync()).Plan.Orders.First(o => o.Order.Parcels >= 2).Order;
         var correction = new Dictionary<string, string> { ["recipient.name"] = "Client Corectat", ["notes"] = "Fragil" };
 
-        await labels.SaveAsync(order.Number, 2, "2026-11-19", correction);
-        await labels.SaveAsync(order.Number, 2, "2026-11-19", correction); // la fel: nimic nou
-        await labels.ResetAsync(order.Number, 2, "2026-11-19");
-        await labels.ResetAsync(order.Number, 2, "2026-11-19"); // nu mai e nimic de șters
+        await labels.SaveAsync(order.Number, 2, new DateOnly(2026, 11, 19), correction);
+        await labels.SaveAsync(order.Number, 2, new DateOnly(2026, 11, 19), correction); // la fel: nimic nou
+        await labels.ResetAsync(order.Number, 2, new DateOnly(2026, 11, 19));
+        await labels.ResetAsync(order.Number, 2, new DateOnly(2026, 11, 19)); // nu mai e nimic de șters
 
         Assert.Equal(2, tms.History.All.Count);
         var (corrected, reset) = (tms.History.All[0], tms.History.All[1]);

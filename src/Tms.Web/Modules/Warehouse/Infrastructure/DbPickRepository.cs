@@ -56,7 +56,7 @@ public sealed class DbPickRepository(Database database) : IPickRepository
         return await HydrateAsync(db, rows).ConfigureAwait(false);
     }
 
-    public async Task<IReadOnlyDictionary<(string Location, string Sku), double>> ReservedAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyDictionary<(string Location, string Sku), decimal>> ReservedAsync(CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         var rows = await db.QueryAsync<(string Location, string Sku, decimal Quantity)>(
@@ -68,7 +68,7 @@ public sealed class DbPickRepository(Database database) : IPickRepository
             """,
             new { open = PickStatus.Open.Value }).ConfigureAwait(false);
 
-        return rows.ToDictionary(row => (row.Location, row.Sku), row => (double)row.Quantity);
+        return rows.ToDictionary(row => (row.Location, row.Sku), row => row.Quantity);
     }
 
     public async Task<Pick> SaveAsync(Pick pick, CancellationToken cancellationToken = default)
@@ -156,7 +156,7 @@ public sealed class DbPickRepository(Database database) : IPickRepository
                 new { ids = rows.Select(r => r.Id).ToArray() }).ConfigureAwait(false))
             .ToLookup(
                 line => line.PickId,
-                line => new PickLine(line.Sku, line.Name, line.Unit, (double)line.Quantity, line.Location, (double?)line.Picked));
+                line => new PickLine(line.Sku, line.Name, line.Unit, line.Quantity, line.Location, line.Picked));
 
         List<Pick> picks = [];
         foreach (var row in rows)

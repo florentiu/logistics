@@ -28,7 +28,7 @@
               <ul class="issue-lines">
                 @foreach (var line in a.Issues)
                 {
-                  <li><span>@line.Name</span> <span class="text-danger">@line.Issue()</span> <span class="cell-muted">din @Quantity.Format(line.Expected) @line.Unit</span></li>
+                  <li><span>@line.Name</span> <span class="text-danger">@line.Issue()</span> <span class="cell-muted">din @RomanianFormat.Quantity(line.Expected) @line.Unit</span></li>
                 }
               </ul>
             </td>

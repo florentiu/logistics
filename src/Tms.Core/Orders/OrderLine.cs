@@ -18,16 +18,16 @@ public sealed record OrderLine
 
     public string? Name { get; init; }
 
-    public double Qty { get; init; }
+    public decimal Qty { get; init; }
 
     public string? Unit { get; init; }
 
-    public double? NetKg { get; init; }
+    public decimal? NetKg { get; init; }
 
-    public double? GrossKg { get; init; }
+    public decimal? GrossKg { get; init; }
 
     /// <summary>Valoarea fără TVA, în lei.</summary>
-    public double? ValueLei { get; init; }
+    public decimal? ValueLei { get; init; }
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Other { get; init; }

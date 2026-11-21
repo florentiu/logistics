@@ -9,8 +9,6 @@ namespace Tms.Tests.Support.InMemory;
 /// </summary>
 public sealed class InMemoryWarehouse : IWarehouseRepository
 {
-    private const double Epsilon = 0.0005;
-
     private readonly Dictionary<string, Location> locations = [];
 
     /// <summary>Loturile: marfa unui produs dintr-o locație, intrată în depozit la aceeași oră (Since).</summary>
@@ -102,35 +100,31 @@ public sealed class InMemoryWarehouse : IWarehouseRepository
         {
             var newest = group.MaxBy(l => l.Since)!;
 
-            return new StockItem(group.Key.Location, group.Key.ProductCode, newest.ProductName, newest.Unit, Rounding.Round(group.Sum(l => l.Quantity), 3), group.Min(l => l.Since));
+            return new StockItem(group.Key.Location, group.Key.ProductCode, newest.ProductName, newest.Unit, group.Sum(l => l.Quantity), group.Min(l => l.Since));
         });
 
-    private List<(DateTimeOffset Since, double Quantity)> Take(string location, StockMove move)
+    private List<(DateTimeOffset Since, decimal Quantity)> Take(string location, StockMove move)
     {
         var here = lots.Where(l => l.Location == location && l.ProductCode == move.ProductCode).OrderBy(l => l.Since).ToList();
         var available = here.Sum(l => l.Quantity);
-        if (available - move.Quantity < -Epsilon)
+        if (available < move.Quantity)
         {
-            throw new InvalidStockMoveException($"Pe {location} sunt doar {Texts.Number(available)} {move.Unit} de {move.ProductName}: nu se pot scoate {Texts.Number(move.Quantity)}.");
+            throw new InvalidStockMoveException($"Pe {location} sunt doar {RomanianFormat.Quantity(available)} {move.Unit} de {move.ProductName}: nu se pot scoate {RomanianFormat.Quantity(move.Quantity)}.");
         }
 
-        var taken = new List<(DateTimeOffset Since, double Quantity)>();
+        var taken = new List<(DateTimeOffset Since, decimal Quantity)>();
         var need = move.Quantity;
         foreach (var lot in here)
         {
-            if (need <= Epsilon)
+            if (need <= 0)
             {
                 break;
             }
             var take = Math.Min(need, lot.Quantity);
             lots.Remove(lot);
-            if (lot.Quantity - take <= Epsilon)
+            if (take < lot.Quantity)
             {
-                take = lot.Quantity;
-            }
-            else
-            {
-                lots.Add(lot with { Quantity = Rounding.Round(lot.Quantity - take, 3) });
+                lots.Add(lot with { Quantity = lot.Quantity - take });
             }
             taken.Add((lot.Since, take));
             need -= take;
@@ -139,15 +133,14 @@ public sealed class InMemoryWarehouse : IWarehouseRepository
         return taken;
     }
 
-    private void Put(string location, StockMove move, DateTimeOffset since, double quantity)
+    private void Put(string location, StockMove move, DateTimeOffset since, decimal quantity)
     {
-        quantity = Rounding.Round(quantity, 3);
-        if (quantity <= Epsilon)
+        if (quantity <= 0)
         {
             return;
         }
         var same = lots.FindIndex(l => l.Location == location && l.ProductCode == move.ProductCode && l.Since == since);
-        var lot = new StockItem(location, move.ProductCode, move.ProductName, move.Unit, same < 0 ? quantity : Rounding.Round(lots[same].Quantity + quantity, 3), since);
+        var lot = new StockItem(location, move.ProductCode, move.ProductName, move.Unit, same < 0 ? quantity : lots[same].Quantity + quantity, since);
         if (same < 0)
         {
             lots.Add(lot);

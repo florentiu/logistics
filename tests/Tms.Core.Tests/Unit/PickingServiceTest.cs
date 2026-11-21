@@ -52,9 +52,9 @@ public sealed class PickingServiceTest : IAsyncLifetime
         Assert.Equal(((int?)1, PickStatus.Open, "Client CMD-2"), (pick.Id, pick.Status, pick.Client));
         Assert.Equal(
         [
-            ("SKU-1", "A-01-1", 30.0),
-            ("SKU-1", "A-02-1", 30.0),
-            ("SKU-2", null, 4.0), // niciun stoc: lipsă
+            ("SKU-1", "A-01-1", 30m),
+            ("SKU-1", "A-02-1", 30m),
+            ("SKU-2", null, 4m), // niciun stoc: lipsă
         ], Lines(pick.Lines));
         Assert.True(pick.IsShort);
         Assert.Equal("BUC", pick.Lines[0].Unit); // unitatea din stoc
@@ -66,10 +66,10 @@ public sealed class PickingServiceTest : IAsyncLifetime
         await Service().PrepareAsync(await Order("CMD-2"));
         var second = await Service().PrepareAsync(await Order("CMD-4"));
 
-        Assert.Equal([("SKU-1", "A-02-1", 20.0), ("SKU-1", null, 20.0)], Lines(second.Lines)); // pe A-02-1 mai sunt 20 nepromise
+        Assert.Equal([("SKU-1", "A-02-1", 20m), ("SKU-1", null, 20m)], Lines(second.Lines)); // pe A-02-1 mai sunt 20 nepromise
 
         await Service().PickAsync(1);
-        Assert.Equal([KeyValuePair.Create(("A-02-1", "SKU-1"), 20.0)], await picks.ReservedAsync()); // după culegere, doar ce e încă de cules e promis
+        Assert.Equal([KeyValuePair.Create(("A-02-1", "SKU-1"), 20m)], await picks.ReservedAsync()); // după culegere, doar ce e încă de cules e promis
     }
 
     [Fact]
@@ -92,12 +92,12 @@ public sealed class PickingServiceTest : IAsyncLifetime
         var service = Service();
         await service.PrepareAsync(await Order("CMD-2"));
 
-        var picked = await service.PickAsync(1, new Dictionary<int, double> { [1] = 25 }); // de pe A-02-1 s-au luat doar 25 din 30
+        var picked = await service.PickAsync(1, new Dictionary<int, decimal> { [1] = 25 }); // de pe A-02-1 s-au luat doar 25 din 30
         Assert.Equal((PickStatus.Picked, "Ana Test", "12:00"), (picked.Status, picked.Picker, picked.PickedAt?.ToString("HH:mm", CultureInfo.InvariantCulture)));
-        Assert.Equal([30.0, 25.0, 0.0], picked.Lines.Select(l => l.Picked));
+        Assert.Equal([30m, 25m, 0m], picked.Lines.Select(l => l.Picked));
         Assert.Empty(await warehouse.StockAtAsync("A-01-1")); // raftul s-a golit
-        Assert.Equal(25.0, (await warehouse.StockAtAsync("A-02-1"))[0].Quantity);
-        Assert.Equal(55.0, await QuantityAt(Location.DispatchCode));
+        Assert.Equal(25m, (await warehouse.StockAtAsync("A-02-1"))[0].Quantity);
+        Assert.Equal(55m, await QuantityAt(Location.DispatchCode));
 
         var loaded = await service.LoadAsync(1);
         Assert.Equal((PickStatus.Loaded, "12:00"), (loaded.Status, loaded.LoadedAt?.ToString("HH:mm", CultureInfo.InvariantCulture)));
@@ -106,10 +106,10 @@ public sealed class PickingServiceTest : IAsyncLifetime
         var moves = (await warehouse.MovesOnAsync(DateOnly.FromDateTime(Now))).Reverse().ToList();
         Assert.Equal(
         [
-            (MoveKind.Pick, "A-01-1", Location.DispatchCode, 30.0),
-            (MoveKind.Pick, "A-02-1", Location.DispatchCode, 25.0),
-            (MoveKind.Dispatch, Location.DispatchCode, null, 30.0),
-            (MoveKind.Dispatch, Location.DispatchCode, null, 25.0),
+            (MoveKind.Pick, "A-01-1", Location.DispatchCode, 30m),
+            (MoveKind.Pick, "A-02-1", Location.DispatchCode, 25m),
+            (MoveKind.Dispatch, Location.DispatchCode, null, 30m),
+            (MoveKind.Dispatch, Location.DispatchCode, null, 25m),
         ], moves.Select(m => (m.Kind, m.From, m.To, m.Quantity)));
         Assert.Equal(("CMD-2", "Ana Test"), (moves[0].Reference, moves[0].UserName));
 
@@ -127,8 +127,9 @@ public sealed class PickingServiceTest : IAsyncLifetime
         await service.PrepareAsync(await Order("CMD-2"));
 
         await Refused("se încarcă doar după culegere", () => service.LoadAsync(1));
-        await Refused("se culeg între 0 și 30", () => service.PickAsync(1, new Dictionary<int, double> { [0] = 31 }));
-        await Refused("se culeg între 0 și 30", () => service.PickAsync(1, new Dictionary<int, double> { [0] = -1 }));
+        await Refused("se culeg între 0 și 30", () => service.PickAsync(1, new Dictionary<int, decimal> { [0] = 31 }));
+        await Refused("se culeg între 0 și 30", () => service.PickAsync(1, new Dictionary<int, decimal> { [0] = -1 }));
+        await Refused("cel mult 3 zecimale", () => service.PickAsync(1, new Dictionary<int, decimal> { [0] = 2.0001m }));
         await Refused("Nu există lista de culegere 9", () => service.PickAsync(9));
 
         await service.PickAsync(1);
@@ -148,12 +149,12 @@ public sealed class PickingServiceTest : IAsyncLifetime
         await Shelve("SKU-2", 3, "A-02-1", new DateTime(2026, 11, 20, 11, 0, 0));
         Assert.Equal(["CMD-2"], (await service.RefillableAsync()).Select(p => p.OrderNumber));
         var pick = await service.RefillAsync(1);
-        Assert.Equal([("SKU-1", "A-01-1", 30.0), ("SKU-1", "A-02-1", 30.0), ("SKU-2", "A-02-1", 3.0), ("SKU-2", null, 1.0)], Lines(pick.Lines));
+        Assert.Equal([("SKU-1", "A-01-1", 30m), ("SKU-1", "A-02-1", 30m), ("SKU-2", "A-02-1", 3m), ("SKU-2", null, 1m)], Lines(pick.Lines));
         Assert.Equal((PickStatus.Open, true), (pick.Status, pick.IsShort));
 
         await Shelve("SKU-2", 5, "A-01-1", new DateTime(2026, 11, 20, 11, 30, 0));
         pick = await service.RefillAsync(1);
-        Assert.Equal([("SKU-1", "A-01-1", 30.0), ("SKU-1", "A-02-1", 30.0), ("SKU-2", "A-02-1", 3.0), ("SKU-2", "A-01-1", 1.0)], Lines(pick.Lines));
+        Assert.Equal([("SKU-1", "A-01-1", 30m), ("SKU-1", "A-02-1", 30m), ("SKU-2", "A-02-1", 3m), ("SKU-2", "A-01-1", 1m)], Lines(pick.Lines));
         Assert.False(pick.IsShort);
         await Refused("Comanda CMD-2 nu are lipsuri.", () => service.RefillAsync(1));
 
@@ -170,7 +171,7 @@ public sealed class PickingServiceTest : IAsyncLifetime
         await Shelve("SKU-1", 50, "A-02-1", new DateTime(2026, 11, 20, 11, 0, 0));
 
         Assert.Equal(1, await service.RefillAllAsync());
-        Assert.Equal([("SKU-1", "A-02-1", 40.0)], Lines((await picks.FindAsync(2))!.Lines)); // același raft: un singur rând
+        Assert.Equal([("SKU-1", "A-02-1", 40m)], Lines((await picks.FindAsync(2))!.Lines)); // același raft: un singur rând
         Assert.Equal(0, await service.RefillAllAsync()); // nimic de completat
 
         await service.PickAsync(1);
@@ -186,7 +187,7 @@ public sealed class PickingServiceTest : IAsyncLifetime
         await warehouse.RecordAsync(new StockMove(RomanianClock.At(Now), MoveKind.Dispatch, "SKU-1", "Tricouri", "BUC", 40, "A-02-1", null, "INV-1", "Ana Test"));
 
         await Refused("Pe A-02-1 sunt doar 10 BUC de Tricouri", () => service.PickAsync(1));
-        Assert.Equal(30.0, (await warehouse.StockAtAsync("A-01-1"))[0].Quantity); // nimic mutat de pe celelalte rafturi
+        Assert.Equal(30m, (await warehouse.StockAtAsync("A-01-1"))[0].Quantity); // nimic mutat de pe celelalte rafturi
         Assert.Equal(PickStatus.Open, (await picks.FindAsync(1))?.Status);
         Assert.Empty(history.All);
     }
@@ -199,7 +200,7 @@ public sealed class PickingServiceTest : IAsyncLifetime
         await service.PickAsync(1);                       // pe A-01-1 rămân 25, tot din 16.11
 
         var next = await service.PrepareAsync(await Order("CMD-4")); // 40
-        Assert.Equal([("SKU-1", "A-01-1", 25.0), ("SKU-1", "A-02-1", 15.0)], Lines(next.Lines));
+        Assert.Equal([("SKU-1", "A-01-1", 25m), ("SKU-1", "A-02-1", 15m)], Lines(next.Lines));
     }
 
     [Fact]
@@ -210,9 +211,9 @@ public sealed class PickingServiceTest : IAsyncLifetime
         await Shelve("SKU-2", 3, "A-02-1", new DateTime(2026, 11, 20, 11, 0, 0));
         await service.RefillAsync(1); // între timp, altcineva o completează: rândurile se schimbă
 
-        var refused = await Assert.ThrowsAsync<ConcurrentChangeException>(() => service.PickAsync(1, new Dictionary<int, double> { [2] = 3 }, seen.Version));
+        var refused = await Assert.ThrowsAsync<ConcurrentChangeException>(() => service.PickAsync(1, new Dictionary<int, decimal> { [2] = 3 }, seen.Version));
         Assert.Contains("Lista de culegere a comenzii CMD-2 s-a schimbat între timp", refused.Message, StringComparison.Ordinal);
-        Assert.Equal(0.0, await QuantityAt(Location.DispatchCode)); // nimic mutat
+        Assert.Equal(0m, await QuantityAt(Location.DispatchCode)); // nimic mutat
         Assert.Equal(PickStatus.Open, (await picks.FindAsync(1))?.Status);
 
         var current = (await picks.FindAsync(1))!; // pe lista de acum, merge
@@ -242,17 +243,17 @@ public sealed class PickingServiceTest : IAsyncLifetime
         await orders.FindAsync(number) ?? throw new InvalidOperationException($"Nu e în test: {number}");
 
     /// <summary>Marfa intrată în recepție și pusă pe raft la ora dată.</summary>
-    private async Task Shelve(string sku, double quantity, string rack, DateTime at)
+    private async Task Shelve(string sku, decimal quantity, string rack, DateTime at)
     {
         await ReceiveOnly(sku, quantity, at);
         await warehouse.RecordAsync(new StockMove(RomanianClock.At(at), MoveKind.Putaway, sku, ProductName(sku), "BUC", quantity, Location.ReceivingCode, rack, "AVZ-1", "Ana Test"));
     }
 
-    private Task ReceiveOnly(string sku, double quantity, DateTime? at = null) =>
+    private Task ReceiveOnly(string sku, decimal quantity, DateTime? at = null) =>
         warehouse.RecordAsync(new StockMove(
             RomanianClock.At(at ?? new DateTime(2026, 11, 19, 10, 0, 0)), MoveKind.Receipt, sku, ProductName(sku), "BUC", quantity, null, Location.ReceivingCode, "AVZ-1", "Ana Test"));
 
-    private async Task<double> QuantityAt(string location) => (await warehouse.StockAtAsync(location)).Sum(i => i.Quantity);
+    private async Task<decimal> QuantityAt(string location) => (await warehouse.StockAtAsync(location)).Sum(i => i.Quantity);
 
     private static async Task Refused(string message, Func<Task> step)
     {
@@ -260,7 +261,7 @@ public sealed class PickingServiceTest : IAsyncLifetime
         Assert.Contains(message, refused.Message, StringComparison.Ordinal);
     }
 
-    private static List<(string, string?, double)> Lines(IEnumerable<PickLine> lines) => [.. lines.Select(l => (l.Sku, l.Location, l.Quantity))];
+    private static List<(string, string?, decimal)> Lines(IEnumerable<PickLine> lines) => [.. lines.Select(l => (l.Sku, l.Location, l.Quantity))];
 
     private static string ProductName(string sku) => sku switch
     {

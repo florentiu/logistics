@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using Tms.Orders;
+using Tms.Shared;
 
 namespace Tms.Labels;
 
@@ -15,7 +16,7 @@ namespace Tms.Labels;
 /// <param name="Link">Adresa coletului (din codul QR).</param>
 /// <param name="Qr">Codul QR, SVG.</param>
 /// <param name="Order">Numărul comenzii.</param>
-/// <param name="Received">Când a intrat comanda.</param>
+/// <param name="Received">Când a intrat comanda (ora României).</param>
 /// <param name="Date">Data livrării.</param>
 /// <param name="Recipient">Destinatarul.</param>
 /// <param name="Sender">Expeditorul.</param>
@@ -30,8 +31,8 @@ public sealed record ParcelLabel(
     string Link,
     string Qr,
     string Order,
-    string Received,
-    string Date,
+    DateTimeOffset Received,
+    DateOnly Date,
     Recipient Recipient,
     Sender Sender,
     TransportBlock Transport,
@@ -48,14 +49,14 @@ public sealed record ParcelLabel(
         string qr,
         LabelTransport transport,
         Sender sender,
-        string date) => new(
+        DateOnly date) => new(
         Code: new ParcelCode(order.Number, n).ToString(),
         N: n,
         Total: order.Packages.Count,
         Link: link,
         Qr: qr,
         Order: order.Number,
-        Received: order.ReceivedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+        Received: RomanianClock.At(order.ReceivedAt),
         Date: date,
         Recipient: Recipient.Of(order),
         Sender: sender,
@@ -64,7 +65,7 @@ public sealed record ParcelLabel(
         Edited: [],
         Content: Content.Of(package));
 
-    /// <summary>Valoarea câmpului, ca text (cum se scrie pe foaie și cum se compară).</summary>
+    /// <summary>Valoarea câmpului, ca text: cum apare în formularul de corecturi și în istoric.</summary>
     public string Get(LabelField field) => field switch
     {
         LabelField.RecipientName => Recipient.Name,
@@ -73,25 +74,25 @@ public sealed record ParcelLabel(
         LabelField.RecipientCounty => Recipient.County,
         LabelField.RecipientPostal => Recipient.Postal ?? "",
         LabelField.RecipientCui => Recipient.Cui ?? "",
-        LabelField.Date => Date,
+        LabelField.Date => Date.ToString(LabelFieldExtensions.DateFormat, CultureInfo.InvariantCulture),
         LabelField.TransportLabel => Transport.Label,
         LabelField.TransportPlate => Transport.Plate ?? "",
         LabelField.TransportDestination => Transport.Destination ?? "",
-        LabelField.TransportStop => Transport.Stop?.ToString() ?? "",
+        LabelField.TransportStop => Transport.Stop?.ToString(CultureInfo.InvariantCulture) ?? "",
         LabelField.TransportUit => Transport.Uit,
         LabelField.TransportAwb => Transport.Awb,
         LabelField.ContentName => Content.Name,
-        LabelField.ContentQty => Content.Qty,
+        LabelField.ContentQty => LabelFieldExtensions.NumberText(Content.Qty),
         LabelField.ContentUnit => Content.Unit,
         LabelField.ContentDims => Content.Dims,
-        LabelField.ContentKg => Content.Kg.ToString(),
+        LabelField.ContentKg => LabelFieldExtensions.NumberText(Content.Kg),
         LabelField.Notes => Notes,
         _ => throw new ArgumentOutOfRangeException(nameof(field)),
     };
 
     /// <summary>
-    /// Foaia cu câmpurile date (cheie → valoare); câmpurile necunoscute se sar. Ce diferă de
-    /// valoarea de acum se marchează ca modificat.
+    /// Foaia cu câmpurile date (cheie → valoare verificată, vezi <see cref="CorrectionForm"/>);
+    /// câmpurile necunoscute se sar. Ce diferă de valoarea de acum se marchează ca modificat.
     /// </summary>
     public ParcelLabel With(IEnumerable<KeyValuePair<string, string>> values)
     {
@@ -103,11 +104,12 @@ public sealed record ParcelLabel(
             {
                 continue;
             }
-            if (label.Get(field) != value)
+            var changed = label.Set(field, value);
+            if (changed != label)
             {
                 edited.Add(field.Value);
             }
-            label = label.Set(field, value);
+            label = changed;
         }
 
         return label with { Edited = [.. edited.Distinct()] };
@@ -123,7 +125,7 @@ public sealed record ParcelLabel(
         ["qr"] = Qr,
         ["order"] = Order,
         ["received"] = Received,
-        ["date"] = Date,
+        ["date"] = Date.ToString(LabelFieldExtensions.DateFormat, CultureInfo.InvariantCulture),
         ["recipient"] = Recipient.ToJson(),
         ["sender"] = Sender.ToJson(),
         ["transport"] = Transport.ToJson(),
@@ -132,7 +134,7 @@ public sealed record ParcelLabel(
         ["content"] = Content.ToJson(),
     };
 
-    /// <summary>Câmpul dat cu altă valoare: pe foaie (dată, observații) sau în blocul lui.</summary>
+    /// <summary>Câmpul dat cu altă valoare (text verificat, citit în tipul câmpului): pe foaie (dată, observații) sau în blocul lui.</summary>
     private ParcelLabel Set(LabelField field, string value) => field switch
     {
         LabelField.RecipientName => this with { Recipient = Recipient with { Name = value } },
@@ -141,18 +143,18 @@ public sealed record ParcelLabel(
         LabelField.RecipientCounty => this with { Recipient = Recipient with { County = value } },
         LabelField.RecipientPostal => this with { Recipient = Recipient with { Postal = value } },
         LabelField.RecipientCui => this with { Recipient = Recipient with { Cui = value } },
-        LabelField.Date => this with { Date = value },
+        LabelField.Date => this with { Date = DateOnly.ParseExact(value, LabelFieldExtensions.DateFormat, CultureInfo.InvariantCulture) },
         LabelField.TransportLabel => this with { Transport = Transport with { Label = value } },
         LabelField.TransportPlate => this with { Transport = Transport with { Plate = value } },
         LabelField.TransportDestination => this with { Transport = Transport with { Destination = value } },
-        LabelField.TransportStop => this with { Transport = Transport with { Stop = value } },
+        LabelField.TransportStop => this with { Transport = Transport with { Stop = value == "" ? null : int.Parse(value, NumberStyles.None, CultureInfo.InvariantCulture) } },
         LabelField.TransportUit => this with { Transport = Transport with { Uit = value } },
         LabelField.TransportAwb => this with { Transport = Transport with { Awb = value } },
         LabelField.ContentName => this with { Content = Content with { Name = value } },
-        LabelField.ContentQty => this with { Content = Content with { Qty = value } },
+        LabelField.ContentQty => this with { Content = Content with { Qty = LabelFieldExtensions.ParseNumber(value) } },
         LabelField.ContentUnit => this with { Content = Content with { Unit = value } },
         LabelField.ContentDims => this with { Content = Content with { Dims = value } },
-        LabelField.ContentKg => this with { Content = Content with { Kg = value } },
+        LabelField.ContentKg => this with { Content = Content with { Kg = LabelFieldExtensions.ParseNumber(value) } },
         LabelField.Notes => this with { Notes = value },
         _ => throw new ArgumentOutOfRangeException(nameof(field)),
     };

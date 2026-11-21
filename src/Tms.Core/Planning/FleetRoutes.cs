@@ -120,11 +120,6 @@ public sealed class FleetRoutes
     /// O cursă pornită înaintea unei mașini noi, oricare ar fi ocolul (în limitele din Setări).
     /// Apoi ocolul cel mai mic, iar la egalitate mașina cea mai mare.
     /// </summary>
-    /// <remarks>
-    /// În PHP regula era un „cost” de 50 km pus pe o mașină nouă (<c>START_KM</c>). Pe distanțe
-    /// unde ocolul printr-o cursă pornită nu e mai lung decât drumul dus-întors al unei mașini
-    /// noi (cum sunt estimările), dădea același rezultat.
-    /// </remarks>
     private static bool IsBetter(Route route, Insertion at, Route current, Insertion currentAt)
     {
         if (route.IsEmpty != current.IsEmpty)
@@ -138,13 +133,13 @@ public sealed class FleetRoutes
 
     private string WhyNotPlaced(Assignment order, Blocked blocked, double minDetour)
     {
-        var max = Texts.Number(rules.MaxRouteKm);
+        var max = RomanianFormat.Number(rules.MaxRouteKm, 0);
 
         return true switch
         {
             _ when 2 * order.Km > rules.MaxRouteKm => $"Comandă mare la {order.Km} km: dus-întors trece de {max} km pe zi",
             _ when blocked == Blocked.Route => $"Comandă mare: ar lungi cursele peste {max} km pe zi",
-            _ when blocked == Blocked.Detour => $"Comandă mare: nu e pe drumul niciunei curse (ocol de {Texts.Number(Rounding.Round(minDetour))} km) și nu mai e mașină liberă",
+            _ when blocked == Blocked.Detour => $"Comandă mare: nu e pe drumul niciunei curse (ocol de {RomanianFormat.Number(minDetour, 0)} km) și nu mai e mașină liberă",
             _ => "Comandă mare: nu mai e loc în mașinile flotei",
         };
     }
