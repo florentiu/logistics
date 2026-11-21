@@ -29,6 +29,10 @@ export function mount(root, page) {
 
 /** Pașii din listă și din neconformități, printr-o fereastră. */
 function actions(root, page, modalEl, ref) {
+  if (root.classList.contains("issues-page")) {
+    modalEl.querySelector(".modal-dialog").classList.add("modal-dialog-scrollable");
+    fitEditorViewport(modalEl, page);
+  }
   const modal = new Modal(modalEl);
   page.cleanup(() => modal.dispose());
   const docks = (root.dataset.docks ?? "").split(",").filter(Boolean);
@@ -38,6 +42,7 @@ function actions(root, page, modalEl, ref) {
     ref("modal-title").textContent = title;
     ref("modal-body").innerHTML = body;
     ref("modal-submit").textContent = label;
+    ref("modal-submit").disabled = false;
     submit = onSubmit;
     modal.show();
     modalEl.addEventListener("shown.bs.modal", () => modalEl.querySelector("input, select, textarea")?.focus(), { once: true });
@@ -46,6 +51,12 @@ function actions(root, page, modalEl, ref) {
   // după pas, lista se ia din nou de pe server; cu fereastra deschisă, abia după ce s-a
   // închis de tot (altfel fundalul ei ar rămâne în pagină)
   async function step(request, message) {
+    const feedback = ref("modal-error");
+    const button = ref("modal-submit");
+    if (feedback) {
+      feedback.hidden = true;
+      button.disabled = true;
+    }
     try {
       await request;
       toast(message, "success");
@@ -56,13 +67,20 @@ function actions(root, page, modalEl, ref) {
         reload();
       }
     } catch (error) {
-      toast(error.message, "danger");
+      if (feedback) {
+        feedback.textContent = error.message;
+        feedback.hidden = false;
+        feedback.scrollIntoView({ block: "nearest" });
+        button.disabled = false;
+      } else {
+        toast(error.message, "danger");
+      }
     }
   }
 
   ref("modal-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    submit?.(new FormData(e.target));
+    if (!ref("modal-submit").disabled) submit?.(new FormData(e.target));
   });
 
   root.addEventListener("click", (e) => {
@@ -99,15 +117,24 @@ function actions(root, page, modalEl, ref) {
       case "depart":
         step(api("POST", `api/arrivals/${id}/depart`), `${number}: camionul a plecat.`);
         break;
-      case "resolve":
+      case "resolve": {
+        const supplier = row.querySelector('[data-ref="issue-supplier"]').textContent;
+        const lines = row.querySelector(".issue-lines").outerHTML;
+        modalEl.addEventListener("hidden.bs.modal", () => button.focus({ preventScroll: true }), { once: true });
         open(
-          `Diferențele de la ${number}`,
-          `<label class="form-label" for="note">Cum s-au lămurit</label>
-           <input type="text" class="form-control" id="note" name="note" maxlength="200" placeholder="de exemplu: furnizorul trimite diferența, factura corectată în ERP" required>`,
-          "Lămurită",
+          `Rezolvă avizul ${number}`,
+          `<p class="text-body-secondary mb-2">${esc(supplier)}</p>
+           ${lines}
+           <div class="mt-3">
+             <label class="form-label" for="issue-note">Cum s-a rezolvat</label>
+             <textarea class="form-control" id="issue-note" name="note" rows="3" minlength="3" maxlength="200" required></textarea>
+           </div>
+           <p class="alert alert-danger mt-3 mb-0" role="alert" data-ref="modal-error" hidden></p>`,
+          "Salvează rezolvarea",
           (data) => step(api("POST", `api/arrivals/${id}/resolve`, { note: data.get("note") }), `${number}: diferențe lămurite.`),
         );
         break;
+      }
     }
   });
 }

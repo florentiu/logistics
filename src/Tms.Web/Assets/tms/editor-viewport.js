@@ -27,7 +27,7 @@ export function fitEditorViewport(editor, page) {
   page.on(viewport, "resize", () => {
     if (!sync()) return;
     const field = document.activeElement;
-    if (editor.contains(field) && field.matches("input")) {
+    if (editor.contains(field) && field.matches("input, textarea")) {
       field.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
   });

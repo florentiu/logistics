@@ -1,50 +1,92 @@
 @model Tms.Web.Modules.Warehouse.Http.MovesPage
 @using Tms.Shared
 @using Tms.Warehouse
-@* Registrul de stoc al zilei: intrările, depozitările, culegerile și încărcările, cele mai noi întâi. *@
-<div class="moves-page" data-module="warehouse">
-  <div class="page-toolbar">
-    <form method="get" action="@Url.Content("~/warehouse/moves")" class="d-flex flex-wrap gap-2" data-ref="filters">
-      <input type="date" name="date" value="@Model.Day" class="form-control form-control-sm" aria-label="Ziua">
+@{
+    var count = RomanianFormat.Count(Model.Moves.Count);
+    var total = RomanianFormat.Count(Model.Total);
+    var totalLabel = Model.Total == 1 ? "O mișcare" : $"{total} {(Model.Total >= 20 ? "de mișcări" : "mișcări")}";
+    var summary = Model.HasFilters && Model.Total > 0 ? $"{count} din {total} afișate" : totalLabel;
+    var reset = Url.Content("~/warehouse/moves" + QueryString.Create("date", Model.Day));
+}
+<div class="moves-page list-page" data-module="warehouse">
+  <section class="list-panel tms-card" aria-label="Registrul mișcărilor de stoc">
+    <form method="get" action="@Url.Content("~/warehouse/moves")" class="list-filters" data-ref="filters" aria-label="Filtre pentru mișcări">
+      <div class="list-filter list-search">
+        <label for="moves-query">Căutare</label>
+        <input type="search" id="moves-query" name="q" value="@Model.Query" class="form-control form-control-sm" placeholder="Produs, locație, aviz sau comandă">
+      </div>
+      <div class="list-filter">
+        <label for="moves-date">Ziua</label>
+        <input type="date" id="moves-date" name="date" value="@Model.Day" class="form-control form-control-sm">
+      </div>
+      <div class="list-filter">
+        <label for="moves-kind">Tip de mișcare</label>
+        <select name="kind" id="moves-kind" class="form-select form-select-sm">
+          <option value="">Toate tipurile</option>
+          @foreach (var kind in Enum.GetValues<MoveKind>())
+          {
+            <option value="@kind.Value" selected="@(kind == Model.Kind)">@kind.Title</option>
+          }
+        </select>
+      </div>
+      <div class="list-filter-actions">
+        <button type="submit" class="btn btn-sm btn-primary">Caută</button>
+        @if (Model.HasFilters)
+        {
+          <a href="@reset" class="btn btn-sm btn-outline-secondary">Resetează filtrele</a>
+        }
+      </div>
     </form>
-    <span class="ms-auto small text-body-secondary">@(Model.Moves.Count == 1 ? "O mișcare" : Model.Moves.Count + " mișcări")</span>
-  </div>
 
-  <div class="tms-card table-scroll">
-    <table class="table align-middle tms-table moves-table">
-      <thead>
-        <tr>
-          <th>Ora</th>
-          <th>Ce</th>
-          <th>Cod</th>
-          <th>Produs</th>
-          <th class="num">Cantitate</th>
-          <th>De unde</th>
-          <th>Unde</th>
-          <th>Aviz / comandă</th>
-          <th>Cine</th>
-        </tr>
-      </thead>
-      <tbody>
-        @foreach (var m in Model.Moves)
-        {
+    <div class="list-table" role="region" aria-label="Tabel mișcări" tabindex="0">
+      <table class="table table-striped table-hover align-middle tms-table moves-table">
+        <thead>
           <tr>
-            <td class="mono">@m.At.Format("HH:mm")</td>
-            <td>@m.Kind.Title</td>
-            <td class="mono">@m.ProductCode</td>
-            <td>@m.ProductName</td>
-            <td class="num">@RomanianFormat.Quantity(m.Quantity) @m.Unit</td>
-            <td class="mono">@(m.From is not null ? Location.TitleOf(m.From) : "—")</td>
-            <td class="mono">@Location.TitleOf(m.To)</td>
-            <td class="mono">@(m.Reference != "" ? m.Reference : "—")</td>
-            <td>@m.UserName</td>
+            <th scope="col">Mișcare</th>
+            <th scope="col">Produs</th>
+            <th scope="col" class="num">Cantitate</th>
+            <th scope="col" class="d-none d-md-table-cell">Traseu</th>
+            <th scope="col" class="d-none d-md-table-cell">Document și operator</th>
           </tr>
-        }
-        @if (Model.Moves.Count == 0)
-        {
-          <tr><td colspan="9" class="text-center cell-muted py-4">Nicio mișcare de stoc în ziua aleasă.</td></tr>
-        }
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          @foreach (var move in Model.Moves)
+          {
+            var route = $"{(move.From is null ? "Exterior" : Location.TitleOf(move.From))} → {Location.TitleOf(move.To)}";
+            var time = move.At.Format("HH:mm");
+            <tr>
+              <td class="moves-kind">
+                <span class="fw-medium">@move.Kind.Title</span>
+                <time class="moves-detail mono" datetime="@time">@time</time>
+              </td>
+              <td>
+                <span class="fw-medium">@move.ProductName</span>
+                <span class="moves-detail mono">@move.ProductCode</span>
+                <span class="moves-route d-md-none">@route</span>
+                @if (move.Reference.Length > 0)
+                {
+                  <span class="moves-detail mono d-md-none">@move.Reference</span>
+                }
+                <span class="moves-detail d-md-none">@move.UserName</span>
+              </td>
+              <td class="num moves-quantity">@RomanianFormat.Quantity(move.Quantity) @move.Unit</td>
+              <td class="d-none d-md-table-cell"><span class="moves-route">@route</span></td>
+              <td class="d-none d-md-table-cell">
+                @if (move.Reference.Length > 0)
+                {
+                  <span class="moves-detail mono">@move.Reference</span>
+                }
+                <span>@move.UserName</span>
+              </td>
+            </tr>
+          }
+          @if (Model.Moves.Count == 0)
+          {
+            <tr><td colspan="5" class="text-center cell-muted py-4">@(Model.Total == 0 ? "Nicio mișcare de stoc în ziua aleasă." : "Nicio mișcare pentru filtrele alese.")</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @await Html.PartialAsync("~/Views/Shared/_ListFooter.cshtml", (summary, (Pager?)null))
+  </section>
 </div>

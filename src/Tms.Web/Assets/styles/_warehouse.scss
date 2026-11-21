@@ -3,8 +3,7 @@
 // Depozit: stocul pe produse (locațiile ca etichete mici), depozitarea, rafturile pe
 // rânduri (o celulă pe locație: liberă, ocupată, blocată) și registrul mișcărilor.
 
-.stock-table td,
-.moves-table td {
+.stock-table td {
   white-space: nowrap;
 }
 
@@ -30,6 +29,56 @@
     color: $ink;
     border-color: $ink-3;
     text-decoration: none;
+  }
+}
+
+// ---------- Registrul de stoc ----------
+
+.moves-table td {
+  overflow-wrap: anywhere;
+}
+
+.moves-route,
+.moves-detail {
+  display: block;
+}
+
+.moves-detail {
+  font-size: 0.75rem;
+  color: $ink-2;
+}
+
+.moves-quantity {
+  white-space: nowrap;
+}
+
+@include media-breakpoint-down(md) {
+  .moves-table {
+    :is(th, td) {
+      padding-inline: 0.5rem;
+    }
+
+    td {
+      vertical-align: top;
+    }
+  }
+
+  .moves-kind {
+    width: 26%;
+  }
+
+  .moves-quantity {
+    white-space: normal;
+  }
+
+  .moves-route {
+    margin-top: 0.125rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .moves-page .list-filters :is(.form-control, .form-select, .btn) {
+    min-height: 44px;
   }
 }
 

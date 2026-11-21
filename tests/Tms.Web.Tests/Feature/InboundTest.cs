@@ -225,6 +225,8 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
     public async Task TheDocksPageShowsEachDockWithItsTrucksOnTheHours()
     {
         await AnnounceAsync("AVZ-DEVREME", "05:30", dock: 1, day: "2026-11-19"); // fereastra începe la 05:00
+        await AnnounceAsync("AVZ-SUPRAPUS", "06:00", dock: 1, day: "2026-11-19");
+        await AnnounceAsync("AVZ-URMATOR", "06:30", dock: 1, day: "2026-11-19");
         await AnnounceAsync("AVZ-TARZIU", "19:40", dock: 2, day: "2026-11-19"); // se termină la 20:40: fereastra merge până la 21:00
         await AnnounceAsync("AVZ-FARA", "12:00", dock: null, day: "2026-11-19");
         var cancelled = await AnnounceAsync("AVZ-ANULAT", "09:00", dock: 3, day: "2026-11-19");
@@ -232,17 +234,17 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         await StepAsync(browser, cancelled, "cancel", null);
 
         var docks = await PageAsync(browser, "/inbound/docks?date=2026-11-19");
-        Assert.Contains("3 sosiri · 05:00–21:00", docks, StringComparison.Ordinal);
+        Assert.Contains("5 sosiri · 05:00–21:00", docks, StringComparison.Ordinal);
         Assert.Contains("style=\"--hours: 16\"", docks, StringComparison.Ordinal);
-        Assert.Contains("<span style=\"left: 0%\">05:00</span>", docks, StringComparison.Ordinal);
-        Assert.Contains("<span style=\"left: 6.25%\">06:00</span>", docks, StringComparison.Ordinal);
-        Assert.Contains("<span style=\"left: 93.75%\">20:00</span>", docks, StringComparison.Ordinal);
-        Assert.Equal(["Rampa 1", "Rampa 2", "Rampa 3", "Rampa 4", "Fără rampă"], Regex.Matches(docks, "<div class=\"dock-name\">([^<]+)</div>").Select(m => m.Groups[1].Value));
-        Assert.Contains(
-            "<a class=\"dock-slot is-scheduled\" href=\"/inbound?date=2026-11-19&amp;q=AVZ-DEVREME\"\n                 style=\"left: 3.125%; width: 6.25%\"\n                 title=\"AVZ-DEVREME · Textil Prod SRL · 05:30–06:30 · Programată\">",
-            docks,
-            StringComparison.Ordinal);
-        Assert.Contains("style=\"left: 91.667%; width: 6.25%\"", docks, StringComparison.Ordinal); // 19:40
+        Assert.Contains("style=\"left: 0%\">05:00</span>", docks, StringComparison.Ordinal);
+        Assert.Contains("style=\"left: 6.25%\">06:00</span>", docks, StringComparison.Ordinal);
+        Assert.Contains("style=\"left: 93.75%\">20:00</span>", docks, StringComparison.Ordinal);
+        Assert.Equal(["Rampa 1", "Rampa 2", "Rampa 3", "Rampa 4", "Fără rampă"], Regex.Matches(docks, "<h2 id=\"dock-heading-\\d+\">([^<]+)</h2>").Select(m => m.Groups[1].Value));
+        Assert.Contains("href=\"/inbound?date=2026-11-19&amp;q=AVZ-DEVREME\"", docks, StringComparison.Ordinal);
+        Assert.Contains("style=\"--slot-left: 3.125%; --slot-width: 6.25%; --track: 0\"", docks, StringComparison.Ordinal);
+        Assert.Contains("style=\"--slot-left: 6.25%; --slot-width: 6.25%; --track: 1\"", docks, StringComparison.Ordinal);
+        Assert.Contains("style=\"--slot-left: 9.375%; --slot-width: 6.25%; --track: 0\"", docks, StringComparison.Ordinal);
+        Assert.Contains("style=\"--slot-left: 91.667%; --slot-width: 6.25%; --track: 0\"", docks, StringComparison.Ordinal);
         Assert.DoesNotContain("AVZ-ANULAT", docks, StringComparison.Ordinal);
         Assert.DoesNotContain("dock-now", docks, StringComparison.Ordinal); // nu e azi
         Assert.Contains("value=\"2026-11-19\"", docks, StringComparison.Ordinal);
@@ -252,11 +254,12 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         await AnnounceAsync("AVZ-SCURT", "12:00", dock: 2, day: "2026-11-20", slotMinutes: 2);
         var later = await PageAsync(browser, "/inbound/docks?date=2026-11-20");
         Assert.Contains("2 sosiri · 06:00–21:00", later, StringComparison.Ordinal);
-        Assert.Contains("style=\"left: 40%; width: 0.5%\"", later, StringComparison.Ordinal);
+        Assert.Contains("style=\"--slot-left: 40%; --slot-width: 0.5%; --track: 0\"", later, StringComparison.Ordinal);
 
         // azi, fără sosiri: fereastra 06:00–20:00, linia „acum” și fără „Fără rampă”
         var today = await PageAsync(browser, "/inbound/docks");
         Assert.Contains("0 sosiri · 06:00–20:00", today, StringComparison.Ordinal);
+        Assert.Contains("4 rampe libere acum", today, StringComparison.Ordinal);
         Assert.Contains("class=\"dock-now\"", today, StringComparison.Ordinal);
         Assert.DoesNotContain("Fără rampă", today, StringComparison.Ordinal);
     }
@@ -266,15 +269,23 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
     {
         await AnnounceAsync("AVZ-INTARZIAT", "16:00", dock: 1); // la 17:00: o oră după programare
         var done = await AnnounceAsync("AVZ-GATA", "15:00", dock: 2);
+        var previous = await AnnounceAsync("AVZ-ZIUA-TRECUTA", "19:00", dock: 3, day: "2026-11-17");
         using var browser = await LoginAsync();
         await StepAsync(browser, done, "check-in", new JsonObject { ["plate"] = "B 1 ABC" });
         await StepAsync(browser, done, "dock", new JsonObject { ["dock"] = 2 });
+        await StepAsync(browser, previous, "check-in", new JsonObject { ["plate"] = "B 2 ABC" });
+        await StepAsync(browser, previous, "dock", new JsonObject { ["dock"] = 3 });
 
         var docks = await PageAsync(browser, "/inbound/docks");
         Assert.Contains("dock-slot is-late", docks, StringComparison.Ordinal);
         Assert.Contains("dock-slot is-unloading", docks, StringComparison.Ordinal);
+        Assert.Contains("2 rampe libere acum", docks, StringComparison.Ordinal);
+        Assert.Contains($"href=\"/inbound/receive/{previous}\" aria-label=\"Recepție AVZ-ZIUA-TRECUTA\"", docks, StringComparison.Ordinal);
+        Assert.DoesNotContain("rampe libere acum", await PageAsync(browser, "/inbound/docks?date=2026-11-17"), StringComparison.Ordinal);
         await StepAsync(browser, done, "receive", Lines(("SKU-1", 96, 0), ("SKU-2", 30, 0)));
-        Assert.Contains("dock-slot is-done", await PageAsync(browser, "/inbound/docks"), StringComparison.Ordinal);
+        var after = await PageAsync(browser, "/inbound/docks");
+        Assert.Contains("dock-slot is-done", after, StringComparison.Ordinal);
+        Assert.Contains("3 rampe libere acum", after, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -331,12 +342,20 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
 
         var issues = await PageAsync(browser, "/inbound/issues");
         Assert.Contains("O sosire cu diferențe nelămurite", issues, StringComparison.Ordinal);
-        Assert.Contains($"<a href=\"/inbound/receive/{id}\">AVZ-7781</a>", issues, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"mono\">18.11 17:00</td>", issues, StringComparison.Ordinal);
-        Assert.Contains("<li><span>Prosoape din bumbac</span> <span class=\"text-danger\">în plus 1 BUC</span> <span class=\"cell-muted\">din 30 BUC</span></li>", issues, StringComparison.Ordinal);
-        Assert.Contains("data-action=\"resolve\">Lămurită</button>", issues, StringComparison.Ordinal);
-        Assert.Contains("data-docks=\"\"", issues, StringComparison.Ordinal);
+        Assert.Contains($"href=\"/inbound/receive/{id}\">AVZ-7781</a>", issues, StringComparison.Ordinal);
+        Assert.Contains(">18.11.2026 17:00</time>", issues, StringComparison.Ordinal);
+        Assert.Contains(">Prosoape din bumbac</strong>", issues, StringComparison.Ordinal);
+        Assert.Contains(">în plus 1 BUC</span>", issues, StringComparison.Ordinal);
+        Assert.Contains(">Anunțat 30 BUC</span>", issues, StringComparison.Ordinal);
+        Assert.Contains("data-action=\"resolve\">Rezolvă</button>", issues, StringComparison.Ordinal);
         Assert.Contains("data-docks=\"1,2,3,4\"", await PageAsync(browser, "/inbound"), StringComparison.Ordinal);
+
+        var filtered = await PageAsync(browser, "/inbound/issues?q=sku2");
+        Assert.Contains("1 din 1 afișate", filtered, StringComparison.Ordinal);
+        Assert.Contains(">Tricouri din bumbac</strong>", filtered, StringComparison.Ordinal); // avizul păstrează toate diferențele
+        Assert.Contains("Nicio neconformitate pentru căutarea aleasă.", await PageAsync(browser, "/inbound/issues?q=inexistent"), StringComparison.Ordinal);
+        await StepAsync(browser, id, "resolve", new JsonObject { ["note"] = "Furnizorul trimite diferența" });
+        Assert.DoesNotContain("data-number=\"AVZ-7781\"", await PageAsync(browser, "/inbound/issues"), StringComparison.Ordinal);
     }
 
     [Fact]

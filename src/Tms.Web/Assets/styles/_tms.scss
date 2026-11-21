@@ -440,17 +440,6 @@
   }
 }
 
-// ---------- Istoric ----------
-
-.history-table td {
-  white-space: nowrap;
-
-  &.history-what {
-    min-width: 320px;
-    white-space: normal;
-  }
-}
-
 .cell-muted {
   color: $ink-2;
 }

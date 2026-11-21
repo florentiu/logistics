@@ -13,7 +13,8 @@ public sealed class HistoryModule : Module
     // se scrie oricare ar fi modulele pornite; oprit, doar nu se vede pagina
     public override void Register(IServiceCollection services)
     {
-        services.AddSingleton<IHistoryRepository, DbHistoryRepository>();
+        services.AddSingleton<DbHistoryRepository>();
+        services.AddSingleton<IHistoryRepository>(services => services.GetRequiredService<DbHistoryRepository>());
         services.AddScoped<HistoryLog>();
     }
 

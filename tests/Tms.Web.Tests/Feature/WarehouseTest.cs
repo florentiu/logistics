@@ -232,13 +232,23 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         app.Clock.Advance(TimeSpan.FromMinutes(10));
         await PutAsync("SKU-1", 94, "A-01-1");
 
-        var moves = await PageAsync("/warehouse/moves");
+        var moves = WebUtility.HtmlDecode(await PageAsync("/warehouse/moves"));
         Assert.Contains("2 mișcări", moves, StringComparison.Ordinal);
         Assert.Contains("value=\"2026-11-18\"", moves, StringComparison.Ordinal);
-        var rows = Regex.Matches(moves, "<tr>\\s*<td class=\"mono\">(\\d\\d:\\d\\d)</td>\\s*<td>([^<]+)</td>").Select(m => (m.Groups[1].Value, m.Groups[2].Value));
+        var rows = Regex.Matches(moves, "<td class=\"moves-kind\">\\s*<span class=\"fw-medium\">([^<]+)</span>\\s*<time [^>]+>(\\d\\d:\\d\\d)</time>")
+            .Select(m => (m.Groups[2].Value, m.Groups[1].Value));
         Assert.Equal([("14:00", "Depozitare"), ("13:50", "Intrare din recepție")], rows); // cele mai noi întâi
-        Assert.Contains("<td class=\"num\">94 BUC</td>\n            <td class=\"mono\">—</td>\n            <td class=\"mono\">Recepție</td>\n            <td class=\"mono\">AVZ-7781</td>\n            <td>Ana Test</td>", moves, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"mono\">Recepție</td>\n            <td class=\"mono\">A-01-1</td>\n            <td class=\"mono\">—</td>", moves, StringComparison.Ordinal); // depozitarea n-are aviz
+        Assert.Contains(">94 BUC</td>", moves, StringComparison.Ordinal);
+        Assert.Contains(">Exterior → Recepție</span>", moves, StringComparison.Ordinal);
+        Assert.Contains(">Recepție → A-01-1</span>", moves, StringComparison.Ordinal);
+        Assert.Contains(">AVZ-7781</span>", moves, StringComparison.Ordinal);
+        Assert.Contains(">Ana Test</span>", moves, StringComparison.Ordinal);
+
+        var filtered = await PageAsync("/warehouse/moves?date=2026-11-18&kind=putaway&q=a011");
+        Assert.Contains("1 din 2 afișate", filtered, StringComparison.Ordinal);
+        Assert.Contains("datetime=\"14:00\"", filtered, StringComparison.Ordinal);
+        Assert.DoesNotContain("datetime=\"13:50\"", filtered, StringComparison.Ordinal);
+        Assert.Contains("Nicio mișcare pentru filtrele alese.", await PageAsync("/warehouse/moves?kind=pick"), StringComparison.Ordinal);
 
         Assert.Contains("Nicio mișcare de stoc în ziua aleasă.", await PageAsync("/warehouse/moves?date=2026-11-17"), StringComparison.Ordinal);
         Assert.Contains("0 mișcări", await PageAsync("/warehouse/moves?date=2026-11-17"), StringComparison.Ordinal);
