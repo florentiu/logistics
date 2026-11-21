@@ -924,7 +924,7 @@ const tripsPlan = (() => {
   }
   const unplanned = { id: "CMD-C11", client: "Distribuție Sud SRL", city: "Giurgiu", county: "GR", lat: 43.93, lng: 25.98, method: "neplanificat", parcels: 2, m3: 0.3, km: 65, reason: "" };
   return {
-    depot, orders: [...stops, unplanned], vehicles: trips, onTheWay: { count: 1, saved: 42 },
+    depot, orders: [...stops, unplanned], vehicles: trips, onTheWay: { count: 1 },
     totals: { neplanificat: { count: 1 }, curier: { count: 4 }, platforma: { count: 2 } },
     settings: { cutoff: "16:00", planningEnd: "19:00", maxRouteKm: 400, carriers: [
       { id: "curier", name: "Curier", color: 1 },
@@ -1112,7 +1112,7 @@ test.describe("Curse pe tabletă și telefon", () => {
 test("harta curselor afișează depozitul și fără opriri", async ({ page }) => {
   const empty = {
     ...tripsPlan, orders: [], vehicles: tripsPlan.vehicles.slice(3),
-    onTheWay: { count: 0, saved: 0 }, totals: { neplanificat: { count: 0 } },
+    onTheWay: { count: 0 }, totals: { neplanificat: { count: 0 } },
   };
   await useTripsPlan(page, empty);
   await page.goto("/trips");

@@ -2,7 +2,7 @@ import { getPlan, moveOrder, ready, subscribe } from "../app/store.js";
 import { assignPopup, createRoutesMap, routeColor } from "../app/routes-map.js";
 import { icon } from "../app/icon.js";
 import { toast } from "../app/toast.js";
-import { carrierIds, count, esc, hasModule, km, lei, m3, methodDot, methodOf, METHODS, num, progress, url } from "../app/format.js";
+import { carrierIds, count, esc, hasModule, km, m3, methodDot, methodOf, METHODS, num, progress, url } from "../app/format.js";
 
 const hours = (minutes) => {
   const rounded = Math.round(minutes);
@@ -11,18 +11,12 @@ const hours = (minutes) => {
   return h ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min`;
 };
 
-function summary(plan, active) {
-  const totalKm = active.reduce((total, vehicle) => total + vehicle.km, 0);
+function summary(plan) {
   const couriers = [...carrierIds(), "neplanificat"]
     .map((method) => `<span class="trips-method">${methodDot(method)} ${esc(methodOf(method).label)} <strong>${num(plan.totals[method]?.count ?? 0)}</strong></span>`)
     .join("");
 
   return `
-    <dl class="trips-stats">
-      <div><dt>Curse proprii</dt><dd>${num(active.length)}</dd></div>
-      <div><dt>Distanță totală</dt><dd>${km(totalKm)}</dd></div>
-      <div><dt>Economii la curier</dt><dd>~${lei(plan.onTheWay.saved)}</dd></div>
-    </dl>
     <div class="trips-breakdown">
       <span>${count(plan.onTheWay.count, "colet mic luat", "colete mici luate")} pe drum</span>
       ${couriers}
@@ -156,7 +150,7 @@ export async function mount(root, page) {
     const idle = plan.vehicles.filter((vehicle) => !vehicle.orders.length);
     const routes = plan.vehicles.map((vehicle, index) =>
       vehicle.orders.length ? vehicleRow(vehicle, routeColor(index), selected) : "").join("");
-    els.summary.innerHTML = summary(plan, active);
+    els.summary.innerHTML = summary(plan);
     els.trips.innerHTML = `
       ${routes ? `<ul class="trips-routes" aria-label="Vehicule cu cursă">${routes}</ul>` : '<p class="trips-empty">Nu sunt curse planificate pentru azi.</p>'}
       ${idle.length ? `<details class="trips-idle-group"${idleOpen ? " open" : ""}>

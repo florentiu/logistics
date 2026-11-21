@@ -13,7 +13,6 @@ namespace Logistics.Planning;
 /// <param name="orders">Comenzile, în ordinea primirii.</param>
 /// <param name="trips">Câte o cursă pe mașină, în ordinea din flotă.</param>
 /// <param name="realDistances">Distanțele vin de la serverul de rutare.</param>
-/// <param name="savedOnTheWay">Lei economisiți cu comenzile mici luate pe drum.</param>
 /// <param name="lanes">Coloanele: neplanificat, flota, apoi transportatorii.</param>
 /// <param name="now">Ora calculului (pentru „ieri 14:05”).</param>
 public sealed class Plan(
@@ -21,7 +20,6 @@ public sealed class Plan(
     IReadOnlyList<PlannedOrder> orders,
     IReadOnlyList<Trip> trips,
     bool realDistances,
-    double savedOnTheWay,
     IReadOnlyList<string> lanes,
     DateTimeOffset now)
 {
@@ -32,8 +30,6 @@ public sealed class Plan(
     public IReadOnlyList<Trip> Trips { get; } = trips;
 
     public bool RealDistances { get; } = realDistances;
-
-    public double SavedOnTheWay { get; } = savedOnTheWay;
 
     public IReadOnlyList<string> Lanes { get; } = lanes;
 
@@ -64,7 +60,7 @@ public sealed class Plan(
         ["vehicles"] = new JsonArray([.. Trips.Select(t => (JsonNode?)t.ToJson(now))]),
         ["totals"] = Totals(),
         ["byZone"] = ByZone(),
-        ["onTheWay"] = new JsonObject { ["count"] = OnTheWay().Count, ["saved"] = Math.Round(SavedOnTheWay, MidpointRounding.AwayFromZero) },
+        ["onTheWay"] = new JsonObject { ["count"] = OnTheWay().Count },
         ["distances"] = RealDistances ? "reale" : "estimate",
     };
 

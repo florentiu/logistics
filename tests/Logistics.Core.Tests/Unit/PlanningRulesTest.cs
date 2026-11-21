@@ -37,6 +37,5 @@ public sealed class PlanningRulesTest
         Assert.Equal(54, PlanningRules.ParcelCost(rules.Carriers.Get("platforma"), order));
         Assert.Equal(48, PlanningRules.ParcelCost(rules.Carriers.Get("curier"), order));
         Assert.Null(PlanningRules.ParcelCost(null, order)); // flota: costul e pe km
-        Assert.Equal(48, rules.CourierCost(order));          // Dobrogea → curier
     }
 }

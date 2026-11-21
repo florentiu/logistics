@@ -31,7 +31,7 @@ public sealed class Planner(PlanningRules rules, IReadOnlyList<Vehicle> fleet, D
     {
         var assignments = orders.Select(order => Propose(order, moves.GetValueOrDefault(order.Number))).ToList();
         var routes = new FleetRoutes(EmptyRoutes(), rules).Build(assignments);
-        var saved = Charge(assignments);
+        Charge(assignments);
 
         // de aici planul e gata: fiecare comandă devine un rezultat care nu se mai schimbă
         // (Assignment nu are Equals propriu: cheia e chiar obiectul, după referință)
@@ -42,7 +42,6 @@ public sealed class Planner(PlanningRules rules, IReadOnlyList<Vehicle> fleet, D
             orders: [.. assignments.Select(a => results[a])],
             trips: [.. routes.Select(route => Trip.Of(route, rules, results))],
             realDistances: distances.IsReal,
-            savedOnTheWay: saved,
             lanes: rules.Carriers.Lanes,
             now: now);
     }
@@ -79,22 +78,14 @@ public sealed class Planner(PlanningRules rules, IReadOnlyList<Vehicle> fleet, D
     private List<Route> EmptyRoutes() => [.. fleet.Select(vehicle => new Route(vehicle, depot.Point, distances))];
 
     /// <summary>3. Costul pe colet pentru transportatori.</summary>
-    /// <returns>Cât economisim cu comenzile mici luate pe drum.</returns>
-    private double Charge(List<Assignment> assignments)
+    private static void Charge(List<Assignment> assignments)
     {
-        var saved = 0.0;
         foreach (var order in assignments)
         {
             if (PlanningRules.ParcelCost(order.Carrier, order.Order) is { } cost)
             {
                 order.Charge(cost);
             }
-            if (order.IsOnTheWay)
-            {
-                saved += rules.CourierCost(order.Order);
-            }
         }
-
-        return saved;
     }
 }

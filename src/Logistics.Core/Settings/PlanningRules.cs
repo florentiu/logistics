@@ -33,7 +33,4 @@ public sealed record PlanningRules(
 
     /// <summary>Cât costă comanda prin transportatorul dat; null pentru flotă (costul ei e pe km).</summary>
     public static double? ParcelCost(Carrier? carrier, Order order) => carrier is null ? null : carrier.PerParcel * order.Parcels;
-
-    /// <summary>Cât ar costa comanda prin transportatorul zonei ei.</summary>
-    public double CourierCost(Order order) => SmallCarrierFor(order.Zone).PerParcel * order.Parcels;
 }

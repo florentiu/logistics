@@ -36,7 +36,6 @@ public sealed class PlannerTest
         Assert.Equal((Method.Flota, "v1", true), (small.Method, small.VehicleId, small.OnTheWay));
         Assert.StartsWith("Pe drumul spre Brașov · ocol", small.Reason, StringComparison.Ordinal);
         Assert.Equal([small], plan.OnTheWay());
-        Assert.Equal(18.0, plan.SavedOnTheWay); // Muntenia → platforma, 18 lei pe colet
     }
 
     [Fact]
