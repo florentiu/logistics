@@ -21,6 +21,7 @@
     "@fontsource/ibm-plex-sans": "^5.1.1",
     "@popperjs/core": "^2.11.8",
     "bootstrap": "^5.3.9",
+    "gridstack": "14.1.0",
     "leaflet": "^1.9.4",
     "three": "^0.187.0"
   },

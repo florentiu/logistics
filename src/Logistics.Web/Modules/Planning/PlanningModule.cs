@@ -2,13 +2,15 @@ using Logistics.Planning;
 using Logistics.Routing;
 using Logistics.Shared;
 using Logistics.Web.Modules.Planning.Attention;
+using Logistics.Web.Modules.Planning.Dashboard;
 using Logistics.Web.Modules.Planning.Infrastructure;
 
 namespace Logistics.Web.Modules.Planning;
 
 /// <summary>
 /// Planificarea zilei: planul (propunere, mutări, confirmare), cursele flotei pe hartă, panoul
-/// principal, rutarea și starea zilei din bara de status. Nucleul: Logistics.Planning și Logistics.Routing.
+/// principal (cu aranjarea widgeturilor), rutarea și starea zilei din bara de status. Nucleul:
+/// Logistics.Planning și Logistics.Routing.
 /// </summary>
 public sealed class PlanningModule : Module
 {
@@ -38,6 +40,8 @@ public sealed class PlanningModule : Module
         // planul se calculează o dată pe cerere; cine află de confirmare: IPlanObserver, din module
         services.AddScoped<PlanService>();
         services.AddScoped<TransportLookup>();
+        services.AddSingleton<DashboardLayoutValidator>();
+        services.AddScoped<DashboardLayouts>();
     }
 
     public override IReadOnlyList<MenuItem> Menu =>

@@ -447,6 +447,26 @@ Depozit și de Planificare). Planul confirmat seara pleacă a doua zi dimineaț�
   produse din depozit. Marfa culeasă iese atunci din stoc, iar încărcarea intră în istoric.
 - Fără modulul acesta, Depozitul încarcă pe comandă, din Culegere.
 
+## Panoul principal
+
+Pagina de pornire (`/`), a modulului Planificare. Sus, pe un rând, indicatorii zilei: etapa
+zilei, comenzile din planul de azi, comenzile fără transport și starea planului. Dedesubt stau
+widgeturile: De rezolvat, Pe metode de transport, Flota proprie și Pe zone.
+
+- **Aranjarea** e aceeași pentru toată firma și o schimbă administratorul, pe ecrane late:
+  „Aranjează panoul”, apoi trage un widget de titlu ca să-l muți și de colțul din dreapta jos ca
+  să-i schimbi mărimea. Acțiunile stau într-o bară care plutește sus, pe mijloc, sub bara de
+  navigare. Un widget se poate ascunde și adăuga înapoi („Adaugă widget”). „Aranjarea
+  implicită” le pune pe toate la locul de la început. Nimic nu se schimbă până la „Salvează”.
+- Grila are 12 coloane și rânduri de 40 px. Serverul așază widgeturile direct, cu CSS grid
+  (`grid-area`), iar GridStack (`gridstack`) se încarcă doar la aranjare. Pe tabletă și
+  telefon, widgeturile stau unul sub altul, de sus în jos și de la stânga la dreapta.
+- Aranjarea se păstrează în tabela `settings`, în rândul `dashboard` (`PUT /api/dashboard`, doar
+  administratorul). Fără rând, sau cu o aranjare care nu mai e validă, panoul are aranjarea
+  implicită (`DashboardLayout.Default`).
+- Un widget nou are nevoie de o intrare în `DashboardLayout.Kinds` și în `Default`, de conținutul
+  lui în `Modules/Planning/Views/Dashboard.cshtml` și de datele lui în `Assets/pages/dashboard.js`.
+
 ## De rezolvat
 
 Ce trebuie făcut acum, din datele reale ale modulelor pornite: triunghiul din bara de sus (cu

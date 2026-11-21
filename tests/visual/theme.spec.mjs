@@ -939,38 +939,43 @@ async function useTripsPlan(page, plan) {
   await page.route("https://tile.openstreetmap.org/**", (route) => route.fulfill({ status: 204 }));
 }
 
+// Panoul principal: planul și „De rezolvat” de pe ecranul de mai jos
+async function useDashboardData(page) {
+  const plan = structuredClone(tripsPlan);
+  plan.vehicles = plan.vehicles.slice(0, 2);
+  plan.vehicles[0].orders = plan.vehicles[0].orders.slice(0, 5);
+  plan.vehicles[0].m3 = 3.3;
+  plan.tomorrow = [];
+  plan.confirmedAt = null;
+  plan.byZone = [
+    { id: "muntenia", name: "Muntenia", total: 8, flota: 5, curier: 2, neplanificat: 1 },
+    { id: "transilvania", name: "Transilvania", total: 3, flota: 2, platforma: 1 },
+    { id: "dobrogea", name: "Dobrogea", total: 0 },
+  ];
+  plan.totals = {
+    flota: { count: 7, parcels: 25, m3: 4.9, cost: 560 },
+    curier: { count: 2, parcels: 8, m3: 1.6, cost: 56 },
+    platforma: { count: 1, parcels: 4, m3: 0.8, cost: 64 },
+    neplanificat: { count: 1, parcels: 2, m3: 0.3, cost: 0 },
+  };
+  await page.route("**/api/plan", (route) => route.fulfill({ json: plan }));
+  await page.route("**/api/attention", (route) => route.fulfill({
+    json: {
+      counts: { critical: 1, warning: 1, info: 1 },
+      items: [
+        { severity: "critical", severityTitle: "Critic", title: "Diferențe la recepția AV-NC01", detail: "2 produse de verificat", url: "inbound/issues?q=AV-NC01" },
+        { severity: "warning", severityTitle: "De azi", title: "O comandă fără transport", detail: "Alocă transportul pentru planul de azi", url: "planning" },
+        { severity: "info", severityTitle: "De urmărit", title: "Marfă în zona de recepție", detail: "24 produse de depozitat", url: "warehouse/putaway" },
+      ],
+    },
+  }));
+}
+
 test.describe("Panoul principal pe desktop și telefon", () => {
   test.use({ viewport: { width: 1440, height: 900 }, hasTouch: true, isMobile: true });
 
   test("panoul pune operațiunile urgente la vedere și păstrează focusul la actualizarea orei", async ({ page }) => {
-    const plan = structuredClone(tripsPlan);
-    plan.vehicles = plan.vehicles.slice(0, 2);
-    plan.vehicles[0].orders = plan.vehicles[0].orders.slice(0, 5);
-    plan.vehicles[0].m3 = 3.3;
-    plan.tomorrow = [];
-    plan.confirmedAt = null;
-    plan.byZone = [
-      { id: "muntenia", name: "Muntenia", total: 8, flota: 5, curier: 2, neplanificat: 1 },
-      { id: "transilvania", name: "Transilvania", total: 3, flota: 2, platforma: 1 },
-      { id: "dobrogea", name: "Dobrogea", total: 0 },
-    ];
-    plan.totals = {
-      flota: { count: 7, parcels: 25, m3: 4.9, cost: 560 },
-      curier: { count: 2, parcels: 8, m3: 1.6, cost: 56 },
-      platforma: { count: 1, parcels: 4, m3: 0.8, cost: 64 },
-      neplanificat: { count: 1, parcels: 2, m3: 0.3, cost: 0 },
-    };
-    await page.route("**/api/plan", (route) => route.fulfill({ json: plan }));
-    await page.route("**/api/attention", (route) => route.fulfill({
-      json: {
-        counts: { critical: 1, warning: 1, info: 1 },
-        items: [
-          { severity: "critical", severityTitle: "Critic", title: "Diferențe la recepția AV-NC01", detail: "2 produse de verificat", url: "inbound/issues?q=AV-NC01" },
-          { severity: "warning", severityTitle: "De azi", title: "O comandă fără transport", detail: "Alocă transportul pentru planul de azi", url: "planning" },
-          { severity: "info", severityTitle: "De urmărit", title: "Marfă în zona de recepție", detail: "24 produse de depozitat", url: "warehouse/putaway" },
-        ],
-      },
-    }));
+    await useDashboardData(page);
     await page.clock.install({ time: new Date("2026-11-21T15:59:00+02:00") });
     await page.goto("/");
 
@@ -984,11 +989,16 @@ test.describe("Panoul principal pe desktop și telefon", () => {
     await expect(urgent).toBeVisible();
     await expect(planner).toHaveAttribute("href", "/planning");
     await expect(fleet.getByRole("link", { name: "B 81 CUR" })).toHaveAttribute("href", "/vehicles?v=viz-c1");
-    expect((await attention.boundingBox()).x).toBeLessThan((await activity.boundingBox()).x);
+    // indicatorii zilei: un rând, deasupra widgeturilor
+    const tops = await activity.locator(".kpi").evaluateAll((kpis) => kpis.map((kpi) => kpi.getBoundingClientRect().top));
+    expect(tops).toHaveLength(4);
+    expect(new Set(tops).size).toBe(1);
+    const below = (await activity.boundingBox()).y + (await activity.boundingBox()).height;
+    expect((await attention.boundingBox()).y).toBeGreaterThan(below);
     await expect(page).toHaveScreenshot("panou-desktop.png");
 
     await page.setViewportSize({ width: 390, height: 844 });
-    expect((await attention.boundingBox()).y).toBeLessThan((await activity.boundingBox()).y);
+    expect((await attention.boundingBox()).y).toBeGreaterThan((await activity.boundingBox()).y);
     await expect(urgent).toBeInViewport();
     await expect(methods.getByRole("columnheader", { name: "Colete", exact: true })).toHaveCount(0);
     await expect(methods.getByText("25 de colete", { exact: false }).first()).toBeVisible();
@@ -1027,6 +1037,109 @@ test.describe("Panoul principal pe desktop și telefon", () => {
     await expect(activity.getByRole("status")).toHaveText("Planul nu s-a putut încărca.");
     const attention = page.getByRole("region", { name: "De rezolvat", exact: true });
     await expect(attention.getByText("Nimic de rezolvat acum.")).toBeVisible();
+  });
+});
+
+test.describe("Aranjarea panoului principal", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("administratorul ascunde, mută și redimensionează widgeturile, apoi salvează", async ({ page }) => {
+    await useDashboardData(page);
+    const saved = [];
+    await page.route("**/api/dashboard", (route) => {
+      const body = route.request().postDataJSON();
+      saved.push(body);
+      return route.fulfill({ json: body });
+    });
+    await page.clock.setFixedTime(new Date("2026-11-21T15:59:00+02:00")); // doar ora: tragerea are nevoie de timere adevărate
+    await page.goto("/");
+    const widgets = page.locator('[data-ref="widgets"]');
+    const widget = (id) => widgets.locator(`[data-widget="${id}"]`);
+    const arrange = page.getByRole("button", { name: "Aranjează panoul" });
+    const bar = page.getByRole("region", { name: "Aranjarea panoului" });
+    const add = bar.getByRole("button", { name: "Adaugă widget" });
+    const save = bar.getByRole("button", { name: "Salvează", exact: true });
+    const area = (id) => widget(id).evaluate((el) => el.style.gridArea);
+    await expect(page.getByRole("region", { name: "Tabel zone" })).toContainText("Muntenia");
+
+    await arrange.click();
+    await expect(bar).toBeVisible();
+    await expect(arrange).toBeHidden();
+    await expect(widgets).toHaveClass(/grid-stack/);
+    await expect(add).toBeDisabled(); // toate sunt pe panou
+    await expect(page).toHaveScreenshot("panou-aranjare.png");
+
+    // ascunde „Flota proprie”: locul ei din stânga rămâne liber
+    await page.getByRole("button", { name: "Ascunde Flota proprie" }).click();
+    await expect(widget("fleet")).toBeHidden();
+    await expect(add).toBeFocused();
+
+    // „Pe zone”, trasă de titlu în stânga
+    const zonesHead = widget("zones").locator(".app-card-head");
+    const from = await zonesHead.boundingBox();
+    const to = await widget("attention").boundingBox();
+    await page.mouse.move(from.x + 60, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x - 200, from.y + from.height / 2, { steps: 8 });
+    await page.mouse.move(to.x + 60, from.y + from.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(widget("zones")).toHaveAttribute("gs-x", "0");
+
+    // „Pe metode de transport”, cu două rânduri mai înaltă, din colțul din dreapta jos
+    const handle = await widget("methods").locator(".ui-resizable-se").boundingBox();
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2 + 40, { steps: 5 });
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2 + 82, { steps: 5 });
+    await page.mouse.up();
+    await expect(widget("methods")).toHaveAttribute("gs-h", "8");
+
+    await save.click();
+    await expect(bar).toBeHidden();
+    await expect(arrange).toBeVisible();
+    await expect(widgets).not.toHaveClass(/grid-stack/);
+    expect(saved).toEqual([{
+      widgets: [
+        { id: "attention", x: 0, y: 0, w: 6, h: 6 },
+        { id: "methods", x: 6, y: 0, w: 6, h: 8 },
+        { id: "zones", x: 0, y: 6, w: 6, h: 9 },
+      ],
+    }]);
+    // fără GridStack: grila CSS, cu locurile salvate; cea ascunsă rămâne ascunsă
+    expect(await area("zones")).toBe("7 / 1 / span 9 / span 6");
+    expect(await area("methods")).toBe("1 / 7 / span 8 / span 6");
+    await expect(widget("fleet")).toBeHidden();
+    await expect(widgets.locator(".ui-resizable-handle, .dash-widget-hide")).toHaveCount(0);
+    expect(await widgets.evaluate((el) => [...el.children].map((child) => child.dataset.widget))).toEqual(["attention", "methods", "zones", "fleet"]);
+
+    // „Renunță” lasă panoul cum era
+    await arrange.click();
+    await page.getByRole("button", { name: "Ascunde De rezolvat" }).click();
+    await add.click();
+    await expect(bar.getByRole("button", { name: "De rezolvat" })).toBeVisible();
+    await expect(bar.getByRole("button", { name: "Flota proprie" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await bar.getByRole("button", { name: "Renunță" }).click();
+    await expect(widget("attention")).toBeVisible();
+    expect(await area("attention")).toBe("1 / 1 / span 6 / span 6");
+    expect(saved).toHaveLength(1);
+
+    // „Aranjarea implicită” le pune pe toate înapoi; se salvează doar la „Salvează”
+    await arrange.click();
+    await bar.getByRole("button", { name: "Aranjarea implicită" }).click();
+    await expect(widget("fleet")).toBeVisible();
+    expect(saved).toHaveLength(1);
+    await save.click();
+    await expect(bar).toBeHidden();
+    expect(saved.at(-1)).toEqual({
+      widgets: [
+        { id: "attention", x: 0, y: 0, w: 6, h: 6 },
+        { id: "methods", x: 6, y: 0, w: 6, h: 6 },
+        { id: "fleet", x: 0, y: 6, w: 6, h: 6 },
+        { id: "zones", x: 6, y: 6, w: 6, h: 9 },
+      ],
+    });
+    await expect(page.getByRole("link", { name: "B 81 CUR" })).toBeVisible();
   });
 });
 
