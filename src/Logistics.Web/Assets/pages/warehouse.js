@@ -130,6 +130,7 @@ export function mount(root, page) {
     } else if (button.dataset.action === "pick") {
       const row = button.closest("[data-pick]");
       const lines = JSON.parse(row.dataset.lines);
+      modalEl.addEventListener("hidden.bs.modal", () => button.focus({ preventScroll: true }), { once: true });
       const items = lines.map((line, i) => {
         const name = esc(line.name);
         const quantity = Number(line.quantity).toLocaleString("ro-RO", { maximumFractionDigits: 3 });
@@ -178,6 +179,7 @@ export function mount(root, page) {
     } else if (button.dataset.action === "putaway") {
       const { product, name, quantity, unit, suggested = "" } = button.closest("[data-product]").dataset;
       const available = Number(quantity).toLocaleString("ro-RO", { maximumFractionDigits: 3 });
+      modalEl.addEventListener("hidden.bs.modal", () => button.focus({ preventScroll: true }), { once: true });
       open(
         `Depozitezi ${name}`,
         `<p class="putaway-available">

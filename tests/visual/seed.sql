@@ -179,6 +179,11 @@ SELECT id, 2, 'NC-PL', 'Paleți returnabili', 'BUC', 50, 53
 FROM arrivals WHERE number = 'AV-NC01'
 ON CONFLICT (arrival_id, code) DO NOTHING;
 
+INSERT INTO arrival_lines (arrival_id, position, code, name, unit, expected, received)
+SELECT id, 3, 'NC-OK', 'Bandă de sigilare', 'BUC', 24, 24
+FROM arrivals WHERE number = 'AV-NC01'
+ON CONFLICT (arrival_id, code) DO NOTHING;
+
 -- O zi de programări la rampe, cu două intervale suprapuse la Rampa 1.
 INSERT INTO arrivals (number, supplier, expected_at, slot_minutes, dock, plate, status, announced_at, arrived_at, docked_at, received_at)
 VALUES
@@ -203,3 +208,14 @@ SELECT '2026-11-15 09:00'::timestamptz + n * interval '3 minutes',
                   ELSE json_build_object('note', 'Furnizorul a confirmat diferența cantitativă și va trimite marfa lipsă la următoarea livrare. Recepția a fost închisă cu procesul-verbal PV-2026-' || n || '.') END
 FROM generate_series(1, 55) AS n
 WHERE NOT EXISTS (SELECT 1 FROM history WHERE subject = 'AV-I' || lpad(n::text, 2, '0'));
+
+-- Comenzi pentru editarea foilor și a doua pagină la tipărire A4.
+INSERT INTO orders (number, received_at, client, street, street_no, city, county, zone, lat, lng, parcels, weight_kg, volume_m3, packages, lines)
+VALUES
+  ('FOI-V01', '2026-11-17 10:00', 'Distribuție Regională Brașov SRL', 'Str. Hărmanului', '48', 'Brașov', 'BV', 'transilvania',
+   45.65, 25.60, 5, 34, 0.18, '[{"l":40,"w":30,"h":25,"kg":6.5},{"l":60,"w":40,"h":35,"kg":9.5},{"l":40,"w":30,"h":25,"kg":6},{"l":40,"w":30,"h":25,"kg":6},{"l":40,"w":30,"h":25,"kg":6}]',
+   '[{"sku":"AMB-40","name":"Cutii carton","qty":12}]'),
+  ('FOI-V02', '2026-11-17 10:10', 'Ambalaje Central SRL', 'Str. Depozitului', '15', 'Ploiești', 'PH', 'muntenia',
+   44.94, 26.03, 1, 4, 0.02, '[{"l":40,"w":30,"h":17,"kg":4}]',
+   '[{"sku":"AMB-41","name":"Bandă adezivă","qty":8}]')
+ON CONFLICT (number) DO NOTHING;

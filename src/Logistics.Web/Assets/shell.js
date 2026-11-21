@@ -42,6 +42,17 @@ export function initShell() {
   revealCurrentTab();
   labelSearchKey();
 
+  const tabbar = document.getElementById("tabbar");
+  if (tabbar) {
+    let width = tabbar.clientWidth;
+    new ResizeObserver(() => {
+      const nextWidth = tabbar.clientWidth;
+      if (nextWidth === width) return;
+      width = nextWidth;
+      revealCurrentTab();
+    }).observe(tabbar);
+  }
+
   document.addEventListener("app:navigated", () => {
     revealCurrentTab();
     labelSearchKey();

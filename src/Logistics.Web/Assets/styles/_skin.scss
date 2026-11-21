@@ -339,6 +339,12 @@ kbd,
   .modal-content {
     box-shadow: var(--app-overlay-shadow);
   }
+
+  @media (pointer: coarse) {
+    .modal-footer .btn {
+      min-height: 44px;
+    }
+  }
 }
 
 .pagination {

@@ -14,7 +14,7 @@
         : "0 comenzi";
 }
 <div class="list-page" data-module="orders">
-  <section class="list-panel app-card" aria-label="Lista comenzilor">
+  <section class="list-panel list-panel-compact app-card" aria-label="Lista comenzilor">
     <form method="get" action="@Url.Content("~/orders")" class="list-filters" data-ref="filters" aria-label="Filtre pentru comenzi">
       <div class="list-filter list-search">
         <label for="orders-query">Căutare</label>
@@ -66,10 +66,10 @@
       <table class="table table-striped table-hover align-middle app-table orders-table">
         <thead>
           <tr>
-            <th scope="col">Nr.</th>
+            <th scope="col"><span class="d-none d-sm-inline">Nr.</span><span class="d-sm-none">Comandă</span></th>
             <th scope="col">Ora</th>
-            <th scope="col">Client</th>
-            <th scope="col">Localitate</th>
+            <th scope="col" class="d-none d-sm-table-cell">Client</th>
+            <th scope="col" class="d-none d-sm-table-cell">Localitate</th>
             <th scope="col">Zonă</th>
             <th scope="col" class="num">Colete</th>
             <th scope="col" class="num">Volum</th>
@@ -86,10 +86,20 @@
           {
             var t = Model.Transport[o.Number];
             <tr data-order="@o.Number">
-              <td class="mono fw-medium">@o.Number</td>
+              <td>
+                <span class="mono fw-medium">@o.Number</span>
+                <div class="list-identity-detail d-sm-none">
+                  <div>@o.Client</div>
+                  <div class="cell-muted">@o.City, @o.County</div>
+                  @if (t.IsTomorrow || t.Method is not null)
+                  {
+                    <div class="small cell-muted">@(t.IsTomorrow ? "Mâine" : t.Label)</div>
+                  }
+                </div>
+              </td>
               <td>@o.Time</td>
-              <td>@o.Client</td>
-              <td>@o.City, @o.County</td>
+              <td class="d-none d-sm-table-cell">@o.Client</td>
+              <td class="d-none d-sm-table-cell">@o.City, @o.County</td>
               <td>@(Locations.Zones.GetValueOrDefault(o.Zone) ?? o.Zone)</td>
               <td class="num">@RomanianFormat.Count(o.Parcels)</td>
               <td class="num">@RomanianFormat.Number(o.VolumeM3, 1) m³</td>
@@ -119,7 +129,7 @@
 
           @if (Model.Orders.Count == 0)
           {
-            <tr><td colspan="@columns" class="text-center cell-muted py-4">Nicio comandă pentru filtrele alese.</td></tr>
+            <tr><td colspan="@columns" class="list-empty text-center cell-muted py-4">Nicio comandă pentru filtrele alese.</td></tr>
           }
         </tbody>
       </table>

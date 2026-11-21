@@ -153,7 +153,8 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
 
         var planning = await TextAsync(browser, "/planning");
         Assert.Contains("<div class=\"board-page\" data-module=\"planning\">", planning);
-        Assert.Contains("data-action=\"confirm\" data-ref=\"confirm\">Confirmă planul</button>", planning);
+        Assert.Contains("aria-describedby=\"planning-checks planning-error\" disabled>Confirmă planul</button>", planning);
+        Assert.Contains("Grup de transport</label>", planning);
         Assert.Contains("<div class=\"board-map\" data-ref=\"map\" hidden></div>", planning);
 
         var trips = await TextAsync(browser, "/trips");
@@ -166,6 +167,8 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         var vehicles = await TextAsync(browser, "/vehicles");
         Assert.Contains("<div class=\"planner\" data-module=\"vehicles\">", vehicles);
         Assert.Contains("din <a href=\"/planning\">Planificare</a>.", vehicles);
+        Assert.Contains("aria-label=\"Unghiul de vizualizare\"", vehicles);
+        Assert.Contains("aria-label=\"Ordinea opririlor\"", vehicles);
         Assert.Contains("<title>Vehicule · Logistics</title>", vehicles);
 
         // fără Flotă, fără Vehicule; fără Planificare, nici Planificare, nici Curse (nici Flotă, care are nevoie de ea)
@@ -330,11 +333,14 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("Setările le poate schimba doar un administrator.", readOnly);
         Assert.Contains("<fieldset disabled=\"disabled\">", readOnly);
         Assert.Contains("data-module=\"settings\"", readOnly);
+        Assert.Contains("aria-label=\"Secțiuni setări\"", readOnly);
+        Assert.DoesNotContain("data-action=\"defaults\"", readOnly);
 
         using var admin = await LoginAsync("admin@example.com");
         var editable = await TextAsync(admin, "/settings");
         Assert.DoesNotContain("doar un administrator", editable);
         Assert.Contains("<fieldset>", editable);
+        Assert.Contains("data-action=\"defaults\"", editable);
     }
 
     [Fact]

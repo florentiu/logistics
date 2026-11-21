@@ -288,18 +288,6 @@
   min-height: 22rem;
   isolation: isolate;
   background: $surface-2;
-
-  .leaflet-popup-content {
-    max-width: calc(100vw - 5rem);
-    max-height: min(19rem, 39dvh);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-
-  // Comenzile din hartă pot acoperi meniul de realocare pe telefon.
-  &:has(.leaflet-popup) .leaflet-top {
-    visibility: hidden;
-  }
 }
 
 @include media-breakpoint-up(lg) {
@@ -359,15 +347,6 @@
     line-height: 2rem;
   }
 
-  .trips-map .leaflet-control-zoom a {
-    width: 44px;
-    height: 44px;
-    line-height: 44px;
-  }
-
-  .trips-map .map-assign-btn {
-    min-height: 44px;
-  }
 }
 
 // ---------- Marcaje pe hartă ----------

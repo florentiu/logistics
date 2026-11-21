@@ -35,6 +35,10 @@
   }
 }
 
+.loading-picker {
+  display: none;
+}
+
 .load-card {
   margin-bottom: 0.75rem;
 }
@@ -127,17 +131,39 @@
     justify-content: space-between;
   }
 
+  .loading-page.has-load-picker {
+    .loading-picker {
+      display: grid;
+      flex-basis: 100%;
+    }
+
+    .load-card:not(.is-selected) {
+      display: none;
+    }
+  }
+
+  .load-card .list-table {
+    max-block-size: min(22rem, 38dvh);
+  }
+
   .load-table :is(td, th) {
     padding-inline: 0.5rem;
   }
 
-  .load-cell-detail.d-sm-none {
-    white-space: nowrap;
+  .load-order-summary {
+    margin-top: 0.125rem;
+  }
+
+  .load-order-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem 0.5rem;
+    margin-top: 0.125rem;
   }
 }
 
 @media (pointer: coarse) {
-  .loading-toolbar .form-control,
+  .loading-toolbar :is(.form-control, .form-select),
   .load-action {
     min-height: 44px;
   }

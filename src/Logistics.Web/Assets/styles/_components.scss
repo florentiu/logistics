@@ -234,6 +234,39 @@
   gap: 1rem;
 }
 
+.dash-overview,
+.dash-transport {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dash-overview {
+  align-items: start;
+
+  @include media-breakpoint-up(lg) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+
+  .attention-panel {
+    min-width: 0;
+  }
+}
+
+.dash-attention-list {
+  max-block-size: 13rem;
+  overflow: auto;
+
+  .attention-text {
+    overflow-wrap: anywhere;
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
 .dash-heading {
   margin: 0 0 0.625rem;
   font-size: 0.9375rem;
@@ -241,19 +274,11 @@
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
-
-  @include media-breakpoint-down(lg) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 
   @include media-breakpoint-down(sm) {
     gap: 0.5rem;
-  }
-
-  @media (max-width: 359.98px) {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -269,7 +294,8 @@
   border-radius: $radius;
 
   @include media-breakpoint-down(sm) {
-    padding-inline: 0.75rem;
+    min-height: 0;
+    padding: 0.625rem;
   }
 
   &-label {
@@ -389,6 +415,62 @@
   }
 }
 
+@include media-breakpoint-down(sm) {
+  .dash-attention-list {
+    max-block-size: 10.5rem;
+  }
+
+  .dash-grid th,
+  .dash-grid td {
+    padding-inline: 0.5rem;
+    overflow-wrap: anywhere;
+  }
+
+  .dash-cost {
+    white-space: nowrap;
+  }
+
+  .dash-table-detail,
+  .dash-zone-methods {
+    color: $ink-2;
+    font-size: 0.75rem;
+  }
+
+  .dash-table-detail {
+    display: block;
+    margin-top: 0.125rem;
+  }
+
+  .dash-zone-methods {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    margin-top: 0.25rem;
+
+    > span {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.25rem;
+      min-width: 0;
+    }
+  }
+
+  .fleet-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25rem 0.5rem;
+
+    .progress {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+
+    .fleet-metrics {
+      font-size: 0.75rem;
+      text-align: end;
+    }
+  }
+}
+
 // ---------- Comenzi ----------
 
 // Bara de filtre și acțiuni. Pe ecrane înguste, controalele trec pe rândul următor.
@@ -456,96 +538,4 @@
     width: 14px;
     height: 14px;
   }
-}
-
-// ---------- Setări ----------
-
-.settings-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: $spacer;
-  align-items: start;
-
-  // câmpurile integrării unui transportator, sub rândul lui
-  .carrier-integration td {
-    background: $surface-2;
-  }
-
-  .carrier-integration-fields {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.5rem 0.75rem;
-
-    @include media-breakpoint-down(lg) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  // o secțiune pe toată lățimea (transportatorii: un tabel cu multe coloane)
-  .settings-wide {
-    grid-column: 1 / -1;
-  }
-
-  @include media-breakpoint-down(xl) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.settings-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem 1rem;
-
-  @include media-breakpoint-down(sm) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .form-label {
-    margin-bottom: 0.25rem;
-    font-size: 0.8125rem;
-    font-weight: 500;
-  }
-
-  .form-text {
-    margin-top: 0.2rem;
-    font-size: 12px;
-  }
-}
-
-.logo-field {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 1rem;
-}
-
-.logo-preview {
-  display: grid;
-  place-items: center;
-  width: 180px;
-  height: 90px;
-  flex-shrink: 0;
-  padding: 0.5rem;
-  // tablă de șah: se vede dacă logo-ul are fundal transparent
-  background: repeating-conic-gradient(var(--app-surface-2) 0% 25%, var(--app-surface) 0% 50%) 50% / 16px 16px;
-  border: $border-width solid $line;
-  border-radius: $radius;
-
-  img {
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-  }
-}
-
-.logo-controls {
-  flex: 1;
-  min-width: 220px;
-}
-
-.settings-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: $spacer;
 }

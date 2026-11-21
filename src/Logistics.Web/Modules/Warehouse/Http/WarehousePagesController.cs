@@ -1,5 +1,6 @@
 using Logistics.Warehouse;
 using Logistics.Web.Infrastructure;
+using Logistics.Web.Search;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Logistics.Web.Modules.Warehouse.Http;
@@ -20,13 +21,18 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
         return View("~/Modules/Warehouse/Views/Index.cshtml", StockPage.Of(await warehouse.StockAsync(cancellationToken).ConfigureAwait(false), (q ?? "").Trim()));
     }
 
-    /// <summary>Ce așteaptă în zona de recepție, cu raftul sugerat pentru fiecare produs.</summary>
+    /// <summary>Ce așteaptă în recepție, filtrat după cod sau produs (<c>?q=</c>), cu raftul sugerat.</summary>
     [HttpGet("warehouse/putaway")]
-    public async Task<IActionResult> PutawayAsync([FromServices] WarehouseService service, CancellationToken cancellationToken)
+    public async Task<IActionResult> PutawayAsync([FromServices] WarehouseService service, [FromQuery] string? q, CancellationToken cancellationToken)
     {
         var waiting = await service.WaitingAsync(cancellationToken).ConfigureAwait(false);
+        var query = (q ?? "").Trim();
+        var needle = AppSearch.Normalize(query);
+        IReadOnlyList<StockItem> shown = needle.Length == 0
+            ? waiting
+            : [.. waiting.Where(item => AppSearch.Normalize($"{item.ProductCode} {item.ProductName}").Contains(needle, StringComparison.Ordinal))];
         var suggestions = new Dictionary<string, string?>();
-        foreach (var item in waiting)
+        foreach (var item in shown)
         {
             suggestions[item.ProductCode] = (await service.SuggestAsync(item.ProductCode, cancellationToken).ConfigureAwait(false))?.Code;
         }
@@ -34,7 +40,7 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
 
         ViewData["Title"] = "Depozitare";
 
-        return View("~/Modules/Warehouse/Views/Putaway.cshtml", new PutawayPage(waiting, suggestions, racks));
+        return View("~/Modules/Warehouse/Views/Putaway.cshtml", new PutawayPage(shown, suggestions, racks, waiting.Count, query));
     }
 
     /// <summary>Culegerea: comenzile fără listă, listele de cules și ce e cules și așteaptă încărcarea.</summary>

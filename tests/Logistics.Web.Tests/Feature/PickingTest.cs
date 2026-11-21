@@ -91,7 +91,7 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
             page,
             StringComparison.Ordinal);
         Assert.Contains("&quot;location&quot;:null}]\"", page, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"mono\">18.11 17:00</td>", page, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"mono d-none d-sm-table-cell\">18.11 17:00</td>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("data-action=\"refill\"", page, StringComparison.Ordinal);
 
         Assert.Equal(
@@ -125,11 +125,11 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
 
         var page = await PageAsync("/warehouse/picking");
         Assert.Contains("incompletă", page, StringComparison.Ordinal);
-        Assert.Contains($"<tr data-pick=\"{id}\" data-order=\"{first}\">\n              <td class=\"mono fw-medium\">{first}</td>", page, StringComparison.Ordinal); // la expediere, fără rândurile listei
-        Assert.Contains("<td class=\"mono\">18.11 17:00</td>\n              <td>Ana Test</td>", page, StringComparison.Ordinal);
+        Assert.Contains($"<tr data-pick=\"{id}\" data-order=\"{first}\">\n              <td>\n                <span class=\"mono fw-medium\">{first}</span>", page, StringComparison.Ordinal); // la expediere, fără rândurile listei
+        Assert.Contains("<td class=\"mono d-none d-sm-table-cell\">18.11 17:00</td>\n              <td class=\"d-none d-sm-table-cell\">Ana Test</td>", page, StringComparison.Ordinal);
         Assert.Contains("data-action=\"load\">Încărcată</button>", page, StringComparison.Ordinal);
         Assert.Contains("<h2>La expediere</h2><span class=\"caps ms-auto\">1</span>", page, StringComparison.Ordinal);
-        Assert.Contains("<a href=\"/warehouse/picking\" title=\"Culeasă, așteaptă încărcarea\">9</a>", await PageAsync("/warehouse"), StringComparison.Ordinal);
+        Assert.Contains("<a href=\"/warehouse/picking\" title=\"Culeasă, așteaptă încărcarea\"><span class=\"d-sm-none\">La expediere</span> 9</a>", await PageAsync("/warehouse"), StringComparison.Ordinal);
 
         Assert.Equal("loaded", (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/load")).Body!["pick"]!["status"]!.GetValue<string>());
         await RefusedAsync($"/api/picks/{id}/pick", null);

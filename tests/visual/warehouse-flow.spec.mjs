@@ -11,7 +11,7 @@ const arrivalsPath = "/inbound?date=2026-11-20";
 async function expectStock(page, total, receiving, dispatch, shelves) {
   await page.goto(`/warehouse?q=${sku}`);
   const row = page.getByRole("region", { name: "Tabel stoc" }).getByRole("row", { name: new RegExp(sku) });
-  await expect(row.getByRole("cell")).toHaveText([sku, product, "BUC", total, receiving, dispatch, shelves]);
+  await expect(row.getByRole("cell")).toHaveText([sku, product, "BUC", total, receiving, dispatch, shelves], { useInnerText: true });
 }
 
 test("marfa bună trece din recepție pe raft, la culegere și la încărcare", async ({ page }) => {
@@ -22,7 +22,9 @@ test("marfa bună trece din recepție pe raft, la culegere și la încărcare", 
   const load = page.getByRole("region", { name: "Platformă curierat", exact: true });
   const loadAction = load.getByRole("button", { name: "Confirmă încărcarea" });
 
-  await test.step("Recepționează marfa și înregistrează diferențele", async () => {
+  await test.step("Recepționează marfa pe telefon și înregistrează diferențele", async () => {
+    const previousViewport = page.viewportSize();
+    await page.setViewportSize({ width: 390, height: 844 });
     await arrivalRow.getByRole("link", { name: "Recepție" }).click();
     const received = page.getByRole("spinbutton", { name: `Primit: ${product}` });
     const damaged = page.getByRole("spinbutton", { name: `Deteriorat: ${product}` });
@@ -39,7 +41,8 @@ test("marfa bună trece din recepție pe raft, la culegere și la încărcare", 
     await damaged.fill("3");
     await expect(page.getByText("lipsă 2 BUC, deteriorat 3 BUC")).toBeVisible();
     await confirm.click();
-    await expect(arrivalRow.getByText("Recepționată · cu diferențe")).toBeVisible();
+    await expect(arrivalRow.locator(".list-identity-detail .status-chip")).toHaveText("Recepționată · cu diferențe");
+    await page.setViewportSize(previousViewport);
     await page.getByRole("link", { name: "Neconformități", exact: true }).click();
     await expect(arrivalRow.getByText("lipsă 2 BUC, deteriorat 3 BUC")).toBeVisible();
 
@@ -102,11 +105,23 @@ test("marfa bună trece din recepție pe raft, la culegere și la încărcare", 
     const dispatch = page.getByRole("region", { name: "Liste la expediere" }).getByRole("row", { name: new RegExp(order) });
     await expect(open).toHaveCount(0);
     await expect(dispatch.getByText("incompletă")).toBeVisible();
+    const desktop = page.viewportSize();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(dispatch.getByText("Culeasă cu lipsuri")).toBeInViewport();
+    await expect(dispatch.getByRole("button", { name: "Încărcată", exact: true })).toBeInViewport();
+    await page.setViewportSize(desktop);
     await expectStock(page, "15", "—", "6", `${rack} 9`);
+    const wide = page.viewportSize();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const productRow = page.getByRole("region", { name: "Tabel stoc" }).getByRole("row", { name: new RegExp(sku) });
+    await expect(productRow.getByRole("link", { name: "La expediere 6", exact: true })).toHaveAttribute("href", "/warehouse/picking");
+    await page.setViewportSize(wide);
   });
 
-  await test.step("Încarcă comanda și verifică ieșirea mărfii din stoc", async () => {
+  await test.step("Încarcă comanda pe telefon și verifică ieșirea mărfii din stoc", async () => {
     await depotTabs.getByRole("link", { name: "Încărcare" }).click();
+    const previousViewport = page.viewportSize();
+    await page.setViewportSize({ width: 390, height: 844 });
     await expect(load.getByText("Gata de încărcare")).toBeVisible();
     await expect(load.getByText("O comandă cu lipsuri")).toBeVisible();
     const orderRow = load.getByRole("row", { name: new RegExp(order) });
@@ -115,6 +130,7 @@ test("marfa bună trece din recepție pe raft, la culegere și la încărcare", 
     await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "1 din 1 încărcate");
     await expect(loadAction).toHaveCount(0);
     await expect(orderRow.getByText("Lipsuri la culegere")).toBeVisible();
+    await page.setViewportSize(previousViewport);
     await expectStock(page, "9", "—", "—", `${rack} 9`);
   });
 });

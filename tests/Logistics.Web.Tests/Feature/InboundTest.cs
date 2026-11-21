@@ -183,11 +183,12 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("data-action=\"dock\">La rampă</button>", list, StringComparison.Ordinal);
         Assert.Contains($"<a class=\"btn btn-sm btn-primary\" href=\"/inbound/receive/{ids[2]}\">Recepție</a>", list, StringComparison.Ordinal);
         Assert.Contains("data-action=\"depart\">A plecat</button>", list, StringComparison.Ordinal);
+        Assert.Contains($"href=\"/inbound/receive/{ids[3]}\" aria-label=\"Detalii recepție AVZ-4\"", list, StringComparison.Ordinal);
         Assert.Contains($"<a class=\"btn btn-sm btn-outline-secondary\" href=\"/inbound/receive/{ids[4]}\">Detalii</a>", list, StringComparison.Ordinal);
         Assert.Contains($"<a class=\"btn btn-sm btn-outline-secondary\" href=\"/inbound/receive/{ids[5]}\">Detalii</a>", list, StringComparison.Ordinal);
         Assert.Contains($"<tr data-arrival=\"{ids[0]}\" data-number=\"AVZ-1\" data-plate=\"\" data-dock=\"1\">", list, StringComparison.Ordinal);
         Assert.Contains($"<tr data-arrival=\"{ids[1]}\" data-number=\"AVZ-2\" data-plate=\"B 1 ABC\" data-dock=\"2\">", list, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"mono\">10:00–11:00</td>", list, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"mono d-none d-sm-table-cell\">10:00–11:00</td>", list, StringComparison.Ordinal);
         Assert.Contains("<span class=\"status-chip is-danger\"><span class=\"statusbar-dot\" aria-hidden=\"true\"></span>Recepționată · cu diferențe</span>", list, StringComparison.Ordinal);
         Assert.Contains("<span class=\"status-chip\"><span class=\"statusbar-dot\" aria-hidden=\"true\"></span>Plecată</span>", list, StringComparison.Ordinal);
         Assert.Contains("<td class=\"mono\">—</td>", list, StringComparison.Ordinal); // fără număr auto
@@ -198,7 +199,7 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("data-number=\"AVZ-2\"", atGate, StringComparison.Ordinal);
         Assert.DoesNotContain("data-number=\"AVZ-1\"", atGate, StringComparison.Ordinal);
         Assert.Contains("class=\"status-menu-item is-warning active\" aria-current=\"page\"", atGate, StringComparison.Ordinal);
-        Assert.Contains("<input type=\"hidden\" name=\"status\" value=\"at_gate\">", atGate, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"at_gate\" selected=\"selected\">", atGate, StringComparison.Ordinal);
         Assert.Contains("1 din 6", atGate, StringComparison.Ordinal);
 
         // căutarea: avizul, furnizorul sau numărul auto, fără diacritice și litere mari
@@ -301,8 +302,8 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("<dd class=\"mono\">— · — · —</dd>", before, StringComparison.Ordinal);
         Assert.Contains("Recepția se face după ce camionul trage la rampă (Programată acum).", before, StringComparison.Ordinal);
         Assert.Contains("<a class=\"btn btn-sm btn-outline-secondary\" href=\"/inbound?date=2026-11-18\">← Sosirile zilei</a>", before, StringComparison.Ordinal);
-        Assert.Contains("<tr data-line=\"SKU-1\" data-expected=\"96\" data-unit=\"BUC\">", before, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"num\">—</td>", before, StringComparison.Ordinal); // nimic primit încă
+        Assert.Contains("<tr data-line=\"SKU-1\" data-expected=\"96\" data-unit=\"BUC\" data-has-issue=\"false\">", before, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"num d-none d-sm-table-cell\">—</td>", before, StringComparison.Ordinal); // nimic primit încă
 
         await StepAsync(browser, id, "check-in", new JsonObject { ["plate"] = "B 214 MKD" });
         app.Clock.Advance(TimeSpan.FromMinutes(5));
@@ -321,8 +322,8 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         var after = await PageAsync(browser, $"/inbound/receive/{id}");
         Assert.Contains("<dd class=\"mono\">B 214 MKD</dd>", after, StringComparison.Ordinal);
         Assert.Contains("<dd class=\"mono\">17:00 · 17:05 · 17:05</dd>", after, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"text-danger\">lipsă 6 BUC, deteriorat 2 BUC</td>", after, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"cell-muted\">—</td>", after, StringComparison.Ordinal); // prosoapele au venit toate
+        Assert.Contains("<td class=\"d-none d-sm-table-cell text-danger\">lipsă 6 BUC, deteriorat 2 BUC</td>", after, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"d-none d-sm-table-cell cell-muted\">—</td>", after, StringComparison.Ordinal); // prosoapele au venit toate
         Assert.Contains("Diferențe lămurite la 18.11 17:10: Furnizorul trimite diferența", after, StringComparison.Ordinal);
         Assert.Contains("<span class=\"status-chip is-success\">", after, StringComparison.Ordinal);
         Assert.DoesNotContain("trage la rampă", after, StringComparison.Ordinal); // recepționată

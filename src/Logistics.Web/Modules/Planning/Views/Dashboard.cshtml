@@ -1,14 +1,19 @@
-@* Panoul principal (/): indicatorii zilei, ce e de rezolvat, metodele și zonele. *@
+@* Panoul principal (/): operațiunile de rezolvat, indicatorii zilei, transportul și zonele. *@
 <div class="dash" data-module="dashboard">
-  <section aria-labelledby="dash-activity">
-    <h2 class="dash-heading" id="dash-activity">Activitatea de azi</h2>
-    <div class="kpi-grid" data-ref="kpis"></div>
-  </section>
+  <div class="dash-overview">
+    @await Html.PartialAsync("~/Views/Shared/_Attention.cshtml")
 
-  @await Html.PartialAsync("~/Views/Shared/_Attention.cshtml")
+    <section aria-labelledby="dash-activity">
+      <h2 class="dash-heading" id="dash-activity">Activitatea de azi</h2>
+      <div class="kpi-grid" data-ref="kpis"><p class="small text-body-secondary" role="status">Se încarcă planul…</p></div>
+    </section>
+  </div>
 
   <div class="dash-grid">
-    <section class="app-card" data-ref="methods"></section>
-    <section class="app-card" data-ref="zones"></section>
+    <div class="dash-transport">
+      <section class="app-card" data-ref="methods" aria-labelledby="dash-methods-title" hidden></section>
+      <section class="app-card" data-ref="fleet" aria-labelledby="dash-fleet-title" hidden></section>
+    </div>
+    <section class="app-card" data-ref="zones" aria-labelledby="dash-zones-title" hidden></section>
   </div>
 </div>

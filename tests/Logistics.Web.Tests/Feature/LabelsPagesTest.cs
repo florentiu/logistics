@@ -41,7 +41,8 @@ public sealed class LabelsPagesTest(TestDatabase database) : IAsyncLifetime
         var page = await PageAsync("/labels");
 
         Assert.Contains("<title>Foi colete · Logistics</title>", page, StringComparison.Ordinal);
-        Assert.Contains("<div class=\"labels-page\" data-module=\"labels\">", page, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"labels-page\" data-module=\"labels\" data-view=\"list\">", page, StringComparison.Ordinal);
+        Assert.Contains("aria-label=\"Flux foi colete\"", page, StringComparison.Ordinal);
         Assert.Contains("<iframe title=\"Previzualizarea foii coletului\" data-ref=\"frame\"></iframe>", page, StringComparison.Ordinal);
     }
 

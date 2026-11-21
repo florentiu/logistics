@@ -1,18 +1,28 @@
-@* Planul zilei: coloanele pe metode și mașini, sau harta; mutările și confirmarea (Assets/pages/planning.js). *@
 <div class="board-page" data-module="planning">
-  <div class="board-toolbar">
-    <span class="board-stats" data-ref="stats"></span>
+  <section class="board-toolbar app-card" aria-label="Starea planului de azi">
+    <div class="board-toolbar-main">
+      <div class="board-stats" data-ref="stats">Se încarcă planul…</div>
 
-    <div class="board-actions">
-      <div class="btn-group btn-group-sm" role="group" aria-label="Vizualizare">
-        <button type="button" class="btn btn-outline-secondary active" data-view="board">Coloane</button>
-        <button type="button" class="btn btn-outline-secondary" data-view="map">Hartă</button>
+      <div class="board-actions">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Vizualizare">
+          <button type="button" class="btn btn-outline-secondary active" data-view="board" aria-pressed="true"><span class="d-none d-lg-inline">Coloane</span><span class="d-lg-none">Grupuri</span></button>
+          <button type="button" class="btn btn-outline-secondary" data-view="map" aria-pressed="false">Hartă</button>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="clear-moves" data-ref="clear" disabled>Anulează mutările</button>
+        <button type="button" class="btn btn-sm btn-primary" data-action="confirm" data-ref="confirm" aria-describedby="planning-checks planning-error" disabled>Confirmă planul</button>
       </div>
-      <button type="button" class="btn btn-sm btn-outline-secondary" data-action="clear-moves">Anulează mutările</button>
-      <button type="button" class="btn btn-sm btn-primary" data-action="confirm" data-ref="confirm">Confirmă planul</button>
     </div>
+    <div class="board-checks" id="planning-checks" data-ref="checks" hidden></div>
+    <p class="board-confirm-error" id="planning-error" data-ref="confirm-error" role="alert" hidden></p>
+  </section>
+
+  <div class="board-group-picker list-filter d-lg-none" data-ref="group-picker" hidden>
+    <label for="planning-group">Grup de transport</label>
+    <select class="form-select form-select-sm" id="planning-group" data-ref="group" aria-controls="planning-board"></select>
   </div>
 
-  <div class="board" data-ref="board"></div>
+  <div class="board" id="planning-board" data-ref="board"></div>
   <div class="board-map" data-ref="map" hidden></div>
+
+  @await Html.PartialAsync("~/Views/Shared/_ActionModal.cshtml")
 </div>

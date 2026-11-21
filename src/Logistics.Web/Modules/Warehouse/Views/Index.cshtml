@@ -6,7 +6,7 @@
 }
 <div class="stock-page list-page" data-module="warehouse">
   <section class="list-panel app-card" aria-label="Lista produselor din stoc">
-    <form method="get" action="@Url.Content("~/warehouse")" class="list-filters" data-ref="filters" aria-label="Filtre pentru stoc">
+    <form method="get" action="@Url.Content("~/warehouse")" class="list-filters list-filters-inline" data-ref="filters" aria-label="Filtre pentru stoc">
       <div class="list-filter list-search">
         <label for="stock-query">Căutare</label>
         <input type="search" id="stock-query" name="q" value="@Model.Query" class="form-control form-control-sm" placeholder="Cod, produs sau locație">
@@ -21,47 +21,48 @@
     </form>
 
     <div class="list-table" role="region" aria-label="Tabel stoc" tabindex="0">
-      <table class="table table-striped table-hover align-middle app-table stock-table">
-        <thead>
-          <tr>
-            <th scope="col">Cod</th>
-            <th scope="col">Produs</th>
-            <th scope="col">UM</th>
-            <th scope="col" class="num">Total</th>
-            <th scope="col" class="num">În recepție</th>
-            <th scope="col" class="num">La expediere</th>
-            <th scope="col">Pe rafturi</th>
+      <table class="table table-striped table-hover align-middle app-table stock-table" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader" class="d-none d-sm-table-cell">Cod</th>
+            <th scope="col" role="columnheader">Produs</th>
+            <th scope="col" role="columnheader" class="d-none d-sm-table-cell">UM</th>
+            <th scope="col" role="columnheader" class="num">Total</th>
+            <th scope="col" role="columnheader" class="num d-none d-sm-table-cell">În recepție</th>
+            <th scope="col" role="columnheader" class="num d-none d-sm-table-cell">La expediere</th>
+            <th scope="col" role="columnheader" class="d-none d-sm-table-cell">Pe rafturi</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           @foreach (var p in Model.Products)
           {
-            <tr>
-              <td class="mono fw-medium">@p.Code</td>
-              <td>@p.Name</td>
-              <td>@p.Unit</td>
-              <td class="num fw-medium">@RomanianFormat.Quantity(p.Total)</td>
-              <td class="num">
+            <tr role="row">
+              <td class="stock-code mono fw-medium" role="cell">@p.Code</td>
+              <td class="stock-name" role="cell">@p.Name</td>
+              <td class="d-none d-sm-table-cell" role="cell">@p.Unit</td>
+              <td class="stock-total num fw-medium" role="cell">@RomanianFormat.Quantity(p.Total)<span class="d-sm-none text-body-secondary fw-normal"> @p.Unit</span></td>
+              <td class="@Css.Classes("stock-balance num", ("d-none d-sm-table-cell", p.Receiving <= 0))" role="cell">
                 @if (p.Receiving > 0)
                 {
-                  <a href="@Url.Content("~/warehouse/putaway")" class="status-chip is-warning" title="De depozitat"><span class="statusbar-dot" aria-hidden="true"></span>@RomanianFormat.Quantity(p.Receiving)</a>
+                  <a href="@Url.Content("~/warehouse/putaway" + QueryString.Create("q", p.Code))" class="status-chip is-warning" title="De depozitat"><span class="statusbar-dot" aria-hidden="true"></span><span class="d-sm-none">În recepție</span> @RomanianFormat.Quantity(p.Receiving)</a>
                 }
                 else
                 {
                   <span class="cell-muted">—</span>
                 }
               </td>
-              <td class="num">
+              <td class="@Css.Classes("stock-balance num", ("d-none d-sm-table-cell", p.Dispatch <= 0))" role="cell">
                 @if (p.Dispatch > 0)
                 {
-                  <a href="@Url.Content("~/warehouse/picking")" title="Culeasă, așteaptă încărcarea">@RomanianFormat.Quantity(p.Dispatch)</a>
+                  <a href="@Url.Content("~/warehouse/picking")" title="Culeasă, așteaptă încărcarea"><span class="d-sm-none">La expediere</span> @RomanianFormat.Quantity(p.Dispatch)</a>
                 }
                 else
                 {
                   <span class="cell-muted">—</span>
                 }
               </td>
-              <td>
+              <td class="@Css.Classes("stock-racks", ("d-none d-sm-table-cell", p.Racks.Count == 0))" role="cell">
+                <span class="stock-racks-label d-sm-none">Pe rafturi</span>
                 <span class="stock-places">
                   @foreach (var (code, quantity) in p.Racks)
                   {
@@ -73,7 +74,7 @@
           }
           @if (Model.Products.Count == 0)
           {
-            <tr><td colspan="7" class="text-center cell-muted py-4">
+            <tr role="row"><td colspan="7" role="cell" class="stock-empty text-center cell-muted py-4">
               @(Model.Total == 0 ? "Stocul e gol. Marfa intră aici la recepția sosirilor, apoi se depozitează pe rafturi." : "Niciun produs pentru căutarea aleasă.")
             </td></tr>
           }

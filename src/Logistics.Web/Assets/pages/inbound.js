@@ -1,6 +1,6 @@
 import { Modal } from "bootstrap";
 import { api } from "../app/store.js";
-import { esc, num } from "../app/format.js";
+import { count, esc } from "../app/format.js";
 import { fitEditorViewport } from "../app/editor-viewport.js";
 import { toast } from "../app/toast.js";
 import { visit } from "../navigator.js";
@@ -25,6 +25,22 @@ export function mount(root, page) {
 
   const form = ref("receive-form");
   if (form && form.querySelector("input")) receiving(form, ref, page);
+
+  const receiptFilter = ref("receipt-filter");
+  if (receiptFilter) {
+    const lines = [...root.querySelectorAll("#receipt-lines [data-line]")];
+    const countLabel = ref("receipt-count");
+    const filterReceipt = () => {
+      let visible = 0;
+      for (const line of lines) {
+        line.hidden = receiptFilter.checked && line.dataset.hasIssue !== "true";
+        if (!line.hidden) visible++;
+      }
+      countLabel.textContent = visible.toLocaleString("ro-RO");
+    };
+    receiptFilter.addEventListener("change", filterReceipt);
+    filterReceipt();
+  }
 }
 
 /** Pașii din listă și din neconformități, printr-o fereastră. */
@@ -143,8 +159,11 @@ function actions(root, page, modalEl, ref) {
 function receiving(form, ref, page) {
   fitEditorViewport(form, page);
   const rows = [...form.querySelectorAll("[data-line]")];
+  const nextIssue = ref("next-issue");
+  let issues = [];
+  let currentIssue = null;
   const value = (row, name) => Number(row.querySelector(`[name="${name}"]`).value || 0);
-  const qty = (n) => num(n, Number.isInteger(n) ? 0 : 2); // întregi fără zecimale, restul cu două
+  const qty = (n) => n.toLocaleString("ro-RO", { maximumFractionDigits: 3 });
 
   // ca ArrivalLine::issue(): „lipsă 4 BUC, deteriorat 1 BUC”
   function difference(row) {
@@ -160,17 +179,26 @@ function receiving(form, ref, page) {
   }
 
   function update() {
-    let withIssues = 0;
-    for (const row of rows) {
+    issues = rows.filter((row) => {
       const parts = difference(row);
       const cell = row.querySelector('[data-ref="issue"]');
       cell.textContent = parts.length ? parts.join(", ") : "—";
       cell.classList.toggle("text-danger", parts.length > 0);
       cell.classList.toggle("cell-muted", parts.length === 0);
-      if (parts.length) withIssues++;
-    }
-    ref("summary").textContent = withIssues ? `${withIssues} ${withIssues === 1 ? "produs cu diferențe" : "produse cu diferențe"}: ajung în Neconformități` : "Totul a venit cum s-a anunțat.";
+      return parts.length > 0;
+    });
+    nextIssue.hidden = issues.length === 0;
+    ref("summary").textContent = issues.length
+      ? count(issues.length, "produs cu diferențe", "produse cu diferențe")
+      : "Totul a venit cum s-a anunțat.";
   }
+
+  nextIssue.addEventListener("click", () => {
+    if (!issues.length) return;
+    currentIssue = issues[(issues.indexOf(currentIssue) + 1) % issues.length];
+    currentIssue.focus({ preventScroll: true });
+    currentIssue.scrollIntoView({ block: "nearest" });
+  });
 
   form.addEventListener("input", update);
   update();

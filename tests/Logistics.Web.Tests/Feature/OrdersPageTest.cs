@@ -153,7 +153,7 @@ public sealed class OrdersPageTest(TestDatabase database) : IAsyncLifetime
         var order = (await database.RowsAsync("SELECT * FROM orders WHERE number = @number", new { number }))[0]!;
         var row = Row(await PageAsync("/orders"), number);
 
-        Assert.Contains($"<td>{order["city"]}, {order["county"]}</td>", row, StringComparison.Ordinal);
+        Assert.Contains($"<td class=\"d-none d-sm-table-cell\">{order["city"]}, {order["county"]}</td>", row, StringComparison.Ordinal);
         Assert.Contains($"<td>{Logistics.Geo.Locations.Zones[order["zone"]!.GetValue<string>()]}</td>", row, StringComparison.Ordinal); // numele zonei, nu cheia
         Assert.Contains($"<td class=\"num\">{RomanianFormat.Number(order["volume_m3"]!.GetValue<double>(), 1)} m³</td>", row, StringComparison.Ordinal);
         Assert.Contains($"<td>{DateTime.Parse(order["received_at"]!.GetValue<string>(), System.Globalization.CultureInfo.InvariantCulture):HH:mm}</td>", row, StringComparison.Ordinal);

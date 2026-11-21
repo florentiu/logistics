@@ -5,7 +5,7 @@ import { token } from "../app/format.js";
 // Baza pentru orice scenă 3D: renderer, cameră, controale cu mouse-ul,
 // redimensionare după container și bucla de randare. dispose() le oprește pe toate
 // (la plecarea de pe pagină: altfel bucla și contextul WebGL rămân pornite).
-export function createViewport(container, { background = token("surface", "#ffffff") } = {}) {
+export function createViewport(container, { background = token("surface", "#ffffff"), onResize, onFrame } = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(background);
 
@@ -14,6 +14,7 @@ export function createViewport(container, { background = token("surface", "#ffff
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
+  renderer.domElement.setAttribute("aria-hidden", "true");
   container.appendChild(renderer.domElement);
 
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -26,6 +27,7 @@ export function createViewport(container, { background = token("surface", "#ffff
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
+    onResize?.(w, h);
   }
   const observer = new ResizeObserver(resize);
   observer.observe(container);
@@ -34,6 +36,7 @@ export function createViewport(container, { background = token("surface", "#ffff
   renderer.setAnimationLoop(() => {
     controls.update();
     renderer.render(scene, camera);
+    onFrame?.();
   });
 
   function dispose() {

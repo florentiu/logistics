@@ -55,7 +55,9 @@ public sealed record StockPage(IReadOnlyList<StockProduct> Products, int Total, 
 /// <param name="Items">Ce așteaptă în zona de recepție, cel mai vechi întâi.</param>
 /// <param name="Suggestions">Cod produs → raftul sugerat (null: niciun loc).</param>
 /// <param name="Racks">Rafturile neblocate.</param>
-public sealed record PutawayPage(IReadOnlyList<StockItem> Items, IReadOnlyDictionary<string, string?> Suggestions, IReadOnlyList<Location> Racks);
+/// <param name="Total">Numărul de produse de depozitat înainte de filtrare.</param>
+/// <param name="Query">Căutare după cod sau denumire.</param>
+public sealed record PutawayPage(IReadOnlyList<StockItem> Items, IReadOnlyDictionary<string, string?> Suggestions, IReadOnlyList<Location> Racks, int Total, string Query);
 
 /// <summary>Pagina Culegere.</summary>
 /// <param name="Pending">Comenzile recente fără listă de culegere.</param>

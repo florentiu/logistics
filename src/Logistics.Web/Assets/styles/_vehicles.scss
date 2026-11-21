@@ -1,106 +1,105 @@
 @use "config" as *;
 
-// Vehicule: mașinile flotei | încărcarea în 3D | opririle
-
 .planner {
-  flex: 1;
-  min-height: 0;
   display: grid;
-  grid-template-columns: 270px minmax(0, 1fr) 320px;
-  gap: $spacer;
-
-  @include media-breakpoint-down(xl) {
-    flex: none;
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.planner-col {
-  display: flex;
-  flex-direction: column;
+  flex: 1;
+  grid-template-columns: minmax(12rem, 19%) minmax(0, 1fr) minmax(15rem, 24%);
+  grid-template-rows: minmax(0, 1fr);
   gap: 0.75rem;
   min-height: 0;
-  min-width: 0;
 }
 
-.planner-heading {
-  @include label;
+.planner-picker {
+  display: none;
 }
 
-// ---------- Lista de mașini ----------
-
-.vehicle-list {
+.planner-fleet,
+.planner-main,
+.planner-scene,
+.stops-panel {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  min-width: 0;
   min-height: 0;
-  overflow-y: auto;
+}
 
-  @include media-breakpoint-down(xl) {
-    flex-direction: row;
-    overflow-x: auto;
-    padding-bottom: 4px;
-  }
+.planner-main {
+  gap: 0.625rem;
+}
+
+.planner .app-card-head {
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+
+.vehicle-list,
+.stops-list {
+  min-height: 0;
+  overflow: auto;
 }
 
 .vehicle-item {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  width: 100%;
-  padding: 0.75rem;
-  text-align: left;
-  text-decoration: none;
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.625rem 0.75rem;
+  border-inline-start: 3px solid transparent;
   color: $ink;
-  background: $surface;
-  border: $border-width solid $line;
-  border-radius: $radius;
-  cursor: pointer;
-  @include transition(border-color 0.15s);
+  text-decoration: none;
+
+  + .vehicle-item {
+    border-top: $border-width solid $line;
+  }
 
   &:hover {
-    border-color: $ink-3;
+    color: $ink;
+    background: $surface-2;
   }
 
-  &.active {
-    border-color: $ink;
-    outline: 1px solid $ink;
+  &[aria-current="true"] {
+    border-inline-start-color: $accent;
+    background: $accent-soft;
+  }
+
+  &:focus-visible {
     outline-offset: -2px;
-  }
-
-  @include media-breakpoint-down(xl) {
-    flex: 0 0 230px;
   }
 
   &-head {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    align-items: flex-start;
-    gap: 0.5rem;
+    align-items: start;
+    gap: 0.25rem 0.5rem;
+    font-size: 0.8125rem;
+
+    > div {
+      min-width: 0;
+    }
   }
 }
 
-.vehicle-plate {
-  display: block;
+.vehicle-plate,
+.summary-plate {
   font-family: $font-mono;
-  font-weight: 500;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .vehicle-type {
   display: block;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: $ink-2;
+  overflow-wrap: anywhere;
 }
 
-.mini-meter {
-  display: block;
-  font-size: 12px;
+.vehicle-mini-meter {
+  font-size: 0.75rem;
   color: $ink-2;
 
-  &-label {
+  > div:first-child {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 3px;
+    margin-bottom: 0.125rem;
   }
 
   .progress {
@@ -108,163 +107,297 @@
   }
 }
 
-// ---------- Mașina selectată ----------
+.vehicle-summary {
+  flex-shrink: 0;
+  padding: 0.625rem 0.875rem;
 
-.summary {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: 1rem 1.25rem;
+  .alert {
+    margin-top: 0.625rem;
+  }
 }
 
-.summary-head {
+.vehicle-summary-head {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 0.5rem 1rem;
+  align-items: start;
+  gap: 0.25rem 0.75rem;
 }
 
 .summary-plate {
-  font-size: 1.125rem;
-  font-family: $font-mono;
-  font-weight: 500;
-}
-
-.summary-meta,
-.summary-count {
-  font-size: 0.875rem;
-  color: $ink-2;
-}
-
-.summary-count strong {
-  font-size: 1.25rem;
-  color: $ink;
+  margin: 0 0 0.125rem;
+  font-size: 1rem;
 }
 
 .summary-meters {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-
-  @include media-breakpoint-down(sm) {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  gap: 0.625rem 1rem;
+  margin-top: 0.5rem;
 }
 
-.meter {
+.vehicle-meter {
   min-width: 0;
 
   &-label {
-    font-size: 12px;
+    font-size: 0.75rem;
     color: $ink-2;
   }
 
   &-value {
-    margin-bottom: 6px;
-    font-size: 0.875rem;
+    margin-bottom: 0.25rem;
+    font-size: 0.8125rem;
     color: $ink-2;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 
     strong {
-      font-size: 1rem;
-      font-weight: 600;
       color: $ink;
     }
   }
 
   .progress {
-    --#{$prefix}progress-height: 6px;
+    --#{$prefix}progress-height: 5px;
+  }
+}
+
+.planner-scene {
+  flex: 1;
+  overflow: hidden;
+}
+
+.planner-camera,
+.planner-selection {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.planner-camera {
+  border-bottom: $border-width solid $line;
+
+  [data-zoom] {
+    min-width: 34px;
+    font-size: 1rem;
+    line-height: 1;
   }
 }
 
 .planner-main .viewport {
-  flex: 1;
-  min-height: 320px;
-
-  @include media-breakpoint-down(xl) {
-    flex: none;
-    height: 420px;
-  }
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  background: $surface-2;
 }
 
-// ---------- Opriri ----------
+.vehicle-landmark {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  padding: 0.1875rem 0.4375rem;
+  border: $border-width solid $line-strong;
+  border-radius: $radius;
+  background: $surface;
+  color: $ink;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  pointer-events: none;
+}
 
-.stops-panel {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+.planner-selection {
+  min-height: 44px;
+  justify-content: space-between;
+  border-top: $border-width solid $line;
+  font-size: 0.75rem;
+  color: $ink-2;
 
-  @include media-breakpoint-down(xl) {
-    max-height: 560px;
+  strong {
+    display: block;
+    color: $ink;
   }
 }
 
 .stops-list {
   flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 0.25rem 0;
-}
 
-.stops-foot {
-  padding: 0.65rem 1rem;
-  font-size: 12px;
-  color: $ink-2;
-  border-top: $border-width solid $line;
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li + li {
+    border-top: $border-width solid $line;
+  }
 }
 
 .stop-item {
   display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.5rem 1rem;
-  cursor: pointer;
+  align-items: start;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-inline-start: 3px solid transparent;
+  background: $surface;
+  color: $ink;
+  font-size: 0.8125rem;
+  text-align: start;
 
   &:hover {
     background: $surface-2;
   }
 
-  &.is-highlighted {
+  &[aria-pressed="true"] {
+    border-inline-start-color: $accent;
     background: $accent-soft;
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
   }
 }
 
 .stop-num {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  padding-inline: 0.1875rem;
   flex-shrink: 0;
+  border: $border-width solid var(--stop-color);
   border-radius: $radius;
-  font-size: 12px;
+  background: $surface;
+  color: $ink;
+  font-size: 0.6875rem;
   font-weight: 600;
-  color: var(--app-on-stop);
 }
 
 .stop-info {
-  flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .stop-city {
-  font-size: 0.875rem;
-  font-weight: 500;
+  display: block;
+  font-weight: 600;
 }
 
-.stop-meta {
-  font-size: 12px;
+.stop-code,
+.stop-meta,
+.stops-foot {
+  font-size: 0.75rem;
   color: $ink-2;
-  @include text-truncate();
 }
 
-.stops-empty {
-  padding: 2rem 1rem;
-  text-align: center;
-  font-size: 0.875rem;
+.stop-code {
+  margin-inline-start: 0.25rem;
+  font-weight: 400;
+}
+
+.stops-foot {
+  flex-shrink: 0;
+  padding: 0.5rem 0.75rem;
+  border-top: $border-width solid $line;
+}
+
+.vehicle-empty {
+  margin: 0;
+  padding: 0.75rem;
+  font-size: 0.8125rem;
   color: $ink-2;
+}
+
+@include media-breakpoint-down(xl) {
+  .planner {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .planner-picker {
+    display: grid;
+    grid-column: 1 / -1;
+  }
+
+  .planner-fleet {
+    display: none;
+  }
+}
+
+@include media-breakpoint-down(md) {
+  .planner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .planner-picker {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.75rem;
+  }
+
+  .vehicle-summary-head {
+    .summary-plate {
+      @include visually-hidden();
+    }
+
+    .vehicle-stop-count {
+      display: none;
+    }
+  }
+
+  .planner-scene > .app-card-head {
+    @include visually-hidden();
+  }
+
+  .planner-main .viewport {
+    flex: 0 0 clamp(10rem, 23dvh, 16rem);
+  }
+
+  .stops-panel {
+    min-height: 12rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .planner :is(.btn, .form-select, .stop-item) {
+    min-height: 44px;
+  }
+
+  .planner-camera [data-zoom] {
+    min-width: 44px;
+  }
+}
+
+@media (max-height: 680px) {
+  .planner {
+    flex: none;
+  }
+
+  .planner-main .viewport {
+    min-height: 13rem;
+  }
+
+  .stops-panel {
+    max-height: 20rem;
+  }
+}
+
+@include media-breakpoint-down(md) {
+  @media (max-height: 780px) {
+    .planner {
+      flex: none;
+    }
+
+    .stops-panel {
+      max-height: 18rem;
+    }
+  }
 }

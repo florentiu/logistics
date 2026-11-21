@@ -147,11 +147,11 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
 
         var stock = await PageAsync("/warehouse");
         Assert.Contains("2 din 2 produse", stock, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"num fw-medium\">94</td>", stock, StringComparison.Ordinal);
-        Assert.Contains("<a href=\"/warehouse/putaway\" class=\"status-chip is-warning\" title=\"De depozitat\"><span class=\"statusbar-dot\" aria-hidden=\"true\"></span>24</a>", stock, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"stock-total num fw-medium\" role=\"cell\">94", stock, StringComparison.Ordinal);
+        Assert.Contains("<a href=\"/warehouse/putaway?q=SKU-1\" class=\"status-chip is-warning\" title=\"De depozitat\"><span class=\"statusbar-dot\" aria-hidden=\"true\"></span><span class=\"d-sm-none\">În recepție</span> 24</a>", stock, StringComparison.Ordinal);
         Assert.Contains("<a class=\"stock-place\" href=\"/warehouse/locations?q=A-01-1\"><span class=\"mono\">A-01-1</span> 50</a>", stock, StringComparison.Ordinal);
         Assert.Contains("<a class=\"stock-place\" href=\"/warehouse/locations?q=B-04-2\"><span class=\"mono\">B-04-2</span> 20</a>", stock, StringComparison.Ordinal);
-        Assert.Contains(">30</a>", stock, StringComparison.Ordinal); // prosoapele, toate în recepție
+        Assert.Contains("</span> 30</a>", stock, StringComparison.Ordinal); // prosoapele, toate în recepție
         Assert.Equal(2, Regex.Count(stock, "class=\"stock-place\"")); // recepția nu e un raft
         Assert.Equal(2, Regex.Count(stock, "<span class=\"cell-muted\">—</span>")); // nimic la expediere
 
@@ -159,9 +159,9 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         var byRack = await PageAsync("/warehouse?q=+b-04+");
         Assert.Contains("1 din 2 produse", byRack, StringComparison.Ordinal);
         Assert.Contains("href=\"/warehouse\">Resetează filtrele</a>", byRack, StringComparison.Ordinal);
-        Assert.Contains("<td>Tricouri din bumbac</td>", byRack, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"stock-name\" role=\"cell\">Tricouri din bumbac</td>", byRack, StringComparison.Ordinal);
         Assert.Contains("value=\"b-04\"", byRack, StringComparison.Ordinal);
-        Assert.Contains("<td>Prosoape din bumbac</td>", await PageAsync("/warehouse?q=prosoape"), StringComparison.Ordinal);
+        Assert.Contains("<td class=\"stock-name\" role=\"cell\">Prosoape din bumbac</td>", await PageAsync("/warehouse?q=prosoape"), StringComparison.Ordinal);
         Assert.DoesNotContain("Tricouri", await PageAsync("/warehouse?q=prosoape"), StringComparison.Ordinal);
         Assert.Contains("Niciun produs pentru căutarea aleasă.", await PageAsync("/warehouse?q=nimic"), StringComparison.Ordinal);
     }
@@ -175,7 +175,7 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         var one = await PageAsync("/warehouse/putaway");
         Assert.Contains("Un produs așteaptă în zona de recepție", one, StringComparison.Ordinal);
         Assert.Contains("În recepție de la 18.11 13:50", one, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"num\">10 BUC</td>", one, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"num d-none d-sm-table-cell\">10 BUC</td>", one, StringComparison.Ordinal);
         Assert.Contains("<option value=\"A-01-1\"></option>", one, StringComparison.Ordinal);
         Assert.Contains("data-action=\"putaway\">Depozitează</button>", one, StringComparison.Ordinal);
 
@@ -189,6 +189,12 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("data-suggested=\"\"", none, StringComparison.Ordinal);
         Assert.Contains("Niciun raft liber", none, StringComparison.Ordinal);
         Assert.DoesNotContain("<option", none, StringComparison.Ordinal); // rafturile blocate nu se oferă
+
+        var filtered = await PageAsync("/warehouse/putaway?q=tr%C3%ADCOURI");
+        Assert.Contains("data-product=\"SKU-1\"", filtered, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-product=\"SKU-2\"", filtered, StringComparison.Ordinal);
+        Assert.Contains("1 din 2 produse de depozitat", filtered, StringComparison.Ordinal);
+        Assert.Contains("Niciun produs de depozitat pentru căutarea aleasă.", await PageAsync("/warehouse/putaway?q=nimic"), StringComparison.Ordinal);
     }
 
     [Fact]

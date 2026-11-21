@@ -1,350 +1,460 @@
 import { count, esc, http, methodDot, url } from "../app/format.js";
+import { fitEditorViewport } from "../app/editor-viewport.js";
 import { toast } from "../app/toast.js";
 import { api } from "../app/store.js";
 
-// Foi colete: alegi fiecare colet, îi vezi foaia din tiplă și o printezi doar pe ea.
-// Foaia vine de la server (/labels/parcel/{comanda}/{n}?embed=1), într-un iframe la mărimea A6.
-
 const A6 = { w: 396.85, h: 559.37 }; // 105 × 148 mm în pixeli CSS
+const GROUPS = [
+  { title: "Destinatar", level: "comanda", keys: ["recipient.name", "recipient.street", "recipient.city", "recipient.county", "recipient.postal", "recipient.cui"] },
+  { title: "Transport", level: "comanda", keys: ["date", "transport.label", "transport.plate", "transport.destination", "transport.stop", "transport.uit", "transport.awb"] },
+  { title: "Acest colet", level: "colet", keys: ["content.name", "content.qty", "content.unit", "content.dims", "content.kg", "notes"] },
+];
 
-// greutatea coletului, ca pe foaie: „9,5 kg”
 const weight = (n) => `${Number(n).toLocaleString("ro-RO", { maximumFractionDigits: 3 })} kg`;
+const fold = (text) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("ro-RO");
 
-const tomorrow = () => {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
+function tomorrow() {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+const codeOf = ({ order, n }) => `${order}-${String(n).padStart(2, "0")}`;
+const parcelPath = ({ order, n }) => `${encodeURIComponent(order)}/${n}`;
 
 export async function mount(root, page) {
   const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
+  const action = (name) => root.querySelector(`[data-action="${name}"]`);
   const els = {
-    list: ref("list"),
-    search: ref("search"),
-    date: ref("date"),
-    head: ref("head"),
-    stage: ref("stage"),
-    wrap: ref("wrap"),
-    frame: ref("frame"),
-    open: ref("open"),
-    orderAll: ref("order-all"),
-    prev: root.querySelector('[data-action="prev"]'),
-    next: root.querySelector('[data-action="next"]'),
-    form: ref("form"),
+    list: ref("list"), search: ref("search"), date: ref("date"), summary: ref("list-summary"),
+    selection: ref("selection"), placeholder: ref("placeholder"), head: ref("head"), body: ref("body"),
+    stage: ref("stage"), wrap: ref("wrap"), frame: ref("frame"), previewStatus: ref("preview-status"),
+    open: ref("open"), orderAll: ref("order-all"), printNote: ref("print-note"),
+    prev: action("prev"), next: action("next"), print: action("print"), form: ref("form"),
   };
-
+  const compact = window.matchMedia("(max-width: 1199.98px)");
+  const views = [...root.querySelectorAll("[data-label-view]")];
   const params = new URLSearchParams(location.search);
-  let groups = [];
-  let parcels = []; // toate coletele, în ordinea din listă (pentru Anterior / Următor)
-  let selected = null; // { order, n }
-  let date = params.get("date") || tomorrow();
+  els.date.value = params.get("date") || tomorrow();
+  let date = els.date.value || tomorrow();
   els.date.value = date;
-
-  // ---------- Previzualizarea la mărimea locului ----------
+  let groups = [];
+  let parcels = [];
+  let results = [];
+  let selected = null;
+  let formData = null;
+  let dirty = false;
+  let saving = false;
+  let frameReady = false;
+  let expectedFrame = null;
+  let previewTimer;
+  let previewRequest;
+  let revision = 0;
 
   function fit() {
-    const scale = Math.min((els.stage.clientWidth - 32) / A6.w, (els.stage.clientHeight - 32) / A6.h, 1.6);
+    if (!els.stage.clientWidth || !els.stage.clientHeight) return;
+    const scale = Math.min(Math.max(1, els.stage.clientWidth - 24) / A6.w, Math.max(1, els.stage.clientHeight - 24) / A6.h, 1.6);
     els.wrap.style.width = `${A6.w * scale}px`;
     els.wrap.style.height = `${A6.h * scale}px`;
     els.frame.style.transform = `scale(${scale})`;
   }
+
   const observer = new ResizeObserver(fit);
   observer.observe(els.stage);
-  page.cleanup(() => observer.disconnect());
+  fitEditorViewport(root, page);
+  page.cleanup(() => {
+    observer.disconnect();
+    cancelPreview();
+  });
 
-  // ---------- Lista ----------
+  function updateActions() {
+    const index = selected ? results.findIndex(({ order, n }) => order === selected.order && n === selected.n) : -1;
+    els.prev.disabled = saving || index <= 0;
+    els.next.disabled = saving || index < 0 || index >= results.length - 1;
+    els.print.disabled = saving || !frameReady;
+    els.date.disabled = saving;
+    els.printNote.hidden = !dirty;
+    const status = ref("edit-status");
+    if (status) status.hidden = !dirty;
+    for (const button of views) button.disabled = button.dataset.labelView !== "list" && !selected;
+  }
 
-  const matches = (o) => {
-    const q = els.search.value.trim().toLowerCase();
-    return !q || [o.id, o.client, o.city].some((v) => v.toLowerCase().includes(q));
-  };
+  function setView(view, focus = false) {
+    root.dataset.view = view;
+    for (const button of views) {
+      const active = button.dataset.labelView === view;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", active);
+    }
+    if (!focus || !compact.matches) return;
+    if (view === "list") (els.list.querySelector(".labels-chip.is-active") ?? els.search).focus();
+    else els.head.querySelector("h2")?.focus({ preventScroll: true });
+  }
 
   function renderList() {
-    const html = groups
-      .map((g) => {
-        const orders = g.orders.filter(matches);
-        if (!orders.length) return "";
-        const total = orders.reduce((t, o) => t + o.parcels.length, 0);
-        return `
-          <section class="labels-group" data-group="${g.id}">
-            <header class="labels-group-head">${methodDot(g.method)}<strong>${esc(g.title)}</strong><span>${count(total, "colet", "colete")}</span></header>
-            ${orders
-              .map(
-                (o) => `
-                  <div class="labels-order">
-                    <div class="labels-order-head">
-                      ${o.stop ? `<span class="order-stop">${o.stop}</span>` : ""}
-                      <span class="order-id">${o.id}</span>
-                      <span class="labels-order-client">${esc(o.client)} · ${esc(o.city)}</span>
-                    </div>
-                    <div class="labels-chips">
-                      ${o.parcels
-                        .map(
-                          (p) => `<button type="button" class="labels-chip${selected?.order === o.id && selected?.n === p.n ? " is-active" : ""}${p.edited ? " is-edited" : ""}"
-                            data-order="${o.id}" data-n="${p.n}" title="${p.dims} · ${weight(p.kg)}" aria-label="Colet ${p.code}">${p.n}</button>`,
-                        )
-                        .join("")}
-                    </div>
-                  </div>`,
-              )
-              .join("")}
-          </section>`;
-      })
-      .join("");
-    els.list.innerHTML = html || '<div class="parcels-empty">Nicio comandă găsită.</div>';
+    const q = fold(els.search.value.trim());
+    const active = selected && codeOf(selected);
+    let ordersShown = 0;
+    results = [];
+    const html = groups.map((g) => {
+      const orders = g.orders.map((o) => {
+        const orderMatch = !q || [o.id, o.client, o.city].some((text) => fold(text).includes(q));
+        const matching = orderMatch ? o.parcels : o.parcels.filter((p) => fold(p.code).includes(q));
+        return { ...o, parcels: matching };
+      }).filter((o) => o.parcels.length);
+      if (!orders.length) return "";
+      ordersShown += orders.length;
+      const total = orders.reduce((sum, o) => sum + o.parcels.length, 0);
+      for (const o of orders) results.push(...o.parcels.map((p) => ({ order: o.id, n: p.n })));
+      return `
+        <section class="labels-group" data-group="${esc(g.id)}">
+          <header class="labels-group-head">${methodDot(g.method)}<h2>${esc(g.title)}</h2><span>${count(total, "colet", "colete")}</span></header>
+          ${orders.map((o) => `
+            <div class="labels-order">
+              <div class="labels-order-head">
+                ${o.stop ? `<span class="order-stop">${o.stop}</span>` : ""}
+                <span class="order-id">${esc(o.id)}</span>
+              </div>
+              <div class="labels-order-client">${esc(o.client)} · ${esc(o.city)}</div>
+              <div class="labels-chips">
+                ${o.parcels.map((p) => `
+                  <button type="button" class="labels-chip${active === p.code ? " is-active" : ""}${p.edited ? " is-edited" : ""}"
+                    data-order="${esc(o.id)}" data-n="${p.n}" title="${esc(p.dims)} · ${weight(p.kg)}"
+                    aria-label="Colet ${esc(p.code)}" aria-pressed="${active === p.code}"${p.edited ? ' aria-description="Cu corecturi salvate"' : ""}>${p.n}</button>`).join("")}
+              </div>
+            </div>`).join("")}
+        </section>`;
+    }).join("");
+    els.list.innerHTML = html || `<p class="labels-empty">${q ? "Niciun colet pentru căutarea introdusă." : "Nu sunt colete în planul de azi."}</p>`;
+    els.summary.textContent = `${count(results.length, "colet", "colete")} · ${count(ordersShown, "comandă", "comenzi")}`;
+    updateActions();
   }
 
-  // ---------- Alegerea unui colet ----------
+  function markSelected() {
+    for (const button of els.list.querySelectorAll(".labels-chip")) {
+      const active = button.dataset.order === selected.order && Number(button.dataset.n) === selected.n;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", active);
+    }
+  }
 
-  function select(order, n, { scroll = false } = {}) {
-    if (dirty && !window.confirm("Ai modificări nesalvate la foaia asta. Le pierzi?")) return;
+  function rememberSelection() {
+    const query = new URLSearchParams({ date });
+    if (selected) query.set("parcel", codeOf(selected));
+    history.replaceState(history.state, "", `?${query}`);
+  }
+
+  function select(order, n, { nextDate = date, openPreview = false } = {}) {
+    if (saving) return false;
+    if (selected?.order === order && selected.n === n && selected.date === nextDate) {
+      if (openPreview) setView("preview", true);
+      return true;
+    }
+    if (dirty && !window.confirm("Ai modificări nesalvate la foaia asta. Le pierzi?")) return false;
+
+    cancelPreview();
     dirty = false;
-    selected = { order, n };
-    const index = parcels.findIndex((p) => p.order === order && p.n === n);
-    const p = parcels[index];
-    const code = `${order}-${String(n).padStart(2, "0")}`;
+    formData = null;
+    date = nextDate;
+    selected = { order, n, date };
+    const parcel = parcels.find((p) => p.order === order && p.n === n);
+    const code = codeOf(selected);
 
-    els.head.innerHTML = p
-      ? `
-        <div class="labels-code">Colet ${code} <span>· ${p.n} din ${p.total}</span></div>
-        <div class="labels-meta">${esc(p.client)} · ${esc(p.city)} · ${esc(p.group)}</div>
-        <div class="labels-meta">${p.dims} · ${weight(p.kg)}</div>`
-      : `<div class="labels-code">Colet ${code}</div><div class="labels-meta">Comanda nu e în planul de azi.</div>`;
+    els.head.innerHTML = `
+      <h2 class="labels-code" tabindex="-1">Colet ${esc(code)}${parcel ? ` <span>· ${parcel.n} din ${parcel.total}</span>` : ""}</h2>
+      <div class="labels-meta">${parcel ? `${esc(parcel.client)} · ${esc(parcel.city)} · ${esc(parcel.group)}` : "Colet din afara listei de azi."}</div>
+      ${parcel ? `<div class="labels-meta">${esc(parcel.dims)} · ${weight(parcel.kg)}</div>` : ""}
+      <div class="labels-dirty" data-ref="edit-status" role="status" hidden>Corecturi nesalvate</div>`;
+    els.selection.hidden = false;
+    els.placeholder.hidden = true;
+    els.body.hidden = false;
+    els.open.href = url(`labels/parcel/${parcelPath(selected)}?date=${date}`);
+    els.orderAll.href = url(`labels/order/${encodeURIComponent(order)}?date=${date}`);
 
+    markSelected();
+    rememberSelection();
     showSaved();
-    els.open.href = url(`labels/parcel/${order}/${n}?date=${date}`);
-    els.orderAll.href = url(`labels/order/${order}?date=${date}`);
-    els.prev.disabled = index <= 0;
-    els.next.disabled = index < 0 || index >= parcels.length - 1;
-
-    root.querySelectorAll(".labels-chip.is-active").forEach((c) => c.classList.remove("is-active"));
-    const chip = root.querySelector(`.labels-chip[data-order="${order}"][data-n="${n}"]`);
-    chip?.classList.add("is-active");
-    if (scroll) chip?.scrollIntoView({ block: "center" });
-
-    history.replaceState(null, "", `?parcel=${code}&date=${date}`);
-    loadForm();
+    loadForm(selected);
+    if (openPreview) setView("preview", true);
+    return true;
   }
 
-  // Foaia salvată (de la server); după editare, previzualizarea vine din formular
+  function cancelPreview() {
+    clearTimeout(previewTimer);
+    previewRequest?.abort();
+    previewRequest = null;
+  }
+
+  function waitForPreview() {
+    expectedFrame = null;
+    frameReady = false;
+    els.wrap.hidden = true;
+    els.previewStatus.textContent = "Se încarcă previzualizarea…";
+    els.previewStatus.hidden = false;
+    updateActions();
+  }
+
   function showSaved() {
+    cancelPreview();
+    waitForPreview();
+    const source = new URL(url(`labels/parcel/${parcelPath(selected)}?embed=1&date=${date}&v=${Date.now()}-${++revision}`), location.href);
+    expectedFrame = { url: source.href };
     els.frame.removeAttribute("srcdoc");
-    els.frame.src = url(`labels/parcel/${selected.order}/${selected.n}?embed=1&date=${date}&t=${Date.now()}`);
+    els.frame.src = source.href;
   }
 
-  // ---------- Formularul (mereu deschis, pentru corecturi de mână) ----------
+  function previewFailed() {
+    els.previewStatus.textContent = "Previzualizarea nu s-a încărcat. Poți deschide foaia salvată.";
+  }
 
-  let dirty = false;
-  let formData = null;
-  let previewTimer = null;
-
-  const GROUPS = [
-    { title: "Destinatar", level: "comanda", keys: ["recipient.name", "recipient.street", "recipient.city", "recipient.county", "recipient.postal", "recipient.cui"] },
-    { title: "Transport", level: "comanda", keys: ["date", "transport.label", "transport.plate", "transport.destination", "transport.stop", "transport.uit", "transport.awb"] },
-    { title: "Acest colet", level: "colet", keys: ["content.name", "content.qty", "content.unit", "content.dims", "content.kg", "notes"] },
-  ];
-
-  async function loadForm() {
-    if (!selected) return;
-    els.form.innerHTML = '<div class="text-center py-4"><div class="spinner-border spinner-border-sm text-primary" role="status"><span class="visually-hidden">Se încarcă…</span></div></div>';
-    try {
-      formData = await api("GET", `api/parcels/${selected.order}/${selected.n}?date=${date}`);
-    } catch (error) {
-      els.form.innerHTML = `<div class="alert alert-danger small m-3">${esc(error.message)}</div>`;
+  els.frame.addEventListener("load", () => {
+    const doc = els.frame.contentDocument;
+    if (!doc || !expectedFrame) return;
+    const sameDocument = expectedFrame.url ? doc.URL === expectedFrame.url
+      : doc.querySelector('meta[name="label-preview"]')?.content === expectedFrame.draft;
+    if (!sameDocument) return;
+    if (doc.querySelector(".label .ids .code")?.textContent.trim() !== codeOf(selected)) {
+      previewFailed();
       return;
     }
-    renderForm();
+    frameReady = true;
+    els.wrap.hidden = false;
+    els.previewStatus.hidden = true;
+    fit();
+    updateActions();
+  });
+
+  function schedulePreview() {
+    cancelPreview();
+    waitForPreview();
+    const parcel = selected;
+    const fields = collect();
+    previewTimer = setTimeout(async () => {
+      const request = new AbortController();
+      previewRequest = request;
+      try {
+        const response = await http(`labels/parcel/${parcelPath(parcel)}/preview?date=${parcel.date}`, {
+          method: "POST", signal: request.signal,
+          headers: { "Content-Type": "application/json", Accept: "text/html" },
+          body: JSON.stringify({ fields }),
+        });
+        if (!response.ok) throw new Error();
+        const html = await response.text();
+        if (request.signal.aborted || selected !== parcel || page.disposed) return;
+        const draft = String(++revision);
+        expectedFrame = { draft };
+        els.frame.srcdoc = html.replace("<head>", `<head><meta name="label-preview" content="${draft}">`);
+      } catch {
+        if (!request.signal.aborted && selected === parcel && !page.disposed) previewFailed();
+      }
+    }, 220);
+  }
+
+  async function loadForm(parcel) {
+    els.form.innerHTML = '<p class="labels-empty" role="status">Se încarcă datele coletului…</p>';
+    try {
+      const data = await api("GET", `api/parcels/${parcelPath(parcel)}?date=${parcel.date}`);
+      if (selected !== parcel || page.disposed) return;
+      formData = data;
+      renderForm();
+    } catch (error) {
+      if (selected === parcel && !page.disposed) els.form.innerHTML = `<p class="alert alert-danger m-3" role="alert">${esc(error.message)}</p>`;
+    }
   }
 
   function renderForm() {
-    const byKey = Object.fromEntries(formData.fields.map((f) => [f.key, f]));
+    const position = els.form.querySelector(".labels-form-scroll")?.scrollTop ?? 0;
+    const byKey = Object.fromEntries(formData.fields.map((field) => [field.key, field]));
     const input = (f) => {
       const common = `class="form-control form-control-sm${f.value !== f.auto ? " is-edited" : ""}" id="lf-${f.key}" name="${f.key}" data-auto="${esc(f.auto)}"`;
       if (f.key === "notes") return `<textarea ${common} rows="2" placeholder="ex. Fragil">${esc(f.value)}</textarea>`;
-      if (f.key === "date") return `<input type="date" ${common} value="${esc(f.value)}">`;
-      return `<input type="text" ${common} value="${esc(f.value)}"${f.auto ? "" : ' placeholder="—"'}>`;
+      return `<input type="${f.key === "date" ? "date" : "text"}" ${common} value="${esc(f.value)}">`;
     };
-
     els.form.innerHTML = `
       <div class="labels-form-scroll">
-        ${GROUPS.map(
-          (g) => `
-            <fieldset class="labels-fieldset">
-              <legend>${g.title} <span>${g.level === "comanda" ? `toată comanda (${count(formData.total, "colet", "colete")})` : "doar acest colet"}</span></legend>
-              ${g.keys
-                .map((key) => byKey[key])
-                .filter(Boolean)
-                .map(
-                  (f) => `
-                    <div class="lf">
-                      <label for="lf-${f.key}">${f.label}</label>
-                      <div class="lf-row">
-                        ${input(f)}
-                        <button type="button" class="lf-reset" data-reset="${f.key}" title="Revino la: ${esc(f.auto || "gol")}"${f.value === f.auto ? " hidden" : ""}>↺</button>
-                      </div>
-                      <div class="invalid-feedback" data-error="${f.key}"></div>
-                    </div>`,
-                )
-                .join("")}
-            </fieldset>`,
-        ).join("")}
+        <p class="alert alert-danger small mb-2" role="alert" data-ref="form-error" hidden></p>
+        ${GROUPS.map((g) => `
+          <fieldset class="labels-fieldset">
+            <legend>${g.title} <span>${g.level === "comanda" ? `toată comanda (${count(formData.total, "colet", "colete")})` : "doar acest colet"}</span></legend>
+            ${g.keys.map((key) => byKey[key]).filter(Boolean).map((f) => `
+              <div class="lf">
+                <label for="lf-${f.key}">${esc(f.label)}</label>
+                <div class="lf-row">
+                  ${input(f)}
+                  <button type="button" class="lf-reset" data-reset="${f.key}" aria-label="Revino la valoarea automată pentru ${esc(f.label)}" title="Revino la: ${esc(f.auto || "gol")}"${f.value === f.auto ? " hidden" : ""}>↺</button>
+                </div>
+                <div class="invalid-feedback" id="lf-error-${f.key}" data-error="${f.key}"></div>
+              </div>`).join("")}
+          </fieldset>`).join("")}
       </div>
       <div class="labels-form-actions">
         <button type="submit" class="btn btn-primary btn-sm">Salvează</button>
         <button type="button" class="btn btn-outline-secondary btn-sm" data-form="cancel">Renunță</button>
         <button type="button" class="btn btn-link btn-sm text-danger ms-auto" data-form="reset">Revino la datele automate</button>
       </div>`;
+    els.form.querySelector(".labels-form-scroll").scrollTop = position;
     dirty = false;
+    updateActions();
   }
 
   const collect = () => Object.fromEntries([...els.form.querySelectorAll("[name]")].map((el) => [el.name, el.value]));
 
-  function markField(el) {
-    const changed = el.value !== el.dataset.auto;
-    el.classList.toggle("is-edited", changed);
-    els.form.querySelector(`[data-reset="${el.name}"]`).hidden = !changed;
+  function changed(field) {
+    const edited = field.value !== field.dataset.auto;
+    field.classList.toggle("is-edited", edited);
+    field.classList.remove("is-invalid");
+    field.removeAttribute("aria-invalid");
+    field.removeAttribute("aria-describedby");
+    els.form.querySelector(`[data-reset="${CSS.escape(field.name)}"]`).hidden = !edited;
+    ref("form-error").hidden = true;
+    dirty = formData.fields.some((value) => els.form.elements.namedItem(value.key)?.value !== value.value);
+    if (dirty) schedulePreview();
+    else showSaved();
   }
 
-  function schedulePreview() {
-    clearTimeout(previewTimer);
-    previewTimer = setTimeout(async () => {
-      try {
-        const response = await http(`labels/parcel/${selected.order}/${selected.n}/preview?date=${date}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "text/html" },
-          body: JSON.stringify({ fields: collect() }),
-        });
-        if (response.ok) els.frame.srcdoc = await response.text();
-      } catch {
-        // previzualizarea revine la următoarea modificare
-      }
-    }, 250);
+  function setSaving(value) {
+    saving = value;
+    for (const field of els.form.querySelectorAll("input, textarea, button")) field.disabled = value;
+    updateActions();
   }
 
   async function refreshList() {
     try {
-      groups = (await api("GET", "api/parcels")).groups;
-      buildParcels();
+      const data = await api("GET", "api/parcels");
+      if (page.disposed) return;
+      setGroups(data.groups);
       renderList();
     } catch {
-      // lista rămâne cum era
+      // Lista curentă rămâne disponibilă la o eroare temporară.
     }
   }
 
-  els.form.addEventListener("input", (e) => {
-    if (!e.target.name) return;
-    markField(e.target);
-    e.target.classList.remove("is-invalid");
-    dirty = true;
-    schedulePreview();
-  });
+  function setGroups(value) {
+    groups = value;
+    parcels = groups.flatMap((g) => g.orders.flatMap((o) =>
+      o.parcels.map((p) => ({ ...p, order: o.id, client: o.client, city: o.city, group: g.title, total: o.parcels.length }))));
+  }
 
-  els.form.addEventListener("click", async (e) => {
-    const reset = e.target.closest("[data-reset]");
-    if (reset) {
-      const el = els.form.querySelector(`[name="${reset.dataset.reset}"]`);
-      el.value = el.dataset.auto;
-      markField(el);
-      dirty = true;
-      schedulePreview();
-      return;
-    }
-    if (e.target.closest('[data-form="cancel"]')) {
-      renderForm();
-      showSaved();
-    }
-    if (e.target.closest('[data-form="reset"]')) {
-      if (!window.confirm("Ștergi corecturile acestui colet și pe cele ale comenzii (destinatar, transport)?")) return;
-      try {
-        formData = await api("DELETE", `api/parcels/${selected.order}/${selected.n}?date=${date}`);
-        renderForm();
-        showSaved();
-        refreshList();
-        toast("Foaia a revenit la datele automate.");
-      } catch (error) {
-        toast(error.message, "danger");
-      }
-    }
-  });
-
-  els.form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    els.form.querySelectorAll(".is-invalid").forEach((el) => el.classList.remove("is-invalid"));
+  async function save(method) {
+    if (!formData || saving) return;
+    const parcel = selected;
+    const fields = method === "PUT" ? { fields: collect() } : undefined;
+    const focusSave = els.form.contains(document.activeElement);
+    ref("form-error").hidden = true;
+    setSaving(true);
+    let firstInvalid;
     try {
-      formData = await api("PUT", `api/parcels/${selected.order}/${selected.n}?date=${date}`, { fields: collect() });
+      const saved = await api(method, `api/parcels/${parcelPath(parcel)}?date=${parcel.date}`, fields);
+      if (page.disposed) return;
+      formData = saved;
       renderForm();
       showSaved();
       refreshList();
-      toast("Foaia a fost salvată.");
+      toast(method === "PUT" ? "Foaia a fost salvată." : "Foaia a revenit la datele automate.");
+      if (focusSave) els.form.querySelector('[type="submit"]')?.focus({ preventScroll: true });
     } catch (error) {
+      if (page.disposed) return;
+      const feedback = ref("form-error");
+      feedback.textContent = error.message;
+      feedback.hidden = false;
       for (const [key, message] of Object.entries(error.fields ?? {})) {
-        els.form.querySelector(`[name="${key}"]`)?.classList.add("is-invalid");
-        const feedback = els.form.querySelector(`[data-error="${key}"]`);
-        if (feedback) feedback.textContent = message;
+        const field = els.form.elements.namedItem(key);
+        const inline = els.form.querySelector(`[data-error="${CSS.escape(key)}"]`);
+        if (!field || !inline) continue;
+        firstInvalid ??= field;
+        field.classList.add("is-invalid");
+        field.setAttribute("aria-invalid", "true");
+        field.setAttribute("aria-describedby", inline.id);
+        inline.textContent = message;
       }
-      toast(error.message, "danger");
+    } finally {
+      if (!page.disposed) {
+        setSaving(false);
+        firstInvalid?.focus();
+      }
     }
-  });
-
-
-
-  function step(delta) {
-    const index = parcels.findIndex((p) => p.order === selected?.order && p.n === selected?.n);
-    const next = parcels[index + delta];
-    if (next) select(next.order, next.n, { scroll: true });
   }
 
-  // ---------- Evenimente ----------
+  function step(delta) {
+    if (!selected || saving) return;
+    const index = results.findIndex(({ order, n }) => order === selected.order && n === selected.n);
+    const next = index >= 0 && results[index + delta];
+    if (!next || !select(next.order, next.n)) return;
+    if (!compact.matches) els.list.querySelector(".labels-chip.is-active")?.scrollIntoView({ block: "nearest" });
+  }
 
-  els.list.addEventListener("click", (e) => {
-    const chip = e.target.closest(".labels-chip");
-    if (chip) select(chip.dataset.order, Number(chip.dataset.n));
+  els.form.addEventListener("input", (event) => {
+    if (event.target.name && formData) changed(event.target);
+  });
+  els.form.addEventListener("click", (event) => {
+    const reset = event.target.closest("[data-reset]");
+    if (reset) {
+      const field = els.form.elements.namedItem(reset.dataset.reset);
+      field.value = field.dataset.auto;
+      changed(field);
+      field.focus();
+    } else if (event.target.closest('[data-form="cancel"]')) {
+      renderForm();
+      showSaved();
+      els.form.querySelector('[data-form="cancel"]').focus({ preventScroll: true });
+    } else if (event.target.closest('[data-form="reset"]')
+      && window.confirm("Ștergi corecturile acestui colet și pe cele ale comenzii (destinatar, transport)?")) {
+      save("DELETE");
+    }
+  });
+  els.form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    save("PUT");
+  });
+  for (const button of views) button.addEventListener("click", () => setView(button.dataset.labelView));
+  els.list.addEventListener("click", (event) => {
+    const chip = event.target.closest(".labels-chip");
+    if (chip) select(chip.dataset.order, Number(chip.dataset.n), { openPreview: compact.matches });
   });
   els.search.addEventListener("input", renderList);
   els.date.addEventListener("change", () => {
-    date = els.date.value || tomorrow();
-    if (selected) select(selected.order, selected.n);
+    const nextDate = els.date.value || tomorrow();
+    if (selected) select(selected.order, selected.n, { nextDate });
+    else {
+      date = nextDate;
+      rememberSelection();
+    }
+    els.date.value = date;
   });
-  page.guard(() => (dirty ? "Foaia are corecturi nesalvate. Pleci fără să le salvezi?" : null));
-  page.cleanup(() => clearTimeout(previewTimer));
   els.prev.addEventListener("click", () => step(-1));
   els.next.addEventListener("click", () => step(1));
-  root.querySelector('[data-action="print"]').addEventListener("click", () => els.frame.contentWindow?.print());
-  page.on(document, "keydown", (e) => {
-    if (e.target.matches("input, textarea, select, button")) return;
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") step(1);
-    if (e.key === "ArrowLeft" || e.key === "ArrowUp") step(-1);
+  els.print.addEventListener("click", () => {
+    if (frameReady && !saving) els.frame.contentWindow?.print();
+  });
+  page.guard(() => dirty ? "Foaia are corecturi nesalvate. Pleci fără să le salvezi?" : null);
+  page.on(document, "keydown", (event) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey
+      || event.target.closest("input, textarea, select, button, a, .labels-list")) return;
+    if (compact.matches && root.dataset.view === "list") return;
+    const delta = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (delta) {
+      event.preventDefault();
+      step(delta);
+    }
   });
 
-  // ---------- Pornire ----------
-
   try {
-    const response = await http("api/parcels", { headers: { Accept: "application/json" } });
-    if (!response.ok) throw new Error();
-    groups = (await response.json()).groups;
+    const data = await api("GET", "api/parcels");
+    if (page.disposed) return;
+    setGroups(data.groups);
+    renderList();
   } catch {
-    toast("Nu am putut încărca coletele.", "danger");
+    if (!page.disposed) els.list.innerHTML = '<p class="labels-empty" role="alert">Lista coletelor nu s-a putut încărca.</p>';
     return;
   }
 
-  function buildParcels() {
-    parcels = groups.flatMap((g) =>
-      g.orders.flatMap((o) => o.parcels.map((p) => ({ ...p, order: o.id, client: o.client, city: o.city, group: g.title, total: o.parcels.length }))),
-    );
-  }
-  buildParcels();
-  renderList();
-  fit();
-
-  // ce colet arătăm întâi: ?parcel=CMD-30337-03, ?trip=v1 sau primul din listă
   const wanted = params.get("parcel")?.match(/^(.+)-(\d+)$/);
   const trip = params.get("trip");
   if (wanted) {
-    select(wanted[1], Number(wanted[2]), { scroll: true });
-  } else if (trip) {
-    const first = parcels.find((p) => groups.find((g) => g.id === `vehicle:${trip}`)?.orders.some((o) => o.id === p.order));
-    if (first) select(first.order, first.n, { scroll: true });
-  } else if (parcels.length) {
-    select(parcels[0].order, parcels[0].n);
+    select(wanted[1], Number(wanted[2]), { openPreview: compact.matches });
+  } else {
+    const orders = trip ? groups.find((g) => g.id === `vehicle:${trip}`)?.orders : null;
+    const first = trip ? parcels.find((p) => orders?.some((o) => o.id === p.order)) : parcels[0];
+    if (first) select(first.order, first.n, { openPreview: !!trip && compact.matches });
   }
 }

@@ -25,6 +25,18 @@
         </div>
       </div>
     }
+    @if (Model.Loads.Count > 1)
+    {
+      <div class="loading-picker list-filter">
+        <label for="loading-load">Încărcătură</label>
+        <select id="loading-load" class="form-select form-select-sm" data-ref="load-picker">
+          @foreach (var load in Model.Loads)
+          {
+            <option value="@load.Key">@load.Title · @load.Status.Title</option>
+          }
+        </select>
+      </div>
+    }
   </form>
 
   @foreach (var load in Model.Loads)
@@ -82,7 +94,7 @@
                 <th scope="col" class="num d-none d-sm-table-cell">Oprirea</th>
               }
               <th scope="col">Comanda</th>
-              <th scope="col">Destinație</th>
+              <th scope="col" class="d-none d-sm-table-cell">Destinație</th>
               <th scope="col" class="num d-none d-sm-table-cell">Colete</th>
               <th scope="col">Culegere</th>
             </tr>
@@ -100,13 +112,19 @@
                 }
                 <td>
                   <span class="load-order-number mono fw-medium">@o.Order.Number</span>
-                  @if (load.IsFleet)
-                  {
-                    <span class="load-cell-detail d-sm-none">Oprirea @stop</span>
-                  }
-                  <span class="load-cell-detail d-sm-none">@(parcels == 1 ? "1 colet" : $"{parcels} colete")</span>
+                  <div class="load-order-summary d-sm-none">
+                    <span>@o.Order.Client</span>
+                    <div class="load-order-meta load-cell-detail">
+                      <span>@o.Order.City</span>
+                      @if (load.IsFleet && o.Stop is not null)
+                      {
+                        <span>Oprirea @stop</span>
+                      }
+                      <span>@(parcels == 1 ? "1 colet" : $"{parcels} colete")</span>
+                    </div>
+                  </div>
                 </td>
-                <td>@o.Order.Client<span class="load-cell-detail">@o.Order.City</span></td>
+                <td class="d-none d-sm-table-cell">@o.Order.Client<span class="load-cell-detail">@o.Order.City</span></td>
                 <td class="num d-none d-sm-table-cell">@parcels</td>
                 <td>
                   <span class="@Css.Classes("status-chip", ("is-" + o.Tone, o.Tone != ""))"><span class="statusbar-dot" aria-hidden="true"></span>@o.State</span>
