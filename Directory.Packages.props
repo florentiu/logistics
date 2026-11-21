@@ -13,12 +13,13 @@
     <PackageVersion Include="QRCoder" Version="1.9.0" />
   </ItemGroup>
   <!-- Aplicația (Tms.Web): PostgreSQL (Npgsql), interogările (Dapper), migrările schemei (DbUp),
-       verificarea bazei pentru /health/ready (AspNetCore.HealthChecks.NpgSql) și comenzile din
-       terminal (System.CommandLine) -->
+       verificarea bazei pentru /health/ready (AspNetCore.HealthChecks.NpgSql), intrarea prin
+       contul firmei (OpenID Connect) și comenzile din terminal (System.CommandLine) -->
   <ItemGroup>
     <PackageVersion Include="AspNetCore.HealthChecks.NpgSql" Version="9.0.0" />
     <PackageVersion Include="Dapper" Version="2.1.89" />
     <PackageVersion Include="dbup-postgresql" Version="7.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.13" />
     <PackageVersion Include="Npgsql" Version="10.0.3" />
     <PackageVersion Include="System.CommandLine" Version="2.0.14" />
   </ItemGroup>

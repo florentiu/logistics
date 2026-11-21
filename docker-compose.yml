@@ -24,3 +24,19 @@ services:
     ports:
       - "127.0.0.1:5434:5432"
     restart: unless-stopped
+
+  # Furnizor de identitate local (OpenID Connect), pentru intrarea prin contul firmei în
+  # dezvoltare: realm-ul tms din docker/keycloak/tms-realm.json (clientul tms, rolurile
+  # admin și dispecer, trei conturi de încercare). Consola: http://localhost:8180/admin
+  # (admin / tms-local). Doar local, nu în rețea.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.1
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: tms-local
+    volumes:
+      - ./docker/keycloak:/opt/keycloak/data/import:ro
+    ports:
+      - "127.0.0.1:8180:8080"
+    restart: unless-stopped

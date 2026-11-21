@@ -6,15 +6,17 @@ namespace Tms.Web.Accounts;
 
 /// <summary>
 /// Utilizatorii din tabela users, pentru ASP.NET Core Identity: parola, emailul (care e și
-/// numele de cont), amprenta de securitate și blocarea după parole greșite.
+/// numele de cont), amprenta de securitate, blocarea după parole greșite și identitățile de la
+/// furnizorul de identitate al firmei (tabela user_logins).
 /// </summary>
 public sealed class DbUserStore(Database database, TimeProvider clock) :
     IUserPasswordStore<User>,
     IUserEmailStore<User>,
     IUserSecurityStampStore<User>,
-    IUserLockoutStore<User>
+    IUserLockoutStore<User>,
+    IUserLoginStore<User>
 {
-    private const string NotChangeable = "Emailul unui cont nu se schimbă.";
+    private const string NotChangeable = "Emailul unui cont se schimbă doar la intrarea prin contul firmei, odată cu numele și rolul (SsoSignIn).";
 
     public async Task<IdentityResult> CreateAsync(User user, CancellationToken cancellationToken)
     {
@@ -165,6 +167,50 @@ public sealed class DbUserStore(Database database, TimeProvider clock) :
         return Task.CompletedTask;
     }
 
+    /// <summary>Leagă de cont o identitate (emitentul și subiectul); se scrie imediat, nu la <see cref="UpdateAsync"/>.</summary>
+    public async Task AddLoginAsync(User user, UserLoginInfo login, CancellationToken cancellationToken)
+    {
+        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await db.ExecuteAsync(
+            """
+            INSERT INTO user_logins (login_provider, provider_key, provider_display_name, user_id, created_at)
+            VALUES (@LoginProvider, @ProviderKey, @ProviderDisplayName, @userId, @now)
+            """,
+            new { login.LoginProvider, login.ProviderKey, login.ProviderDisplayName, userId = user.Id, now = clock.GetUtcNow() }).ConfigureAwait(false);
+    }
+
+    public async Task RemoveLoginAsync(User user, string loginProvider, string providerKey, CancellationToken cancellationToken)
+    {
+        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await db.ExecuteAsync(
+            "DELETE FROM user_logins WHERE user_id = @userId AND login_provider = @loginProvider AND provider_key = @providerKey",
+            new { userId = user.Id, loginProvider, providerKey }).ConfigureAwait(false);
+    }
+
+    public async Task<IList<UserLoginInfo>> GetLoginsAsync(User user, CancellationToken cancellationToken)
+    {
+        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var rows = await db.QueryAsync<LoginRow>(
+            "SELECT login_provider, provider_key, provider_display_name FROM user_logins WHERE user_id = @userId ORDER BY created_at, login_provider",
+            new { userId = user.Id }).ConfigureAwait(false);
+
+        return [.. rows.Select(row => new UserLoginInfo(row.LoginProvider, row.ProviderKey, row.ProviderDisplayName))];
+    }
+
+    public async Task<User?> FindByLoginAsync(string loginProvider, string providerKey, CancellationToken cancellationToken)
+    {
+        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var row = await db.FirstOrDefaultAsync<UserRow>(
+            """
+            SELECT users.* FROM users
+            JOIN user_logins ON user_logins.user_id = users.id
+            WHERE user_logins.login_provider = @loginProvider AND user_logins.provider_key = @providerKey
+            """,
+            new { loginProvider, providerKey }).ConfigureAwait(false);
+
+        return row?.ToUser();
+    }
+
     public void Dispose()
     {
     }
@@ -183,6 +229,16 @@ public sealed class DbUserStore(Database database, TimeProvider clock) :
         user.LockoutEnabled,
         now,
     };
+
+    /// <summary>Un rând din user_logins.</summary>
+    private sealed record LoginRow
+    {
+        public required string LoginProvider { get; init; }
+
+        public required string ProviderKey { get; init; }
+
+        public string? ProviderDisplayName { get; init; }
+    }
 
     /// <summary>Un rând din users.</summary>
     private sealed record UserRow
@@ -207,13 +263,10 @@ public sealed class DbUserStore(Database database, TimeProvider clock) :
 
         public bool LockoutEnabled { get; init; }
 
-        public User ToUser() => new()
+        public User ToUser() => new(Name, Email, Role)
         {
             Id = checked((int)Id),
-            Name = Name,
-            Email = Email,
             NormalizedEmail = NormalizedEmail,
-            Role = Role,
             PasswordHash = PasswordHash,
             SecurityStamp = SecurityStamp,
             AccessFailedCount = AccessFailedCount,

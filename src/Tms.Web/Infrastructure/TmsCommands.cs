@@ -10,6 +10,7 @@ namespace Tms.Web.Infrastructure;
 /// <code>
 /// dotnet Tms.Web.dll migrate
 /// dotnet Tms.Web.dll users create ana@firma.ro --name "Ana Pop" --role admin
+/// dotnet Tms.Web.dll users unlink ana@firma.ro
 /// dotnet Tms.Web.dll modules --disable history --enable labels
 /// dotnet Tms.Web.dll shipments track
 /// </code>
@@ -73,7 +74,18 @@ public static class TmsCommands
                 .ConfigureAwait(false);
         });
 
-        return new Command(Names[1], "Conturile utilizatorilor.") { create };
+        var linked = new Argument<string>("email") { Description = "Emailul contului." };
+        var unlink = new Command("unlink", "Contul nu mai e legat de omul de la furnizorul de identitate al firmei (refăcut acolo): la următoarea intrare se leagă din nou, după email.") { linked };
+        unlink.SetAction(async (result, cancellationToken) =>
+        {
+            await using var scope = services.CreateAsyncScope();
+
+            return await scope.ServiceProvider.GetRequiredService<UnlinkUserCommand>()
+                .RunAsync(result.GetRequiredValue(linked), terminal)
+                .ConfigureAwait(false);
+        });
+
+        return new Command(Names[1], "Conturile utilizatorilor.") { create, unlink };
     }
 
     private static Command Modules(IServiceProvider services, ITerminal terminal)

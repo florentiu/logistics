@@ -9,7 +9,7 @@ transportatori.
 - **Nucleul** e în [`src/Tms.Core`](src/Tms.Core/README.md) (namespace `Tms.`): C# simplu,
   fără framework.
 - **Aplicația** e ASP.NET Core (.NET 10) în `src/Tms.Web`: pagini Razor, API JSON, conturi cu
-  ASP.NET Identity, baza prin Dapper și Npgsql.
+  ASP.NET Identity (cu parolă sau prin contul firmei, OpenID Connect), baza prin Dapper și Npgsql.
 - **Interfața** e în `src/Tms.Web/Assets` (Vite, Bootstrap, Leaflet, three.js).
 
 ## Pornire locală
@@ -34,6 +34,17 @@ dotnet run --project src/Tms.Web                  # http://localhost:5000
 - În Development, cheile Data Protection pot sta necriptate în bază (fără certificat); oriunde
   altundeva aplicația nu pornește fără certificat (vezi Instalare). Comenzile care nu folosesc
   cheile (`migrate`, `users create`) merg și fără el.
+- Intrarea prin contul firmei, local, cu Keycloak (realm-ul `tms` din `docker/keycloak`):
+
+  ```sh
+  docker compose up -d keycloak                     # http://localhost:8180, consola: admin / tms-local
+  Tms__Sso__Authority=http://localhost:8180/realms/tms Tms__Sso__ClientId=tms \
+    Tms__Sso__ClientSecret=tms-local-secret dotnet run --project src/Tms.Web
+  ```
+
+  Conturile de încercare (parola `tms-local`): `admin@example.com` (admin),
+  `dispecer@example.com` (dispecer) și `fara-rol@example.com` (fără rol: nu intră). Keycloak
+  trimite înapoi doar la `http://localhost:5000`; pentru alt port, adaugă-l în clientul `tms`.
 
 ## Configurare
 
@@ -41,6 +52,9 @@ dotnet run --project src/Tms.Web                  # http://localhost:5000
 |---|---|
 | `ConnectionStrings__Tms` | baza PostgreSQL (obligatoriu) |
 | `Tms__DataProtection__CertificatePath`, `Tms__DataProtection__CertificatePassword` | certificatul instalării (`.pfx` cu cheie RSA; obligatoriu în afara Development). Criptează cheile Data Protection din bază, cu care se protejează cookie-urile și cheile API; cu alt certificat toată lumea iese din cont, iar cheile API se pun din nou în Setări |
+| `Tms__Sso__Authority`, `Tms__Sso__ClientId`, `Tms__Sso__ClientSecret` | intrarea prin contul firmei (vezi „Intrarea prin contul firmei”): emitentul OpenID Connect (`https`; `http` doar în Development), aplicația înregistrată la furnizor și secretul ei. Toate trei sau niciuna: pe jumătate, aplicația nu pornește |
+| `Tms__Sso__RoleClaim` | claim-ul cu rolurile din ID token (implicit `roles`, ca la Entra ID) |
+| `Tms__Sso__PasswordLogin` | `true` doar în caz de urgență: lângă contul firmei, și intrarea cu emailul și parola |
 | `ASPNETCORE_ENVIRONMENT` | `Development` local: excepțiile întregi în pagină și interfața de la serverul Vite; altfel (implicit `Production`) pagina „Ceva n-a mers” |
 | `Vite__DevServer` | adresa serverului Vite (`npm run dev`), doar cât lucrezi la interfață; fără ea: interfața din `npm run build` |
 | `Tms__Routing__OsrmUrl` | serverul de rutare (implicit `http://localhost:5050`) |
@@ -117,9 +131,15 @@ paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de re
 
 ## Utilizatori
 
-- Conturile (ASP.NET Core Identity) le face un administrator, din consolă:
-  `dotnet Tms.Web.dll users create <email> --name "…" --role admin|dispecer` (cere parola de
-  două ori; cel puțin 12 caractere). Nu există înregistrare publică.
+- Conturile (ASP.NET Core Identity) se fac în două feluri, după configurarea instalării:
+  - **cu parolă** (fără `Tms__Sso__*`): le face un administrator, din consolă,
+    `dotnet Tms.Web.dll users create <email> --name "…" --role admin|dispecer` (cere parola de
+    două ori; cel puțin 12 caractere);
+  - **prin contul firmei** (cu `Tms__Sso__*`): cine intră și cu ce rol hotărăște IT-ul firmei,
+    la furnizorul de identitate; contul din TMS se face singur la prima intrare (vezi
+    „Intrarea prin contul firmei”).
+
+  Nu există înregistrare publică.
 - **dispecer:** sosiri, depozit, planificare, curse, vehicule, foi pentru colete, expedieri,
   istoric. Setările le vede, dar nu le poate schimba.
 - **admin:** tot ce face dispecerul, plus Setările (permisiunea `setari.schimba`, din
@@ -137,6 +157,69 @@ paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de re
 - Orice formular sau cerere care modifică are nevoie de tokenul antiforgery:
   `@Html.AntiForgeryToken()` în formulare, antetul `RequestVerificationToken` în `fetch`, prin
   `http()` din `Assets/tms/format.js`. Fără el: 400.
+
+## Intrarea prin contul firmei
+
+Cu `Tms__Sso__Authority`, `Tms__Sso__ClientId` și `Tms__Sso__ClientSecret`, în TMS se intră
+doar prin furnizorul de identitate al firmei (OpenID Connect: Entra ID, ADFS, Okta, Keycloak).
+Pagina de login are un singur buton, „Intră cu contul firmei”; formularul cu parolă dispare, iar
+`POST /login` răspunde 404.
+
+- **Cine intră și cu ce rol** hotărăște furnizorul: rolul vine în ID token, în claim-ul
+  `Tms__Sso__RoleClaim` (implicit `roles`), cu valoarea `admin` sau `dispecer`. Cu ambele,
+  contează `admin`. Fără niciunul, omul nu intră și contul nu se face („Contul tău de la firmă
+  nu are acces la TMS”).
+- **Contul din TMS** se face singur la prima intrare, fără parolă. La fiecare intrare se aduc
+  la zi numele (`name`), emailul (`email` sau, dacă lipsește, `preferred_username`, adică
+  UPN-ul celor fără căsuță de mail) și rolul. Omul e emitentul (`iss`) și subiectul (`sub`),
+  păstrați în `user_logins` (`SsoSignIn`).
+- **Un cont mai vechi, cu parolă, pe același email** se leagă de omul de la furnizor și își
+  păstrează istoricul. La fel la o firmă mutată pe alt furnizor (de la ADFS la Entra ID: alt
+  emitent). Nu se leagă dacă furnizorul spune că emailul e neverificat (`email_verified=false`)
+  sau dacă emailul e deja al altui om de la același furnizor („taken”).
+- **Un om refăcut la furnizor** (șters și făcut din nou în Entra ID: alt `sub`, același email)
+  e refuzat („taken”) până când administratorul TMS scoate legătura veche:
+  `dotnet Tms.Web.dll users unlink <email>`. Sesiunile lui deschise se închid, iar la următoarea
+  intrare contul se leagă din nou, după email, cu istoricul lui.
+- **Sesiunea** se închide odată cu browserul (fără „Ține-mă minte”), după 2 ore fără cereri și
+  oricum după 12 ore de la intrare (`SessionCookie.SsoMaxAge`). Atunci omul trece din nou pe la
+  furnizor, deci cine a fost scos de acolo, sau și-a pierdut rolul, iese cel târziu după o tură.
+- **Ieșirea** închide și sesiunea de la furnizor, apoi duce la login. Pe un calculator folosit de
+  mai mulți oameni, următorul nu intră pe contul celui dinainte (cât timp furnizorul nu ține
+  minte contul, de pildă „Stay signed in” din Entra ID).
+- **În caz de urgență** (furnizorul nu merge): `Tms__Sso__PasswordLogin=true` și o repornire
+  aduc înapoi, sub buton, formularul cu parolă, pentru conturile făcute cu `users create`.
+  Altfel, acele conturi nu pot intra.
+
+### Entra ID (Microsoft 365)
+
+1. **App registrations → New registration:** „Accounts in this organizational directory only”
+   (un singur tenant). Redirect URI (Web): `https://<adresa TMS>/signin-oidc`.
+2. **Authentication → Web → Redirect URIs:** se adaugă și
+   `https://<adresa TMS>/signout-callback-oidc` (întoarcerea după ieșire).
+3. **Certificates & secrets → New client secret:** valoarea e `Tms__Sso__ClientSecret`. Expiră
+   (cel mult 24 de luni): pune un memento să-l schimbi la timp.
+4. **App roles:** două roluri pentru „Users/Groups”, cu valorile `admin` și `dispecer`.
+5. **Enterprise applications → aplicația → Properties:** „Assignment required?” = Yes. La
+   **Users and groups**, asignezi grupurile firmei, fiecare cu rolul lui. Cine nu e asignat nu
+   primește token pentru TMS.
+6. **Token configuration** (opțional): claim-ul `email` în ID token. Fără el, emailul din TMS e
+   UPN-ul.
+7. `Tms__Sso__Authority=https://login.microsoftonline.com/<Directory (tenant) ID>/v2.0`,
+   `Tms__Sso__ClientId=<Application (client) ID>`.
+
+### Alți furnizori
+
+- **ADFS:** `Tms__Sso__Authority=https://<adfs>/adfs`, un „Application group” cu aplicație
+  server, și o regulă care trimite grupurile AD ca roluri `admin` / `dispecer`.
+  `Tms__Sso__RoleClaim` e tipul claim-ului din regulă (de exemplu `role`).
+- **Okta, Keycloak:** un client confidențial cu fluxul „authorization code”, aceleași adrese
+  de întoarcere și un mapper care pune rolurile în ID token (Keycloak: „User Realm Role”, cu
+  claim-ul `roles`; vezi `docker/keycloak/tms-realm.json`).
+
+În spatele unui proxy (HTTPS la proxy, HTTP la aplicație), aplicația trebuie să știe adresa
+publică, altfel trimite furnizorului adrese `http://`. Imaginea Docker are deja
+`ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`; fără Docker, pune aceeași variabilă.
 
 ## Design
 
@@ -413,6 +496,8 @@ dotnet out/Tms.Web.dll                           # cu ConnectionStrings__Tms și
   `Tms__DataProtection__CertificatePath` e calea la `dataprotection.pfx`, iar
   `Tms__DataProtection__CertificatePassword` parola dată la export.
 - Aplicația ascultă HTTP (Kestrel); HTTPS-ul îl face un proxy în față.
+- Pentru firmele cu Entra ID, ADFS sau Okta: intrarea doar prin contul firmei, cu
+  `Tms__Sso__*` (vezi „Intrarea prin contul firmei”). Fără ele, conturile sunt cu parolă.
 - Baza trebuie să existe; `migrate` face tabelele (o dată) și ce s-a adăugat de la ultima
   versiune. O bază făcută de o schemă mai veche, înlocuită (scripturi pe care aplicația nu le
   mai are), e refuzată fără să se atingă ceva în ea: aplicația se pune pe o bază nouă.

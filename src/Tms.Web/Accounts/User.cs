@@ -11,9 +11,10 @@ namespace Tms.Web.Accounts;
 /// </summary>
 /// <remarks>
 /// Parola, amprenta de securitate și blocarea după parole greșite le schimbă doar ASP.NET Core
-/// Identity, prin <see cref="DbUserStore"/>.
+/// Identity, prin <see cref="DbUserStore"/>. La intrarea prin contul firmei, numele, emailul și
+/// rolul vin de la furnizorul de identitate și se aduc la zi la fiecare intrare (<see cref="SsoSignIn"/>).
 /// </remarks>
-public sealed partial class User
+public sealed partial class User(string name, string email, string role)
 {
     public const string Admin = "admin";
 
@@ -25,14 +26,14 @@ public sealed partial class User
 
     public int Id { get; internal set; }
 
-    public required string Name { get; init; }
+    public string Name { get; internal set; } = name;
 
-    public required string Email { get; init; }
+    public string Email { get; internal set; } = email;
 
     /// <summary>Emailul în forma după care se caută (litere mari, <see cref="Microsoft.AspNetCore.Identity.ILookupNormalizer"/>).</summary>
     public string NormalizedEmail { get; internal set; } = "";
 
-    public required string Role { get; init; }
+    public string Role { get; internal set; } = role;
 
     public string PasswordHash { get; internal set; } = "";
 

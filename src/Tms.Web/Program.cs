@@ -14,7 +14,7 @@ var builder = WebApplication.CreateBuilder(command ? Array.Empty<string>() : arg
 builder.Services.AddSingleton<TimeProvider>(new RomanianClock());
 builder.Services.AddTmsDatabase();
 builder.Services.AddTmsKeys(builder.Configuration, builder.Environment, command);
-builder.Services.AddTmsAccounts();
+builder.Services.AddTmsAccounts(builder.Configuration, builder.Environment, command);
 builder.Services.AddTmsModules();
 builder.Services.AddTmsPages();
 builder.Services.AddControllersWithViews(options =>
