@@ -62,7 +62,7 @@ SELECT 'RECEPTIE', 'AMB-D' || lpad(n::text, 2, '0'),
        (ARRAY['Cutii carton', 'Separatoare carton', 'Folie stretch', 'Bandă adezivă'])[(n - 1) % 4 + 1] || ' ' || lpad(n::text, 2, '0'),
        'BUC', 24 * (1 + n % 4), '2026-11-19 09:00'::timestamp + n * interval '1 minute'
 FROM generate_series(1, 24) AS n
-ON CONFLICT (location, product_code) DO NOTHING;
+ON CONFLICT (location, product_code, since) DO NOTHING;
 
 -- O cursă cu multe opriri, un transportator care așteaptă și unul încărcat.
 INSERT INTO vehicles (id, plate, type, cargo_l, cargo_w, cargo_h, payload, driver, sort)
@@ -128,4 +128,4 @@ VALUES
   ('B-04-2', 'AMB-S23', 'Plicuri cu bule', 'BUC', 96, '2026-11-19 10:00'),
   ('B-02-1', 'AMB-S22', 'Separatoare carton', 'BUC', 20, '2026-11-19 10:00'),
   ('B-08-1', 'AMB-S45', 'Paleți lemn', 'BUC', 12, '2026-11-19 10:00')
-ON CONFLICT (location, product_code) DO NOTHING;
+ON CONFLICT (location, product_code, since) DO NOTHING;
