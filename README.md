@@ -32,7 +32,8 @@ dotnet run --project src/Tms.Web                  # http://localhost:5000
   `Vite__DevServer=http://localhost:5173 dotnet run --project src/Tms.Web`. Pentru view-urile
   Razor și codul C#: `dotnet watch --project src/Tms.Web`.
 - În Development, cheile Data Protection pot sta necriptate în bază (fără certificat); oriunde
-  altundeva aplicația nu pornește fără certificat (vezi Instalare).
+  altundeva aplicația nu pornește fără certificat (vezi Instalare). Comenzile care nu folosesc
+  cheile (`migrate`, `users create`) merg și fără el.
 
 ## Configurare
 
@@ -127,8 +128,10 @@ paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de re
   înapoi la pagina cerută. API-ul (`/api/*`) răspunde cu 401/403, fără redirecționare.
 - Erorile API-ului sunt ProblemDetails (`application/problem+json`, RFC 9457): mesajul pentru om
   în `detail`, erorile pe câmpuri în `errors`. `api()` din `Assets/tms/store.js` le citește.
-- La email greșit și la parolă greșită apare același mesaj. După 5 parole greșite contul se
-  blochează 5 minute; de la aceeași adresă IP sunt cel mult 30 de încercări pe minut (429).
+- La email greșit, la parolă greșită și la contul blocat apare același mesaj: nu se află cine
+  are cont. După 5 parole greșite contul se blochează 5 minute; pentru același email de la
+  aceeași adresă sunt cel mult 10 încercări pe minut (429). Limita nu e doar pe adresă: un
+  depozit întreg (sau tot traficul printr-un proxy) poate avea aceeași adresă.
 - Sesiunea ține 2 ore de la ultima cerere și se închide odată cu browserul; „Ține-mă minte”
   o păstrează și după, 14 zile de la ultima cerere. O parolă schimbată închide toate sesiunile.
 - Orice formular sau cerere care modifică are nevoie de tokenul antiforgery:

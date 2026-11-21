@@ -22,12 +22,13 @@ public sealed partial class SettingsValidator : AbstractValidator<SettingsDocume
                 .WithMessage("Trebuie să fie după ora limită pentru comenzi."));
         RuleFor(s => s.Depot).Must(depot => Locations.City(depot) is not null).WithMessage("Alege o localitate din listă.");
 
-        RuleFor(s => s.BigParcels).GreaterThanOrEqualTo(0).WithMessage(Positive);
-        RuleFor(s => s.BigM3).GreaterThanOrEqualTo(0).WithMessage(Positive);
-        RuleFor(s => s.MaxRouteKm).GreaterThanOrEqualTo(0).WithMessage(Positive);
-        RuleFor(s => s.MaxDetourKm).GreaterThanOrEqualTo(0).WithMessage(Positive);
-        RuleFor(s => s.MaxDetourBigKm).GreaterThanOrEqualTo(0).WithMessage(Positive);
-        RuleFor(s => s.CostPerKm).GreaterThanOrEqualTo(0).WithMessage(Positive);
+        // un câmp gol vine null: trebuie completat, nu luat drept 0
+        RuleFor(s => s.BigParcels).NotNull().WithMessage(Positive).GreaterThanOrEqualTo(0).WithMessage(Positive);
+        RuleFor(s => s.BigM3).NotNull().WithMessage(Positive).GreaterThanOrEqualTo(0).WithMessage(Positive);
+        RuleFor(s => s.MaxRouteKm).NotNull().WithMessage(Positive).GreaterThanOrEqualTo(0).WithMessage(Positive);
+        RuleFor(s => s.MaxDetourKm).NotNull().WithMessage(Positive).GreaterThanOrEqualTo(0).WithMessage(Positive);
+        RuleFor(s => s.MaxDetourBigKm).NotNull().WithMessage(Positive).GreaterThanOrEqualTo(0).WithMessage(Positive);
+        RuleFor(s => s.CostPerKm).NotNull().WithMessage(Positive).GreaterThanOrEqualTo(0).WithMessage(Positive);
 
         RuleFor(s => s.Company.Name).NotEmpty().WithMessage("Completează denumirea firmei.")
             .MaximumLength(200).WithMessage("Cel mult {MaxLength} de caractere.");
@@ -41,7 +42,7 @@ public sealed partial class SettingsValidator : AbstractValidator<SettingsDocume
         {
             carrier.RuleFor(c => c.Name).NotEmpty().WithMessage("Completează numele transportatorului.")
                 .MaximumLength(60).WithMessage("Cel mult {MaxLength} de caractere.");
-            carrier.RuleFor(c => c.PerParcel).GreaterThanOrEqualTo(0).WithMessage(Positive);
+            carrier.RuleFor(c => c.PerParcel).NotNull().WithMessage(Positive).GreaterThanOrEqualTo(0).WithMessage(Positive);
             carrier.RuleFor(c => c.Integration).Must(Carrier.Integrations.ContainsKey).WithMessage("Alege una dintre integrări.");
             carrier.When(c => c.Integration == Carrier.InnoshipIntegration && c.Options is not null, () =>
             {

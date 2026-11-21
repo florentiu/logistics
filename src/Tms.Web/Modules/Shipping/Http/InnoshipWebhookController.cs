@@ -32,14 +32,12 @@ public sealed class InnoshipWebhookController(ISecrets secrets, ShippingService 
         IReadOnlyList<InnoshipTracking> items;
         try
         {
-            using var body = await JsonDocument.ParseAsync(Request.Body, cancellationToken: cancellationToken);
-            items = body.RootElement.ValueKind == JsonValueKind.Array
-                ? DocumentJson.Read<List<InnoshipTracking>>(body.RootElement)
-                : [DocumentJson.Read<InnoshipTracking>(body.RootElement)]; // o singură expediere
+            // o listă de expedieri sau una singură; cele cu alt fel de câmpuri se lasă deoparte
+            items = await JsonNode.ParseAsync(Request.Body, cancellationToken: cancellationToken) is { } body ? InnoshipGateway.TrackingFrom(body) : [];
         }
         catch (JsonException)
         {
-            return Problem(detail: "Corpul nu are forma stărilor Innoship.", statusCode: StatusCodes.Status400BadRequest);
+            return Problem(detail: "Corpul nu e JSON.", statusCode: StatusCodes.Status400BadRequest);
         }
 
         return Json(new JsonObject { ["changed"] = await shipping.ApplyAsync(InnoshipGateway.UpdatesFrom(items), cancellationToken) });

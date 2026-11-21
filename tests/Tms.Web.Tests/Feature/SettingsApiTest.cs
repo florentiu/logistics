@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
+using Tms.Settings;
 using Tms.Web.Tests.Support;
 
 namespace Tms.Web.Tests.Feature;
@@ -35,6 +36,15 @@ public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
         var invalid = await browser.JsonAsync(HttpMethod.Put, "/api/settings", new JsonObject { ["cutoff"] = "x" });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, invalid.Status);
         Assert.True(invalid.Body!["errors"]!.AsObject().ContainsKey("cutoff"));
+
+        // un prag golit în pagină pleacă null: refuzat pe câmp, nu salvat ca 0
+        var emptied = data["settings"]!.DeepClone();
+        emptied["maxRouteKm"] = null;
+        emptied["carriers"]![0]!["perParcel"] = null;
+        var refused = await browser.JsonAsync(HttpMethod.Put, "/api/settings", emptied);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.Status);
+        Assert.Equal(SettingsValidator.Positive, refused.Body!["errors"]!["maxRouteKm"]![0]!.GetValue<string>());
+        Assert.Equal(SettingsValidator.Positive, refused.Body!["errors"]!["carriers[0].perParcel"]![0]!.GetValue<string>());
 
         var settings = data["settings"]!.DeepClone();
         settings["company"]!["name"] = "Firma Test SRL";

@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using Tms.Settings;
 
 namespace Tms.Web.Accounts;
@@ -10,18 +10,19 @@ namespace Tms.Web.Accounts;
 /// <summary>
 /// Intrarea în cont și ieșirea. Formularul trimite emailul, parola și „Ține-mă minte”; dacă
 /// ceva nu e bun, pagina se arată din nou cu erorile și cu emailul scris. După prea multe
-/// parole greșite contul se blochează câteva minute (Identity), iar de la aceeași adresă IP
-/// se pot face doar <see cref="AccountServices.LoginAttemptsPerMinute"/> încercări pe minut.
+/// parole greșite contul se blochează câteva minute (Identity), iar pentru același email de la
+/// aceeași adresă sunt cel mult <see cref="LoginLimiter.AttemptsPerMinute"/> încercări pe minut.
+/// Mesajul de eșec e același și pentru un email fără cont, și pentru un cont blocat: nu spune
+/// cine are cont.
 /// </summary>
 public sealed class LoginController(
     UserManager<User> users,
     SignInManager<User> signIn,
     SettingsStore settings,
+    LoginLimiter limiter,
     TimeProvider clock) : Controller
 {
-    public const string Failed = "Nu te-am putut autentifica. Verifică emailul și parola.";
-
-    public const string LockedOut = "Prea multe parole greșite. Contul e blocat câteva minute.";
+    public const string Failed = "Nu te-am putut autentifica. Verifică emailul și parola; după 5 parole greșite, contul se blochează câteva minute.";
 
     /// <summary>Pagina de login, cu logo-ul sau numele firmei; cine e deja în cont merge la pagina principală.</summary>
     [HttpGet("login")]
@@ -33,7 +34,6 @@ public sealed class LoginController(
 
     [HttpPost("login")]
     [AllowAnonymous]
-    [EnableRateLimiting(AccountServices.LoginRateLimit)]
     public async Task<IActionResult> LoginAsync(LoginForm form, string? returnUrl, CancellationToken cancellationToken)
     {
         if (User.Identity?.IsAuthenticated == true)
@@ -45,13 +45,20 @@ public sealed class LoginController(
             return await PageAsync(form, returnUrl, cancellationToken).ConfigureAwait(false);
         }
 
+        if (limiter.Attempt(form.Email!, HttpContext.Connection.RemoteIpAddress) is { } retry)
+        {
+            Response.Headers.RetryAfter = ((int)Math.Ceiling(retry.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+
+            return StatusCode(StatusCodes.Status429TooManyRequests);
+        }
+
         var user = await users.FindByEmailAsync(form.Email!.Trim()).ConfigureAwait(false);
         var result = user is null
             ? Microsoft.AspNetCore.Identity.SignInResult.Failed
             : await signIn.CheckPasswordSignInAsync(user, form.Password!, lockoutOnFailure: true).ConfigureAwait(false);
         if (!result.Succeeded)
         {
-            ModelState.AddModelError("", result.IsLockedOut ? LockedOut : Failed);
+            ModelState.AddModelError("", Failed);
 
             return await PageAsync(form, returnUrl, cancellationToken).ConfigureAwait(false);
         }

@@ -104,8 +104,9 @@ public sealed record ParcelLabel(
             {
                 continue;
             }
+            // după text, cum îl arată foaia: un câmp gol rămâne gol, „9,50” e tot „9,5”
             var changed = label.Set(field, value);
-            if (changed != label)
+            if (changed.Get(field) != label.Get(field))
             {
                 edited.Add(field.Value);
             }

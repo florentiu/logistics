@@ -53,7 +53,34 @@ public sealed class InnoshipTest
     {
         await BookingFails(401, JsonNode.Parse("""{"message": "Unauthorized"}"""), "cheia API nu e acceptată");
         await BookingFails(400, JsonNode.Parse("""{"errors": {"addressTo.phone": ["Phone is required"]}}"""), "Innoship nu a generat AWB-ul: Phone is required");
-        await BookingFails(201, JsonNode.Parse("""{"courier": 3}"""), "nu a trimis AWB-ul");
+        // erorile pot veni și ca listă, de texte sau de obiecte cu „message”
+        await BookingFails(400, JsonNode.Parse("""{"errors": ["Phone is required"]}"""), "Innoship nu a generat AWB-ul: Phone is required");
+        await BookingFails(400, JsonNode.Parse("""{"errors": [{"field": "addressTo.phone", "message": "Phone is required"}]}"""), "Innoship nu a generat AWB-ul: Phone is required");
+    }
+
+    [Fact]
+    public async Task AnAwbSentAsANumberIsStillTheAwb()
+    {
+        http.On("POST", "/api/Order", 201, JsonNode.Parse("""{"courierShipmentId": 1234567890, "courier": "3"}"""));
+
+        var booking = await Gateway().BookAsync(Request());
+
+        Assert.Equal(("1234567890", "3"), (booking.Awb, booking.ExternalRef));
+    }
+
+    [Fact]
+    public void OneShipmentWithOtherFieldsDoesNotHideTheOthers()
+    {
+        var tracking = InnoshipGateway.TrackingFrom(JsonNode.Parse("""
+            [
+                {"shipmentAwb": 1234567890, "currentStatusId": "30", "currentStatus": "Out for Delivery"},
+                {"shipmentAwb": "555", "currentStatusId": {"cod": 30}},
+                {"shipmentAwb": "777", "currentStatusId": 100}
+            ]
+            """)!);
+
+        Assert.Equal([("1234567890", (int?)30), ("777", (int?)100)], tracking.Select(t => (t.ShipmentAwb, t.CurrentStatusId)));
+        Assert.Equal("1", Assert.Single(InnoshipGateway.TrackingFrom(JsonNode.Parse("""{"shipmentAwb": "1"}""")!)).ShipmentAwb); // webhook: o singură expediere
     }
 
     [Fact]
@@ -67,6 +94,11 @@ public sealed class InnoshipTest
         http = new FakeHttp(); // nimic pus: serverul nu răspunde
         var silent = await Assert.ThrowsAsync<UncertainGatewayException>(() => Gateway().BookAsync(Request()));
         Assert.Equal("Innoship: serverul nu răspunde.", silent.Message);
+
+        // a răspuns că a mers, dar fără un AWB care se poate citi: poate l-a generat, deci nu e refuz
+        http = new FakeHttp().On("POST", "/api/Order", 201, JsonNode.Parse("""{"courier": 3}"""));
+        var unreadable = await Assert.ThrowsAsync<UncertainGatewayException>(() => Gateway().BookAsync(Request()));
+        Assert.Equal("Innoship a răspuns fără un AWB care se poate citi.", unreadable.Message);
     }
 
     [Fact]

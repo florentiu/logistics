@@ -202,7 +202,7 @@ export function mount(root, page) {
         (data) =>
           step(
             api("POST", "api/stock/putaway", { product, quantity: Number(data.get("quantity")), location: data.get("location") }),
-            `${name}: ${data.get("quantity")} ${unit} pe ${String(data.get("location")).toUpperCase()}.`,
+            `${name}: ${Number(data.get("quantity")).toLocaleString("ro-RO", { maximumFractionDigits: 3 })} ${unit} pe ${String(data.get("location")).toUpperCase()}.`,
           ),
       );
     } else if (button.dataset.action === "location") {

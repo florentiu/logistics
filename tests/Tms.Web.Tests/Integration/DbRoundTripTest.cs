@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using System.Globalization;
 using Tms.Geo;
 using Tms.Inbound;
@@ -38,7 +39,7 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
     public async Task OrdersAndFleetComeBackAsInTheFixture()
     {
         await database.LoadFixtureAsync();
-        var orders = new DbOrderRepository(database.Database);
+        var orders = new DbOrderRepository(database.Database, NullLogger<DbOrderRepository>.Instance);
 
         var window = await orders.BetweenAsync(new DateTime(2026, 11, 17, 16, 0, 0), new DateTime(2026, 11, 18, 16, 0, 0));
         Assert.Equal(InMemoryTms.WindowNumbers(), window.Select(o => o.Number));
@@ -49,6 +50,22 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
 
         var fleet = await new DbFleetRepository(database.Database).AllAsync();
         Assert.Equal(TestData.Fleet().Select(v => v.Id), fleet.Select(v => v.Id));
+    }
+
+    [Fact]
+    public async Task AnOrderWithBrokenDocumentsIsLeftOutNotTheWholeDay()
+    {
+        await database.LoadFixtureAsync();
+        var orders = new DbOrderRepository(database.Database, NullLogger<DbOrderRepository>.Instance);
+        var broken = InMemoryTms.WindowNumbers()[1];
+        // cantitatea ca text cu virgulă, cum n-ar trebui s-o trimită ERP-ul
+        await database.ExecuteAsync("""UPDATE orders SET lines = '[{"sku": "P-1", "qty": "2,5"}]' WHERE number = @broken""", new { broken });
+
+        var window = await orders.BetweenAsync(new DateTime(2026, 11, 17, 16, 0, 0), new DateTime(2026, 11, 18, 16, 0, 0));
+
+        Assert.Equal(InMemoryTms.WindowNumbers().Where(n => n != broken), window.Select(o => o.Number));
+        Assert.Null(await orders.FindAsync(broken));
+        Assert.False((await orders.FindManyAsync([broken])).ContainsKey(broken));
     }
 
     [Fact]

@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Net;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using Tms.Shared;
 using Tms.Shipping.Gateway;
 
@@ -59,7 +61,8 @@ public sealed class InnoshipGateway(IHttpTransport http, InnoshipConfig config) 
             .Read<BookingAnswer>();
         if (answer is not { CourierShipmentId: { Length: > 0 } awb })
         {
-            throw new GatewayException("Innoship nu a trimis AWB-ul în răspuns.");
+            // a răspuns că a mers, dar fără un AWB care se poate citi: poate l-a generat, deci nu e un refuz
+            throw new UncertainGatewayException("Innoship a răspuns fără un AWB care se poate citi.");
         }
 
         return new Booking(Awb: awb, TrackingUrl: answer.TrackPageUrl, ExternalRef: answer.Courier?.ToString(CultureInfo.InvariantCulture));
@@ -118,11 +121,37 @@ public sealed class InnoshipGateway(IHttpTransport http, InnoshipConfig config) 
                 var answer = Expect(
                     await http.SendAsync("POST", Url(config.Query, "/api/Track/by-awb/with-return"), Headers(), body, cancellationToken).ConfigureAwait(false),
                     "Innoship nu a dat urmărirea");
-                updates.AddRange(UpdatesFrom(answer.Read<List<InnoshipTracking>>() ?? []));
+                updates.AddRange(UpdatesFrom(answer.Json() is { } json ? TrackingFrom(json) : []));
             }
         }
 
         return updates;
+    }
+
+    /// <summary>
+    /// Expedierile din răspunsul de urmărire sau din webhook: o listă, sau o singură expediere (în
+    /// webhook). Una care nu are forma așteptată se lasă deoparte; celelalte rămân.
+    /// </summary>
+    public static IReadOnlyList<InnoshipTracking> TrackingFrom(JsonNode json)
+    {
+        JsonNode?[] items = json is JsonArray list ? [.. list] : [json];
+        var tracking = new List<InnoshipTracking>();
+        foreach (var item in items)
+        {
+            try
+            {
+                if (item?.Deserialize<InnoshipTracking>(DocumentJson.Options) is { } read)
+                {
+                    tracking.Add(read);
+                }
+            }
+            catch (JsonException)
+            {
+                // o expediere cu alt fel de câmpuri: fără ea
+            }
+        }
+
+        return tracking;
     }
 
     /// <summary>
@@ -179,11 +208,10 @@ public sealed class InnoshipGateway(IHttpTransport http, InnoshipConfig config) 
         {
             throw new GatewayException($"{what}: cheia API nu e acceptată. Verifică-o în Setări → Transportatori.");
         }
-        // motivul: un mesaj, sau erorile pe câmp (ProblemDetails: câmp → mesaje)
+        // motivul: un mesaj, sau erorile (pe câmp, ca în ProblemDetails, sau o listă)
         var refusal = response.Read<RefusalAnswer>();
-        var text = refusal?.Errors is { Count: > 0 } errors
-            ? string.Join(" ", errors.Values.SelectMany(messages => messages))
-            : refusal?.Message ?? refusal?.Title ?? refusal?.Error;
+        var errors = refusal?.Errors is { } listed ? Messages(listed).ToList() : [];
+        var text = errors.Count > 0 ? string.Join(" ", errors) : refusal?.Message ?? refusal?.Title ?? refusal?.Error;
 
         throw new GatewayException(what + (!string.IsNullOrEmpty(text) ? $": {text}" : string.Create(CultureInfo.InvariantCulture, $" (eroare {response.Status}).")));
     }
@@ -198,19 +226,36 @@ public sealed class InnoshipGateway(IHttpTransport http, InnoshipConfig config) 
             : null;
 
     private static Uri Url(Uri root, string path) => new(root.AbsoluteUri.TrimEnd('/') + path);
+
+    /// <summary>Textele din erorile unui refuz: câmp → mesaj sau mesaje, o listă de mesaje, sau obiecte cu <c>message</c>.</summary>
+    private static IEnumerable<string> Messages(JsonElement errors) => errors.ValueKind switch
+    {
+        JsonValueKind.Object when errors.TryGetProperty("message", out var message) => Messages(message),
+        JsonValueKind.Object => errors.EnumerateObject().SelectMany(field => Messages(field.Value)),
+        JsonValueKind.Array => errors.EnumerateArray().SelectMany(Messages),
+        JsonValueKind.String when errors.GetString() is { Length: > 0 } text => [text],
+        _ => [],
+    };
 }
 
 /// <summary>O expediere în răspunsul de urmărire și în webhook-ul Innoship.</summary>
-public sealed record InnoshipTracking(string? ShipmentAwb, int? CurrentStatusId, string? CurrentStatus, IReadOnlyList<InnoshipEvent>? History);
+public sealed record InnoshipTracking(
+    [property: JsonConverter(typeof(TextOrNumberConverter))] string? ShipmentAwb,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] int? CurrentStatusId,
+    string? CurrentStatus,
+    IReadOnlyList<InnoshipEvent>? History);
 
 /// <summary>Un pas din istoricul unei expedieri Innoship (data în ISO 8601).</summary>
 public sealed record InnoshipEvent(string? EventDate);
 
 /// <summary>Răspunsul la generarea AWB-ului.</summary>
-internal sealed record BookingAnswer(string? CourierShipmentId, string? TrackPageUrl, int? Courier);
+internal sealed record BookingAnswer(
+    [property: JsonConverter(typeof(TextOrNumberConverter))] string? CourierShipmentId,
+    string? TrackPageUrl,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] int? Courier);
 
 /// <summary>Răspunsul la anularea AWB-ului.</summary>
 internal sealed record CancelAnswer(bool? Success, string? Message);
 
-/// <summary>Un refuz (4xx): un mesaj sau erorile pe câmp.</summary>
-internal sealed record RefusalAnswer(string? Message, string? Title, string? Error, IReadOnlyDictionary<string, IReadOnlyList<string>>? Errors);
+/// <summary>Un refuz (4xx): un mesaj, sau erorile (în orice formă: vezi <c>Messages</c>).</summary>
+internal sealed record RefusalAnswer(string? Message, string? Title, string? Error, JsonElement? Errors);

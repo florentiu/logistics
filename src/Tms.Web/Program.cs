@@ -13,7 +13,7 @@ var builder = WebApplication.CreateBuilder(command ? Array.Empty<string>() : arg
 
 builder.Services.AddSingleton<TimeProvider>(new RomanianClock());
 builder.Services.AddTmsDatabase();
-builder.Services.AddTmsKeys(builder.Configuration, builder.Environment);
+builder.Services.AddTmsKeys(builder.Configuration, builder.Environment, command);
 builder.Services.AddTmsAccounts();
 builder.Services.AddTmsModules();
 builder.Services.AddTmsPages();
@@ -38,7 +38,6 @@ if (command)
 app.UseTmsPages();
 // după paginile de eroare: o eroare refăcută la /errors/... își caută din nou ruta
 app.UseRouting();
-app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

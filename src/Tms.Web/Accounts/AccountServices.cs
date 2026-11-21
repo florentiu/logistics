@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Tms.Shared;
@@ -8,17 +6,11 @@ namespace Tms.Web.Accounts;
 
 public static class AccountServices
 {
-    /// <summary>Politica de limitare pentru încercările de intrare (<see cref="LoginController"/>).</summary>
-    public const string LoginRateLimit = "login";
-
-    /// <summary>Câte încercări de intrare pe minut de la aceeași adresă IP (un depozit întreg poate ieși prin aceeași adresă).</summary>
-    public const int LoginAttemptsPerMinute = 30;
-
     extension(IServiceCollection services)
     {
         /// <summary>
         /// Conturile: ASP.NET Core Identity pe tabela users, sesiunea în cookie, blocarea unui
-        /// cont după prea multe parole greșite și limita de încercări de la aceeași adresă. Fără
+        /// cont după prea multe parole greșite și limita de încercări (<see cref="LoginLimiter"/>). Fără
         /// cont se vede doar login-ul: tot restul cere autentificare, în afară de ce e marcat
         /// <c>AllowAnonymous</c>.
         /// </summary>
@@ -51,22 +43,7 @@ public static class AccountServices
             services.AddAuthorization(options =>
                 options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
-            services.AddRateLimiter(options =>
-            {
-                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-                options.AddPolicy(LoginRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
-                    context.Connection.RemoteIpAddress?.ToString() ?? "",
-                    _ => new FixedWindowRateLimiterOptions { PermitLimit = LoginAttemptsPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
-                options.OnRejected = (context, _) =>
-                {
-                    if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retry))
-                    {
-                        context.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retry.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
-                    }
-
-                    return ValueTask.CompletedTask;
-                };
-            });
+            services.AddSingleton<LoginLimiter>();
 
             services.AddScoped<CurrentUser>();
             services.AddScoped<ICurrentUser>(provider => provider.GetRequiredService<CurrentUser>());

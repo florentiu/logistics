@@ -48,6 +48,17 @@ public sealed class ParcelLabelTest
     }
 
     [Fact]
+    public void TheSameValuesMarkNothingAsCorrected()
+    {
+        var label = Label();
+
+        // ce trimite previzualizarea pentru un formular neatins: toate câmpurile, cu textul de acum (și cele goale)
+        var same = label.With(Enum.GetValues<LabelField>().Select(f => KeyValuePair.Create(f.Value, label.Get(f))));
+
+        Assert.Empty(same.Edited);
+    }
+
+    [Fact]
     public void CorrectionMarksOnlyWhatChangedAndKeepsTheOriginal()
     {
         var label = Label();

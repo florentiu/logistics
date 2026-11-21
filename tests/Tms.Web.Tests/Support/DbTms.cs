@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Tms.History;
 using Tms.Planning;
 using Tms.Routing;
@@ -26,7 +27,7 @@ public sealed class DbTms(Database database)
         clock ??= TestClock.At(TestData.Now);
 
         return new PlanService(
-            new DbOrderRepository(database),
+            new DbOrderRepository(database, NullLogger<DbOrderRepository>.Instance),
             new DbFleetRepository(database),
             Settings(clock),
             Plans,
@@ -41,7 +42,7 @@ public sealed class DbTms(Database database)
     public TransportLookup Lookup => new(Plans);
 
     public ShippingService Shipping(TimeProvider clock) =>
-        new(new DbShipmentRepository(database), database, HistoryOn(clock), clock, new FixedUser(InMemoryTms.User), new Gateways(), new DbOrderRepository(database), Settings(clock));
+        new(new DbShipmentRepository(database), database, HistoryOn(clock), clock, new FixedUser(InMemoryTms.User), new Gateways(), new DbOrderRepository(database, NullLogger<DbOrderRepository>.Instance), Settings(clock));
 
     private SettingsStore Settings(TimeProvider clock) => new(new DbSettingsRepository(database), clock);
 

@@ -17,21 +17,23 @@ namespace Tms.Settings;
 /// <param name="Company">Firma.</param>
 public sealed record CompanySettings(string Cutoff, string PlanningEnd, Depot Depot, PlanningRules Rules, Company Company)
 {
-    /// <summary>Valorile implicite (până se salvează ceva din Setări).</summary>
-    public static CompanySettings Defaults() => From(new SettingsDocument());
+    private static readonly SettingsDocument Implicit = new();
 
-    /// <summary>Din documentul salvat (deja verificat la salvare, <see cref="SettingsValidator"/>).</summary>
+    /// <summary>Valorile implicite (până se salvează ceva din Setări).</summary>
+    public static CompanySettings Defaults() => From(Implicit);
+
+    /// <summary>Din documentul salvat (deja verificat la salvare, <see cref="SettingsValidator"/>); un prag lipsă ia valoarea implicită.</summary>
     public static CompanySettings From(SettingsDocument document) => new(
         Cutoff: document.Cutoff,
         PlanningEnd: document.PlanningEnd,
         Depot: Depot.Locate(document.Depot),
         Rules: new PlanningRules(
-            BigParcels: document.BigParcels,
-            BigM3: document.BigM3,
-            MaxRouteKm: document.MaxRouteKm,
-            MaxDetourKm: document.MaxDetourKm,
-            MaxDetourBigKm: document.MaxDetourBigKm,
-            CostPerKm: document.CostPerKm,
+            BigParcels: document.BigParcels ?? Implicit.BigParcels!.Value,
+            BigM3: document.BigM3 ?? Implicit.BigM3!.Value,
+            MaxRouteKm: document.MaxRouteKm ?? Implicit.MaxRouteKm!.Value,
+            MaxDetourKm: document.MaxDetourKm ?? Implicit.MaxDetourKm!.Value,
+            MaxDetourBigKm: document.MaxDetourBigKm ?? Implicit.MaxDetourBigKm!.Value,
+            CostPerKm: document.CostPerKm ?? Implicit.CostPerKm!.Value,
             Carriers: new Carriers(document.Carriers.Select(c => c.ToCarrier())),
             SmallByZone: new ReadOnlyDictionary<string, string>(new Dictionary<string, string>(document.SmallByZone))),
         Company: document.Company);

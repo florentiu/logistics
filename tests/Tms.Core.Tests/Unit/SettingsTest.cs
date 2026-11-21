@@ -70,6 +70,17 @@ public sealed class SettingsTest
     }
 
     [Fact]
+    public void AnEmptyNumberIsRefusedNotTakenAsZero()
+    {
+        var sent = Valid() with { MaxRouteKm = null, Carriers = [Valid().Carriers[0] with { PerParcel = null }] };
+
+        var errors = Validate(sent);
+
+        Assert.Equal(SettingsValidator.Positive, errors["MaxRouteKm"]);
+        Assert.Equal(SettingsValidator.Positive, errors["Carriers[0].PerParcel"]);
+    }
+
+    [Fact]
     public void ConfirmationMustComeAfterTheCutoff()
     {
         var errors = Validate(Valid() with { Cutoff = "16:00", PlanningEnd = "15:00" });

@@ -45,14 +45,17 @@ export async function api(method, path, body) {
 
 /** Eroarea unui răspuns ProblemDetails (RFC 9457), cu mesajul pentru om. */
 export function problem(status, data) {
+  // erorile pe câmp; cele ale citirii JSON-ului vin cu calea lui („$.carriers[0].perParcel”)
+  const fields = Object.fromEntries(Object.entries(data.errors ?? {}).map(([field, messages]) => [field.replace(/^\$\.?/, ""), [].concat(messages)[0]]));
   const message = typeof data.detail === "string" ? data.detail
+    : Object.keys(fields).length ? "Verifică valorile trimise: unele nu au forma așteptată."
     : status === 400 ? "Pagina a expirat. Reîncarcă pagina și încearcă din nou."
     : status === 403 ? "Nu ai drepturi pentru asta."
     : `Eroare de la server (${status}).`;
   const error = new Error(message);
   error.status = status;
   error.data = data;
-  error.fields = Object.fromEntries(Object.entries(data.errors ?? {}).map(([field, messages]) => [field, [].concat(messages)[0]]));
+  error.fields = fields;
   return error;
 }
 

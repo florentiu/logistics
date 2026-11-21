@@ -17,7 +17,7 @@ namespace Tms.Web.Infrastructure;
 /// </summary>
 public static class TmsCommands
 {
-    private static readonly string[] Names = ["migrate", "users", "modules", "shipments"];
+    private static readonly string[] Names = ["migrate", "users", "modules", "shipments", "--help", "-h", "-?", "--version"];
 
     /// <summary>Argumentele cer o comandă, nu aplicația web.</summary>
     public static bool Handles(IReadOnlyList<string> args) => args.Count > 0 && Names.Contains(args[0]);

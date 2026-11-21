@@ -23,7 +23,6 @@ public sealed class WarehouseService(
     TimeProvider clock,
     ICurrentUser user)
 {
-    /// <summary>Cât se rotunjesc cantitățile (3 zecimale, ca în tabele).</summary>
     /// <summary>
     /// Recepția unei sosiri: marfa bună (primită, fără cea deteriorată) intră în zona de
     /// recepție, toată sau deloc. Un produs al unui aviz intră o singură dată, oricâte ori s-ar

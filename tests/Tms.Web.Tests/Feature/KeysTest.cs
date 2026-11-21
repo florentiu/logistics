@@ -1,5 +1,12 @@
 using System.Net;
+using System.Xml.Linq;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.Internal;
+using Microsoft.Extensions.Options;
+using Npgsql;
 using Tms.Shared;
 using Tms.Web.Infrastructure.Keys;
 using Tms.Web.Tests.Support;
@@ -110,6 +117,24 @@ public sealed class KeysTest(TestDatabase database) : IAsyncLifetime
 
         var error = Assert.Throws<InvalidOperationException>(() => app.CreateClient());
         Assert.StartsWith($"Lipsește certificatul cu care se criptează cheile aplicației ({KeyCertificate.PathSetting}", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ACommandStartsWithoutACertificateButCannotUseTheKeys()
+    {
+        var configuration = new ConfigurationBuilder().Build();
+        var production = new HostingEnvironment { EnvironmentName = Environments.Production };
+        Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddTmsKeys(configuration, production)); // aplicația web: nu
+
+        // o comandă (migrate, users create): pornește; doar o cheie nouă ar trebui criptată, și asta e refuzată
+        var services = new ServiceCollection().AddLogging();
+        services.AddSingleton(NpgsqlDataSource.Create(TestDatabase.ConnectionString));
+        services.AddTmsKeys(configuration, production, command: true);
+        using var provider = services.BuildServiceProvider();
+        var encryptor = provider.GetRequiredService<IOptions<KeyManagementOptions>>().Value.XmlEncryptor!;
+
+        var refused = Assert.Throws<InvalidOperationException>(() => encryptor.Encrypt(new XElement("key")));
+        Assert.StartsWith($"Lipsește certificatul cu care se criptează cheile aplicației ({KeyCertificate.PathSetting}", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -177,25 +177,29 @@ public sealed class AuthTest(TestDatabase database) : IAsyncLifetime
         Assert.True(await database.ValueAsync<bool>("SELECT lockout_end IS NOT NULL FROM users WHERE email = 'admin@example.com'"));
 
         var locked = await browser.LoginAsync("Admin@Example.com"); // și cu parola bună
-        Assert.Contains(LoginController.LockedOut, await locked.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Contains(LoginController.Failed, await locked.Content.ReadAsStringAsync(), StringComparison.Ordinal); // același mesaj: nu spune că e un cont
         Assert.False(browser.IsSignedIn);
 
         Assert.Equal("/", (await browser.LoginAsync("dispecer@example.com")).RedirectsTo); // alt cont: nu e blocat
     }
 
     [Fact]
-    public async Task TheSameAddressGetsALimitedNumberOfAttemptsAMinute()
+    public async Task TheSameEmailFromTheSameAddressGetsALimitedNumberOfAttemptsAMinute()
     {
         using var browser = app.Browser();
-        for (var attempt = 1; attempt <= AccountServices.LoginAttemptsPerMinute; attempt++)
+        for (var attempt = 1; attempt <= LoginLimiter.AttemptsPerMinute; attempt++)
         {
-            Assert.Equal(HttpStatusCode.OK, (await browser.LoginAsync($"nimeni{attempt}@example.com", "gresita-gresita")).StatusCode);
+            var refused = await browser.LoginAsync("nimeni@example.com", "gresita-gresita");
+            Assert.Equal(HttpStatusCode.OK, refused.StatusCode);
+            Assert.Contains(LoginController.Failed, await refused.Content.ReadAsStringAsync(), StringComparison.Ordinal); // ca la un cont
         }
 
-        var blocked = await browser.LoginAsync("admin@example.com");
+        var blocked = await browser.LoginAsync("Nimeni@Example.com");
         Assert.Equal(HttpStatusCode.TooManyRequests, blocked.StatusCode);
         Assert.InRange(blocked.RetryAfterSeconds ?? 0, 1, 60);
-        Assert.False(browser.IsSignedIn);
+
+        // alt email de la aceeași adresă (alt om din același depozit) intră
+        Assert.Equal("/", (await browser.LoginAsync("admin@example.com")).RedirectsTo);
     }
 
     [Fact]

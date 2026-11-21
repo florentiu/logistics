@@ -83,8 +83,9 @@ function integrationRow(c, i, options) {
     </tr>`;
 }
 
-/** Un număr întreg din câmp, sau null dacă e gol. */
-const whole = (value) => (value === undefined || value === "" ? null : Number(value));
+// un câmp numeric gol pleacă null (serverul cere să fie completat), nu 0
+const amount = (value) => (value === undefined || value === null || String(value).trim() === "" ? null : Number(value));
+const whole = amount;
 
 export async function mount(form, page) {
   const cards = form.querySelector('[data-ref="cards"]');
@@ -96,7 +97,7 @@ export async function mount(form, page) {
     return [...form.querySelectorAll("[data-carrier]")].map((row, i) => ({
       id: row.dataset.carrier,
       name: form.querySelector(`[name="carriers[${i}].name"]`).value,
-      perParcel: Number(form.querySelector(`[name="carriers[${i}].perParcel"]`).value),
+      perParcel: amount(form.querySelector(`[name="carriers[${i}].perParcel"]`).value),
       integration: form.querySelector(`[name="carriers[${i}].integration"]`).value,
       color: Number(form.querySelector(`[name="carriers[${i}].color"]`).value),
       apiKey: form.querySelector(`[name="carriers[${i}].apiKey"]`)?.value ?? "",
@@ -263,12 +264,12 @@ export async function mount(form, page) {
       cutoff: values.get("cutoff"),
       planningEnd: values.get("planningEnd"),
       depot: values.get("depot"),
-      bigParcels: Number(values.get("bigParcels")),
-      bigM3: Number(values.get("bigM3")),
-      maxRouteKm: Number(values.get("maxRouteKm")),
-      maxDetourKm: Number(values.get("maxDetourKm")),
-      maxDetourBigKm: Number(values.get("maxDetourBigKm")),
-      costPerKm: Number(values.get("costPerKm")),
+      bigParcels: amount(values.get("bigParcels")),
+      bigM3: amount(values.get("bigM3")),
+      maxRouteKm: amount(values.get("maxRouteKm")),
+      maxDetourKm: amount(values.get("maxDetourKm")),
+      maxDetourBigKm: amount(values.get("maxDetourBigKm")),
+      costPerKm: amount(values.get("costPerKm")),
       carriers: carriersInForm(),
       company: {
         name: values.get("company.name"),

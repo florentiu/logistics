@@ -53,7 +53,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
         var refused = await answer.Content.ReadAsStringAsync();
-        Assert.Contains("<div>Nu te-am putut autentifica. Verifică emailul și parola.</div>", refused, StringComparison.Ordinal);
+        Assert.Contains($"<div>{Tms.Web.Accounts.LoginController.Failed}</div>", refused, StringComparison.Ordinal);
         Assert.Contains("value=\"admin@example.com\"", refused, StringComparison.Ordinal);
         Assert.Contains("name=\"Remember\" value=\"true\" checked=\"checked\"", refused, StringComparison.Ordinal);
         Assert.Contains("<form action=\"/login?ReturnUrl=%2Fsettings\" method=\"post\">", refused, StringComparison.Ordinal); // tot spre pagina cerută
@@ -369,12 +369,12 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
     public async Task TooManyLoginsHaveTheirPage()
     {
         using var browser = app.Browser();
-        for (var attempt = 1; attempt <= Tms.Web.Accounts.AccountServices.LoginAttemptsPerMinute; attempt++)
+        for (var attempt = 1; attempt <= Tms.Web.Accounts.LoginLimiter.AttemptsPerMinute; attempt++)
         {
-            await browser.LoginAsync($"nimeni{attempt}@example.com", "gresita-gresita");
+            await browser.LoginAsync("nimeni@example.com", "gresita-gresita");
         }
 
-        var blocked = await browser.LoginAsync("admin@example.com");
+        var blocked = await browser.LoginAsync("nimeni@example.com");
         Assert.Equal(HttpStatusCode.TooManyRequests, blocked.StatusCode);
         Assert.InRange(blocked.RetryAfterSeconds ?? 0, 1, 60);
         var page = await blocked.Content.ReadAsStringAsync();

@@ -6,7 +6,9 @@ namespace Tms.Settings;
 
 /// <summary>
 /// Setările firmei ca document: forma din API și din bază (System.Text.Json, <see cref="Json"/>).
-/// Ce lipsește dintr-un document ia valoarea implicită de aici; cheile necunoscute se ignoră.
+/// Ce lipsește dintr-un document ia valoarea implicită de aici; cheile necunoscute se ignoră. Un
+/// număr trimis gol (null) rămâne null, iar <see cref="SettingsValidator"/> îl refuză: un câmp
+/// golit în pagină nu devine 0.
 /// </summary>
 public sealed record SettingsDocument
 {
@@ -23,22 +25,22 @@ public sealed record SettingsDocument
     public string Depot { get; init; } = Settings.Depot.DefaultCity;
 
     /// <summary>Comandă mare de la atâtea cutii …</summary>
-    public double BigParcels { get; init; } = 8;
+    public double? BigParcels { get; init; } = 8;
 
     /// <summary>… sau de la atâția m³ (sau dacă are palet).</summary>
-    public double BigM3 { get; init; } = 0.6;
+    public double? BigM3 { get; init; } = 0.6;
 
     /// <summary>Cursa unei mașini pe zi (dus-întors) nu trece automat de atât.</summary>
-    public double MaxRouteKm { get; init; } = 800;
+    public double? MaxRouteKm { get; init; } = 800;
 
     /// <summary>Coletele mici la cel mult atâția km de drumul mașinii merg cu ea.</summary>
-    public double MaxDetourKm { get; init; } = 15;
+    public double? MaxDetourKm { get; init; } = 15;
 
     /// <summary>Comenzile mari intră pe o cursă pornită doar cu ocol de cel mult atât.</summary>
-    public double MaxDetourBigKm { get; init; } = 60;
+    public double? MaxDetourBigKm { get; init; } = 60;
 
     /// <summary>Lei pe km, pentru flota proprie.</summary>
-    public double CostPerKm { get; init; } = 2.5;
+    public double? CostPerKm { get; init; } = 2.5;
 
     /// <summary>Transportatorii firmei (cel puțin unul): pe unde pleacă ce nu duce flota.</summary>
     public IReadOnlyList<CarrierDocument> Carriers { get; init; } =
@@ -72,7 +74,7 @@ public sealed record CarrierDocument
 
     public string Name { get; init; } = "";
 
-    public double PerParcel { get; init; }
+    public double? PerParcel { get; init; }
 
     public string Integration { get; init; } = Carrier.Manual;
 
@@ -87,7 +89,7 @@ public sealed record CarrierDocument
     public Carrier ToCarrier() => new(
         Id,
         Name,
-        PerParcel,
+        PerParcel ?? 0,
         Integration,
         Color is >= 1 and <= Carrier.Colors ? Color : 1,
         Integration == Carrier.InnoshipIntegration ? new InnoshipOptions(Options?.Location ?? "", Options?.CourierId, Options?.ServiceId ?? 1) : null);
