@@ -61,7 +61,7 @@ lui sau de mai sus, sau dacă apare un namespace nou fără strat.
 | `Tms.Geo` | `Point`, `Locations`: zone, localități, județe |
 | `Tms.Orders` | `Order` (și produsele de cules: liniile cu cod de produs), `Package`, `IOrderRepository` |
 | `Tms.Fleet` | `Vehicle`, `IFleetRepository` |
-| `Tms.Shared` | `RomanianClock`, `Row` și câmpurile JSON (citirea rândurilor), `IUnitOfWork` (un caz de utilizare: tot sau nimic), `IUrlGenerator`, `Actor` și `ICurrentUser` (cine face acțiunea), `IHttpTransport` și `HttpClientTransport`, `ISecrets`, `Quantity`, `Numbers`, `Texts`, `Rounding` (scrisul pentru oameni, ca în PHP) |
+| `Tms.Shared` | `RomanianClock`, `Row` și câmpurile JSON (citirea rândurilor), `IUnitOfWork` (un caz de utilizare: tot sau nimic), `ConcurrentChangeException` (altcineva a schimbat între timp același lucru), `IUrlGenerator`, `Actor` și `ICurrentUser` (cine face acțiunea), `IHttpTransport` și `HttpClientTransport`, `ISecrets`, `Quantity`, `Numbers`, `Texts`, `Rounding` (scrisul pentru oameni, ca în PHP) |
 
 ## Interfețele și implementările lor
 
@@ -76,7 +76,7 @@ lui sau de mai sus, sau dacă apare un namespace nou fără strat.
 | `IHistoryRepository` | `Modules/History/Infrastructure/DbHistoryRepository` | `InMemoryHistory` |
 | `IShipmentRepository` | `Modules/Shipping/Infrastructure/DbShipmentRepository` | `InMemoryShipments` |
 | `IArrivalRepository` | `Modules/Inbound/Infrastructure/DbArrivalRepository` | `InMemoryArrivals` |
-| `IWarehouseRepository`, `IPickRepository` | `Modules/Warehouse/Infrastructure/DbWarehouseRepository`, `DbPickRepository` | `InMemoryWarehouse`, `InMemoryPicks` |
+| `IWarehouseRepository`, `IPickRepository` | `Modules/Warehouse/Infrastructure/DbWarehouseRepository` (stocul ținut pe loc cu `pg_advisory_xact_lock`), `DbPickRepository` (versiunea listei) | `InMemoryWarehouse` (ține minte ce produse s-au ținut pe loc), `InMemoryPicks` (aceeași versiune) |
 | `ILoadRepository` | `Modules/Loading/Infrastructure/DbLoadRepository` | `InMemoryLoads` |
 | `IRoadNetwork` | `OsrmRoads` din nucleu, cu `HttpClientTransport` și `DbRoadCache` | `EstimatedRoads` |
 | `IUnitOfWork` | `Infrastructure/Database` (o tranzacție PostgreSQL; o unitate în alta e un savepoint) | `InMemoryUnitOfWork` (pașii rulează pe loc) |
@@ -110,6 +110,13 @@ Legăturile sunt în modulele care le folosesc: `Register` din
   unitatea celui care îi anunță. Un pas pe mai multe obiecte deodată („toate listele”) e câte
   o unitate pe obiect, ca unul care nu se poate face să nu le oprească pe celelalte.
   `UnitOfWorkTest` și `AllOrNothingTest` (în `Tms.Web.Tests`) o verifică pe PostgreSQL.
+- **Mai mulți oameni deodată.** Un pas care mută sau alocă stoc ține întâi pe loc produsele lui
+  (`IWarehouseRepository.LockAsync`, o dată, la începutul unității), apoi verifică: ce a citit
+  rămâne adevărat până salvează. Un obiect pe care îl pot schimba doi oameni deodată are o
+  versiune (`Pick.Version`): salvarea peste o versiune veche aruncă
+  `ConcurrentChangeException`, aplicația răspunde 409 (`ConcurrentChangeFilter`), iar pasul se
+  reia pe ce e acum. Nu e o `DomainException`: pasul e corect, doar că pe date vechi.
+  `StockConcurrencyTest` pornește pași deodată pe PostgreSQL, în ordinea hotărâtă de test.
 - Erorile de domeniu sunt excepții (`DomainException` și subclasele cu sufixul `Exception`).
   Controllerul le transformă în coduri HTTP.
 - **Adresele sunt în engleză** (`/orders?method=…&date=…`, `/labels/parcel/{nr}/{n}`,
@@ -142,3 +149,7 @@ dotnet test --project tests/Tms.Core.Tests
 - Unitatea de lucru e pusă în Depozit (`WarehouseService`, `PickingService`) și în Sosiri
   (`InboundService`). Planificarea, expedierile, încărcarea și foile încă scriu pas cu pas:
   fiecare repository se salvează singur.
+- Versiunea există doar pe listele de culegere. Sosirile, încărcăturile și expedierile încă nu
+  au: același pas trimis de două ori deodată (de exemplu o recepție) salvează sosirea de două
+  ori. Stocul e totuși ferit, pentru că intrarea unui aviz se face o singură dată și sub
+  blocarea produselor.

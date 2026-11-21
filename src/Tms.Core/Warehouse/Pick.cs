@@ -7,6 +7,11 @@ namespace Tms.Warehouse;
 /// stoc), apoi cât s-a cules și cine, apoi încărcarea. Fiecare pas e permis doar din starea
 /// dinainte; altfel <see cref="InvalidStockMoveException"/>.
 /// </summary>
+/// <remarks>
+/// <c>Version</c> e a câta salvare e lista (0: încă nesalvată). Pașii o păstrează; salvarea
+/// peste o versiune care nu mai e cea din bază (altcineva a schimbat lista între timp) e
+/// refuzată (<see cref="ChangedMeanwhile"/>).
+/// </remarks>
 public sealed record Pick(
     int? Id,
     string OrderNumber,
@@ -16,7 +21,8 @@ public sealed record Pick(
     DateTimeOffset CreatedAt,
     DateTimeOffset? PickedAt = null,
     DateTimeOffset? LoadedAt = null,
-    string Picker = "")
+    string Picker = "",
+    int Version = 0)
 {
     public static Pick Prepare(string orderNumber, string client, IEnumerable<PickLine> lines, DateTimeOffset at)
     {
@@ -70,7 +76,7 @@ public sealed record Pick(
             throw new InvalidStockMoveException($"Comanda {OrderNumber} e „{Status.Title}”: nu se mai completează.");
         }
 
-        return new Pick(Id, OrderNumber, Client, Status, [.. lines], CreatedAt);
+        return new Pick(Id, OrderNumber, Client, Status, [.. lines], CreatedAt, Version: Version);
     }
 
     /// <summary>Marfa culeasă a plecat cu transportul.</summary>
@@ -86,4 +92,8 @@ public sealed record Pick(
 
     /// <summary>Lipsește ceva: fie n-a avut stoc, fie s-a cules mai puțin.</summary>
     public bool IsShort => Lines.Any(l => l.IsMissing || (l.Picked is { } picked && picked < l.Quantity));
+
+    /// <summary>Refuzul unui pas pe lista asta, schimbată între timp de altcineva.</summary>
+    public ConcurrentChangeException ChangedMeanwhile() =>
+        new($"Lista de culegere a comenzii {OrderNumber} s-a schimbat între timp: altcineva a lucrat pe ea. Uită-te din nou pe listă și reia pasul.");
 }

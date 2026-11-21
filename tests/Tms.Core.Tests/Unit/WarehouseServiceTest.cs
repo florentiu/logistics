@@ -49,6 +49,15 @@ public sealed class WarehouseServiceTest : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ReceiptAndPutawayHoldTheStockOfTheirProducts()
+    {
+        await service.ReceiveAsync(Received(("SKU-1", 40, 0), ("SKU-2", 10, 0)));
+        await service.PutawayAsync("SKU-2", 10, "A-01-1");
+
+        Assert.Equal(["SKU-1,SKU-2", "SKU-2"], warehouse.Locks.Select(l => string.Join(",", l)));
+    }
+
+    [Fact]
     public async Task TheSuggestionIsWhereTheProductAlreadyIsOrTheFirstFreeRack()
     {
         await service.ReceiveAsync(Received(("SKU-1", 40, 0), ("SKU-2", 10, 0)));

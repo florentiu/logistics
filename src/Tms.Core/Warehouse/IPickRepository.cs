@@ -19,6 +19,12 @@ public interface IPickRepository
     /// <summary>Ce e promis listelor încă de cules, pe raft și produs: nu se mai dă altei comenzi.</summary>
     Task<IReadOnlyDictionary<(string Location, string Sku), double>> ReservedAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Salvează și o întoarce cu id (una nouă îl primește acum).</summary>
+    /// <summary>
+    /// Salvează și o întoarce cu id (una nouă îl primește acum) și cu versiunea următoare.
+    /// </summary>
+    /// <exception cref="Shared.ConcurrentChangeException">
+    /// Lista din bază nu mai e la versiunea <see cref="Pick.Version"/>: altcineva a salvat-o între
+    /// timp. Nu se salvează nimic.
+    /// </exception>
     Task<Pick> SaveAsync(Pick pick, CancellationToken cancellationToken = default);
 }

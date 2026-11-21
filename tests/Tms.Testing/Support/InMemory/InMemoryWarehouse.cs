@@ -12,6 +12,14 @@ public sealed class InMemoryWarehouse : IWarehouseRepository
 
     private readonly List<StockMove> moves = [];
 
+    private readonly List<IReadOnlyCollection<string>> locks = [];
+
+    /// <summary>
+    /// Ce produse a ținut pe loc fiecare pas, în ordine. În memorie nu așteaptă nimeni (testele
+    /// rulează pe un singur fir); așteptarea adevărată se testează pe PostgreSQL.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyCollection<string>> Locks => locks;
+
     public Task<IReadOnlyList<Location>> LocationsAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Location>>(
         [
@@ -44,8 +52,13 @@ public sealed class InMemoryWarehouse : IWarehouseRepository
             .. stock.Values.Where(i => i.ProductCode == productCode).OrderBy(i => i.Since).ThenBy(i => i.Location, StringComparer.Ordinal),
         ]);
 
+    /// <summary>Ca în bază: ce ar lăsa From negativ e refuzat, fără să se schimbe ceva.</summary>
     public Task RecordAsync(StockMove move, CancellationToken cancellationToken = default)
     {
+        if (move.From is not null && (stock.TryGetValue((move.From, move.ProductCode), out var item) ? item.Quantity : 0.0) - move.Quantity < -0.0005)
+        {
+            throw new InvalidStockMoveException($"Pe {move.From} sunt doar {Texts.Number(item?.Quantity ?? 0.0)} {move.Unit} de {move.ProductName}: nu se pot scoate {Texts.Number(move.Quantity)}.");
+        }
         if (move.From is not null)
         {
             Change(move.From, move, -move.Quantity);
@@ -55,6 +68,13 @@ public sealed class InMemoryWarehouse : IWarehouseRepository
             Change(move.To, move, move.Quantity);
         }
         moves.Add(move);
+
+        return Task.CompletedTask;
+    }
+
+    public Task LockAsync(IReadOnlyCollection<string> productCodes, CancellationToken cancellationToken = default)
+    {
+        locks.Add([.. productCodes]);
 
         return Task.CompletedTask;
     }

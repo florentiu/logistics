@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using Tms.Tests.Support;
 using Tms.Web.Infrastructure;
+using Tms.Web.Modules.Warehouse.Infrastructure;
 
 namespace Tms.Web.Tests.Support;
 
@@ -85,6 +86,42 @@ public sealed class TestDatabase : IAsyncLifetime
         return new Refusal(this);
     }
 
+    /// <summary>
+    /// Ține stocul produsului ocupat până la <c>DisposeAsync</c>, ca un alt caz de utilizare care
+    /// lucrează pe el (aceeași blocare ca <see cref="DbWarehouseRepository.LockAsync"/>): pașii
+    /// care îl cer stau la rând. Așa testul hotărăște ordinea, nu norocul.
+    /// </summary>
+    public async Task<IAsyncDisposable> HoldStockAsync(string productCode)
+    {
+        var connection = await Source.OpenConnectionAsync().ConfigureAwait(false);
+        var key = new { space = DbWarehouseRepository.LockSpace, key = DbWarehouseRepository.LockKey(productCode) };
+        await connection.ExecuteAsync("SELECT pg_advisory_lock(@space, @key)", key).ConfigureAwait(false);
+
+        return new StockHold(connection, key);
+    }
+
+    /// <summary>Așteaptă până stau la rând <paramref name="count"/> pași (pe stocul ținut), cel mult 10 secunde.</summary>
+    public async Task WaitingForStockAsync(int count)
+    {
+        for (var tries = 0; ; tries++)
+        {
+            var waiting = await ValueAsync<int>(
+                """
+                SELECT count(*)::int FROM pg_locks
+                WHERE locktype = 'advisory' AND NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+                """).ConfigureAwait(false);
+            if (waiting >= count)
+            {
+                return;
+            }
+            if (tries == 500)
+            {
+                throw new TimeoutException($"Ar fi trebuit să stea la rând {count} pași; stau {waiting}.");
+            }
+            await Task.Delay(20).ConfigureAwait(false);
+        }
+    }
+
     public async Task<T?> ValueAsync<T>(string sql, object? parameters = null)
     {
         await using var connection = await Source.OpenConnectionAsync().ConfigureAwait(false);
@@ -131,6 +168,19 @@ public sealed class TestDatabase : IAsyncLifetime
         await ExecuteAsync(
             $"INSERT INTO {table} ({list}) SELECT {list} FROM json_populate_recordset(NULL::{table}, @json::json) WITH ORDINALITY ORDER BY ordinality",
             new { json }).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Stocul ținut de <see cref="HoldStockAsync"/>. Blocarea e pe sesiune, deci se dă drumul
+    /// explicit: o conexiune închisă se întoarce în pool și ar ține-o mai departe.
+    /// </summary>
+    private sealed class StockHold(NpgsqlConnection connection, object key) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
+        {
+            await connection.ExecuteAsync("SELECT pg_advisory_unlock(@space, @key)", key).ConfigureAwait(false);
+            await connection.DisposeAsync().ConfigureAwait(false);
+        }
     }
 
     /// <summary>Refuzul din <see cref="RefuseInsertsAsync"/>; la sfârșit, baza primește iar orice rând.</summary>

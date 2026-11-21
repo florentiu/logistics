@@ -20,6 +20,13 @@ namespace Tms.Warehouse;
 /// (<see cref="PrepareAllAsync"/>, <see cref="RefillAllAsync"/>) sunt câte o unitate pe listă:
 /// una care nu se poate face nu le oprește pe celelalte.
 /// </para>
+/// <para>
+/// Mai mulți oameni lucrează deodată: fiecare pas ține pe loc stocul produselor lui
+/// (<see cref="IWarehouseRepository.LockAsync"/>), deci ce verifică (cât e pe raft, cât e
+/// promis altor liste) rămâne adevărat până salvează. Două liste făcute deodată nu primesc
+/// aceeași marfă. Un pas pe o listă pe care altcineva a schimbat-o între timp (versiunea
+/// listei) e refuzat cu <see cref="ConcurrentChangeException"/>, fără să mute nimic.
+/// </para>
 /// </remarks>
 public sealed class PickingService(
     IWarehouseRepository warehouse,
@@ -50,6 +57,8 @@ public sealed class PickingService(
         unitOfWork.RunAsync(
             async () =>
             {
+                // întâi stocul pe loc: ce e deja listat și ce e promis se citesc abia după
+                await LockAsync(order.Products().Select(p => p.Sku), cancellationToken).ConfigureAwait(false);
                 if (await picks.ForOrderAsync(order.Number, cancellationToken).ConfigureAwait(false) is not null)
                 {
                     throw new InvalidStockMoveException($"Comanda {order.Number} are deja listă de culegere.");
@@ -74,7 +83,7 @@ public sealed class PickingService(
         unitOfWork.RunAsync(
             async () =>
             {
-                var pick = await GetAsync(id, cancellationToken).ConfigureAwait(false);
+                var pick = await ChangingAsync(id, null, cancellationToken).ConfigureAwait(false);
                 if (pick.Status != PickStatus.Open)
                 {
                     throw new InvalidStockMoveException($"Comanda {pick.OrderNumber} e „{pick.Status.Title}”: nu se mai completează.");
@@ -114,6 +123,10 @@ public sealed class PickingService(
             catch (InvalidStockMoveException)
             {
                 // stocul liber s-a dus la o listă mai veche
+            }
+            catch (ConcurrentChangeException)
+            {
+                // altcineva a lucrat între timp pe listă (a completat-o sau a cules-o)
             }
         }
 
@@ -156,12 +169,17 @@ public sealed class PickingService(
     /// <summary>S-a cules: de pe fiecare raft în zona de expediere.</summary>
     /// <param name="id">Lista.</param>
     /// <param name="picked">Poziția rândului → cât s-a cules (lipsă = tot).</param>
+    /// <param name="seenVersion">
+    /// Versiunea listei pe care a văzut-o cel care a cules: pozițiile din <paramref name="picked"/>
+    /// sunt ale ei. Dacă lista s-a schimbat între timp (o completare a mutat rândurile), culegerea
+    /// e refuzată. Null: fără verificarea asta.
+    /// </param>
     /// <param name="cancellationToken">Oprește culegerea.</param>
-    public Task<Pick> PickAsync(int id, IReadOnlyDictionary<int, double>? picked = null, CancellationToken cancellationToken = default) =>
+    public Task<Pick> PickAsync(int id, IReadOnlyDictionary<int, double>? picked = null, int? seenVersion = null, CancellationToken cancellationToken = default) =>
         unitOfWork.RunAsync(
             async () =>
             {
-                var pick = (await GetAsync(id, cancellationToken).ConfigureAwait(false)).Collect(picked ?? new Dictionary<int, double>(), user.Actor.Name, clock.GetLocalNow());
+                var pick = (await ChangingAsync(id, seenVersion, cancellationToken).ConfigureAwait(false)).Collect(picked ?? new Dictionary<int, double>(), user.Actor.Name, clock.GetLocalNow());
                 var taken = pick.Lines.Where(l => l.Location is not null && (l.Picked ?? 0.0) > 0).ToList();
                 foreach (var line in taken)
                 {
@@ -191,7 +209,7 @@ public sealed class PickingService(
         unitOfWork.RunAsync(
             async () =>
             {
-                var pick = (await GetAsync(id, cancellationToken).ConfigureAwait(false)).Load(clock.GetLocalNow());
+                var pick = (await ChangingAsync(id, null, cancellationToken).ConfigureAwait(false)).Load(clock.GetLocalNow());
                 foreach (var line in pick.Lines.Where(l => (l.Picked ?? 0.0) > 0))
                 {
                     await MoveAsync(MoveKind.Dispatch, line, Location.DispatchCode, null, pick, cancellationToken).ConfigureAwait(false);
@@ -298,7 +316,29 @@ public sealed class PickingService(
             new StockMove(clock.GetLocalNow(), kind, line.Sku, line.Name, line.Unit, line.Picked ?? 0.0, from, to, pick.OrderNumber, user.Actor.Name),
             cancellationToken);
 
-    private async Task<Pick> GetAsync(int id, CancellationToken cancellationToken) =>
-        await picks.FindAsync(id, cancellationToken).ConfigureAwait(false)
-        ?? throw new InvalidStockMoveException($"Nu există lista de culegere {id}.");
+    /// <summary>
+    /// Lista pe care o schimbă pasul, cu stocul produselor ei ținut pe loc până la sfârșitul
+    /// unității. Dacă cel care a cerut pasul a văzut altă versiune (<paramref name="seenVersion"/>),
+    /// lista s-a schimbat între timp și pasul nu se face.
+    /// </summary>
+    /// <remarks>
+    /// Lista se citește înainte de blocare (de acolo se știu produsele), deci poate fi veche cu o
+    /// clipă: salvarea ei, cu versiunea citită aici, o refuză atunci (<see cref="IPickRepository.SaveAsync"/>).
+    /// </remarks>
+    private async Task<Pick> ChangingAsync(int id, int? seenVersion, CancellationToken cancellationToken)
+    {
+        var pick = await picks.FindAsync(id, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidStockMoveException($"Nu există lista de culegere {id}.");
+        if (seenVersion is { } seen && seen != pick.Version)
+        {
+            throw pick.ChangedMeanwhile();
+        }
+        await LockAsync(pick.Lines.Select(l => l.Sku), cancellationToken).ConfigureAwait(false);
+
+        return pick;
+    }
+
+    /// <summary>Stocul produselor, pe loc până la sfârșitul unității de lucru.</summary>
+    private Task LockAsync(IEnumerable<string> skus, CancellationToken cancellationToken) =>
+        warehouse.LockAsync([.. skus.Distinct(StringComparer.Ordinal)], cancellationToken);
 }

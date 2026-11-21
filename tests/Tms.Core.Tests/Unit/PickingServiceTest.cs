@@ -191,6 +191,34 @@ public sealed class PickingServiceTest : IAsyncLifetime
         Assert.Empty(history.All);
     }
 
+    [Fact]
+    public async Task AListChangedSinceItWasSeenIsNotPicked()
+    {
+        var service = Service();
+        var seen = await service.PrepareAsync(await Order("CMD-2")); // Prosoape: 4 lipsă
+        await Shelve("SKU-2", 3, "A-02-1", new DateTime(2026, 11, 20, 11, 0, 0));
+        await service.RefillAsync(1); // între timp, altcineva o completează: rândurile se schimbă
+
+        var refused = await Assert.ThrowsAsync<ConcurrentChangeException>(() => service.PickAsync(1, new Dictionary<int, double> { [2] = 3 }, seen.Version));
+        Assert.Contains("Lista de culegere a comenzii CMD-2 s-a schimbat între timp", refused.Message, StringComparison.Ordinal);
+        Assert.Equal(0.0, await QuantityAt(Location.DispatchCode)); // nimic mutat
+        Assert.Equal(PickStatus.Open, (await picks.FindAsync(1))?.Status);
+
+        var current = (await picks.FindAsync(1))!; // pe lista de acum, merge
+        Assert.Equal(PickStatus.Picked, (await service.PickAsync(1, null, current.Version)).Status);
+    }
+
+    [Fact]
+    public async Task EveryStepHoldsTheStockOfItsProducts()
+    {
+        var service = Service();
+        await service.PrepareAsync(await Order("CMD-2"));
+        await service.PickAsync(1);
+        await service.LoadAsync(1);
+
+        Assert.Equal(["SKU-1,SKU-2", "SKU-1,SKU-2", "SKU-1,SKU-2"], warehouse.Locks.Select(l => string.Join(",", l)));
+    }
+
     private PickingService Service()
     {
         var clock = TestClock.At(Now);

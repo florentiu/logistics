@@ -25,6 +25,7 @@ builder.Services.AddControllersWithViews(options =>
     {
         options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
         options.Filters.Add<CsrfExpiredFilter>();
+        options.Filters.Add<ConcurrentChangeFilter>(); // 409: altcineva a schimbat între timp același lucru
     })
     // JSON cu diacriticele lizibile, ca în Laravel (JSON_UNESCAPED_UNICODE)
     .AddJsonOptions(options => options.JsonSerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping);

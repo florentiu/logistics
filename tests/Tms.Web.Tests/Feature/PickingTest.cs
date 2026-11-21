@@ -177,6 +177,32 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AListChangedSinceThePageWasOpenedIsNotPicked()
+    {
+        await browser.JsonAsync(HttpMethod.Post, "/api/picks/prepare"); // Prosoape: 5 lipsă
+        var id = await database.ValueAsync<int>("SELECT id FROM picks WHERE order_number = @first", new { first });
+        Assert.Contains($"data-order=\"{first}\"\n                data-lines=", await PageAsync("/warehouse/picking"), StringComparison.Ordinal);
+        Assert.Contains("data-version=\"1\"", await PageAsync("/warehouse/picking"), StringComparison.Ordinal);
+
+        // cât pagina e deschisă, marfa intră și altcineva completează lista: rândurile se schimbă
+        var warehouse = app.Services.GetRequiredService<IWarehouseRepository>();
+        var at = RomanianClock.At(new DateTime(2026, 11, 18, 16, 30, 0));
+        await warehouse.RecordAsync(new StockMove(at, MoveKind.Receipt, "SKU-2", "Prosoape din bumbac", "BUC", 8, null, Location.ReceivingCode, "AVZ-2", "Ana Test"));
+        await warehouse.RecordAsync(new StockMove(at, MoveKind.Putaway, "SKU-2", "Prosoape din bumbac", "BUC", 8, Location.ReceivingCode, "A-02-1", "AVZ-2", "Ana Test"));
+        Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/refill")).Status);
+
+        var stale = await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/pick", new JsonObject { ["picked"] = new JsonObject { ["2"] = 5 }, ["version"] = 1 });
+        Assert.Equal(HttpStatusCode.Conflict, stale.Status);
+        Assert.Equal(
+            $"Lista de culegere a comenzii {first} s-a schimbat între timp: altcineva a lucrat pe ea. Uită-te din nou pe listă și reia pasul.",
+            stale.Body!["error"]!.GetValue<string>());
+        Assert.Equal(0, await QuantityAtAsync(Location.DispatchCode)); // nimic mutat
+
+        Assert.Equal("Versiunea listei trebuie să fie un număr întreg.", await RefusedAsync($"/api/picks/{id}/pick", new JsonObject { ["version"] = "doi" }));
+        Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/pick", new JsonObject { ["version"] = 2 })).Status);
+    }
+
+    [Fact]
     public async Task DispatchListsTheOrdersInTheOrderTheyWerePicked()
     {
         await browser.JsonAsync(HttpMethod.Post, "/api/picks/prepare");

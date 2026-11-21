@@ -39,9 +39,14 @@ public sealed class InMemoryPicks : IPickRepository
         return Task.FromResult<IReadOnlyDictionary<(string Location, string Sku), double>>(reserved);
     }
 
+    /// <summary>Ca în bază: versiunea următoare, iar peste o versiune veche, refuz.</summary>
     public Task<Pick> SaveAsync(Pick pick, CancellationToken cancellationToken = default)
     {
-        var saved = pick with { Id = pick.Id ?? picks.Count + 1 };
+        if (pick.Id is { } id && (!picks.TryGetValue(id, out var stored) || stored.Version != pick.Version))
+        {
+            throw pick.ChangedMeanwhile();
+        }
+        var saved = pick with { Id = pick.Id ?? picks.Count + 1, Version = pick.Version + 1 };
         picks[saved.Id!.Value] = saved;
 
         return Task.FromResult(saved);

@@ -34,7 +34,8 @@ export function mount(root, page) {
     modalEl.addEventListener("shown.bs.modal", () => modalEl.querySelector("input")?.focus(), { once: true });
   }
 
-  // după pas, pagina se ia din nou de pe server, abia după ce fereastra s-a închis de tot
+  // după pas, pagina se ia din nou de pe server, abia după ce fereastra s-a închis de tot;
+  // la fel după un 409 (altcineva a lucrat între timp pe listă), ca să se vadă ce e acum
   async function step(request, message) {
     try {
       await request;
@@ -43,7 +44,18 @@ export function mount(root, page) {
       modal.hide();
     } catch (error) {
       toast(error.message, "danger");
+      if (error.status === 409) {
+        modalEl.addEventListener("hidden.bs.modal", reload, { once: true });
+        modal.hide();
+      }
     }
+  }
+
+  // un pas fără fereastră refuzat: butonul merge din nou, iar după un 409 pagina se ia din nou
+  function refused(error, button) {
+    toast(error.message, "danger");
+    if (error.status === 409) reload();
+    else button.disabled = false;
   }
 
   ref("modal-form").addEventListener("submit", (e) => {
@@ -62,8 +74,7 @@ export function mount(root, page) {
         toast(prepared === 1 ? "O listă de culegere făcută." : `${prepared} liste de culegere făcute.`, "success");
         reload();
       } catch (error) {
-        toast(error.message, "danger");
-        button.disabled = false;
+        refused(error, button);
       }
     } else if (button.dataset.action === "refill-all" || button.dataset.action === "refill") {
       const row = button.closest("[data-pick]");
@@ -78,8 +89,7 @@ export function mount(root, page) {
         }
         reload();
       } catch (error) {
-        toast(error.message, "danger");
-        button.disabled = false;
+        refused(error, button);
       }
     } else if (button.dataset.action === "pick") {
       const row = button.closest("[data-pick]");
@@ -101,7 +111,9 @@ export function mount(root, page) {
         "Culeasă",
         (data) => {
           const picked = Object.fromEntries(lines.flatMap((l, i) => (l.location ? [[i, Number(data.get(`picked-${i}`))]] : [])));
-          step(api("POST", `api/picks/${row.dataset.pick}/pick`, { picked }), `${row.dataset.order}: culeasă, la expediere.`);
+          // versiunea listei văzute: pozițiile din picked sunt ale ei
+          const version = Number(row.dataset.version);
+          step(api("POST", `api/picks/${row.dataset.pick}/pick`, { picked, version }), `${row.dataset.order}: culeasă, la expediere.`);
         },
       );
     } else if (button.dataset.action === "load") {
@@ -112,8 +124,7 @@ export function mount(root, page) {
         toast(`${row.dataset.order}: încărcată, a ieșit din depozit.`, "success");
         reload();
       } catch (error) {
-        toast(error.message, "danger");
-        button.disabled = false;
+        refused(error, button);
       }
     } else if (button.dataset.action === "putaway") {
       const { product, name, quantity, unit, suggested = "" } = button.closest("[data-product]").dataset;

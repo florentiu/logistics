@@ -12,7 +12,9 @@ namespace Tms.Warehouse;
 /// </summary>
 /// <remarks>
 /// Fiecare pas care scrie e o unitate de lucru (<see cref="IUnitOfWork"/>): stocul, registrul
-/// și istoricul se salvează împreună sau deloc.
+/// și istoricul se salvează împreună sau deloc. Un pas care mută marfă ține întâi pe loc
+/// stocul produselor lui (<see cref="IWarehouseRepository.LockAsync"/>), deci ce verifică (cât
+/// e în recepție, ce a intrat deja de la un aviz) rămâne adevărat până salvează.
 /// </remarks>
 public sealed class WarehouseService(
     IWarehouseRepository warehouse,
@@ -34,6 +36,7 @@ public sealed class WarehouseService(
         unitOfWork.RunAsync(
             async () =>
             {
+                await warehouse.LockAsync([.. arrival.Lines.Select(l => l.Code).Distinct(StringComparer.Ordinal)], cancellationToken).ConfigureAwait(false);
                 var count = 0;
                 foreach (var line in arrival.Lines)
                 {
@@ -80,6 +83,7 @@ public sealed class WarehouseService(
         unitOfWork.RunAsync(
             async () =>
             {
+                await warehouse.LockAsync([productCode], cancellationToken).ConfigureAwait(false);
                 var target = await warehouse.LocationAsync(to, cancellationToken).ConfigureAwait(false)
                     ?? throw new InvalidStockMoveException($"Nu există locația {to}.");
                 if (!target.IsRack)

@@ -36,7 +36,7 @@
           @foreach (var pick in Model.Open)
           {
             <tr data-pick="@pick.Id" data-order="@pick.OrderNumber"
-                data-lines="@PickingPage.LinesJson(pick)">
+                data-lines="@PickingPage.LinesJson(pick)" data-version="@pick.Version">
               <td class="mono fw-medium">@pick.OrderNumber</td>
               <td>@pick.Client</td>
               <td>

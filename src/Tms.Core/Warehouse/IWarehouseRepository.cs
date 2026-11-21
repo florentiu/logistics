@@ -23,7 +23,23 @@ public interface IWarehouseRepository
     /// Pune mișcarea în registru și schimbă stocul locațiilor (din From scade, în To crește;
     /// null = în afara depozitului), deodată.
     /// </summary>
+    /// <exception cref="InvalidStockMoveException">
+    /// În From nu e cât se scoate: stocul nu iese niciodată negativ. Nu se schimbă nimic.
+    /// </exception>
     Task RecordAsync(StockMove move, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Ține pe loc stocul produselor date până la sfârșitul unității de lucru
+    /// (<see cref="Shared.IUnitOfWork"/>): alt caz de utilizare care le mută sau le alocă
+    /// așteaptă. Așa ce verifică serviciul (cât e pe raft, cât e promis altor liste) rămâne
+    /// adevărat până salvează.
+    /// </summary>
+    /// <remarks>
+    /// Se cere la începutul unității, o dată, cu toate produsele ei: blocările se iau mereu în
+    /// aceeași ordine, deci două unități nu se pot aștepta una pe alta.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">În afara unei unități de lucru, unde n-ar ține nimic.</exception>
+    Task LockAsync(IReadOnlyCollection<string> productCodes, CancellationToken cancellationToken = default);
 
     /// <summary>Intrările din recepții între from (exclusiv) și to (inclusiv), în ordinea orei.</summary>
     Task<IReadOnlyList<StockMove>> ReceiptsBetweenAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default);

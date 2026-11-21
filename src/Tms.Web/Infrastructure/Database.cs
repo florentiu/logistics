@@ -28,6 +28,12 @@ public sealed class Database(NpgsqlDataSource source) : IUnitOfWork
     private static readonly AsyncLocal<Unit?> Current = new();
 
     /// <summary>
+    /// E în curs o unitate de lucru (pe baza asta)? Ce ține doar până la sfârșitul tranzacției
+    /// (blocările) are nevoie de una.
+    /// </summary>
+    public bool InUnitOfWork => Running() is not null;
+
+    /// <summary>
     /// O sesiune fără tranzacție: fiecare comandă se salvează imediat. Într-o unitate de lucru,
     /// sesiunea unității.
     /// </summary>

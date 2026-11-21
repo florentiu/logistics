@@ -301,6 +301,13 @@ intră marfa, și de Comenzi, pentru care se culege).
 - **De rezolvat:** listele cu lipsuri care se pot completa acum din stoc, comenzile fără stoc
   destul, listele neculese de peste 3 ore, marfa care stă în recepție de peste 2 ore, comenzile
   fără listă de culegere și locațiile blocate.
+- **Mai mulți oameni deodată:** fiecare pas ține pe loc stocul produselor lui până salvează,
+  deci două liste făcute deodată nu primesc aceeași marfă, iar aceeași marfă nu se depozitează
+  de două ori. Stocul nu iese niciodată negativ (aplicația refuză, iar baza are regula
+  `stock_quantity_positive`). O listă de culegere are o versiune: o culegere sau o completare
+  peste o listă schimbată între timp (dublu clic, două tablete, o pagină veche) e refuzată cu
+  409 și pagina se încarcă din nou. Culegerea trimite versiunea pe care a văzut-o pagina,
+  pentru că pozițiile cantităților sunt ale ei.
 - Nu sunt încă: mutările între rafturi și inventarul.
 
 ## Încărcare

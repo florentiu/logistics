@@ -4,7 +4,10 @@ using Tms.Web.Infrastructure;
 
 namespace Tms.Web.Modules.Warehouse.Infrastructure;
 
-/// <summary>Listele de culegere (picks) și rândurile lor (pick_lines).</summary>
+/// <summary>
+/// Listele de culegere (picks) și rândurile lor (pick_lines). Fiecare salvare crește versiunea
+/// listei (<c>version</c>); una peste o versiune veche e refuzată.
+/// </summary>
 public sealed class DbPickRepository(Database database) : IPickRepository
 {
     public async Task<Pick?> FindAsync(int id, CancellationToken cancellationToken = default)
@@ -81,6 +84,7 @@ public sealed class DbPickRepository(Database database) : IPickRepository
             pickedAt = DbValues.Local(pick.PickedAt),
             loadedAt = DbValues.Local(pick.LoadedAt),
             picker = pick.Picker,
+            version = pick.Version,
         };
 
         await using var db = await database.BeginAsync(cancellationToken).ConfigureAwait(false);
@@ -88,13 +92,18 @@ public sealed class DbPickRepository(Database database) : IPickRepository
         if (pick.Id is { } existing)
         {
             id = existing;
-            await db.ExecuteAsync(
+            // doar peste versiunea citită: altfel altcineva a salvat lista între timp
+            var updated = await db.ExecuteAsync(
                 """
                 UPDATE picks SET order_number = @orderNumber, client = @client, status = @status, created_at = @createdAt,
-                    picked_at = @pickedAt, loaded_at = @loadedAt, picker = @picker
-                WHERE id = @id
+                    picked_at = @pickedAt, loaded_at = @loadedAt, picker = @picker, version = version + 1
+                WHERE id = @id AND version = @version
                 """,
                 row).ConfigureAwait(false);
+            if (updated == 0)
+            {
+                throw pick.ChangedMeanwhile();
+            }
             await db.ExecuteAsync("DELETE FROM pick_lines WHERE pick_id = @id", new { id }).ConfigureAwait(false);
         }
         else
@@ -171,7 +180,8 @@ public sealed class DbPickRepository(Database database) : IPickRepository
                     row.GetTime("created_at"),
                     row.GetTimeOrNull("picked_at"),
                     row.GetTimeOrNull("loaded_at"),
-                    row.GetString("picker")));
+                    row.GetString("picker"),
+                    row.GetInt32("version")));
             }
         }
 

@@ -1,3 +1,4 @@
+using System.Text;
 using Tms.Shared;
 using Tms.Warehouse;
 using Tms.Web.Infrastructure;
@@ -5,10 +6,48 @@ using Tms.Web.Infrastructure;
 namespace Tms.Web.Modules.Warehouse.Infrastructure;
 
 /// <summary>Locațiile (locations), stocul pe locații (stock) și registrul mișcărilor (stock_moves).</summary>
+/// <remarks>
+/// Stocul unui produs se ține pe loc cu o blocare PostgreSQL pe tranzacție
+/// (<c>pg_advisory_xact_lock</c>): <see cref="LockSpace"/> și numărul produsului
+/// (<see cref="LockKey"/>). Se termină singură la commit sau la anulare.
+/// </remarks>
 public sealed class DbWarehouseRepository(Database database) : IWarehouseRepository
 {
+    /// <summary>Primul număr al blocărilor de stoc (al doilea e produsul), ca să nu se amestece cu altele.</summary>
+    internal const int LockSpace = 0x53544B; // „STK”
+
     /// <summary>Sub cât o cantitate e zero (3 zecimale, ca în tabele).</summary>
     private const double Epsilon = 0.0005;
+
+    /// <summary>
+    /// Numărul blocării unui produs: același cod dă mereu același număr (FNV-1a pe UTF-8), pe
+    /// orice instanță a aplicației.
+    /// </summary>
+    /// <remarks>Două coduri pot da același număr: se așteaptă atunci unul pe altul fără să fie nevoie, dar nimic nu se strică.</remarks>
+    internal static int LockKey(string productCode)
+    {
+        var hash = 2166136261u;
+        foreach (var octet in Encoding.UTF8.GetBytes(productCode))
+        {
+            hash = unchecked((hash ^ octet) * 16777619u);
+        }
+
+        return unchecked((int)hash);
+    }
+
+    public async Task LockAsync(IReadOnlyCollection<string> productCodes, CancellationToken cancellationToken = default)
+    {
+        if (!database.InUnitOfWork)
+        {
+            throw new InvalidOperationException("Stocul se ține pe loc doar într-o unitate de lucru: în afara ei, blocarea s-ar termina imediat.");
+        }
+        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        // mereu în ordinea numerelor: două unități nu se pot aștepta una pe alta
+        foreach (var key in productCodes.Select(LockKey).Distinct().Order())
+        {
+            await db.ExecuteAsync("SELECT pg_advisory_xact_lock(@space, @key)", new { space = LockSpace, key }).ConfigureAwait(false);
+        }
+    }
 
     public async Task<IReadOnlyList<Location>> LocationsAsync(CancellationToken cancellationToken = default)
     {
@@ -134,7 +173,10 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
         return moves;
     }
 
-    /// <summary>Schimbă cât e dintr-un produs într-o locație; ce ajunge la zero dispare din stoc.</summary>
+    /// <summary>
+    /// Schimbă cât e dintr-un produs într-o locație; ce ajunge la zero dispare din stoc. Ce ar
+    /// ieși negativ e refuzat: nu se scoate ce nu e.
+    /// </summary>
     private static async Task ChangeAsync(DbSession db, string location, StockMove move, double delta)
     {
         var key = new { location, productCode = move.ProductCode };
@@ -142,6 +184,11 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
             "SELECT quantity FROM stock WHERE location = @location AND product_code = @productCode FOR UPDATE",
             key).ConfigureAwait(false);
         var quantity = (current ?? 0.0) + delta;
+        if (quantity < -Epsilon)
+        {
+            throw new InvalidStockMoveException(
+                $"Pe {location} sunt doar {Texts.Number(current ?? 0.0)} {move.Unit} de {move.ProductName}: nu se pot scoate {Texts.Number(-delta)}.");
+        }
 
         if (quantity <= Epsilon)
         {
