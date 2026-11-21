@@ -4,14 +4,14 @@ using Tms.Settings;
 using Tms.Tests.Support;
 using Tms.Tests.Support.InMemory;
 
-namespace Tms.Tests.Characterization;
+namespace Tms.Tests.Snapshots;
 
 /// <summary>
-/// Comportamentul planificării, față de ce a fotografiat PHP (tests/Support/golden/). Datele
-/// și ora sunt fixe (18.11.2026, 17:00). În PHP prin baza de date; aici în memorie, cu aceleași
-/// date. Ziua confirmată (zi-confirmata.json) citește tabelele direct, deci e în Tms.Web.Tests.
+/// Planificarea, față de instantaneele ei (tests/Support/snapshots), în memorie, pe datele fixe
+/// și cu ceasul la 18.11.2026, 17:00. Ziua confirmată (zi-confirmata) citește tabelele, deci e
+/// în Tms.Web.Tests.
 /// </summary>
-public sealed class PlanningCharacterizationTest
+public sealed class PlanningSnapshotTest
 {
     [Fact]
     public async Task PlanWithMoves()
@@ -21,7 +21,7 @@ public sealed class PlanningCharacterizationTest
         var plan = await service.PlanAsync();
 
         Assert.Equal(moves.Count, plan.MovesCount);
-        Golden.AssertMatches("plan-cu-mutari", plan.ToJson());
+        Snapshot.Matches("plan-cu-mutari", plan.ToJson());
     }
 
     [Fact]
@@ -31,7 +31,7 @@ public sealed class PlanningCharacterizationTest
         await InMemoryTms.MoveLikeFixture(service);
         await service.ClearMovesAsync();
 
-        Golden.AssertMatches("plan-fara-mutari", (await service.PlanAsync()).ToJson());
+        Snapshot.Matches("plan-fara-mutari", (await service.PlanAsync()).ToJson());
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class PlanningCharacterizationTest
         {
             checks.Add(new JsonArray(target, await service.IsTargetAsync(target)));
         }
-        Golden.AssertMatches("tinte-mutari", checks);
+        Snapshot.Matches("tinte-mutari", checks);
 
         var numbers = InMemoryTms.WindowNumbers();
         await service.MoveAsync([numbers[1], numbers[2]], MoveTarget.ToCarrier("curier"));
@@ -54,7 +54,7 @@ public sealed class PlanningCharacterizationTest
     }
 
     [Fact]
-    public void Locations() => Golden.AssertMatches("localitati", new JsonObject
+    public void Locations() => Snapshot.Matches("localitati", new JsonObject
     {
         ["cities"] = new JsonArray([.. Geo.Locations.CityNames().Select(name => (JsonNode?)name)]),
         ["depot"] = Depot.Locate("nu există").ToJson(),

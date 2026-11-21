@@ -8,6 +8,8 @@ bin/
 obj/
 TestResults/
 *.user
+# rezultatul unui test care diferă de instantaneul lui (tests/Support/snapshots)
+*.received.json
 
 # Date locale: fișierele aplicației (logo-ul), rutarea, baza
 /src/Tms.Web/storage/

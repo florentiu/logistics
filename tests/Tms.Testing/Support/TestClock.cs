@@ -4,7 +4,7 @@ using Tms.Shared;
 namespace Tms.Tests.Support;
 
 /// <summary>
-/// Ceasul testelor: oprit la o oră din România (FixedClock și MovableClock din PHP). Se
+/// Ceasul testelor: oprit la o oră din România (FakeTimeProvider). Se
 /// mută cu <see cref="FakeTimeProvider.Advance"/> sau <see cref="FakeTimeProvider.SetUtcNow"/>.
 /// </summary>
 public static class TestClock

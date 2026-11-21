@@ -139,12 +139,13 @@ dotnet test --project tests/Tms.Core.Tests
 
 - Datele testelor sunt fixe (`tests/Support/fixtures/`, citite prin `TestData`), iar ceasul e
   oprit la 18.11.2026, 17:00.
-- Testele de caracterizare (`tests/Tms.Core.Tests/Characterization`, și cele din
-  `Tms.Web.Tests` care citesc tabelele) compară cu referințele din `tests/Support/golden/`,
-  făcute de aplicația PHP. Dacă schimbi **intenționat** comportamentul, actualizezi referința
-  (`Golden.AssertMatches` spune calea JSON a diferenței) și verifici diferența în git.
+- Testele cu instantanee (`tests/Tms.Core.Tests/Snapshots`, și cele din `Tms.Web.Tests` care
+  citesc tabelele) compară rezultatul întreg, ca JSON, cu `tests/Support/snapshots/{nume}.json`.
+  La o diferență, testul spune primul rând diferit și scrie rezultatul în `{nume}.received.json`.
+  Dacă schimbi **intenționat** comportamentul, rulezi testele cu `TMS_UPDATE_SNAPSHOTS=1` și
+  verifici diferența în git.
 - Testele pe reguli (`tests/Tms.Core.Tests/Unit`) testează nucleul în memorie, câte un test pe
-  regulă: când schimbi o regulă, testul ei spune pe nume ce s-a stricat. Referințele spun *că*
+  regulă: când schimbi o regulă, testul ei spune pe nume ce s-a stricat. Instantaneele spun *că*
   s-a schimbat ceva, testele pe reguli spun *ce*.
 - Testele nu folosesc serverul de rutare (distanțele sunt estimate).
 

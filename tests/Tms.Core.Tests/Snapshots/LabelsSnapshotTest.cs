@@ -6,14 +6,14 @@ using Tms.Tests.Support;
 using Tms.Tests.Support.InMemory;
 using Tms.Shared;
 
-namespace Tms.Tests.Characterization;
+namespace Tms.Tests.Snapshots;
 
 /// <summary>
-/// Foile pentru colete, față de ce a fotografiat PHP. Planul e cel
-/// cu mutările din fixture, iar firma are toate datele. Codurile QR se compară după amprentă:
-/// SVG-ul trebuie să fie identic.
+/// Foile pentru colete, față de instantaneele lor. Planul e cel cu mutările din datele fixe, iar
+/// firma are toate datele. Din codul QR rămâne ce scrie în el (<c>link</c>); SVG-ul îl face
+/// QRCoder.
 /// </summary>
-public sealed class LabelsCharacterizationTest : IAsyncLifetime
+public sealed class LabelsSnapshotTest : IAsyncLifetime
 {
     private static readonly DateOnly Date = new(2026, 11, 19);
 
@@ -38,12 +38,12 @@ public sealed class LabelsCharacterizationTest : IAsyncLifetime
         var result = new JsonObject();
         foreach (var lane in (string[])["flota", "platforma", "curier"])
         {
-            result[lane] = Golden.WithoutQr((await labels.ForOrderAsync(FirstWith(lane), Date))!);
+            result[lane] = Sheets((await labels.ForOrderAsync(FirstWith(lane), Date))!);
         }
-        result["tomorrow"] = Golden.WithoutQr((await labels.ForOrderAsync(day.Tomorrow[0].Number, Date))!);
+        result["tomorrow"] = Sheets((await labels.ForOrderAsync(day.Tomorrow[0].Number, Date))!);
         result["missing"] = await labels.ForOrderAsync("CMD-99999", Date) is null ? null : "?";
 
-        Golden.AssertMatches("foi-comenzi", result);
+        Snapshot.Matches("foi-comenzi", result);
     }
 
     [Fact]
@@ -52,10 +52,10 @@ public sealed class LabelsCharacterizationTest : IAsyncLifetime
         var sheets = (await tms.Labels(planning).ForTripAsync("v1", Date))!;
 
         Assert.Null(await tms.Labels(planning).ForTripAsync("v9", Date));
-        Golden.AssertMatches("foi-cursa-v1", new JsonObject
+        Snapshot.Matches("foi-cursa-v1", new JsonObject
         {
             ["vehicle"] = sheets.Trip.Vehicle.Plate,
-            ["labels"] = Golden.WithoutQr(sheets.Labels),
+            ["labels"] = Sheets(sheets.Labels),
         });
     }
 
@@ -69,11 +69,11 @@ public sealed class LabelsCharacterizationTest : IAsyncLifetime
             {"recipient.name": "  Client Corectat  ", "notes": "Fragil", "content.kg": "9,5", "date": "mâine", "transport.stop": "2a", "necunoscut": "x"}
             """));
         await labels.SaveAsync(order, 1, Date, new Dictionary<string, string> { ["recipient.name"] = "Client Corectat", ["notes"] = "Fragil", ["content.kg"] = "9.5" });
-        var edited = Golden.WithoutQr((await labels.ForOrderAsync(order, Date))!);
+        var edited = Sheets((await labels.ForOrderAsync(order, Date))!);
         var keys = await labels.EditedKeysAsync();
         await labels.ResetAsync(order, 1, Date);
 
-        Golden.AssertMatches("corecturi-foi", new JsonObject
+        Snapshot.Matches("corecturi-foi", new JsonObject
         {
             ["clean"] = new JsonArray(Map(form.Values), Map(form.Errors)),
             ["edited"] = edited,
@@ -91,4 +91,16 @@ public sealed class LabelsCharacterizationTest : IAsyncLifetime
         new(values.Select(v => KeyValuePair.Create(v.Key, (JsonNode?)v.Value)));
 
     private static JsonArray Strings(IEnumerable<string> values) => new([.. values.Select(v => (JsonNode?)v)]);
+
+    /// <summary>Foile, fără SVG-ul codului QR.</summary>
+    private static JsonArray Sheets(IEnumerable<ParcelLabel> labels) =>
+    [
+        .. labels.Select(label =>
+        {
+            var sheet = label.ToJson();
+            sheet.Remove("qr");
+
+            return (JsonNode?)sheet;
+        }),
+    ];
 }

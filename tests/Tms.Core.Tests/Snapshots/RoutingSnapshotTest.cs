@@ -5,14 +5,14 @@ using Tms.Routing;
 using Tms.Tests.Support;
 using Tms.Tests.Support.InMemory;
 
-namespace Tms.Tests.Characterization;
+namespace Tms.Tests.Snapshots;
 
 /// <summary>
-/// Rutarea (cache-ul de distanțe și drumuri), față de ce a fotografiat PHP în rutare.json.
-/// Serverul de rutare nu răspunde în teste. În PHP cache-ul era în baza de date; aici e în
-/// memorie, iar cu baza e testul cu același nume din Tms.Web.Tests.
+/// Rutarea (cache-ul de distanțe și drumuri), față de instantaneul rutare. Serverul de rutare
+/// nu răspunde în teste. Cache-ul e aici în memorie; cu baza, e testul cu același nume din
+/// Tms.Web.Tests, cu același instantaneu.
 /// </summary>
-public sealed class RoutingCharacterizationTest
+public sealed class RoutingSnapshotTest
 {
     private static readonly Point A = new(44.4268, 26.1025);
     private static readonly Point B = new(45.6427, 25.5887);
@@ -34,7 +34,7 @@ public sealed class RoutingCharacterizationTest
 
         var routing = new OsrmRoads(new Uri("http://osrm.test"), new FakeHttp(), cache, TestClock.At(new DateTime(2026, 11, 18, 10, 0, 0)));
 
-        Golden.AssertMatches("rutare", new JsonObject
+        Snapshot.Matches("rutare", new JsonObject
         {
             ["keys"] = new JsonArray([.. keys.Select(k => (JsonNode?)k)]),
             ["cachedMatrix"] = (await routing.MatrixAsync([A, B, C]))?.ToJson(),

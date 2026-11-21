@@ -4,14 +4,11 @@ using Tms.Web.Modules.Orders.Infrastructure;
 using SearchOfOrders = Tms.Web.Modules.Orders.Infrastructure.OrderSearch;
 using Tms.Web.Tests.Support;
 
-namespace Tms.Web.Tests.Characterization;
+namespace Tms.Web.Tests.Snapshots;
 
-/// <summary>
-/// Căutarea comenzilor, față de ce a fotografiat PHP în cautare-comenzi.json
-/// (<c>OrdersAndRoutingCharacterizationTest::testOrderSearch</c>).
-/// </summary>
+/// <summary>Căutarea comenzilor (după zi, text și zonă), față de instantaneul cautare-comenzi.</summary>
 [Collection(DatabaseTests.Name)]
-public sealed class OrderSearchCharacterizationTest(TestDatabase database) : IAsyncLifetime
+public sealed class OrderSearchSnapshotTest(TestDatabase database) : IAsyncLifetime
 {
     public async ValueTask InitializeAsync()
     {
@@ -29,7 +26,7 @@ public sealed class OrderSearchCharacterizationTest(TestDatabase database) : IAs
             new([.. (await search.FindAsync(filter, "id")).Select(r => (JsonNode?)r.Number)]);
         var first = (await search.FindAsync(SearchOfOrders.Filter(null, null, null), "id", limit: 1))[0];
 
-        Golden.AssertMatches("cautare-comenzi", new JsonObject
+        Snapshot.Matches("cautare-comenzi", new JsonObject
         {
             ["day"] = await Numbers(SearchOfOrders.Filter(new DateOnly(2026, 11, 18), null, null)),
             ["search"] = await Numbers(SearchOfOrders.Filter(null, "Bra", null)),

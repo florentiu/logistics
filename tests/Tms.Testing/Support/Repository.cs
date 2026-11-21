@@ -1,6 +1,6 @@
 namespace Tms.Tests.Support;
 
-/// <summary>Rădăcina repository-ului (unde e Tms.slnx), pentru fișierele de test comune cu PHP.</summary>
+/// <summary>Rădăcina repository-ului (unde e Tms.slnx), pentru fișierele comune ale testelor (tests/Support).</summary>
 public static class Repository
 {
     public static string Root { get; } = Find(AppContext.BaseDirectory);

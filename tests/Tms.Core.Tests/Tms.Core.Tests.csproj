@@ -1,8 +1,6 @@
 <!--
-  Testele nucleului, portate din tests/Unit și tests/Characterization.
-  Cât durează migrarea, fișierele de referință (tests/Support/golden) și datele de test
-  (tests/Support/fixtures) sunt aceleași cu ale testelor PHP: .NET trebuie să dea
-  același rezultat ca PHP.
+  Testele nucleului, în memorie: unitare (Unit) și instantaneele rezultatelor (Snapshots, cu
+  fișierele în tests/Support/snapshots), pe datele fixe din tests/Support/fixtures.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>

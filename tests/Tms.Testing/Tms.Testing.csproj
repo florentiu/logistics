@@ -1,6 +1,7 @@
 <!--
-  Ce folosesc toate testele .NET: fișierele de referință (golden) și datele fixe comune cu PHP,
-  ceasul de test, serverul HTTP simulat și nucleul construit în memorie.
+  Ce folosesc toate testele .NET: instantaneele rezultatelor (tests/Support/snapshots) și datele
+  fixe (tests/Support/fixtures), ceasul de test, serverul HTTP simulat și nucleul construit în
+  memorie.
   O bibliotecă, nu un proiect de teste: nu are teste ale ei.
 -->
 <Project Sdk="Microsoft.NET.Sdk">

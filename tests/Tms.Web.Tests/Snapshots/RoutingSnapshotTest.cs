@@ -6,15 +6,15 @@ using Tms.Tests.Support;
 using Tms.Web.Modules.Planning.Infrastructure;
 using Tms.Web.Tests.Support;
 
-namespace Tms.Web.Tests.Characterization;
+namespace Tms.Web.Tests.Snapshots;
 
 /// <summary>
-/// Rutarea cu cache-ul din bază (road_distances, road_routes), față de ce a fotografiat PHP
-/// în rutare.json (<c>OrdersAndRoutingCharacterizationTest::testRoutingUsesCacheAndFailsSoftly</c>):
-/// rândurile se scriu direct în tabele, ca în PHP. Serverul de rutare nu răspunde în teste.
+/// Rutarea cu cache-ul din bază (road_distances, road_routes), față de instantaneul rutare,
+/// același cu al testului din nucleu (cache-ul în memorie): rândurile se scriu direct în
+/// tabele. Serverul de rutare nu răspunde în teste.
 /// </summary>
 [Collection(DatabaseTests.Name)]
-public sealed class RoutingCharacterizationTest(TestDatabase database) : IAsyncLifetime
+public sealed class RoutingSnapshotTest(TestDatabase database) : IAsyncLifetime
 {
     private static readonly Point A = new(44.4268, 26.1025);
     private static readonly Point B = new(45.6427, 25.5887);
@@ -48,7 +48,7 @@ public sealed class RoutingCharacterizationTest(TestDatabase database) : IAsyncL
 
         var routing = new OsrmRoads(new Uri("http://osrm.test"), new FakeHttp(), new DbRoadCache(database.Database), TestClock.At(new DateTime(2026, 11, 18, 10, 0, 0)));
 
-        Golden.AssertMatches("rutare", new JsonObject
+        Snapshot.Matches("rutare", new JsonObject
         {
             ["keys"] = new JsonArray([.. keys.Select(k => (JsonNode?)k)]),
             ["cachedMatrix"] = (await routing.MatrixAsync([A, B, C]))?.ToJson(),

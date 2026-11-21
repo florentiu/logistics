@@ -4,15 +4,14 @@ using Tms.Tests.Support;
 using Tms.Transport;
 using Tms.Web.Tests.Support;
 
-namespace Tms.Web.Tests.Characterization;
+namespace Tms.Web.Tests.Snapshots;
 
 /// <summary>
-/// Ziua confirmată, din tabelele plans și plan_items, față de ce a fotografiat PHP în
-/// zi-confirmata.json (<c>PlanningCharacterizationTest::testConfirmedPastDayAndLookups</c>).
+/// Ziua confirmată, din tabelele plans și plan_items, față de instantaneul zi-confirmata.
 /// Restul planificării se verifică în memorie, în testele nucleului.
 /// </summary>
 [Collection(DatabaseTests.Name)]
-public sealed class ConfirmedDayCharacterizationTest(TestDatabase database) : IAsyncLifetime
+public sealed class ConfirmedDaySnapshotTest(TestDatabase database) : IAsyncLifetime
 {
     public async ValueTask InitializeAsync()
     {
@@ -54,7 +53,7 @@ public sealed class ConfirmedDayCharacterizationTest(TestDatabase database) : IA
             methods[method] = new JsonArray([.. (await lookup.NumbersWithAsync(day, method)).Select(n => (JsonNode?)n)]);
         }
 
-        Golden.AssertMatches("zi-confirmata", new JsonObject
+        Snapshot.Matches("zi-confirmata", new JsonObject
         {
             ["plans"] = plans,
             ["items"] = items,
