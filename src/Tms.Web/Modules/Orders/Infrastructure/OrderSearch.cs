@@ -75,7 +75,7 @@ public sealed class OrderSearch(Database database)
     public static JsonObject Present(OrderRecord order) => new()
     {
         ["number"] = order.Number,
-        ["received_at"] = order.ReceivedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+        ["received_at"] = order.ReceivedAt,
         ["client"] = order.Client,
         ["city"] = order.City,
         ["county"] = order.County,

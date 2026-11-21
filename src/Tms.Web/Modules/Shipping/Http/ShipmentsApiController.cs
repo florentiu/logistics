@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Authorization;
@@ -31,33 +30,33 @@ public sealed class ShipmentsApiController(ShippingService shipping, ISecrets se
     public const string WebhookSecret = "webhook.innoship";
 
     [HttpPut("api/shipments/{id:int}/awb")]
-    public Task<IActionResult> AwbAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonNode? body, CancellationToken cancellationToken) =>
-        AttemptAsync(() => shipping.BookAsync(id, body?["awb"].ReadString() ?? "", cancellationToken));
+    public Task<IActionResult> AwbAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] AwbRequest? request, CancellationToken cancellationToken) =>
+        AttemptAsync(() => shipping.BookAsync(id, request?.Awb ?? "", cancellationToken));
 
     [HttpPost("api/shipments/{id:int}/generate")]
     public Task<IActionResult> GenerateAsync(int id, CancellationToken cancellationToken) =>
         AttemptAsync(() => shipping.GenerateAsync(id, cancellationToken));
 
     [HttpPost("api/shipments/{id:int}/status")]
-    public async Task<IActionResult> StatusAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonNode? body, CancellationToken cancellationToken)
+    public async Task<IActionResult> StatusAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] StatusRequest? request, CancellationToken cancellationToken)
     {
-        if (ShipmentStatus.TryFrom(body?["status"].ReadString() ?? "") is not { } status)
+        if (ShipmentStatus.TryFrom(request?.Status ?? "") is not { } status)
         {
             return Refused("Stare necunoscută.");
         }
 
-        return await AttemptAsync(() => shipping.ChangeStatusAsync(id, status, body?["note"].ReadString() ?? "", cancellationToken: cancellationToken));
+        return await AttemptAsync(() => shipping.ChangeStatusAsync(id, status, request?.Note ?? "", cancellationToken: cancellationToken));
     }
 
     [HttpPost("api/shipments/{id:int}/resolve")]
-    public async Task<IActionResult> ResolveAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonNode? body, CancellationToken cancellationToken)
+    public async Task<IActionResult> ResolveAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ResolveRequest? request, CancellationToken cancellationToken)
     {
-        if (body?["done"] is not JsonValue done || done.GetValueKind() is not (System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False))
+        if (request?.Done is not { } done)
         {
             return Refused("Spune dacă s-a făcut la transportator.");
         }
 
-        return await AttemptAsync(() => shipping.ResolveAsync(id, done.GetValue<bool>(), body["awb"].ReadString(), cancellationToken));
+        return await AttemptAsync(() => shipping.ResolveAsync(id, done, request.Awb ?? "", cancellationToken));
     }
 
     [HttpGet("api/shipments/{id:int}/events")]
@@ -67,7 +66,7 @@ public sealed class ShipmentsApiController(ShippingService shipping, ISecrets se
             ["events"] = new JsonArray([
                 .. (await shipping.EventsAsync(id, cancellationToken)).Select(e => (JsonNode?)new JsonObject
                 {
-                    ["at"] = e.At.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+                    ["at"] = e.At,
                     ["status"] = e.Status.Title,
                     ["note"] = e.Note,
                     ["source"] = e.Source.Value,
@@ -161,3 +160,12 @@ public sealed class ShipmentsApiController(ShippingService shipping, ISecrets se
         return new ObjectResult(problem) { StatusCode = problem.Status };
     }
 }
+
+/// <summary>AWB-ul scris de mână.</summary>
+public sealed record AwbRequest(string? Awb);
+
+/// <summary>Starea nouă (o cheie din <see cref="ShipmentStatus"/>) și o notă.</summary>
+public sealed record StatusRequest(string? Status, string? Note);
+
+/// <summary>S-a făcut cererea la transportator? Dacă da, cu ce AWB.</summary>
+public sealed record ResolveRequest(bool? Done, string? Awb);

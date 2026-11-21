@@ -31,7 +31,7 @@ public sealed class CompanyModulesTest(TestDatabase database) : IAsyncLifetime
     {
         using var browser = app.Browser();
         await browser.LoginAsync("admin@example.com");
-        var orders = "/api/orders?from=" + Uri.EscapeDataString("2026-11-17 00:00:00") + "&to=" + Uri.EscapeDataString("2026-11-18 23:59:59");
+        var orders = "/api/orders?from=2026-11-17T00:00:00&to=2026-11-19T00:00:00";
 
         Assert.Equal(0, await RunAsync("--disable", "orders"));
 

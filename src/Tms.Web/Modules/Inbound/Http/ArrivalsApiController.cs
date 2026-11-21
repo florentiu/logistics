@@ -2,7 +2,6 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Tms.Inbound;
-using Tms.Shared;
 
 namespace Tms.Web.Modules.Inbound.Http;
 
@@ -22,32 +21,24 @@ namespace Tms.Web.Modules.Inbound.Http;
 public sealed class ArrivalsApiController(InboundService inbound) : Controller
 {
     [HttpPost("check-in")]
-    public Task<IActionResult> CheckInAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonNode? body, CancellationToken cancellationToken) =>
-        AttemptAsync(() => inbound.CheckInAsync(id, body?["plate"].ReadString() ?? "", cancellationToken));
+    public Task<IActionResult> CheckInAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CheckInRequest? request, CancellationToken cancellationToken) =>
+        AttemptAsync(() => inbound.CheckInAsync(id, request?.Plate ?? "", cancellationToken));
 
     [HttpPost("dock")]
-    public Task<IActionResult> DockAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonNode? body, CancellationToken cancellationToken) =>
-        AttemptAsync(() => inbound.DockAsync(id, body?["dock"].ReadInt32() ?? 0, cancellationToken));
+    public Task<IActionResult> DockAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] DockRequest? request, CancellationToken cancellationToken) =>
+        AttemptAsync(() => inbound.DockAsync(id, request?.Dock ?? 0, cancellationToken));
 
     [HttpPost("receive")]
-    public async Task<IActionResult> ReceiveAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonNode? body, CancellationToken cancellationToken)
+    public async Task<IActionResult> ReceiveAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ReceiveRequest? request, CancellationToken cancellationToken)
     {
         var counts = new OrderedDictionary<string, LineCount>();
-        IEnumerable<KeyValuePair<string, JsonNode?>> lines = (body as JsonObject)?["lines"] switch
+        foreach (var (code, count) in request?.Lines ?? new Dictionary<string, LineCountRequest>())
         {
-            JsonObject byCode => byCode,
-            JsonArray list => list.Select((line, i) => KeyValuePair.Create(i.ToString(System.Globalization.CultureInfo.InvariantCulture), line)), // ca un array PHP cu chei 0, 1, ...
-            _ => [],
-        };
-        foreach (var (code, count) in lines)
-        {
-            var received = (count as JsonObject)?["received"];
-            var damaged = count is JsonObject line ? line["damaged"] ?? JsonValue.Create(0) : null;
-            if (!received.IsNumeric || !damaged.IsNumeric)
+            if (count.Received is not { } received)
             {
                 return Problem(detail: "Scrie cantitățile ca numere.", statusCode: StatusCodes.Status422UnprocessableEntity);
             }
-            counts[code] = new LineCount(received.ReadDouble(), damaged.ReadDouble());
+            counts[code] = new LineCount(received, count.Damaged ?? 0);
         }
 
         return await AttemptAsync(() => inbound.ReceiveAsync(id, counts, cancellationToken));
@@ -62,8 +53,8 @@ public sealed class ArrivalsApiController(InboundService inbound) : Controller
         AttemptAsync(() => inbound.CancelAsync(id, cancellationToken));
 
     [HttpPost("resolve")]
-    public Task<IActionResult> ResolveAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonNode? body, CancellationToken cancellationToken) =>
-        AttemptAsync(() => inbound.ResolveAsync(id, body?["note"].ReadString() ?? "", cancellationToken));
+    public Task<IActionResult> ResolveAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ResolveRequest? request, CancellationToken cancellationToken) =>
+        AttemptAsync(() => inbound.ResolveAsync(id, request?.Note ?? "", cancellationToken));
 
     private async Task<IActionResult> AttemptAsync(Func<Task<Arrival>> step)
     {
@@ -96,3 +87,17 @@ public sealed class ArrivalsApiController(InboundService inbound) : Controller
         });
     }
 }
+
+/// <summary>Camionul la poartă: numărul lui.</summary>
+public sealed record CheckInRequest(string? Plate);
+
+/// <summary>Rampa la care trage camionul.</summary>
+public sealed record DockRequest(int? Dock);
+
+/// <summary>Ce s-a primit: cod produs → cât a venit și cât e deteriorat.</summary>
+public sealed record ReceiveRequest(IReadOnlyDictionary<string, LineCountRequest>? Lines);
+
+public sealed record LineCountRequest(double? Received, double? Damaged);
+
+/// <summary>Cum s-au lămurit diferențele.</summary>
+public sealed record ResolveRequest(string? Note);

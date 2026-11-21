@@ -4,6 +4,7 @@ using Tms.Planning;
 using Tms.Settings;
 using Tms.Tests.Support;
 using Tms.Tests.Support.InMemory;
+using Tms.Shared;
 
 namespace Tms.Tests.Characterization;
 
@@ -64,9 +65,9 @@ public sealed class LabelsCharacterizationTest : IAsyncLifetime
         var labels = tms.Labels(planning);
         var order = FirstWith("flota");
 
-        var form = CorrectionForm.Submit(JsonNode.Parse("""
+        var form = CorrectionForm.Submit(DocumentJson.Read<Dictionary<string, string>>("""
             {"recipient.name": "  Client Corectat  ", "notes": "Fragil", "content.kg": "9,5", "date": "mâine", "transport.stop": "2a", "necunoscut": "x"}
-            """)!.AsObject());
+            """));
         await labels.SaveAsync(order, 1, Date, new Dictionary<string, string> { ["recipient.name"] = "Client Corectat", ["notes"] = "Fragil", ["content.kg"] = "9.5" });
         var edited = Golden.WithoutQr((await labels.ForOrderAsync(order, Date))!);
         var keys = await labels.EditedKeysAsync();

@@ -1,5 +1,5 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
+using Tms.Shared;
 using Tms.Transport;
 
 namespace Tms.Settings;
@@ -10,11 +10,8 @@ namespace Tms.Settings;
 /// </summary>
 public sealed record SettingsDocument
 {
-    /// <summary>Cum se scrie și se citește documentul: chei camelCase, fără câmpurile goale (null).</summary>
-    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
-    {
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-    };
+    /// <summary>Cum se scrie și se citește documentul (<see cref="DocumentJson"/>).</summary>
+    public static JsonSerializerOptions Json => DocumentJson.Options;
 
     /// <summary>HH:MM: până la ora asta se primesc comenzile pentru planul zilei.</summary>
     public string Cutoff { get; init; } = "16:00";

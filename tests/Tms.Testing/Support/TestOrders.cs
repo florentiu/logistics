@@ -1,5 +1,6 @@
 using Tms.Geo;
 using Tms.Orders;
+using Tms.Shared;
 
 namespace Tms.Tests.Support;
 
@@ -33,7 +34,6 @@ public static class TestOrders
     public static Order FromErp(string number, string receivedAt, string packages, string? lines = null, string city = "București", string client = "")
     {
         var place = Locations.City(city) ?? throw new ArgumentException($"Nu există localitatea {city}.", nameof(city));
-        using var boxes = System.Text.Json.JsonDocument.Parse(packages);
 
         return new Order(
             number: number,
@@ -47,8 +47,8 @@ public static class TestOrders
             county: place.County,
             zone: place.Zone,
             point: place.Point,
-            packages: [.. boxes.RootElement.EnumerateArray().Select(Package.FromArray)],
-            lines: lines is null ? null : System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(lines));
+            packages: DocumentJson.Read<List<Package>>(packages),
+            lines: lines is null ? null : DocumentJson.Read<List<OrderLine>>(lines));
     }
 
     /// <summary>Depozitul testelor (București), ca punct.</summary>

@@ -9,6 +9,7 @@ using Tms.Tests.Support;
 using Tms.Tests.Support.InMemory;
 using Tms.Transport;
 using static Tms.Tests.Support.TestOrders;
+using Tms.Shared;
 
 namespace Tms.Tests.Unit;
 
@@ -103,8 +104,8 @@ public sealed class LabelBlocksTest
         zone: "transilvania",
         point: new Point(45.6427, 25.5887),
         packages: [new Package(60, 40, 40, 7)],
-        lines: JsonSerializer.SerializeToElement(new[]
+        lines: DocumentJson.Read<List<OrderLine>>(JsonSerializer.SerializeToElement(new[]
         {
             new { cn = "64041100", name = "Încălțăminte", qty = 8, unit = "PR", netKg = grossKg * 0.9, grossKg, valueLei = 900 },
-        }));
+        })));
 }

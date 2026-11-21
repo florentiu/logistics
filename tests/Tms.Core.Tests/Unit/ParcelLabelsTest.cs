@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Tms.Labels;
 using Tms.Tests.Support.InMemory;
 
@@ -65,7 +64,7 @@ public sealed class ParcelLabelsTest
 
         Assert.Null(await labels.ForOrderAsync("CMD-99999", Day));
         Assert.Null(await labels.FieldsAsync("CMD-99999", 1, Day));
-        Assert.Null(await labels.PreviewAsync("CMD-99999", 1, Day, new JsonObject { ["notes"] = "x" }));
+        Assert.Null(await labels.PreviewAsync("CMD-99999", 1, Day, new Dictionary<string, string> { ["notes"] = "x" }));
         Assert.Null(await labels.ForTripAsync("v9", Day));
     }
 
@@ -88,7 +87,7 @@ public sealed class ParcelLabelsTest
         var labels = tms.Labels(service);
         var order = (await service.PlanAsync()).Plan.Orders[0].Order.Number;
 
-        var preview = (await labels.PreviewAsync(order, 1, Day, new JsonObject { ["notes"] = "Doar privit" }))!;
+        var preview = (await labels.PreviewAsync(order, 1, Day, new Dictionary<string, string> { ["notes"] = "Doar privit" }))!;
 
         Assert.Equal(("Doar privit", "notes"), (preview.Notes, Assert.Single(preview.Edited)));
         Assert.Equal("", (await labels.ForOrderAsync(order, Day))![0].Notes);

@@ -4,6 +4,7 @@ using Tms.Fleet;
 using Tms.Geo;
 using Tms.Orders;
 using Tms.Settings;
+using Tms.Shared;
 
 namespace Tms.Planning;
 
@@ -41,11 +42,11 @@ public sealed record DayPlan(
         var json = new JsonObject
         {
             ["planDate"] = Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ["window"] = new JsonObject { ["from"] = Text(From), ["to"] = Text(To) },
+            ["window"] = new JsonObject { ["from"] = RomanianClock.At(From), ["to"] = RomanianClock.At(To) },
             ["settings"] = Settings.ToJson(),
             ["fleet"] = new JsonArray([.. Fleet.Select(v => (JsonNode?)v.ToJson())]),
             ["zones"] = new JsonObject(Locations.Zones.Select(z => KeyValuePair.Create(z.Key, (JsonNode?)z.Value))),
-            ["confirmedAt"] = ConfirmedAt?.ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture),
+            ["confirmedAt"] = ConfirmedAt is { } confirmed ? RomanianClock.Of(confirmed) : null,
             ["movesCount"] = MovesCount,
         };
         var plan = Plan.ToJson();
@@ -59,6 +60,4 @@ public sealed record DayPlan(
 
         return json;
     }
-
-    private static string Text(DateTime time) => time.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 }

@@ -15,9 +15,25 @@ namespace Tms.Tests.Support;
 /// </remarks>
 public static class Golden
 {
+    /// <summary>Cu <c>TMS_UPDATE_GOLDEN=1</c>, referința se rescrie cu rezultatul (după o schimbare voită), în loc să se compare.</summary>
+    public const string UpdateVariable = "TMS_UPDATE_GOLDEN";
+
+    private static readonly JsonSerializerOptions Written = new()
+    {
+        WriteIndented = true,
+        IndentSize = 4,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All),
+    };
+
     public static void AssertMatches(string name, JsonNode? actual)
     {
         var file = Path.Combine(Repository.Root, "tests", "Support", "golden", $"{name}.json");
+        if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
+        {
+            File.WriteAllText(file, (actual?.ToJsonString(Written) ?? "null") + "\n");
+
+            return;
+        }
         var expected = JsonNode.Parse(File.ReadAllText(file));
 
         if (Difference(expected, actual, "$") is { } difference)
@@ -92,7 +108,8 @@ public static class Golden
     private static bool SameValue(JsonValue expected, JsonValue actual) => (expected.GetValueKind(), actual.GetValueKind()) switch
     {
         (JsonValueKind.Number, JsonValueKind.Number) => SameNumber(expected.ToJsonString(), actual.ToJsonString()),
-        (JsonValueKind.String, JsonValueKind.String) => expected.GetValue<string>() == actual.GetValue<string>(),
+        // ca text JSON: și o valoare încă necitită ca text (un moment, o dată) se compară cum ar pleca în API
+        (JsonValueKind.String, JsonValueKind.String) => JsonNode.Parse(expected.ToJsonString())!.GetValue<string>() == JsonNode.Parse(actual.ToJsonString())!.GetValue<string>(),
         var (e, a) => e == a && e is JsonValueKind.True or JsonValueKind.False or JsonValueKind.Null,
     };
 

@@ -1,8 +1,6 @@
-using System.Globalization;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
-using Tms.Shared;
 using Tms.Warehouse;
 
 namespace Tms.Web.Modules.Warehouse.Http;
@@ -35,35 +33,19 @@ public sealed class PickingApiController(PickingService picking) : Controller
         AttemptAsync(() => picking.RefillAsync(id, cancellationToken));
 
     [HttpPost("api/picks/{id:int}/pick")]
-    public async Task<IActionResult> PickAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonNode? body, CancellationToken cancellationToken)
+    public async Task<IActionResult> PickAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] PickRequest? request, CancellationToken cancellationToken)
     {
         var picked = new Dictionary<int, double>();
-        IEnumerable<KeyValuePair<string, JsonNode?>> given = (body as JsonObject)?["picked"] switch
+        foreach (var (position, quantity) in request?.Picked ?? new Dictionary<int, double?>())
         {
-            JsonObject byPosition => byPosition,
-            JsonArray list => list.Select((quantity, i) => KeyValuePair.Create(i.ToString(CultureInfo.InvariantCulture), quantity)),
-            _ => [],
-        };
-        foreach (var (position, quantity) in given)
-        {
-            if (!quantity.IsNumeric)
+            if (quantity is not { } value)
             {
                 return Problem(detail: "Scrie cantitățile ca numere.", statusCode: StatusCodes.Status422UnprocessableEntity);
             }
-            // ca (int) din PHP: o poziție care nu e număr e 0
-            picked[int.TryParse(position, NumberStyles.Integer, CultureInfo.InvariantCulture, out var at) ? at : 0] = quantity.ReadDouble();
-        }
-        int? seen = null;
-        if ((body as JsonObject)?["version"] is { } version)
-        {
-            if (version is not JsonValue value || !value.TryGetValue(out int number))
-            {
-                return Problem(detail: "Versiunea listei trebuie să fie un număr întreg.", statusCode: StatusCodes.Status422UnprocessableEntity);
-            }
-            seen = number;
+            picked[position] = value;
         }
 
-        return await AttemptAsync(() => picking.PickAsync(id, picked, seen, cancellationToken));
+        return await AttemptAsync(() => picking.PickAsync(id, picked, request?.Version, cancellationToken));
     }
 
     [HttpPost("api/picks/{id:int}/load")]
@@ -88,3 +70,6 @@ public sealed class PickingApiController(PickingService picking) : Controller
         });
     }
 }
+
+/// <summary>Ce s-a cules: poziția rândului din lista văzută → cantitatea; și versiunea listei văzute.</summary>
+public sealed record PickRequest(IReadOnlyDictionary<int, double?>? Picked, int? Version);

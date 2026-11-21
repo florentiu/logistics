@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Text.Json.Nodes;
-using Tms.Shared;
 
 namespace Tms.Labels;
 
@@ -22,9 +21,6 @@ public sealed class CorrectedFields
     public static CorrectedFields Of(IEnumerable<KeyValuePair<string, string>> values) =>
         new(new ReadOnlyDictionary<string, string>(new OrderedDictionary<string, string>(values.Where(v => LabelField.TryFrom(v.Key) is not null))));
 
-    /// <summary>Din JSON-ul salvat (cheie → valoare, ca text).</summary>
-    public static CorrectedFields Of(JsonObject values) => Of(values.Select(v => KeyValuePair.Create(v.Key, v.Value.ReadString())));
-
     /// <summary>Aceste corecturi, completate cu cele din <paramref name="other"/> (la același câmp rămâne valoarea de aici).</summary>
     public CorrectedFields Plus(CorrectedFields other)
     {
@@ -37,6 +33,7 @@ public sealed class CorrectedFields
         return new CorrectedFields(new ReadOnlyDictionary<string, string>(values));
     }
 
+    /// <summary>Documentul salvat: câmp → text.</summary>
     public JsonObject ToJson() => new(Values.Select(v => KeyValuePair.Create(v.Key, (JsonNode?)v.Value)));
 }
 
@@ -59,19 +56,19 @@ public sealed class CorrectionForm
 
     public bool IsValid => Errors.Count == 0;
 
-    /// <param name="input">Câmp → valoare, cum vine din formular.</param>
-    public static CorrectionForm Submit(JsonObject input)
+    /// <param name="input">Câmp → valoare, cum vine din formular (câmpurile necunoscute se lasă deoparte).</param>
+    public static CorrectionForm Submit(IReadOnlyDictionary<string, string> input)
     {
         var values = new OrderedDictionary<string, string>();
         var errors = new OrderedDictionary<string, string>();
         foreach (var field in Enum.GetValues<LabelField>())
         {
-            if (!input.TryGetPropertyValue(field.Value, out var sent))
+            if (!input.TryGetValue(field.Value, out var sent))
             {
                 continue;
             }
-            var value = Texts.Left(Texts.Trim(sent.ReadString()), MaxLength);
-            if (field.Error(value) is { } error)
+            var value = sent.Trim();
+            if ((value.Length > MaxLength ? $"Cel mult {MaxLength} de caractere." : field.Error(value)) is { } error)
             {
                 errors[field.Value] = error;
             }

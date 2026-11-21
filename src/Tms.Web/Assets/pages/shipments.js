@@ -127,7 +127,7 @@ export function mount(root, page) {
         open(
           `Pașii expedierii ${order}`,
           `<ol class="ship-events">${events
-            .map((ev) => `<li><span class="mono">${esc(ev.at.slice(0, 16))}</span> <strong>${esc(ev.status)}</strong>${ev.note ? ` · ${esc(ev.note)}` : ""} <span class="cell-muted">(${source[ev.source] ?? esc(ev.source)})</span></li>`)
+            .map((ev) => `<li><span class="mono">${esc(new Date(ev.at).toLocaleString("ro-RO", { timeZone: "Europe/Bucharest", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }))}</span> <strong>${esc(ev.status)}</strong>${ev.note ? ` · ${esc(ev.note)}` : ""} <span class="cell-muted">(${source[ev.source] ?? esc(ev.source)})</span></li>`)
             .join("")}</ol>`,
           null,
         );

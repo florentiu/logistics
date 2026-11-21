@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
-using Tms.Shared;
 using Tms.Warehouse;
 
 namespace Tms.Web.Modules.Warehouse.Http;
@@ -17,10 +16,9 @@ namespace Tms.Web.Modules.Warehouse.Http;
 public sealed class WarehouseApiController(WarehouseService warehouse) : Controller
 {
     [HttpPost("api/stock/putaway")]
-    public async Task<IActionResult> PutawayAsync([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonNode? body, CancellationToken cancellationToken)
+    public async Task<IActionResult> PutawayAsync([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] PutawayRequest? request, CancellationToken cancellationToken)
     {
-        var quantity = body?["quantity"];
-        if (!quantity.IsNumeric)
+        if (request?.Quantity is not { } quantity)
         {
             return Refused("Scrie cantitatea ca număr.");
         }
@@ -29,9 +27,9 @@ public sealed class WarehouseApiController(WarehouseService warehouse) : Control
         try
         {
             move = await warehouse.PutawayAsync(
-                body?["product"].ReadString() ?? "",
-                quantity.ReadDouble(),
-                Texts.UpperAscii(Texts.Trim(body?["location"].ReadString() ?? "")),
+                request.Product ?? "",
+                quantity,
+                (request.Location ?? "").Trim().ToUpperInvariant(),
                 cancellationToken);
         }
         catch (InvalidStockMoveException exception)
@@ -46,11 +44,11 @@ public sealed class WarehouseApiController(WarehouseService warehouse) : Control
     }
 
     [HttpPost("api/locations/{code}/block")]
-    public async Task<IActionResult> BlockAsync(string code, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonNode? body, CancellationToken cancellationToken)
+    public async Task<IActionResult> BlockAsync(string code, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] BlockRequest? request, CancellationToken cancellationToken)
     {
         try
         {
-            var location = await warehouse.BlockAsync(code, body?["reason"].ReadString() ?? "", cancellationToken);
+            var location = await warehouse.BlockAsync(code, request?.Reason ?? "", cancellationToken);
 
             return Json(new JsonObject { ["location"] = new JsonObject { ["code"] = location.Code, ["blocked"] = location.BlockedReason } });
         }
@@ -77,3 +75,9 @@ public sealed class WarehouseApiController(WarehouseService warehouse) : Control
 
     private ObjectResult Refused(string error) => Problem(detail: error, statusCode: StatusCodes.Status422UnprocessableEntity);
 }
+
+/// <summary>Marfa de pus pe raft: produsul, cantitatea și locația (fără ea, cea propusă).</summary>
+public sealed record PutawayRequest(string? Product, double? Quantity, string? Location);
+
+/// <summary>De ce se blochează locația.</summary>
+public sealed record BlockRequest(string? Reason);

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Tms.Fleet;
 using Tms.History;
@@ -65,24 +64,15 @@ public sealed class PlanService(
     public Task<IReadOnlyDictionary<string, MoveTarget>> MovesAsync(CancellationToken cancellationToken = default) => plans.MovesAsync(cancellationToken);
 
     /// <summary>Se poate muta o comandă acolo? null sau "" = înapoi la propunerea automată.</summary>
-    /// <param name="target">Ce a trimis pagina: un text („curier”, „vehicle:v1”), null sau altceva.</param>
+    /// <param name="target">Ce a trimis pagina: „curier”, „vehicle:v1”, sau nimic.</param>
     /// <param name="cancellationToken">Oprește verificarea.</param>
-    public async Task<bool> IsTargetAsync(JsonNode? target, CancellationToken cancellationToken = default)
+    public async Task<bool> IsTargetAsync(string? target, CancellationToken cancellationToken = default)
     {
-        if (target is null)
+        if (string.IsNullOrEmpty(target))
         {
             return true;
         }
-        if (target is not JsonValue value || value.GetValueKind() != JsonValueKind.String)
-        {
-            return false;
-        }
-        var text = value.GetValue<string>();
-        if (text == "")
-        {
-            return true;
-        }
-        if (MoveTarget.Parse(text) is not { } move)
+        if (MoveTarget.Parse(target) is not { } move)
         {
             return false;
         }

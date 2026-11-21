@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Tms.Labels;
@@ -73,11 +72,11 @@ public sealed class LabelsPagesController(ParcelLabels labels, TimeProvider cloc
     public async Task<IActionResult> PreviewAsync(
         string order,
         int n,
-        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonNode? body,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CorrectionRequest? request,
         CancellationToken cancellationToken)
     {
         var day = Request.Day(clock);
-        if (await labels.PreviewAsync(order, n, day, (body as JsonObject)?["fields"] as JsonObject ?? [], cancellationToken).ConfigureAwait(false) is not { } label)
+        if (await labels.PreviewAsync(order, n, day, request?.Fields ?? new Dictionary<string, string>(), cancellationToken).ConfigureAwait(false) is not { } label)
         {
             return this.ErrorView(StatusCodes.Status404NotFound, $"Coletul {n} al comenzii {order} nu există.");
         }
@@ -118,9 +117,6 @@ public sealed record LabelSheets(string Title, string Heading, IReadOnlyList<Par
     /// <summary>O dată sau o oră „2026-11-18…” ca „18.11.2026” (ce nu e dată rămâne cum e).</summary>
     public static string Day(string value) =>
         DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : value;
-
-    /// <summary>Un text care contează (ca în PHP: nici gol, nici „0”).</summary>
-    public static bool Given(string? value) => !string.IsNullOrEmpty(value) && value != "0";
 
     /// <summary>Greutatea de pe foaie, cu virgulă („9,5”).</summary>
     public static string Kg(LabelValue kg) => kg.ToString().Replace('.', ',');

@@ -66,7 +66,7 @@ public sealed class ParcelLabels(
     }
 
     /// <summary>Foaia unui colet cu valorile din formular, fără să le salveze (null dacă nu există).</summary>
-    public async Task<ParcelLabel?> PreviewAsync(string order, int n, string date, JsonObject input, CancellationToken cancellationToken = default)
+    public async Task<ParcelLabel?> PreviewAsync(string order, int n, string date, IReadOnlyDictionary<string, string> input, CancellationToken cancellationToken = default)
     {
         var sheets = await AutomaticAsync(order, date, cancellationToken).ConfigureAwait(false) ?? [];
 

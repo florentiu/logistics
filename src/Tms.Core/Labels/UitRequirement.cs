@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Tms.Orders;
 using Tms.Shared;
 
@@ -16,20 +15,10 @@ public static class UitRequirement
     public const double LimitLei = 10000;
 
     /// <summary>Partida trece de prag, deci se declară.</summary>
-    public static bool IsRequired(Order order) => Total(order, "grossKg") > LimitKg || Total(order, "valueLei") > LimitLei;
+    public static bool IsRequired(Order order) =>
+        Total(order, line => line.GrossKg) > LimitKg || Total(order, line => line.ValueLei) > LimitLei;
 
     /// <summary>Suma unui câmp pe linii (doar liniile care îl au), rotunjită la două zecimale.</summary>
-    private static double Total(Order order, string field)
-    {
-        var sum = 0.0;
-        foreach (var line in order.Lines.Items())
-        {
-            if (line.Field(field) is { ValueKind: not JsonValueKind.Undefined } value)
-            {
-                sum += value.ReadDouble();
-            }
-        }
-
-        return Rounding.Round(sum, 2);
-    }
+    private static double Total(Order order, Func<OrderLine, double?> field) =>
+        Rounding.Round(order.Lines.Sum(line => field(line) ?? 0), 2);
 }

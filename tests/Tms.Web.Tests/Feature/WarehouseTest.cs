@@ -60,7 +60,8 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
             Assert.Equal("A-01-1", (await scope.ServiceProvider.GetRequiredService<WarehouseService>().SuggestAsync("SKU-1"))?.Code);
         }
 
-        Assert.Equal("Scrie cantitatea ca număr.", await RefusedAsync("/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = "tot", ["location"] = "A-01-1" }));
+        Assert.Equal("Scrie cantitatea ca număr.", await RefusedAsync("/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = null, ["location"] = "A-01-1" }));
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.JsonAsync(HttpMethod.Post, "/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = "tot", ["location"] = "A-01-1" })).Status);
         await RefusedAsync("/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 95, ["location"] = "A-01-1" }); // mai mult decât e
         var put = await browser.JsonAsync(HttpMethod.Post, "/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 94, ["location"] = " a-01-1 " });
         Assert.Equal("""{"move":{"product":"SKU-1","quantity":94,"unit":"BUC","to":"A-01-1"}}""", put.Text);

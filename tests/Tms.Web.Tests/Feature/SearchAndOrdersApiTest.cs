@@ -96,10 +96,13 @@ public sealed class SearchAndOrdersApiTest(TestDatabase database) : IAsyncLifeti
 
         var missing = await browser.JsonAsync(HttpMethod.Get, "/api/orders");
         Assert.Equal(HttpStatusCode.BadRequest, missing.Status);
-        Assert.Equal("Parametrii from și to trebuie să fie de forma YYYY-MM-DD HH:MM:SS.", missing.Body!["detail"]!.GetValue<string>());
+        Assert.StartsWith("Parametrii from și to sunt ore ISO 8601", missing.Body!["detail"]!.GetValue<string>(), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.JsonAsync(HttpMethod.Get, "/api/orders?from=2026-11-17%2000:00:00&to=2026-11-18%2000:00:00")).Status); // fără T: nu e ISO 8601
 
         // până la 17.11 seara: comenzile din 18.11 (sunt în datele de test) rămân afară
-        var orders = (await browser.JsonAsync(HttpMethod.Get, "/api/orders?from=" + Uri.EscapeDataString("2026-11-17 00:00:00") + "&to=" + Uri.EscapeDataString("2026-11-17 23:59:59"))).Body!.AsArray();
+        var orders = (await browser.JsonAsync(HttpMethod.Get, "/api/orders?from=2026-11-17T00:00:00&to=2026-11-18T00:00:00")).Body!.AsArray();
+        var sameWithOffset = (await browser.JsonAsync(HttpMethod.Get, "/api/orders?from=" + Uri.EscapeDataString("2026-11-16T22:00:00Z") + "&to=" + Uri.EscapeDataString("2026-11-18T00:00:00+02:00"))).Body!.AsArray();
+        Assert.Equal(orders.Count, sameWithOffset.Count); // același interval, scris cu fusul
         Assert.NotEmpty(orders);
         Assert.Equal(
             ["number", "received_at", "client", "city", "county", "zone", "lat", "lng", "parcels", "weight_kg", "volume_m3", "packages"],
@@ -107,7 +110,7 @@ public sealed class SearchAndOrdersApiTest(TestDatabase database) : IAsyncLifeti
         Assert.Equal(
             orders.Select(o => o!["received_at"]!.GetValue<string>()).Order(StringComparer.Ordinal),
             orders.Select(o => o!["received_at"]!.GetValue<string>())); // în ordinea primirii
-        Assert.All(orders, o => Assert.StartsWith("2026-11-17 ", o!["received_at"]!.GetValue<string>(), StringComparison.Ordinal));
+        Assert.All(orders, o => Assert.Matches("^2026-11-17T[0-9:]{8}\\+02:00$", o!["received_at"]!.GetValue<string>()));
     }
 
     [Fact]

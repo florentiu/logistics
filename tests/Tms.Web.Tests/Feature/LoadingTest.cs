@@ -118,7 +118,7 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
     public async Task WhatCannotBeLoaded()
     {
         Assert.Equal($"Platformă curierat: comanda {carrier} nu e culeasă. Culege-o întâi.", await RefusedAsync("2026-11-18", "platforma"));
-        Assert.Equal("Alege planul (ziua) și încărcătura.", await RefusedAsync("ieri", "platforma"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.JsonAsync(HttpMethod.Post, "/api/loads/load", new JsonObject { ["date"] = "ieri", ["load"] = "platforma" })).Status); // nu e o zi
         Assert.Equal("Alege planul (ziua) și încărcătura.", await RefusedAsync("2026-11-18", ""));
         Assert.Equal("Nu există încărcătura aceasta în planul confirmat din 17.11.2026.", await RefusedAsync("2026-11-17", "platforma"));
         Assert.Contains("Planul din 17.11.2026 nu e confirmat", await PageAsync("/warehouse/loading?date=2026-11-17"), StringComparison.Ordinal);

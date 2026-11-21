@@ -1,7 +1,6 @@
 using Tms.Geo;
 using Tms.Orders;
 using Tms.Shared;
-using Tms.Web.Infrastructure;
 
 namespace Tms.Web.Modules.Orders.Infrastructure;
 
@@ -62,8 +61,8 @@ public sealed record OrderRecord
         county: County,
         zone: Zone,
         point: new Point(Lat, Lng),
-        packages: DbJson.Parse(Packages).Items().Select(Package.FromArray),
-        lines: DbJson.ParseOrNull(Lines),
+        packages: DocumentJson.Read<List<Package>>(Packages),
+        lines: Lines is null ? null : DocumentJson.Read<List<OrderLine>>(Lines),
         phone: Phone is { Length: > 0 } ? Phone : null,
         email: Email is { Length: > 0 } ? Email : null);
 }

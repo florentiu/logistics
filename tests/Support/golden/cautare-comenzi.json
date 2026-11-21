@@ -88,7 +88,7 @@
     ],
     "present": {
         "number": "CMD-30001",
-        "received_at": "2026-11-12 07:38:00",
+        "received_at": "2026-11-12T07:38:00+02:00",
         "client": "Nord Horeca SRL",
         "city": "Otopeni",
         "county": "IF",
@@ -96,7 +96,7 @@
         "lat": 44.5501,
         "lng": 26.0753,
         "parcels": 2,
-        "weight_kg": 340.0,
+        "weight_kg": 340,
         "volume_m3": 2.496,
         "packages": [
             {

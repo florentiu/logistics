@@ -17,7 +17,7 @@
   <section class="tms-card receive-facts">
     <dl>
       <div><dt>Aviz</dt><dd class="mono fw-medium">@arrival.Number</dd></div>
-      <div><dt>Furnizor</dt><dd>@(arrival.Supplier)@if (arrival.SupplierCui is { Length: > 0 } cui && cui != "0") {<span class="receive-sub mono">CUI @cui</span>}</dd></div>
+      <div><dt>Furnizor</dt><dd>@(arrival.Supplier)@if (arrival.SupplierCui is { Length: > 0 } cui) {<span class="receive-sub mono">CUI @cui</span>}</dd></div>
       <div><dt>Programată</dt><dd>@arrival.ExpectedAt.Format("dd.MM.yyyy, HH:mm")–@arrival.SlotEnd.Format("HH:mm")</dd></div>
       <div><dt>Rampa</dt><dd>@(arrival.Dock?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "—")</dd></div>
       <div><dt>Nr. auto</dt><dd class="mono">@(arrival.Plate ?? "—")</dd></div>

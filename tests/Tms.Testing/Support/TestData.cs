@@ -45,8 +45,8 @@ public static class TestData
                 county: o.County,
                 zone: o.Zone,
                 point: new Point(o.Lat, o.Lng),
-                packages: o.Packages.Items().Select(Package.FromArray),
-                lines: o.Lines,
+                packages: DocumentJson.Read<List<Package>>(o.Packages),
+                lines: o.Lines is { } lines ? DocumentJson.Read<List<OrderLine>>(lines) : null,
                 phone: phone))
             .OrderBy(o => o.ReceivedAt),
     ];

@@ -12,8 +12,6 @@ namespace Tms.Orders;
 /// </summary>
 public sealed record Order
 {
-    private static readonly JsonElement NoLines = JsonSerializer.SerializeToElement(Array.Empty<object>());
-
     /// <param name="number">Numărul comenzii (CMD-30001).</param>
     /// <param name="receivedAt">Când a intrat, ora României.</param>
     /// <param name="client">Clientul.</param>
@@ -26,10 +24,7 @@ public sealed record Order
     /// <param name="zone">Zona de livrare.</param>
     /// <param name="point">Unde se livrează.</param>
     /// <param name="packages">Coletele.</param>
-    /// <param name="lines">
-    /// Liniile de marfă, cum vin din ERP: sku (codul produsului, pentru culegere), cn, name,
-    /// qty, unit, netKg, grossKg, valueLei (pragul UIT de pe foi). Se păstrează întocmai.
-    /// </param>
+    /// <param name="lines">Liniile de marfă, cum vin din ERP (<see cref="OrderLine"/>).</param>
     /// <param name="phone">Telefonul de contact al livrării (din ERP; îl cer curierii).</param>
     /// <param name="email">E-mailul de contact.</param>
     public Order(
@@ -45,7 +40,7 @@ public sealed record Order
         string zone,
         Point point,
         IEnumerable<Package> packages,
-        JsonElement? lines = null,
+        IEnumerable<OrderLine>? lines = null,
         string? phone = null,
         string? email = null)
     {
@@ -61,7 +56,7 @@ public sealed record Order
         Zone = zone;
         Point = point;
         Packages = [.. packages];
-        Lines = lines is { ValueKind: JsonValueKind.Array } list ? list.Clone() : NoLines;
+        Lines = [.. lines ?? []];
         Phone = phone;
         Email = email;
 
@@ -95,8 +90,7 @@ public sealed record Order
 
     public IReadOnlyList<Package> Packages { get; }
 
-    /// <summary>O listă JSON, care nu se mai schimbă.</summary>
-    public JsonElement Lines { get; }
+    public IReadOnlyList<OrderLine> Lines { get; }
 
     public string? Phone { get; }
 
@@ -116,15 +110,9 @@ public sealed record Order
     /// </summary>
     public IReadOnlyList<OrderProduct> Products() =>
     [
-        .. from line in Lines.Items()
-           let sku = line.Field("sku")
-           let quantity = line.Field("qty").ReadDouble(fallback: double.NaN)
-           where sku.ValueKind == JsonValueKind.String && sku.GetString() is { Length: > 0 } && quantity > 0
-           let name = line.Field("name")
-           select new OrderProduct(
-               sku.GetString()!,
-               name.ValueKind == JsonValueKind.String ? name.GetString()! : sku.GetString()!,
-               quantity),
+        .. from line in Lines
+           where line.Sku is { Length: > 0 } && line.Qty > 0
+           select new OrderProduct(line.Sku!, line.Name ?? line.Sku!, line.Qty),
     ];
 
     /// <summary>Ora primirii, pentru oameni: „14:05” azi, „ieri 14:05”, altfel „16.11 14:05”.</summary>
@@ -143,14 +131,14 @@ public sealed record Order
     public JsonObject ToJson(DateTimeOffset now) => new()
     {
         ["id"] = Number,
-        ["receivedAt"] = ReceivedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+        ["receivedAt"] = RomanianClock.At(ReceivedAt),
         ["time"] = ReceivedLabel(now),
         ["client"] = Client,
         ["clientCui"] = ClientCui,
         ["street"] = Street,
         ["streetNo"] = StreetNo,
         ["postalCode"] = PostalCode,
-        ["lines"] = JsonArray.Create(Lines),
+        ["lines"] = JsonSerializer.SerializeToNode(Lines, DocumentJson.Options),
         ["city"] = City,
         ["county"] = County,
         ["zone"] = Zone,

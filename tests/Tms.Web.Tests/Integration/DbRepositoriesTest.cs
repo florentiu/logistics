@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Tms.History;
 using Tms.Labels;
 using Tms.Planning;
@@ -75,7 +74,7 @@ public sealed class DbRepositoriesTest(TestDatabase database) : IAsyncLifetime
         var overrides = new DbLabelOverrideRepository(database.Database);
         await overrides.InsertAsync(
             "CMD-1",
-            CorrectedFields.Of(new JsonObject { ["recipient.name"] = "Ana Pop", ["camp-necunoscut"] = "x" }),
+            CorrectedFields.Of(new Dictionary<string, string> { ["recipient.name"] = "Ana Pop", ["camp-necunoscut"] = "x" }),
             At("2026-11-18 10:00:00"));
         await database.ExecuteAsync("""INSERT INTO label_overrides (key, fields, updated_at) VALUES ('CMD-2', '{"notes":"Fragil","camp-vechi":"x"}', '2026-11-01 10:00:00')""");
 

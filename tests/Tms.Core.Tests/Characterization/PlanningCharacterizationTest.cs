@@ -38,12 +38,12 @@ public sealed class PlanningCharacterizationTest
     public async Task MoveTargets()
     {
         var service = new InMemoryTms().Service();
-        JsonNode?[] targets = [null, "", "flota", "platforma", "curier", "neplanificat", "maine", "vehicle:v1", "vehicle:v9", "xyz", 123];
+        string?[] targets = [null, "", "flota", "platforma", "curier", "neplanificat", "maine", "vehicle:v1", "vehicle:v9", "xyz"];
 
         var checks = new JsonArray();
         foreach (var target in targets)
         {
-            checks.Add(new JsonArray(target?.DeepClone(), await service.IsTargetAsync(target)));
+            checks.Add(new JsonArray(target, await service.IsTargetAsync(target)));
         }
         Golden.AssertMatches("tinte-mutari", checks);
 

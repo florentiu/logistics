@@ -134,8 +134,8 @@ public sealed class LabelsPagesTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains($"<div class=\"what\">Mașina proprie · {plate}</div>", first, StringComparison.Ordinal);
         Assert.Matches("UIT e-Transport</span><span class=\"field\"></span>|UIT e-Transport: nu e necesar \\(sub prag\\)", first);
 
-        // fără oprire (corectată la „0”, ca nimic în PHP), nici căsuța ei
-        var noStop = await browser.JsonAsync(HttpMethod.Post, $"/labels/parcel/{stops[0]}/1/preview", new JsonObject { ["fields"] = new JsonObject { ["transport.stop"] = "0" } });
+        // fără oprire (golită), nici căsuța ei
+        var noStop = await browser.JsonAsync(HttpMethod.Post, $"/labels/parcel/{stops[0]}/1/preview", new JsonObject { ["fields"] = new JsonObject { ["transport.stop"] = "" } });
         Assert.Equal(HttpStatusCode.OK, noStop.Status);
         Assert.Contains("Mașina proprie", noStop.Text, StringComparison.Ordinal);
         Assert.DoesNotContain("class=\"stop\"", noStop.Text, StringComparison.Ordinal);
@@ -175,10 +175,9 @@ public sealed class LabelsPagesTest(TestDatabase database) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.NotFound, (await browser.JsonAsync(HttpMethod.Post, $"/labels/parcel/{order}/99/preview", new JsonObject())).Status);
 
-        // „0” e ca nimic, ca în PHP: nici strada, nici CUI-ul destinatarului
-        var zero = await browser.JsonAsync(HttpMethod.Post, $"/labels/parcel/{order}/1/preview", new JsonObject { ["fields"] = new JsonObject { ["recipient.street"] = "0", ["recipient.cui"] = "0" } });
-        var recipient = Between(zero.Text, "<div class=\"box recipient\">", "<div class=\"middle\">");
-        Assert.DoesNotContain("<div>0</div>", recipient, StringComparison.Ordinal);
+        // golite: nici strada, nici CUI-ul destinatarului
+        var empty = await browser.JsonAsync(HttpMethod.Post, $"/labels/parcel/{order}/1/preview", new JsonObject { ["fields"] = new JsonObject { ["recipient.street"] = "", ["recipient.cui"] = "" } });
+        var recipient = Between(empty.Text, "<div class=\"box recipient\">", "<div class=\"middle\">");
         Assert.DoesNotContain("CUI", recipient, StringComparison.Ordinal);
 
         // o corectură salvată apare pe foaie

@@ -1,5 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Tms.Planning;
@@ -23,19 +21,15 @@ public sealed class PlanController(PlanService planning) : Controller
         Json((await planning.PlanAsync(cancellationToken)).ToJson());
 
     [HttpPost("api/plan/moves")]
-    public async Task<IActionResult> MoveAsync([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonNode? input, CancellationToken cancellationToken)
+    public async Task<IActionResult> MoveAsync([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] MoveRequest? request, CancellationToken cancellationToken)
     {
-        var body = input as JsonObject;
-        var orders = Strings(body?["orders"]);
-        var target = body?["target"];
-
-        if (orders.Count == 0 || !await planning.IsTargetAsync(target, cancellationToken))
+        var orders = request?.Orders ?? [];
+        if (orders.Count == 0 || !await planning.IsTargetAsync(request?.Target, cancellationToken))
         {
             return Problem(detail: "Comandă sau destinație necunoscută.", statusCode: StatusCodes.Status422UnprocessableEntity);
         }
-        // IsTargetAsync a verificat deja: un text gol înseamnă „înapoi la propunerea automată”
-        var text = target?.GetValueKind() == JsonValueKind.String ? target.GetValue<string>() : "";
-        await planning.MoveAsync(orders, text.Length > 0 ? MoveTarget.Parse(text) : null, cancellationToken);
+        // IsTargetAsync a verificat deja: fără destinație înseamnă „înapoi la propunerea automată”
+        await planning.MoveAsync(orders, string.IsNullOrEmpty(request?.Target) ? null : MoveTarget.Parse(request.Target), cancellationToken);
 
         return Json((await planning.PlanAsync(cancellationToken)).ToJson());
     }
@@ -60,12 +54,7 @@ public sealed class PlanController(PlanService planning) : Controller
             return Problem(detail: exception.Message, statusCode: StatusCodes.Status422UnprocessableEntity);
         }
     }
-
-    // ca (array) din PHP: un text singur devine o listă; din listă rămân doar textele
-    private static List<string> Strings(JsonNode? value) => value switch
-    {
-        JsonArray list => [.. list.Where(n => n?.GetValueKind() == JsonValueKind.String).Select(n => n!.GetValue<string>())],
-        JsonValue single when single.GetValueKind() == JsonValueKind.String => [single.GetValue<string>()],
-        _ => [],
-    };
 }
+
+/// <summary>Comenzile mutate și unde („curier”, „vehicle:v1”; fără = înapoi la propunerea automată).</summary>
+public sealed record MoveRequest(IReadOnlyList<string>? Orders, string? Target);

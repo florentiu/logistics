@@ -1,6 +1,4 @@
-using System.Text.Json.Nodes;
 using Tms.Labels;
-using Tms.Shared;
 using Tms.Transport;
 using static Tms.Tests.Support.TestOrders;
 
@@ -12,7 +10,7 @@ public sealed class ParcelLabelTest
     [Fact]
     public void FormTrimsAndChecksEachField()
     {
-        var form = CorrectionForm.Submit(new JsonObject
+        var form = CorrectionForm.Submit(new Dictionary<string, string>
         {
             ["recipient.name"] = "  Client Corectat  ",
             ["date"] = "mâine",
@@ -25,11 +23,10 @@ public sealed class ParcelLabelTest
 
         Assert.False(form.IsValid);
         Assert.Equal(
-            [("date", "Alege o dată."), ("transport.stop", "Trebuie să fie un număr întreg."), ("content.qty", "Trebuie să fie un număr.")],
-            form.Errors.Select(e => (e.Key, e.Value)));
+            [("date", "Alege o dată."), ("transport.stop", "Trebuie să fie un număr întreg."), ("content.qty", "Trebuie să fie un număr."), ("notes", "Cel mult 150 de caractere.")],
+            form.Errors.Select(e => (e.Key, e.Value)).OrderBy(e => e.Key == "notes"));
         Assert.Equal("Client Corectat", form.Values["recipient.name"]);
         Assert.Equal("9,5", form.Values["content.kg"]);
-        Assert.Equal(150, Texts.Length(form.Values["notes"]));
         Assert.False(form.Values.ContainsKey("necunoscut"));
     }
 

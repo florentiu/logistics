@@ -1,5 +1,5 @@
-using System.Text.Json.Nodes;
 using Tms.Labels;
+using Tms.Shared;
 using Tms.Web.Infrastructure;
 
 namespace Tms.Web.Modules.Labels.Infrastructure;
@@ -18,7 +18,7 @@ public sealed class DbLabelOverrideRepository(Database database) : ILabelOverrid
         foreach (var (key, fields) in rows)
         {
             // câmpurile care nu mai există se lasă deoparte (CorrectedFields.Of)
-            found[key] = JsonNode.Parse(fields) is JsonObject values ? CorrectedFields.Of(values) : CorrectedFields.None;
+            found[key] = CorrectedFields.Of(DocumentJson.Read<Dictionary<string, string>>(fields));
         }
 
         return found;

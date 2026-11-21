@@ -41,7 +41,8 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         // pagina de recepție are câmpuri doar cât se descarcă
         Assert.Contains("name=\"received\"", await PageAsync(browser, $"/inbound/receive/{id}"), StringComparison.Ordinal);
 
-        Assert.Equal("Scrie cantitățile ca numere.", await RefusedAsync(browser, id, "receive", Lines(("SKU-1", "multe", null))));
+        Assert.Equal("Scrie cantitățile ca numere.", await RefusedAsync(browser, id, "receive", Lines(("SKU-1", null, null)))); // un câmp gol
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.JsonAsync(HttpMethod.Post, $"/api/arrivals/{id}/receive", Lines(("SKU-1", "multe", null)))).Status); // nu e un număr
         await RefusedAsync(browser, id, "receive", Lines(("SKU-1", 96, 0))); // lipsește un produs
         await StepAsync(browser, id, "receive", Lines(("SKU-1", 90, 2), ("SKU-2", 30, 0)), ("status", "received"), ("issues", 1));
         Assert.DoesNotContain("name=\"received\"", await PageAsync(browser, $"/inbound/receive/{id}"), StringComparison.Ordinal);
@@ -399,11 +400,11 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         return answer.Body!["detail"]!.GetValue<string>();
     }
 
-    private static JsonObject Lines(params (string Code, object Received, object? Damaged)[] lines) => new()
+    private static JsonObject Lines(params (string Code, object? Received, object? Damaged)[] lines) => new()
     {
         ["lines"] = new JsonObject(lines.Select(l => KeyValuePair.Create(l.Code, (JsonNode?)new JsonObject
         {
-            ["received"] = JsonValue.Create(l.Received),
+            ["received"] = l.Received is null ? null : JsonValue.Create(l.Received),
             ["damaged"] = l.Damaged is null ? null : JsonValue.Create(l.Damaged),
         }))),
     };

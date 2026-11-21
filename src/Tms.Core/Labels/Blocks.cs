@@ -41,7 +41,7 @@ public sealed record Sender(string Name, string? Cui, string Street, string City
 {
     public static Sender Of(Company company, Depot depot) => new(
         Name: company.Name,
-        Cui: company.Cui is "" or "0" ? null : company.Cui,
+        Cui: company.Cui is "" ? null : company.Cui,
         Street: Texts.Trim($"{company.Street} {company.Number}"),
         City: depot.Name,
         County: Locations.CountyNames.GetValueOrDefault(depot.County, depot.County));

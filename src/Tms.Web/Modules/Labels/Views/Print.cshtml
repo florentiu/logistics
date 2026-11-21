@@ -122,12 +122,12 @@
             <div class="box recipient">
               <div class="caption">Destinatar</div>
               <div class="name">@l.Recipient.Name</div>
-              @if (LabelSheets.Given(l.Recipient.Street))
+              @if (!string.IsNullOrEmpty(l.Recipient.Street))
               {
                 <div>@l.Recipient.Street</div>
               }
               <div class="city">@l.Recipient.City, jud. @l.Recipient.County</div>
-              @if (LabelSheets.Given(l.Recipient.Cui))
+              @if (!string.IsNullOrEmpty(l.Recipient.Cui))
               {
                 <div class="muted">CUI @l.Recipient.Cui</div>
               }
@@ -139,7 +139,7 @@
                 <div class="caption">Cod colet</div>
                 <div class="code">@l.Code</div>
                 <div class="caption">Comanda</div>
-                <div>@l.Order@(LabelSheets.Given(l.Received) ? " din " + LabelSheets.Day(l.Received) : "")</div>
+                <div>@l.Order@(!string.IsNullOrEmpty(l.Received) ? " din " + LabelSheets.Day(l.Received) : "")</div>
                 <div class="caption">Colet</div>
                 <div>@l.Content.Dims · @LabelSheets.Kg(l.Content.Kg) kg</div>
               </div>
@@ -148,9 +148,9 @@
             <div class="box transport">
               <div>
                 <div class="caption">Transport · livrare @LabelSheets.Day(l.Date)</div>
-                <div class="what">@t.Label@(LabelSheets.Given(t.Plate) ? " · " + t.Plate : "")</div>
+                <div class="what">@t.Label@(!string.IsNullOrEmpty(t.Plate) ? " · " + t.Plate : "")</div>
               </div>
-              @if (t.IsFleet && LabelSheets.Given(stop))
+              @if (t.IsFleet && !string.IsNullOrEmpty(stop))
               {
                 <div class="stop"><div><span>Oprirea</span><br><strong>@stop</strong></div></div>
                 <div class="muted">Cursa → @t.Destination · oprirea @stop din @t.Stops</div>
@@ -188,8 +188,8 @@
             <div class="foot">
               <div class="muted">
                 <strong>Expeditor:</strong> @l.Sender.Name
-                · @(LabelSheets.Given(l.Sender.Street) ? l.Sender.Street + ", " : "")@l.Sender.City, jud. @l.Sender.County
-                @(LabelSheets.Given(l.Sender.Cui) ? " · CUI " + l.Sender.Cui : "")
+                · @(!string.IsNullOrEmpty(l.Sender.Street) ? l.Sender.Street + ", " : "")@l.Sender.City, jud. @l.Sender.County
+                @(!string.IsNullOrEmpty(l.Sender.Cui) ? " · CUI " + l.Sender.Cui : "")
               </div>
               <div class="sign"><div>Primit de (nume)</div><div>Semnătura</div><div>Data</div></div>
             </div>

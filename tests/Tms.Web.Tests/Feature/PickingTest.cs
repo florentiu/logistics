@@ -113,7 +113,8 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
         var id = await database.ValueAsync<int>("SELECT id FROM picks WHERE order_number = @first", new { first });
 
         Assert.Equal($"Comanda {first} e „De cules”: se încarcă doar după culegere.", await RefusedAsync($"/api/picks/{id}/load", null));
-        Assert.Equal("Scrie cantitățile ca numere.", await RefusedAsync($"/api/picks/{id}/pick", new JsonObject { ["picked"] = new JsonObject { ["0"] = "șase" } }));
+        Assert.Equal("Scrie cantitățile ca numere.", await RefusedAsync($"/api/picks/{id}/pick", new JsonObject { ["picked"] = new JsonObject { ["0"] = null } }));
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/pick", new JsonObject { ["picked"] = new JsonObject { ["0"] = "șase" } })).Status);
         await RefusedAsync($"/api/picks/{id}/pick", new JsonObject { ["picked"] = new JsonObject { ["1"] = 9 } }); // mai mult decât e pe listă
         Assert.Equal(
             $$$"""{"pick":{"id":{{{id}}},"order":"{{{first}}}","status":"picked","short":true}}""",
@@ -198,7 +199,7 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
             stale.Body!["detail"]!.GetValue<string>());
         Assert.Equal(0, await QuantityAtAsync(Location.DispatchCode)); // nimic mutat
 
-        Assert.Equal("Versiunea listei trebuie să fie un număr întreg.", await RefusedAsync($"/api/picks/{id}/pick", new JsonObject { ["version"] = "doi" }));
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/pick", new JsonObject { ["version"] = "doi" })).Status); // nu e un număr întreg
         Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/pick", new JsonObject { ["version"] = 2 })).Status);
     }
 

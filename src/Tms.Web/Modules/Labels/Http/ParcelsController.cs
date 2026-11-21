@@ -29,9 +29,9 @@ public sealed class ParcelsController(ParcelList parcels, ParcelLabels labels, T
             : Problem(detail: "Coletul nu există.", statusCode: StatusCodes.Status404NotFound);
 
     [HttpPut("api/parcels/{order}/{n:int}")]
-    public async Task<IActionResult> UpdateAsync(string order, int n, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonNode? body, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateAsync(string order, int n, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CorrectionRequest? request, CancellationToken cancellationToken)
     {
-        var form = CorrectionForm.Submit((body as JsonObject)?["fields"] as JsonObject ?? []);
+        var form = CorrectionForm.Submit(request?.Fields ?? new Dictionary<string, string>());
         if (!form.IsValid)
         {
             return this.FieldErrors("Verifică câmpurile marcate.", form.Errors);
@@ -49,3 +49,6 @@ public sealed class ParcelsController(ParcelList parcels, ParcelLabels labels, T
         return await ShowAsync(order, n, cancellationToken);
     }
 }
+
+/// <summary>Câmpurile unei foi, cum le-a scris omul: cheia din <see cref="LabelField"/> → text.</summary>
+public sealed record CorrectionRequest(IReadOnlyDictionary<string, string>? Fields);

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Tms.History;
 using Tms.Orders;
@@ -333,14 +332,13 @@ public sealed class ShippingService(
         var current = await settings.LoadAsync(cancellationToken).ConfigureAwait(false);
         var company = current.Company;
         static string Street(string? street, string? number) => Texts.Trim($"{street} {number}");
-        var firstLine = order.Lines.Items().FirstOrDefault().Field("name");
 
         return new ShipmentRequest(
             Shipment: shipment,
             From: new Address(company.Name, company.Name, Street(company.Street, company.Number), current.Depot.Name, current.Depot.County, company.PostalCode),
             To: new Address(order.Client, order.Client, Street(order.Street, order.StreetNo), order.City, order.County, order.PostalCode ?? "", order.Phone, order.Email ?? ""),
             Parcels: order.Packages,
-            Contents: firstLine.ValueKind == JsonValueKind.String ? firstLine.GetString()! : "Colete");
+            Contents: (order.Lines.Count > 0 ? order.Lines[0].Name : null) ?? "Colete");
     }
 
     /// <summary>AWB-ul anulat la transportator, apoi la noi: cerere, apel, rezultat (ca la generare).</summary>

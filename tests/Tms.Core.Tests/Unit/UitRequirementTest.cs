@@ -37,7 +37,7 @@ public sealed class UitRequirementTest
         zone: "transilvania",
         point: new Point(45.6427, 25.5887),
         packages: [new Package(60, 40, 40, 7)],
-        lines: JsonSerializer.SerializeToElement(lines));
+        lines: DocumentJson.Read<List<OrderLine>>(JsonSerializer.SerializeToElement(lines)));
 
     private static Dictionary<string, object> Line(double grossKg, double valueLei) => new()
     {

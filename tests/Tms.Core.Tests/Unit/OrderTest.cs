@@ -33,7 +33,7 @@ public sealed class OrderTest
         Assert.Equal(207.0, order.Kg);
         Assert.Equal(1.536, order.M3);
         Assert.True(order.HasPallet);
-        Assert.Empty(order.Lines.EnumerateArray());
+        Assert.Empty(order.Lines);
         Assert.Equal(45.6427, order.Point.Lat);
     }
 
@@ -50,12 +50,12 @@ public sealed class OrderTest
     }
 
     [Fact]
-    public void ProductsAreTheLinesWithACodeAndTheLinesStayAsTheyCame()
+    public void ProductsAreTheLinesWithACodeAndWhatTheErpSendsIsKept()
     {
         const string lines = """
             [
                 {"sku": "P-1", "name": "Încălțăminte sport", "qty": 160, "unit": "PR"},
-                {"sku": "P-2", "qty": "2.5"},
+                {"sku": "P-2", "qty": 2.5},
                 {"sku": "", "name": "Fără cod", "qty": 1},
                 {"cn": "64041100", "name": "Linie veche", "qty": 3},
                 {"sku": "P-3", "name": "Cantitate zero", "qty": 0}
@@ -65,6 +65,8 @@ public sealed class OrderTest
 
         Assert.Equal([new OrderProduct("P-1", "Încălțăminte sport", 160), new OrderProduct("P-2", "P-2", 2.5)], order.Products());
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(lines), order.ToJson(RomanianClock.At(new DateTime(2026, 11, 18, 17, 0, 0)))["lines"]));
+        var extra = Erp(lines: """[{"sku": "P-1", "qty": 1, "lot": "L-7"}]""");
+        Assert.Equal("""[{"sku":"P-1","qty":1,"lot":"L-7"}]""", extra.ToJson(RomanianClock.At(new DateTime(2026, 11, 18, 17, 0, 0)))["lines"]!.ToJsonString()); // câmpurile în plus rămân
     }
 
     private static Order Erp(

@@ -43,9 +43,9 @@ public sealed class PlanApiTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(1, moved["movesCount"]!.GetValue<int>());
         Assert.Equal("curier", moved["orders"]!.AsArray().Single(o => o!["id"]!.GetValue<string>() == order)!["method"]!.GetValue<string>());
         Assert.Equal(0, (await browser.JsonAsync(HttpMethod.Delete, "/api/plan/moves")).Body!["movesCount"]!.GetValue<int>());
-        // un singur număr, fără listă (ca (array) din PHP)
-        Assert.Equal(1, (await browser.JsonAsync(HttpMethod.Post, "/api/plan/moves", new JsonObject { ["orders"] = order, ["target"] = "curier" })).Body!["movesCount"]!.GetValue<int>());
-        Assert.Equal(0, (await browser.JsonAsync(HttpMethod.Post, "/api/plan/moves", new JsonObject { ["orders"] = order, ["target"] = "" })).Body!["movesCount"]!.GetValue<int>()); // „” = înapoi la propunere
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.JsonAsync(HttpMethod.Post, "/api/plan/moves", new JsonObject { ["orders"] = order, ["target"] = "curier" })).Status); // o listă, nu un text
+        Assert.Equal(1, (await browser.JsonAsync(HttpMethod.Post, "/api/plan/moves", new JsonObject { ["orders"] = new JsonArray(order), ["target"] = "curier" })).Body!["movesCount"]!.GetValue<int>());
+        Assert.Equal(0, (await browser.JsonAsync(HttpMethod.Post, "/api/plan/moves", new JsonObject { ["orders"] = new JsonArray(order), ["target"] = "" })).Body!["movesCount"]!.GetValue<int>()); // „” = înapoi la propunere
 
         var confirmed = await browser.JsonAsync(HttpMethod.Post, "/api/plan/confirm");
         if (plan["totals"]!["neplanificat"]!["count"]!.GetValue<int>() > 0)
