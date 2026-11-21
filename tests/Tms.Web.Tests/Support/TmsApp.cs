@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -21,7 +22,8 @@ namespace Tms.Web.Tests.Support;
 /// pentru fiecare test: limita de încercări la login nu trece de la un test la altul. Cheile
 /// Data Protection sunt criptate cu <see cref="TestCertificate.Path"/>, dacă testul nu dă alt
 /// certificat (null: fără certificat). Are în plus <see cref="ProbeController"/>, doar pentru
-/// teste. Alt mediu: <c>environment</c>; alte setări ale instalării: <c>settings</c>.
+/// teste. Alt mediu: <c>environment</c>; alte setări ale instalării: <c>settings</c>. Cu
+/// <c>identityProvider</c>, se intră prin contul firmei, la furnizorul simulat (<see cref="FakeIdentityProvider"/>).
 /// </summary>
 public sealed class TmsApp(
     string? certificate = "",
@@ -29,7 +31,8 @@ public sealed class TmsApp(
     FakeHttp? http = null,
     int trackEveryMinutes = 0,
     string environment = "Testing",
-    IReadOnlyDictionary<string, string>? settings = null) : WebApplicationFactory<Program>
+    IReadOnlyDictionary<string, string>? settings = null,
+    FakeIdentityProvider? identityProvider = null) : WebApplicationFactory<Program>
 {
 
     /// <summary>Scriptul și stilul interfeței din <see cref="WebRoot"/>, ca după <c>npm run build</c>.</summary>
@@ -62,7 +65,7 @@ public sealed class TmsApp(
     public async Task<User> AddUserAsync(string email, string name, string role, string password = Password)
     {
         await using var scope = Services.CreateAsyncScope();
-        var user = new User { Email = email, Name = name, Role = role };
+        var user = new User(name, email, role);
         var created = await scope.ServiceProvider.GetRequiredService<UserManager<User>>().CreateAsync(user, password);
         Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(e => e.Description)));
 
@@ -116,6 +119,12 @@ public sealed class TmsApp(
             builder.UseSetting(KeyCertificate.PathSetting, certificate.Length > 0 ? certificate : TestCertificate.Path);
             builder.UseSetting(KeyCertificate.PasswordSetting, TestCertificate.Password);
         }
+        if (identityProvider is not null)
+        {
+            builder.UseSetting(SsoOptions.AuthoritySetting, identityProvider.Issuer);
+            builder.UseSetting(SsoOptions.ClientIdSetting, FakeIdentityProvider.ClientId);
+            builder.UseSetting(SsoOptions.ClientSecretSetting, FakeIdentityProvider.ClientSecret);
+        }
         foreach (var (name, value) in settings ?? new Dictionary<string, string>())
         {
             builder.UseSetting(name, value);
@@ -128,6 +137,11 @@ public sealed class TmsApp(
             if (http is not null)
             {
                 services.Replace(ServiceDescriptor.Singleton<IHttpTransport>(http)); // integrările (Innoship), simulate
+            }
+            if (identityProvider is not null)
+            {
+                // furnizorul răspunde pe canalul din spate (descoperirea, cheile, tokenul), fără rețea
+                services.Configure<OpenIdConnectOptions>(SsoOptions.Scheme, options => options.BackchannelHttpHandler = identityProvider);
             }
             services.AddControllers().AddApplicationPart(typeof(ProbeController).Assembly);
         });

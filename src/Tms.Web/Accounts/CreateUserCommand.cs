@@ -23,7 +23,7 @@ public sealed class CreateUserCommand(UserManager<User> users)
     public async Task<int> RunAsync(string email, string? name, string role, ITerminal terminal)
     {
         var typed = email.Trim();
-        var user = new User { Email = typed, Name = name?.Trim() ?? typed.Split('@')[0], Role = role };
+        var user = new User(name?.Trim() ?? typed.Split('@')[0], typed, role);
         user.NormalizedEmail = users.NormalizeEmail(typed);
 
         foreach (var validator in users.UserValidators)

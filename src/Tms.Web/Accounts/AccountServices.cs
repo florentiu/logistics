@@ -12,10 +12,17 @@ public static class AccountServices
         /// Conturile: ASP.NET Core Identity pe tabela users, sesiunea în cookie, blocarea unui
         /// cont după prea multe parole greșite și limita de încercări (<see cref="LoginLimiter"/>). Fără
         /// cont se vede doar login-ul: tot restul cere autentificare, în afară de ce e marcat
-        /// <c>AllowAnonymous</c>.
+        /// <c>AllowAnonymous</c>. Cu <see cref="SsoOptions"/> în configurare, se intră prin contul
+        /// firmei (OpenID Connect, <see cref="SsoSignIn"/>).
         /// </summary>
-        public IServiceCollection AddTmsAccounts()
+        /// <param name="configuration">Setările SSO (<see cref="SsoOptions.Load"/>).</param>
+        /// <param name="environment">În Development, furnizorul poate fi și pe http (Keycloak local).</param>
+        /// <param name="command">O comandă din terminal: fără SSO (nu intră nimeni în cont din consolă).</param>
+        /// <exception cref="InvalidOperationException">Setările SSO, începute dar incomplete sau greșite.</exception>
+        public IServiceCollection AddTmsAccounts(IConfiguration configuration, IHostEnvironment environment, bool command = false)
         {
+            var sso = command ? SsoOptions.Disabled : SsoOptions.Load(configuration, environment);
+            services.AddSingleton(sso);
             services.AddHttpContextAccessor();
             services.AddIdentityCore<User>(options =>
                 {
@@ -38,8 +45,21 @@ public static class AccountServices
                 .AddClaimsPrincipalFactory<UserClaims>()
                 .AddErrorDescriber<RomanianIdentityErrors>();
 
-            services.AddAuthentication(IdentityConstants.ApplicationScheme)
+            var authentication = services.AddAuthentication(IdentityConstants.ApplicationScheme)
                 .AddCookie(IdentityConstants.ApplicationScheme, SessionCookie.Configure);
+            if (sso.IsEnabled)
+            {
+                // ce a spus furnizorul, cât ajunge omul înapoi la /login/sso/done (SsoSignIn)
+                authentication.AddCookie(IdentityConstants.ExternalScheme, options =>
+                {
+                    options.Cookie.Name = "Tms.External";
+                    options.Cookie.HttpOnly = true;
+                    options.Cookie.SameSite = SameSiteMode.Lax;
+                    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                    options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+                });
+                authentication.AddOpenIdConnect(SsoOptions.Scheme, SsoSignIn.ProviderDisplayName, options => sso.Configure(options, environment));
+            }
             services.AddAuthorization(options =>
                 options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
@@ -48,6 +68,8 @@ public static class AccountServices
             services.AddScoped<CurrentUser>();
             services.AddScoped<ICurrentUser>(provider => provider.GetRequiredService<CurrentUser>());
             services.AddScoped<CreateUserCommand>();
+            services.AddScoped<UnlinkUserCommand>();
+            services.AddScoped<SsoSignIn>();
 
             return services;
         }

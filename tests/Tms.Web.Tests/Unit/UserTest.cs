@@ -38,7 +38,7 @@ public sealed class UserTest
         Assert.Equal(Actor.System, new CurrentUser(new HttpContextAccessor { HttpContext = null }).Actor); // fără cerere: în consolă
     }
 
-    private static User Make(string name, string email, string role = User.Admin) => new() { Name = name, Email = email, Role = role };
+    private static User Make(string name, string email, string role = User.Admin) => new(name, email, role);
 
     private static User WithId(User user, int id)
     {
