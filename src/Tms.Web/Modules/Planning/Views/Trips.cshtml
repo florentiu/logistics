@@ -1,8 +1,31 @@
-@* Cursele: harta cu drumul fiecărei mașini din flotă și lista lor (Assets/pages/trips.js). *@
 <div class="trips-page" data-module="trips">
-  <aside class="trips-panel">
-    <div class="trips-summary" data-ref="summary"></div>
-    <div class="trips-list" data-ref="trips"></div>
-  </aside>
-  <div class="trips-map" data-ref="map"></div>
+  <section class="trips-summary tms-card" aria-label="Sumarul curselor" data-ref="summary">
+    <p class="trips-empty" role="status">Se încarcă planul…</p>
+  </section>
+
+  <div class="trips-views btn-group btn-group-sm d-lg-none" role="group" aria-label="Vizualizare curse">
+    <button type="button" class="btn btn-outline-secondary active" aria-pressed="true" aria-controls="trips-vehicles" data-view="list">Listă</button>
+    <button type="button" class="btn btn-outline-secondary" aria-pressed="false" aria-controls="trips-map-panel" data-view="map">Hartă</button>
+  </div>
+
+  <div class="trips-layout">
+    <div class="trips-panel" id="trips-vehicles" data-ref="panel">
+      <section class="trips-index tms-card" aria-labelledby="trips-vehicles-title">
+        <header class="tms-card-head">
+          <h2 id="trips-vehicles-title">Vehicule</h2>
+        </header>
+        <div class="trips-list" data-ref="trips"></div>
+      </section>
+      <section class="trips-detail tms-card" id="trips-details" aria-labelledby="trips-detail-title" data-ref="detail" hidden></section>
+    </div>
+
+    <section class="trips-map-panel tms-card" id="trips-map-panel" aria-labelledby="trips-map-title" data-ref="map-panel" hidden>
+      <header class="tms-card-head">
+        <h2 id="trips-map-title">Harta curselor</h2>
+        <span class="trips-map-selection small mono" data-ref="map-selection" hidden></span>
+        <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-ref="reset-map">Toate cursele</button>
+      </header>
+      <div class="trips-map" data-ref="map"></div>
+    </section>
+  </div>
 </div>
