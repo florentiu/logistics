@@ -1,0 +1,18 @@
+# Doar ce trebuie pentru imagine (Dockerfile): sursele, fără build-uri locale și date
+.git
+.github
+node_modules
+**/bin
+**/obj
+**/TestResults
+tests
+src/Tms.Web/wwwroot/build
+src/Tms.Web/wwwroot/hot
+src/Tms.Web/storage
+docker/osrm/data
+docker/postgres/data
+.env
+.env.*
+**/.DS_Store
+.idea
+.vscode
