@@ -5,19 +5,18 @@ using Tms.Web.Shell;
 namespace Tms.Web.Tests.Unit;
 
 /// <summary>
-/// Paginarea, ca <c>paginate()->withQueryString()</c> și <c>onEachSide(2)</c> din Laravel:
-/// paginile care se văd, adresele lor (cu filtrele păstrate) și pagina din adresă.
+/// Paginarea: paginile care se văd (prima, ultima și două de fiecare parte a celei curente),
+/// adresele lor (cu filtrele păstrate) și pagina din adresă.
 /// </summary>
 public sealed class PagerTest
 {
     [Theory]
-    [InlineData(1, 11, "1 2 3 4 5 6 7 8 9 10 11")] // puține pagini: toate
-    [InlineData(1, 12, "1 2 3 4 5 6 7 8 … 11 12")] // la început
-    [InlineData(6, 30, "1 2 3 4 5 6 7 8 … 29 30")]
-    [InlineData(7, 30, "1 2 … 5 6 7 8 9 … 29 30")] // la mijloc: două de fiecare parte
-    [InlineData(24, 30, "1 2 … 22 23 24 25 26 … 29 30")]
-    [InlineData(25, 30, "1 2 … 23 24 25 26 27 28 29 30")] // spre sfârșit
-    [InlineData(99, 30, "1 2 … 23 24 25 26 27 28 29 30")] // după ultima
+    [InlineData(1, 1, "1")]
+    [InlineData(1, 7, "1 2 3 … 7")]
+    [InlineData(4, 7, "1 2 3 4 5 6 7")] // unde ar lipsi o singură pagină, se vede numărul ei
+    [InlineData(7, 30, "1 … 5 6 7 8 9 … 30")] // la mijloc: două de fiecare parte
+    [InlineData(28, 30, "1 … 26 27 28 29 30")]
+    [InlineData(99, 30, "1 … 28 29 30")] // după ultima: ultima
     public void TheCurrentPageHasTwoOnEachSide(int page, int lastPage, string expected)
     {
         var pager = new Pager(page, 20, lastPage * 20, "/orders", []);
@@ -36,8 +35,8 @@ public sealed class PagerTest
         var middle = new Pager(2, 20, 41, "/orders", []);
         Assert.Equal((3, true, false, true, 20L), (middle.LastPage, middle.HasPages, middle.OnFirstPage, middle.HasMorePages, middle.Offset));
 
-        var past = new Pager(9, 20, 41, "/orders", []); // după ultima: lista e goală, dar paginarea se vede
-        Assert.Equal((true, false, 160L), (past.HasPages, past.HasMorePages, past.Offset));
+        var past = new Pager(9, 20, 41, "/orders", []); // după ultima: ultima pagină
+        Assert.Equal((3, false, 40L), (past.Page, past.HasMorePages, past.Offset));
     }
 
     [Fact]
@@ -46,18 +45,18 @@ public sealed class PagerTest
         var query = new Dictionary<string, StringValues> { ["date"] = "2026-11-17", ["page"] = "2", ["q"] = "Ion Pop", ["zone"] = new(["a", "b"]) };
         var pager = new Pager(2, 20, 100, "/orders", query);
 
-        Assert.Equal("/orders?date=2026-11-17&page=3&q=Ion%20Pop&zone=a&zone=b", pager.Url(3)); // „page” își păstrează locul
-        Assert.Equal("/orders?date=2026-11-17&page=1&q=Ion%20Pop&zone=a&zone=b", pager.Url(0));
-        Assert.Equal("/orders?page=2", new Pager(1, 20, 100, "/orders", []).Url(2)); // fără „page”: la sfârșit
+        Assert.Equal("/orders?date=2026-11-17&q=Ion%20Pop&zone=a&zone=b&page=3", pager.Url(3));
+        Assert.Equal("/orders?date=2026-11-17&q=Ion%20Pop&zone=a&zone=b&page=1", pager.Url(0));
+        Assert.Equal("/orders?date=2026-11-17&q=Ion%20Pop&zone=a&zone=b&page=5", pager.Url(9)); // cel mult ultima
+        Assert.Equal("/orders?page=2", new Pager(1, 20, 100, "/orders", []).Url(2));
     }
 
     [Theory]
     [InlineData("?page=3", 3)]
-    [InlineData("?page=+3", 3)] // „+” e spațiu: „ 3”
-    [InlineData("?page=%2B3", 3)]
     [InlineData("", 1)]
     [InlineData("?page=0", 1)]
     [InlineData("?page=-2", 1)]
+    [InlineData("?page=+3", 1)]
     [InlineData("?page=doi", 1)]
     [InlineData("?page=2.5", 1)]
     public void ThePageComesFromTheAddress(string query, int page)

@@ -11,9 +11,8 @@ namespace Tms.Web.Tests.Feature;
 /// <summary>
 /// Fereastra paginilor (bara de sus, taburile, panoul cu toate paginile, bara de status), pagina
 /// principală, Setările, Planificarea, Cursele, Vehiculele, loginul și paginile de eroare, prin
-/// HTTP. Din <c>AppSmokeTest.php</c> (paginile, bara de sus, panoul, bara de status),
-/// <c>AuthTest.php</c> (cine vede ce), <c>AttentionTest.php</c> (lista de pe panou) și
-/// <c>CompanyModulesTest.php</c> (meniul). Celelalte pagini ale modulelor au testele lor.
+/// HTTP: cine vede ce, lista „De rezolvat” și meniul după modulele pornite. Celelalte pagini ale
+/// modulelor au testele lor.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
@@ -136,7 +135,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
     {
         using var browser = await LoginAsync("admin@example.com");
 
-        // paginile portate până acum (din AppSmokeTest.testPagesRender); lista crește cu ele
+        // toate paginile modulelor, cu titlul lor
         foreach (var path in new[]
         {
             "/", "/inbound", "/inbound/docks", "/inbound/issues", "/warehouse", "/warehouse/putaway", "/warehouse/picking",

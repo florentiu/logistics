@@ -12,7 +12,7 @@ namespace Tms.Web.Modules.Planning;
 /// </summary>
 public sealed class PlanningModule : Module
 {
-    /// <summary>Clientul HTTP al serverului de rutare: 20 s pentru răspuns, 2 s pentru conectare (ca în Laravel).</summary>
+    /// <summary>Clientul HTTP al serverului de rutare: 20 s pentru răspuns, 2 s pentru conectare.</summary>
     public const string OsrmClient = "osrm";
 
     /// <summary>Adresa serverului de rutare (OSRM); local e cel din docker-compose.</summary>

@@ -20,9 +20,8 @@ using Tms.Web.Tests.Support;
 namespace Tms.Web.Tests.Integration;
 
 /// <summary>
-/// Ce scriu repository-urile se citește înapoi la fel, în ordinea așteptată de nucleu. În PHP
-/// asta o acopereau testele paginilor (tests/Feature). Aici fiecare interogare rulează măcar o
-/// dată pe PostgreSQL, înainte să vină paginile.
+/// Ce scriu repository-urile se citește înapoi la fel, în ordinea așteptată de nucleu: fiecare
+/// interogare rulează măcar o dată pe PostgreSQL, și fără paginile care o folosesc.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime

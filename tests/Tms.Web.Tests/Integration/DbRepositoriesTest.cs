@@ -134,7 +134,7 @@ public sealed class DbRepositoriesTest(TestDatabase database) : IAsyncLifetime
             ("CMD-1", "curier", ShipmentStatus.Booked, "AWB-777", 2, planDate, At("2026-11-18 20:00:00")),
             (found.OrderNumber, found.CarrierId, found.Status, found.Awb, found.Parcels, found.PlanDate, found.UpdatedAt));
         Assert.Equal(["CMD-1"], (await repo.ActiveForAsync(["CMD-1", "CMD-2", "CMD-3"])).Keys); // anulata și starea veche nu sunt active
-        // doar stările cunoscute: în PHP numărătoarea avea și „stare-veche”, pe care ShippingService nu o arăta
+        // doar stările cunoscute: un rând cu o stare pe care aplicația n-o cunoaște („stare-veche”) nu se numără
         Assert.Equal(
             new Dictionary<ShipmentStatus, int> { [ShipmentStatus.Booked] = 1, [ShipmentStatus.Cancelled] = 1 },
             await repo.CountsAsync());

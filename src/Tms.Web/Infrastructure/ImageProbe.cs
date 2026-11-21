@@ -6,8 +6,8 @@ namespace Tms.Web.Infrastructure;
 public sealed record ImageInfo(string MimeType, string Extension, int Width, int Height);
 
 /// <summary>
-/// Citește tipul și mărimea unei imagini din primii ei octeți, ca <c>getimagesize</c> din PHP,
-/// fără o bibliotecă de imagini. Altceva decât PNG, JPEG sau WebP: null.
+/// Citește tipul și mărimea unei imagini din antetul ei (semnătura formatului și blocul cu
+/// dimensiunile), fără s-o decodeze. Altceva decât PNG, JPEG sau WebP: null.
 /// </summary>
 public static class ImageProbe
 {

@@ -11,8 +11,6 @@ transportatori.
 - **Aplicația** e ASP.NET Core (.NET 10) în `src/Tms.Web`: pagini Razor, API JSON, conturi cu
   ASP.NET Identity, baza prin Dapper și Npgsql.
 - **Interfața** e în `src/Tms.Web/Assets` (Vite, Bootstrap, Leaflet, three.js).
-- Platforma a fost scrisă întâi în Laravel; mutarea pe .NET (noiembrie 2026) e descrisă în
-  [MIGRATION.md](MIGRATION.md): ce s-a portat, diferențele voite și ce e de hotărât.
 
 ## Pornire locală
 
@@ -445,6 +443,30 @@ Un `main` roșu nu ajunge în producție. Dokploy nu mai pornește singur la pus
 - Comenzile, în containerul care rulează:
   `docker exec -it <container> dotnet Tms.Web.dll users create email@firma.ro --name "…" --role admin`.
 
+## Structura
+
+```
+Tms.slnx                  soluția
+global.json               SDK-ul .NET (10.0.4xx) și motorul de teste
+Directory.Build.props     setările comune: net10.0, nullable, avertismente = erori
+Directory.Packages.props  versiunile pachetelor NuGet, într-un singur loc
+src/Tms.Core/             nucleul (straturile și convențiile în README.md)
+src/Tms.Web/              aplicația: Infrastructure/ (baza, schema, setările; Keys/: cheile și
+                          secretele), Accounts/ (conturile, intrarea, sesiunea),
+                          Http/Controllers/ (API-ul, paginile platformei, erorile), Shell/
+                          (navigarea, fereastra paginilor), Views/ (Razor: layout-ul, bara de sus,
+                          loginul, erorile, Setările), Modules/ (cadrul și modulele; în fiecare:
+                          Http/, Infrastructure/ cu repository-urile, Views/ cu paginile), Search/,
+                          Attention/, Assets/ (interfața: JS, SCSS, scena 3D) și wwwroot/ (ce se
+                          servește ca atare; build/ îl face Vite)
+package.json, vite.config.js  interfața: Vite, Bootstrap, Leaflet, three.js
+tests/Tms.Testing/        ce folosesc toate testele: instantaneele, datele fixe, ceasul, nucleul în memorie
+tests/Tms.Core.Tests/     testele nucleului, în memorie
+tests/Tms.Web.Tests/      testele aplicației, pe PostgreSQL
+tests/Support/            datele fixe (fixtures/) și instantaneele (snapshots/)
+tests/e2e/, tests/visual/ testele în browser (navigarea, regresiile vizuale, fluxul de depozit)
+```
+
 ## Teste
 
 ```sh
@@ -459,13 +481,17 @@ npm run build         # interfața
 - Testele .NET folosesc date fixe: 3 dube și comenzile din 12–18.11.2026, în
   `tests/Support/fixtures/`, cu ceasul oprit la 18.11.2026, 17:00. Sunt doar pentru teste,
   aplicația nu le încarcă niciodată.
-- `tests/Tms.Core.Tests`: nucleul în memorie (`Unit`), plus testele de arhitectură și cele de
-  caracterizare (`Characterization`), care compară cu referințele din `tests/Support/golden/`.
+- `tests/Tms.Core.Tests`: nucleul în memorie (`Unit`), plus testele de arhitectură și cele cu
+  instantanee (`Snapshots`), care compară rezultatul întreg, ca JSON, cu
+  `tests/Support/snapshots/{nume}.json`. La o diferență, testul spune primul rând diferit și
+  scrie rezultatul în `{nume}.received.json` (ignorat de git). După o schimbare voită:
+  `TMS_UPDATE_SNAPSHOTS=1 dotnet test`, apoi diferența se citește în git.
 - `tests/Tms.Web.Tests`: aplicația pe PostgreSQL. `Integration` verifică repository-urile și
   unitatea de lucru (o cădere a bazei la ultimul pas nu lasă nimic pe jumătate), `Feature` face
-  cereri HTTP pe aplicația pornită în memorie: pagini, API, acces.
+  cereri HTTP pe aplicația pornită în memorie: pagini, API, acces. `Snapshots` are instantaneele
+  citite din tabele (rutarea are același instantaneu ca în nucleu).
 - `tests/Tms.Testing`: ce folosesc amândouă (datele fixe, ceasul, nucleul în memorie,
-  referințele).
+  instantaneele).
 
 Testul în browser al navigării are nevoie de aplicația pornită, de Chrome și de un
 administrator, pe o bază cu comenzile și planul de azi (de exemplu o copie a unei baze reale):

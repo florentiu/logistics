@@ -8,7 +8,6 @@ namespace Tms.History;
 /// Istoricul acțiunilor: înregistrează cine și când (din <see cref="ICurrentUser"/> și ceas)
 /// și îl citește pe zile.
 /// </summary>
-/// <remarks>În PHP se numea History, ca namespace-ul; în C# numele ar fi fost al namespace-ului.</remarks>
 public sealed class HistoryLog(IHistoryRepository entries, TimeProvider clock, ICurrentUser user)
 {
     /// <param name="action">Ce s-a făcut.</param>

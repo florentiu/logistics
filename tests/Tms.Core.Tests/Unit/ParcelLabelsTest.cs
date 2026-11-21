@@ -4,9 +4,8 @@ using Tms.Tests.Support.InMemory;
 namespace Tms.Tests.Unit;
 
 /// <summary>
-/// Foile pentru colete din nucleu. (În PHP, SameTripLabelsAsThroughTheDatabase compara foile din
-/// memorie cu cele din bază; în .NET nucleul se testează tot în memorie, deci verificarea aceea
-/// e <c>LabelsCharacterizationTest.LabelsForTrip</c>.)
+/// Foile pentru colete din nucleu, în memorie: transportul fiecărei comenzi, cursele și mâine.
+/// Foile întregi sunt în instantaneele din <c>LabelsSnapshotTest</c>.
 /// </summary>
 public sealed class ParcelLabelsTest
 {

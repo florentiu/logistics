@@ -20,7 +20,7 @@ public sealed class PlatformModule : Module
 
     public override bool Optional => false;
 
-    /// <summary>Clientul HTTP al integrărilor (transportatori, ERP): 30 s pentru răspuns, 5 s pentru conectare (ca în Laravel).</summary>
+    /// <summary>Clientul HTTP al integrărilor (transportatori, ERP): 30 s pentru răspuns, 5 s pentru conectare.</summary>
     public const string IntegrationsClient = "integrations";
 
     public override void Register(IServiceCollection services)

@@ -1,11 +1,12 @@
+using Microsoft.AspNetCore.Http.Extensions;
 using Tms.Shared;
 
 namespace Tms.Web.Infrastructure;
 
 /// <summary>
-/// Adresa completă a unei pagini (ca <c>url()</c> din Laravel), de exemplu pentru codurile QR de
-/// pe foi: din cererea curentă (schema, gazda, calea de bază); fără cerere (în consolă), din
-/// configurare (<c>Tms:Url</c>, ca <c>APP_URL</c>).
+/// Adresa completă a unei pagini, de exemplu pentru codurile QR de pe foi: din cererea curentă
+/// (schema, gazda, calea de bază, cu <see cref="UriHelper.BuildAbsolute"/>); fără cerere (în
+/// consolă), din configurare (<c>Tms:Url</c>).
 /// </summary>
 public sealed class AppUrls(IHttpContextAccessor http, IConfiguration configuration) : IUrlGenerator
 {
@@ -13,10 +14,10 @@ public sealed class AppUrls(IHttpContextAccessor http, IConfiguration configurat
 
     public Uri To(string path)
     {
-        var root = http.HttpContext?.Request is { } request
-            ? $"{request.Scheme}://{request.Host}{request.PathBase}"
-            : configuration[Setting] ?? "http://localhost";
+        var relative = "/" + path.TrimStart('/');
 
-        return new Uri($"{root.TrimEnd('/')}/{path.TrimStart('/')}");
+        return new Uri(http.HttpContext?.Request is { } request
+            ? UriHelper.BuildAbsolute(request.Scheme, request.Host, request.PathBase, relative)
+            : (configuration[Setting] ?? "http://localhost").TrimEnd('/') + relative);
     }
 }

@@ -6,7 +6,6 @@ namespace Tms.History;
 /// Ce s-a făcut: acțiunile din plan, de pe foi, din expedieri, din sosiri și din depozit
 /// (culegere, încărcare), care rămân în istoric.
 /// </summary>
-/// <remarks>În PHP se numea Action; în .NET numele acela e al delegatului System.Action.</remarks>
 public enum HistoryAction
 {
     PlanMove,

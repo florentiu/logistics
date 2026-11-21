@@ -10,11 +10,11 @@ using Tms.Web.Tests.Support;
 namespace Tms.Web.Tests.Feature;
 
 /// <summary>
-/// Încărcarea pe curse, prin HTTP (din <c>tests/Feature/LoadingTest.php</c>): planul confirmat al
+/// Încărcarea pe curse, prin HTTP: planul confirmat al
 /// zilei are o cursă a unei mașini (două opriri) și o comandă printr-un transportator. Cursa are
 /// ultima oprire întâi; o încărcătură pleacă doar când tot e cules, iar atunci marfa iese din
-/// depozit. Fără modulul Încărcare, nici pagina, nici API-ul nu există. Pagina are și un test nou
-/// pentru ce arată fiecare încărcătură.
+/// depozit. Fără modulul Încărcare, nici pagina, nici API-ul nu există. Și ce arată pagina pentru
+/// fiecare încărcătură.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime

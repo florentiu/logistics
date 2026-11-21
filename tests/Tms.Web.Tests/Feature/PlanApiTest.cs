@@ -6,9 +6,7 @@ namespace Tms.Web.Tests.Feature;
 
 /// <summary>
 /// API-ul planului, al drumurilor și ce e de rezolvat în plan, prin HTTP, pe datele fixe ale
-/// testelor (ceasul la 18.11.2026, 17:00). Din <c>AppSmokeTest.php</c> (<c>testPlanApi</c>,
-/// drumurile din <c>testOrdersAndRoutesApi</c>), <c>AttentionTest.php</c> (planul) și
-/// <c>AuthTest.php</c> (dispecerul planifică).
+/// testelor (ceasul la 18.11.2026, 17:00); dispecerul planifică.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class PlanApiTest(TestDatabase database) : IAsyncLifetime

@@ -121,7 +121,7 @@ public sealed class HistoryTest
         Assert.Equal(RomanianClock.At(new DateTime(2026, 11, 19, 8, 15, 0)), confirmed.At);
     }
 
-    /// <summary>Descrierile, cu valorile așteptate luate din PHP (Entry::description), și pentru detalii lipsă sau ciudate.</summary>
+    /// <summary>Descrierile fiecărei acțiuni, și pentru detalii lipsă sau ciudate (o listă în loc de obiect).</summary>
     [Theory]
     [InlineData(HistoryAction.PlanMove, "{\"from_label\":\"Propunerea automată\",\"to_label\":\"Mașina B 02 TMS\"}", "Propunerea automată → Mașina B 02 TMS")]
     [InlineData(HistoryAction.PlanMove, "[]", "— → —")]

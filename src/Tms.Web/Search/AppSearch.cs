@@ -10,7 +10,6 @@ namespace Tms.Web.Search;
 /// grup. Grupurile în care un rezultat începe cu textul căutat (un cod: comandă, AWB, număr
 /// auto) vin primele; altfel rămân în ordinea modulelor.
 /// </summary>
-/// <remarks>În Laravel: <c>App\Search\Search</c> (clasa nu poate purta numele namespace-ului).</remarks>
 public sealed partial class AppSearch(EnabledModules modules, IServiceProvider services)
 {
     /// <summary>Sub atâtea caractere nu căutăm (ar potrivi aproape orice).</summary>

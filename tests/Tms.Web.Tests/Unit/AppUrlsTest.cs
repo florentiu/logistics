@@ -7,7 +7,7 @@ using Tms.Web.Infrastructure;
 
 namespace Tms.Web.Tests.Unit;
 
-/// <summary>Adresele complete (codurile QR de pe foi) și ziua din <c>?date=</c>, ca în Laravel.</summary>
+/// <summary>Adresele complete (codurile QR de pe foi) și ziua din <c>?date=</c>.</summary>
 public sealed class AppUrlsTest
 {
     [Fact]

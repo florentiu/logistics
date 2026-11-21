@@ -45,7 +45,7 @@ public abstract class Module
     /// <summary>Ce e de rezolvat în el acum (bara de sus, panoul principal): clase <see cref="Attention.IAttentionSource"/>.</summary>
     public virtual IReadOnlyList<Type> Attention => [];
 
-    /// <summary>Permisiune → cine o are (în Laravel: Gate). Pe o rută: <c>[Authorize(„nume”)]</c>.</summary>
+    /// <summary>Permisiune → cine o are (o politică de autorizare ASP.NET Core). Pe o rută: <c>[Authorize(„nume”)]</c>.</summary>
     public virtual IReadOnlyDictionary<string, Action<AuthorizationPolicyBuilder>> Permissions =>
         new Dictionary<string, Action<AuthorizationPolicyBuilder>>();
 

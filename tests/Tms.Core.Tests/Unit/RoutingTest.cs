@@ -7,7 +7,7 @@ using Tms.Tests.Support.InMemory;
 namespace Tms.Tests.Unit;
 
 /// <summary>
-/// Distanțele: estimate fără server (valorile așteptate sunt din PHP), iar cu server, aflate
+/// Distanțele: estimate fără server (pe linie dreaptă, cu factorul de drum), iar cu server, aflate
 /// o dată și păstrate.
 /// </summary>
 public sealed class RoutingTest

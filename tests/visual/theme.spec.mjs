@@ -301,7 +301,7 @@ test.describe("Locații pe tabletă și telefon", () => {
     const result = results.getByRole("button");
     await expect(result).toHaveCount(1);
     await expect(result.getByText("Folie de protecție")).toBeVisible();
-    await expect(result.getByText("12,50 KG", { exact: false })).toBeVisible();
+    await expect(result.getByText("12,5 KG", { exact: false })).toBeVisible();
     await result.tap();
 
     const detail = page.getByRole("dialog", { name: "Raftul B-03-2" });

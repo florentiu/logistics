@@ -6,8 +6,8 @@ namespace Tms.Web.Shell;
 public static class Css
 {
     /// <summary>
-    /// Clasele unui element, ca <c>@class</c> din Blade: prima mereu, apoi cele cu condiția
-    /// adevărată, în ordine.
+    /// Clasele unui element (atributul <c>class</c>): prima mereu, apoi cele cu condiția adevărată,
+    /// în ordine.
     /// </summary>
     public static string Classes(string always, params ReadOnlySpan<(string Name, bool On)> optional)
     {

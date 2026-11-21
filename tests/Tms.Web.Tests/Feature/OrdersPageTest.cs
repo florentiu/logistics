@@ -11,9 +11,8 @@ namespace Tms.Web.Tests.Feature;
 /// <summary>
 /// Pagina Comenzi, prin HTTP, pe datele fixe (ceasul la 18.11.2026, 17:00): comenzile zilei,
 /// cele mai noi întâi, pe pagini, cu totalurile; filtrele (ziua, căutarea, zona, transportul, câte
-/// pe pagină) păstrate în paginare; transportul fiecărei comenzi; linkul spre foi. Din
-/// <c>AppSmokeTest.php</c> (pagina, căutarea), <c>CompanyModulesTest.php</c> (linkurile) și
-/// teste noi. Ferestrele paginării sunt în <see cref="Unit.PagerTest"/>.
+/// pe pagină) păstrate în paginare; transportul fiecărei comenzi; linkul spre foi, doar cu modulul
+/// pornit. Ferestrele paginării sunt în <see cref="Unit.PagerTest"/>.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class OrdersPageTest(TestDatabase database) : IAsyncLifetime
@@ -62,11 +61,10 @@ public sealed class OrdersPageTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("<a class=\"page-link\" href=\"/orders?page=2\" aria-label=\"Pagina anterioară\">‹</a>", last, StringComparison.Ordinal);
         Assert.Contains("<li class=\"page-item disabled\"><span class=\"page-link\">»</span></li>", last, StringComparison.Ordinal);
 
-        // după ultima pagină: niciun rând (ca în Laravel, numerotarea pornește de la pagina cerută)
+        // după ultima pagină: ultima pagină
         var past = await PageAsync("/orders?page=9");
-        Assert.Empty(Rows(past));
-        Assert.Contains("Nicio comandă pentru filtrele alese.", past, StringComparison.Ordinal);
-        Assert.Contains($"161–{count} din {count} comenzi", past, StringComparison.Ordinal);
+        Assert.Equal(newest.Skip(40), Rows(past));
+        Assert.Contains($"41–{count} din {count} comenzi", past, StringComparison.Ordinal);
     }
 
     [Fact]

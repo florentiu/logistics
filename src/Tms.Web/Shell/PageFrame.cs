@@ -5,9 +5,8 @@ using Tms.Web.Modules;
 namespace Tms.Web.Shell;
 
 /// <summary>
-/// Ce arată fereastra în jurul unei pagini: bara de sus, taburile și bara de status (în Laravel:
-/// datele puse de <c>View::composer</c> în <c>AppServiceProvider</c>). Se face o dată pe pagină,
-/// în layout.
+/// Ce arată fereastra în jurul unei pagini: bara de sus, taburile și bara de status. Se face o
+/// dată pe pagină, în layout.
 /// </summary>
 /// <param name="Navigation">Secțiunile și paginile modulelor pornite.</param>
 /// <param name="Company">Firma (din Setări): logo-ul și numele.</param>
@@ -42,7 +41,7 @@ public sealed record PageFrame(
 /// <summary>Face <see cref="PageFrame"/> pentru cererea curentă.</summary>
 public sealed class PageFrames(EnabledModules modules, SettingsStore settings, IConfiguration configuration)
 {
-    /// <summary>Versiunea din bara de status (în Laravel: <c>APP_VERSION</c>); la o instalare, <c>Tms__Version</c>.</summary>
+    /// <summary>Versiunea din bara de status; la o instalare, <c>Tms__Version</c>.</summary>
     public const string VersionSetting = "Tms:Version";
 
     public const string DefaultVersion = "0.1";

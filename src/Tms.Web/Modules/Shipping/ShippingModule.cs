@@ -16,7 +16,7 @@ namespace Tms.Web.Modules.Shipping;
 /// </summary>
 public sealed class ShippingModule : Module
 {
-    /// <summary>Adresele Innoship (implicit cele de producție), ca <c>services.innoship</c> din Laravel.</summary>
+    /// <summary>Adresele Innoship (implicit cele de producție), din configurare.</summary>
     public const string InnoshipApiSetting = "Tms:Innoship:ApiUrl";
 
     public const string InnoshipQuerySetting = "Tms:Innoship:QueryUrl";

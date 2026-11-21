@@ -2,8 +2,7 @@ namespace Tms.Web.Infrastructure;
 
 /// <summary>
 /// Fișierul cu logo-ul firmei, în <c>{Tms:StoragePath}/uploads</c> (implicit <c>storage/</c>,
-/// lângă aplicație), ca în <c>storage/app/uploads</c> din Laravel. Un singur logo: cel nou îl
-/// înlocuiește pe cel vechi.
+/// lângă aplicație). Un singur logo: cel nou îl înlocuiește pe cel vechi.
 /// </summary>
 public sealed class LogoFiles(IConfiguration configuration, IWebHostEnvironment environment)
 {

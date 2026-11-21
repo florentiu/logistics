@@ -11,16 +11,16 @@ using Tms.Web.Tests.Support;
 namespace Tms.Web.Tests.Feature;
 
 /// <summary>
-/// Depozitul, prin HTTP (din <c>tests/Feature/WarehouseTest.php</c>): marfa recepționată la
+/// Depozitul, prin HTTP: marfa recepționată la
 /// Sosiri intră în zona de recepție, se depozitează pe un raft (cel sugerat), iar mișcările
 /// rămân în registru; locațiile blocate nu primesc marfă; marfa uitată în recepție apare la
-/// „De rezolvat”. Fără modulul Depozit, recepția nu face stoc și paginile nu există. Paginile
-/// Stoc, Depozitare, Locații și Mișcări au și teste noi; Culegerea e în <see cref="PickingTest"/>.
+/// „De rezolvat”. Fără modulul Depozit, recepția nu face stoc și paginile nu există. Și paginile
+/// Stoc, Depozitare, Locații și Mișcări; Culegerea e în <see cref="PickingTest"/>.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
 {
-    // recepțiile se fac la 13:50, ca în PHP
+    // recepțiile se fac la 13:50
     private readonly TmsApp app = new(start: new DateTime(2026, 11, 18, 13, 50, 0));
 
     private TestBrowser browser = null!;

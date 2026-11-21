@@ -12,11 +12,9 @@ namespace Tms.Web.Modules.Platform.Http;
 public sealed class SearchController(AppSearch search) : Controller
 {
     [HttpGet("api/search")]
-    public async Task<IActionResult> FindAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> FindAsync([FromQuery] string? q, CancellationToken cancellationToken)
     {
-        // ?q[]=… (o listă) vine sub cheia „q[]”, deci aici nu e text; ?q=a&q=b: ultimul, ca în PHP
-        var query = Request.Query["q"] is { Count: > 0 } values ? values[^1] ?? "" : "";
-        var groups = await search.FindAsync(query, cancellationToken);
+        var groups = await search.FindAsync(q ?? "", cancellationToken);
 
         return Json(new JsonObject { ["groups"] = new JsonArray([.. groups.Select(g => (JsonNode?)g.ToJson())]) });
     }

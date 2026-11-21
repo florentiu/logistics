@@ -7,8 +7,7 @@ namespace Tms.Web.Tests.Unit;
 /// <summary>
 /// Registrul modulelor: ce e pornit (alegerea firmei și dependențele), meniul pe secțiuni,
 /// căutarea, ce e de rezolvat, pagina principală, bara de status și ce nu se poate configura
-/// (dependențe greșite, pagini cu aceeași adresă sau scurtătură). Fără datele sintetice din
-/// PHP: nu se portează.
+/// (dependențe greșite, pagini cu aceeași adresă sau scurtătură).
 /// </summary>
 public sealed class ModulesTest
 {
@@ -82,9 +81,9 @@ public sealed class ModulesTest
     }
 
     [Fact]
-    public void TheRealModulesAreListedInTheLaravelOrder()
+    public void TheRealModulesFollowTheGoods()
     {
-        // pe măsură ce se portează, în ordinea din config/modules.php
+        // platforma, apoi drumul mărfii: sosiri, depozit, comenzi, planificare, flotă, foi, expedieri, încărcare
         Assert.Equal(["platform", "inbound", "warehouse", "orders", "planning", "fleet", "labels", "shipping", "loading", "history"], new ModuleCatalog(InstalledModules.All()).All.Select(m => m.Id));
     }
 

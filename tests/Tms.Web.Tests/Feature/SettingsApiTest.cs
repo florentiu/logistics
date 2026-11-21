@@ -6,9 +6,8 @@ using Tms.Web.Tests.Support;
 namespace Tms.Web.Tests.Feature;
 
 /// <summary>
-/// API-ul Setărilor și logo-ul firmei, prin HTTP. Din <c>AppSmokeTest.php</c>
-/// (<c>testSettingsApi</c>), <c>AuthTest.php</c> (dispecerul vede, administratorul schimbă) și
-/// <c>InnoshipFlowTest.php</c> (cheia API). Încărcarea logo-ului e nouă: în PHP nu avea test.
+/// API-ul Setărilor și logo-ul firmei, prin HTTP: forma documentului, verificarea câmpurilor,
+/// cine vede (dispecerul) și cine schimbă (administratorul), cheia API a integrării, logo-ul.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime

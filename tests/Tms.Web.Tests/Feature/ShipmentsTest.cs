@@ -6,9 +6,9 @@ using Tms.Web.Tests.Support;
 namespace Tms.Web.Tests.Feature;
 
 /// <summary>
-/// Expedierile prin HTTP (din <c>tests/Feature/ShipmentsTest.php</c>): confirmarea planului face
-/// expedierile (și umple meniul stărilor), iar AWB-ul și stările trec doar pe drumurile permise.
-/// Pagina Expedieri are și un test nou: rândurile, filtrele și ce se poate face cu fiecare.
+/// Expedierile prin HTTP: confirmarea planului face expedierile (și umple meniul stărilor), iar
+/// AWB-ul și stările trec doar pe drumurile permise. Și pagina Expedieri: rândurile, filtrele și
+/// ce se poate face cu fiecare.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class ShipmentsTest(TestDatabase database) : IAsyncLifetime

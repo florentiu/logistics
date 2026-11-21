@@ -9,7 +9,7 @@ using Tms.Web.Tests.Support;
 namespace Tms.Web.Tests.Feature;
 
 /// <summary>
-/// Sosirile, prin HTTP (din <c>tests/Feature/InboundTest.php</c>, ceasul la 18.11, 17:00):
+/// Sosirile, prin HTTP (ceasul la 18.11, 17:00):
 /// paginile (lista, rampele, recepția, neconformitățile), pașii unui camion (poartă, rampă,
 /// recepție cu diferențe, plecare, lămurire), regulile rampelor, istoricul, căutarea și ce
 /// apare la „De rezolvat”. Pagina Istoric vine cu ea.

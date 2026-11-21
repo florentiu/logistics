@@ -7,9 +7,8 @@ using Tms.Tests.Support.InMemory;
 namespace Tms.Tests.Unit;
 
 /// <summary>
-/// Planul zilei, confirmarea și ceasul. (În PHP, testul SamePlanAsThroughTheDatabase compara
-/// planul din memorie cu cel din bază; în .NET nucleul se testează tot în memorie, deci
-/// verificarea aceea e <c>PlanningCharacterizationTest.PlanWithMoves</c>.)
+/// Planul zilei, confirmarea și ceasul, în memorie. Planul întreg e în instantaneele din
+/// <c>PlanningSnapshotTest</c>.
 /// </summary>
 public sealed class PlanServiceTest
 {

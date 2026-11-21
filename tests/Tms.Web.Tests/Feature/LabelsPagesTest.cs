@@ -11,8 +11,7 @@ namespace Tms.Web.Tests.Feature;
 /// <summary>
 /// Foile colete, prin HTTP, pe datele fixe (ceasul la 18.11.2026, 17:00; livrarea implicită e
 /// mâine): pagina în care se aleg, foile unei comenzi, ale unei curse și ale unui colet, în A6
-/// sau A4, previzualizarea din formular și cine apare pe foi. Din <c>AppSmokeTest.php</c> (foile),
-/// <c>AuthTest.php</c> și <c>CompanyModulesTest.php</c>, plus teste noi pentru ce scrie pe foi.
+/// sau A4, previzualizarea din formular, ce scrie pe foi, cine le vede și modulul oprit.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class LabelsPagesTest(TestDatabase database) : IAsyncLifetime

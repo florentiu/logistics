@@ -12,14 +12,11 @@ using Tms.Web.Modules.Warehouse;
 namespace Tms.Web.Modules;
 
 /// <summary>
-/// Modulele platformei (în Laravel: config/modules.php). Un modul nou: clasa lui aici.
-/// Ordinea contează pentru pagina principală (primul modul pornit care are una).
-/// Ce module are firma: <c>dotnet Tms.Web.dll modules</c> (implicit, toate).
+/// Modulele platformei. Un modul nou: clasa lui aici. Ordinea e drumul mărfii (sosiri, depozit,
+/// comenzi, planificare, flotă, foi, expedieri, încărcare) și contează pentru pagina principală
+/// (primul modul pornit care are una). Ce module are firma: <c>dotnet Tms.Web.dll modules</c>
+/// (implicit, toate).
 /// </summary>
-/// <remarks>
-/// Ordinea din Laravel: platform, inbound, warehouse, orders, planning, fleet, labels,
-/// etransport, shipping, loading, history. e-Transport nu se portează (hotărât pe 20.11.2026).
-/// </remarks>
 public static class InstalledModules
 {
     public static IReadOnlyList<Module> All() =>

@@ -8,8 +8,7 @@ using Tms.Web.Tests.Support;
 namespace Tms.Web.Tests.Feature;
 
 /// <summary>
-/// Integrarea Innoship cap-coadă, prin HTTP, cu Innoship simulat (din
-/// <c>tests/Feature/InnoshipFlowTest.php</c>): AWB-ul și eticheta vin de la Innoship, iar
+/// Integrarea Innoship cap-coadă, prin HTTP, cu Innoship simulat: AWB-ul și eticheta vin de la Innoship, iar
 /// stările prin urmărire, prin webhook, prin comanda <c>shipments track</c> și prin urmărirea
 /// periodică. Cheia API în Setări e în <see cref="SettingsApiTest"/>.
 /// </summary>

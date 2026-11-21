@@ -17,7 +17,6 @@ public interface IAttentionSource
 /// ce contează sau ce urmează, cât de urgent e și pagina unde se rezolvă (relativ la aplicație,
 /// „planning”). Cheia („planning.unplanned”) rămâne aceeași de la o citire la alta.
 /// </summary>
-/// <remarks>În Laravel: <c>App\Attention\Attention</c> (clasa nu poate purta numele namespace-ului).</remarks>
 public sealed record AttentionItem(string Key, Severity Severity, string Title, string Detail, string Url)
 {
     public JsonObject ToJson() => new()

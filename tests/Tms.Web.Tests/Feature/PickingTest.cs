@@ -8,7 +8,7 @@ using Tms.Web.Tests.Support;
 namespace Tms.Web.Tests.Feature;
 
 /// <summary>
-/// Culegerea, prin HTTP (din <c>tests/Feature/PickingTest.php</c>): două comenzi fixe primesc
+/// Culegerea, prin HTTP: două comenzi fixe primesc
 /// produse din ERP, listele se fac de pe rafturi (ce nu are stoc rămâne lipsă), se culege în
 /// zona de expediere și se încarcă (marfa iese din depozit). La „De rezolvat”: comenzile fără
 /// listă, lipsurile și listele rămase neculese. Și pagina Culegere.

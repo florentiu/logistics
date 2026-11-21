@@ -7,8 +7,8 @@ using Tms.Shared;
 namespace Tms.Tests.Unit;
 
 /// <summary>
-/// Când se cere cod UIT (RO e-Transport) pentru o partidă: căsuța „UIT necesar” de pe foi (din
-/// <c>ETransportTest.php</c>, <c>testDeclarationIsRequiredOnlyAboveTheLimits</c>).
+/// Când se cere cod UIT (RO e-Transport) pentru o partidă: căsuța „UIT necesar” de pe foi, doar
+/// peste praguri.
 /// </summary>
 public sealed class UitRequirementTest
 {

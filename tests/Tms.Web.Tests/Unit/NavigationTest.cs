@@ -4,7 +4,7 @@ using Tms.Web.Shell;
 namespace Tms.Web.Tests.Unit;
 
 /// <summary>
-/// Navigarea, cu modulele reale (din <c>tests/Unit/NavigationTest.php</c>): secțiunile din bara de
+/// Navigarea, cu modulele reale: secțiunile din bara de
 /// sus și din meniul contului, taburile fiecărei secțiuni, pagina și secțiunea de la o adresă.
 /// Scurtăturile sunt în <see cref="ModulesTest"/>.
 /// </summary>

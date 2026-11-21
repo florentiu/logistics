@@ -1,12 +1,12 @@
 using System.Globalization;
-using System.Text;
+using Microsoft.Extensions.Primitives;
 
 namespace Tms.Web.Shell;
 
 /// <summary>
-/// Paginarea unei liste (în Laravel: <c>paginate()</c> cu <c>withQueryString()</c> și
-/// <c>onEachSide(2)</c>, desenată de <c>Views/Shared/_Pagination.cshtml</c>). Adresele păstrează
-/// filtrele din adresa paginii, doar <c>page</c> se schimbă.
+/// Paginarea unei liste, desenată de <c>Views/Shared/_Pagination.cshtml</c>: pagina cerută (cel
+/// mult ultima), numerele care se văd și adresele lor. Adresele păstrează filtrele din adresa
+/// paginii; doar <c>page</c> se schimbă.
 /// </summary>
 public sealed class Pager
 {
@@ -14,20 +14,20 @@ public sealed class Pager
     public const int OnEachSide = 2;
 
     private readonly string path;
-    private readonly IReadOnlyList<KeyValuePair<string, string?>> query;
+    private readonly IReadOnlyList<KeyValuePair<string, string?>> filters;
 
-    /// <param name="page">Pagina cerută (poate fi după ultima: lista e goală).</param>
+    /// <param name="page">Pagina cerută; una după ultima devine ultima.</param>
     /// <param name="perPage">Câte rânduri are o pagină.</param>
     /// <param name="total">Câte rânduri are lista, pe toate paginile.</param>
     /// <param name="path">Adresa listei, fără query (<c>/orders</c>).</param>
     /// <param name="query">Parametrii adresei de acum, în ordine (filtrele, pagina).</param>
-    public Pager(int page, int perPage, int total, string path, IEnumerable<KeyValuePair<string, Microsoft.Extensions.Primitives.StringValues>> query)
+    public Pager(int page, int perPage, int total, string path, IEnumerable<KeyValuePair<string, StringValues>> query)
     {
-        Page = page;
         PerPage = perPage;
         Total = total;
+        Page = Math.Clamp(page, 1, LastPage);
         this.path = path;
-        this.query = [.. query.SelectMany(p => p.Value.Select(v => KeyValuePair.Create(p.Key, v)))];
+        filters = [.. query.Where(p => p.Key != "page").SelectMany(p => p.Value.Select(v => KeyValuePair.Create(p.Key, v)))];
     }
 
     public int Page { get; }
@@ -36,82 +36,59 @@ public sealed class Pager
 
     public int Total { get; }
 
+    /// <summary>Ultima pagină (o listă goală are una).</summary>
     public int LastPage => Math.Max((Total + PerPage - 1) / PerPage, 1);
 
     /// <summary>De unde începe pagina în listă.</summary>
     public long Offset => (long)(Page - 1) * PerPage;
 
-    public bool OnFirstPage => Page <= 1;
+    public bool OnFirstPage => Page == 1;
 
     public bool HasMorePages => Page < LastPage;
 
-    /// <summary>Are rost paginarea? (Nu, pe singura pagină a listei.)</summary>
-    public bool HasPages => Page != 1 || HasMorePages;
+    /// <summary>Are rost paginarea? (Nu, când lista încape pe o pagină.)</summary>
+    public bool HasPages => LastPage > 1;
 
     /// <summary>
-    /// Ce se vede între săgeți: numerele paginilor și „...” (null) unde lipsesc. Cu puține pagini,
-    /// toate; altfel începutul, cele din jurul paginii curente și sfârșitul (ca <c>UrlWindow</c>).
+    /// Numerele paginilor care se văd, cu „…” (null) unde lipsesc: prima, ultima și câte
+    /// <see cref="OnEachSide"/> de fiecare parte a celei curente. Unde lipsește o singură pagină,
+    /// se vede numărul ei, nu „…”.
     /// </summary>
     public IReadOnlyList<int?> Elements
     {
         get
         {
-            var last = LastPage;
-            if (last < (OnEachSide * 2) + 8)
+            var shown = new SortedSet<int> { 1, LastPage };
+            for (var page = Math.Max(1, Page - OnEachSide); page <= Math.Min(LastPage, Page + OnEachSide); page++)
             {
-                return [.. Pages(1, last)];
+                shown.Add(page);
             }
 
-            var window = OnEachSide + 4;
-            if (Page <= window)
+            var elements = new List<int?>();
+            var previous = 0;
+            foreach (var page in shown)
             {
-                return [.. Pages(1, window + OnEachSide), null, last - 1, last];
-            }
-            if (Page > last - window)
-            {
-                return [1, 2, null, .. Pages(last - (window + (OnEachSide - 1)), last)];
-            }
-
-            return [1, 2, null, .. Pages(Page - OnEachSide, Page + OnEachSide), null, last - 1, last];
-        }
-    }
-
-    /// <summary>
-    /// Pagina din adresa (<c>?page=</c>): un număr întreg de la 1 în sus, altfel 1. Spațiile de la
-    /// capete nu contează (ca <c>FILTER_VALIDATE_INT</c>; „+” din adresă e un spațiu).
-    /// </summary>
-    public static int CurrentPage(HttpRequest request) =>
-        int.TryParse(request.Query["page"].ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var page) && page >= 1 ? page : 1;
-
-    /// <summary>Adresa paginii date, cu aceiași parametri; <c>page</c> își păstrează locul sau vine la sfârșit.</summary>
-    public string Url(int page)
-    {
-        var value = Math.Max(page, 1).ToString(CultureInfo.InvariantCulture);
-        var parameters = new List<KeyValuePair<string, string?>>();
-        var placed = false;
-        foreach (var (key, given) in query)
-        {
-            if (key == "page")
-            {
-                if (!placed)
+                if (page - previous == 2)
                 {
-                    parameters.Add(KeyValuePair.Create(key, (string?)value));
-                    placed = true;
+                    elements.Add(page - 1);
                 }
-                continue;
+                else if (page - previous > 2)
+                {
+                    elements.Add(null);
+                }
+                elements.Add(page);
+                previous = page;
             }
-            parameters.Add(KeyValuePair.Create(key, given));
-        }
-        if (!placed)
-        {
-            parameters.Add(KeyValuePair.Create("page", (string?)value));
-        }
 
-        var url = new StringBuilder(path).Append('?');
-        url.AppendJoin('&', parameters.Select(p => Uri.EscapeDataString(p.Key) + "=" + Uri.EscapeDataString(p.Value ?? "")));
-
-        return url.ToString();
+            return elements;
+        }
     }
 
-    private static IEnumerable<int?> Pages(int from, int to) => Enumerable.Range(from, to - from + 1).Select(p => (int?)p);
+    /// <summary>Pagina din adresă (<c>?page=</c>): un număr întreg de la 1 în sus, altfel 1.</summary>
+    public static int CurrentPage(HttpRequest request) =>
+        int.TryParse(request.Query["page"], NumberStyles.None, CultureInfo.InvariantCulture, out var page) && page >= 1 ? page : 1;
+
+    /// <summary>Adresa paginii date (între prima și ultima): filtrele adresei de acum, în ordinea lor, apoi <c>page</c>.</summary>
+    public string Url(int page) =>
+        path + QueryString.Create([.. filters, KeyValuePair.Create("page", (string?)Math.Clamp(page, 1, LastPage).ToString(CultureInfo.InvariantCulture))]);
 }

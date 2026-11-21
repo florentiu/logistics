@@ -6,10 +6,9 @@ using Tms.Web.Tests.Support;
 namespace Tms.Web.Tests.Feature;
 
 /// <summary>
-/// API-ul foilor de colete, prin HTTP. Din <c>AppSmokeTest.php</c> (<c>testParcelsLabelsAndDeclarations</c>,
-/// partea de API), <c>HistoryPageTest.php</c> (acțiunile rămân pe numele utilizatorului și se
-/// văd în pagina Istoric), <c>CompanyModulesTest.php</c> (modulul oprit) și <c>AuthTest.php</c>
-/// (fără cont: 401). Foile de tipărit sunt în <see cref="LabelsPagesTest"/>.
+/// API-ul foilor de colete, prin HTTP: corecturile (rămân pe numele utilizatorului și se văd în
+/// pagina Istoric), modulul oprit și cererile fără cont (401). Foile de tipărit sunt în
+/// <see cref="LabelsPagesTest"/>.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class ParcelsApiTest(TestDatabase database) : IAsyncLifetime

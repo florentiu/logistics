@@ -16,7 +16,7 @@ using Tms.Web.Modules.Shipping.Infrastructure;
 namespace Tms.Web.Tests.Support;
 
 /// <summary>
-/// Nucleul legat de baza de test, ca în aplicație (în PHP: <c>app(PlanService::class)</c>), cu
+/// Nucleul legat de baza de test, ca în aplicație, cu
 /// ceasul oprit la 18.11.2026, 17:00 și drumurile estimate (serverul de rutare nu e pornit).
 /// </summary>
 public sealed class DbTms(Database database)

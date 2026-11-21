@@ -5,10 +5,9 @@ using Tms.Web.Tests.Support;
 namespace Tms.Web.Tests.Feature;
 
 /// <summary>
-/// Căutarea aplicației (Ctrl K) și API-ul comenzilor, prin HTTP (din <c>AppSmokeTest.php</c>:
-/// <c>testSearchFindsOrdersShipmentsAndVehicles</c> și <c>testOrdersAndRoutesApi</c>; expedierile,
-/// vehiculele și drumurile vin cu modulele lor). Plus „De rezolvat”, gol cât timp niciun modul
-/// portat nu are ce raporta.
+/// Căutarea aplicației (Ctrl K) și API-ul comenzilor, prin HTTP (expedierile, vehiculele și
+/// drumurile au testele modulelor lor). Plus „De rezolvat”, gol cât timp niciun modul nu are ce
+/// raporta.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class SearchAndOrdersApiTest(TestDatabase database) : IAsyncLifetime
@@ -41,7 +40,7 @@ public sealed class SearchAndOrdersApiTest(TestDatabase database) : IAsyncLifeti
         Assert.Equal($"orders?date={order.ReceivedAt:yyyy-MM-dd}&q={number}", exact["url"]!.GetValue<string>());
 
         Assert.Empty((await browser.JsonAsync(HttpMethod.Get, "/api/search?q=c")).Body!["groups"]!.AsArray()); // sub două caractere: nimic
-        Assert.Empty((await browser.JsonAsync(HttpMethod.Get, "/api/search?q[]=cmd")).Body!["groups"]!.AsArray()); // nu e text
+        Assert.Empty((await browser.JsonAsync(HttpMethod.Get, "/api/search")).Body!["groups"]!.AsArray()); // fără text
         Assert.Empty((await browser.JsonAsync(HttpMethod.Get, "/api/search?q=nu-exista-nicaieri")).Body!["groups"]!.AsArray());
     }
 
