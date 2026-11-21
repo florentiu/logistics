@@ -13,7 +13,11 @@ public interface IShipmentRepository
     /// <summary>Cele cu AWB care nu au ajuns într-o stare finală (de urmărit).</summary>
     Task<IReadOnlyList<Shipment>> InProgressAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Salvează și o întoarce cu id (una nouă îl primește acum).</summary>
+    /// <summary>Salvează și o întoarce cu id (una nouă îl primește acum) și cu versiunea următoare.</summary>
+    /// <exception cref="Shared.ConcurrentChangeException">
+    /// Expedierea din bază nu mai e la versiunea <see cref="Shipment.Version"/>: altcineva a
+    /// salvat-o între timp. Nu se salvează nimic.
+    /// </exception>
     Task<Shipment> SaveAsync(Shipment shipment, CancellationToken cancellationToken = default);
 
     Task AddEventAsync(int shipmentId, ShipmentEvent shipmentEvent, CancellationToken cancellationToken = default);

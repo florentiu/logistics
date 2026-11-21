@@ -67,31 +67,45 @@ public sealed class DbShipmentRepository(Database database) : IShipmentRepositor
             updatedAt = DbValues.Local(shipment.UpdatedAt),
             trackingUrl = shipment.TrackingUrl,
             externalRef = shipment.ExternalRef,
+            carrierRequest = shipment.Pending?.Kind.Value,
+            carrierRequestAt = DbValues.Local(shipment.Pending?.At),
+            carrierRequestBy = shipment.Pending?.By,
+            carrierRequestUnknown = shipment.Pending?.Unknown ?? false,
+            version = shipment.Version,
         };
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        if (shipment.Id is { } existing)
+        if (shipment.Id is not null)
         {
-            await db.ExecuteAsync(
+            // doar peste versiunea citită: altfel altcineva a salvat expedierea între timp
+            var updated = await db.ExecuteAsync(
                 """
                 UPDATE shipments SET order_number = @orderNumber, plan_date = @planDate, carrier_id = @carrierId, status = @status,
                     awb = @awb, parcels = @parcels, created_at = @createdAt, updated_at = @updatedAt,
-                    tracking_url = @trackingUrl, external_ref = @externalRef
-                WHERE id = @id
+                    tracking_url = @trackingUrl, external_ref = @externalRef,
+                    carrier_request = @carrierRequest, carrier_request_at = @carrierRequestAt, carrier_request_by = @carrierRequestBy,
+                    carrier_request_unknown = @carrierRequestUnknown, version = version + 1
+                WHERE id = @id AND version = @version
                 """,
                 row).ConfigureAwait(false);
+            if (updated == 0)
+            {
+                throw shipment.ChangedMeanwhile();
+            }
 
-            return shipment;
+            return shipment with { Version = shipment.Version + 1 };
         }
 
         var id = await db.ValueAsync<long>(
             """
-            INSERT INTO shipments (order_number, plan_date, carrier_id, status, awb, parcels, created_at, updated_at, tracking_url, external_ref)
-            VALUES (@orderNumber, @planDate, @carrierId, @status, @awb, @parcels, @createdAt, @updatedAt, @trackingUrl, @externalRef)
+            INSERT INTO shipments (order_number, plan_date, carrier_id, status, awb, parcels, created_at, updated_at, tracking_url, external_ref,
+                carrier_request, carrier_request_at, carrier_request_by, carrier_request_unknown)
+            VALUES (@orderNumber, @planDate, @carrierId, @status, @awb, @parcels, @createdAt, @updatedAt, @trackingUrl, @externalRef,
+                @carrierRequest, @carrierRequestAt, @carrierRequestBy, @carrierRequestUnknown)
             RETURNING id
             """,
             row).ConfigureAwait(false);
 
-        return shipment with { Id = checked((int)id) };
+        return shipment with { Id = checked((int)id), Version = 1 };
     }
 
     public async Task AddEventAsync(int shipmentId, ShipmentEvent shipmentEvent, CancellationToken cancellationToken = default)
@@ -162,6 +176,14 @@ public sealed class DbShipmentRepository(Database database) : IShipmentRepositor
                 row.GetTime("created_at"),
                 row.GetTime("updated_at"),
                 row.GetStringOrNull("tracking_url"),
-                row.GetStringOrNull("external_ref"))
+                row.GetStringOrNull("external_ref"),
+                PendingFrom(row),
+                row.GetInt32("version"))
+            : null;
+
+    /// <summary>Cererea către transportator care așteaptă rezultatul (și pentru lista din pagina Expedieri).</summary>
+    internal static CarrierRequest? PendingFrom(Row row) =>
+        CarrierRequestKind.TryFrom(row.GetStringOrNull("carrier_request") ?? "") is { } kind
+            ? new CarrierRequest(kind, row.GetTime("carrier_request_at"), row.GetString("carrier_request_by"), row.GetInt32("carrier_request_unknown") == 1)
             : null;
 }

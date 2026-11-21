@@ -56,7 +56,7 @@ lui sau de mai sus, sau dacă apare un namespace nou fără strat.
 | `Tms.Inbound` | `InboundService` (pașii unei sosiri: poartă, rampă, recepție, plecare, anulare, diferențe lămurite; la recepție anunță `IReceiptObserver`-ii), `Arrival`, `ArrivalLine`, `ArrivalStatus`, `InboundRules`, `IArrivalRepository` |
 | `Tms.Warehouse` | `WarehouseService` (recepția în stoc, depozitarea cu locația sugerată, blocările), `PickingService` (listele de culegere, lipsurile și completarea lor, culegerea, încărcarea), `Pick`, `PickLine`, `PickStatus`, `Location`, `StockItem` (cât e și de când e în depozit cea mai veche marfă din locație: după ea se culege, FIFO), `StockMove`, `MoveKind`, `IWarehouseRepository`, `IPickRepository` |
 | `Tms.Loading` | `LoadingService` (încărcăturile planului confirmat: mașinile, cu ultima oprire întâi, apoi transportatorii; încărcarea doar când tot e cules), `Load`, `LoadOrder`, `LoadStatus`, `Loaded`, `ILoadRepository` |
-| `Tms.Shipping` | `ShippingService` (expedierile din planul confirmat, AWB scris sau generat, etichetă, stări de mână sau de la transportator), `Gateway.ICarrierGateway` și `Gateway.Gateways` (integrările), `Innoship.*` (adaptorul Innoship), `Shipment`, `ShipmentStatus` (mașina de stări, `Next`), `ShipmentEvent`, `IShipmentRepository` |
+| `Tms.Shipping` | `ShippingService` (expedierile din planul confirmat, AWB scris sau generat, etichetă, stări de mână sau de la transportator), `Gateway.ICarrierGateway` și `Gateway.Gateways` (integrările), `Innoship.*` (adaptorul Innoship), `Shipment`, `ShipmentStatus` (mașina de stări, `Next`), `CarrierRequest` (generarea sau anularea AWB-ului cerută transportatorului, încă fără rezultat), `ShipmentEvent`, `IShipmentRepository` |
 | `Tms.Routing` | `DistanceMatrix` (distanțe reale sau estimate), `OsrmRoads` (serverul de rutare, cu cache), `EstimatedRoads` (fără server) |
 | `Tms.Geo` | `Point`, `Locations`: zone, localități, județe |
 | `Tms.Orders` | `Order` (și produsele de cules: liniile cu cod de produs), `Package`, `IOrderRepository` |
@@ -113,10 +113,17 @@ Legăturile sunt în modulele care le folosesc: `Register` din
 - **Mai mulți oameni deodată.** Un pas care mută sau alocă stoc ține întâi pe loc produsele lui
   (`IWarehouseRepository.LockAsync`, o dată, la începutul unității), apoi verifică: ce a citit
   rămâne adevărat până salvează. Un obiect pe care îl pot schimba doi oameni deodată are o
-  versiune (`Pick.Version`): salvarea peste o versiune veche aruncă
+  versiune (`Pick.Version`, `Shipment.Version`): salvarea peste o versiune veche aruncă
   `ConcurrentChangeException`, aplicația răspunde 409 (`ConcurrentChangeFilter`), iar pasul se
   reia pe ce e acum. Nu e o `DomainException`: pasul e corect, doar că pe date vechi.
   `StockConcurrencyTest` pornește pași deodată pe PostgreSQL, în ordinea hotărâtă de test.
+- **Un apel la un sistem din afară nu stă într-o tranzacție.** Ce i se cere (generarea unui AWB)
+  se notează întâi pe obiect, în unitatea ei (`Shipment.Asked`); apoi se face apelul, în afara
+  tranzacției și până la capăt; apoi rezultatul se salvează, în altă unitate. Un al doilea clic
+  găsește cererea și e refuzat. Integrarea spune dacă a refuzat clar (`GatewayException`) sau
+  dacă nu se știe ce a făcut (`UncertainGatewayException`): atunci cererea rămâne, iar omul o
+  lămurește după ce verifică la ea (`ShippingService.ResolveAsync`), niciodată o reîncercare pe
+  ascuns, care ar putea face al doilea AWB.
 - Erorile de domeniu sunt excepții (`DomainException` și subclasele cu sufixul `Exception`).
   Controllerul le transformă în coduri HTTP.
 - **Adresele sunt în engleză** (`/orders?method=…&date=…`, `/labels/parcel/{nr}/{n}`,
@@ -146,10 +153,12 @@ dotnet test --project tests/Tms.Core.Tests
   de mână sau se completează din aplicație, până vin datele din ERP.
 - Lista paginată din pagina Comenzi și `/api/orders` sunt interogări de afișare, în
   `src/Tms.Web/Modules/Orders/Infrastructure/OrderSearch`, nu în nucleu.
-- Unitatea de lucru e pusă în Depozit (`WarehouseService`, `PickingService`) și în Sosiri
-  (`InboundService`). Planificarea, expedierile, încărcarea și foile încă scriu pas cu pas:
-  fiecare repository se salvează singur.
-- Versiunea există doar pe listele de culegere. Sosirile, încărcăturile și expedierile încă nu
+- Unitatea de lucru e pusă în Depozit (`WarehouseService`, `PickingService`), în Sosiri
+  (`InboundService`) și în Expedieri (`ShippingService`). Planificarea, încărcarea și foile încă
+  scriu pas cu pas: fiecare repository se salvează singur.
+- Versiunea există pe listele de culegere și pe expedieri. Sosirile și încărcăturile încă nu
   au: același pas trimis de două ori deodată (de exemplu o recepție) salvează sosirea de două
   ori. Stocul e totuși ferit, pentru că intrarea unui aviz se face o singură dată și sub
   blocarea produselor.
+- Coada de trimitere (outbox) pentru ERP vine odată cu integrarea ERP: abia atunci există cine
+  s-o consume. Până atunci, singurul sistem din afară e transportatorul, întrebat ca mai sus.

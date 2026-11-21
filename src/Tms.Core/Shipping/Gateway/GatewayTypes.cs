@@ -53,8 +53,11 @@ public sealed record ShipmentRequest(Shipment Shipment, Address From, Address To
 /// </summary>
 public sealed record TrackingUpdate(string Awb, ShipmentStatus Status, DateTimeOffset? At = null, string Note = "");
 
-/// <summary>Transportatorul a refuzat cererea sau nu răspunde; mesajul e pentru oameni (cu motivul lui, dacă l-a dat).</summary>
-public sealed class GatewayException : DomainException
+/// <summary>
+/// Transportatorul a refuzat cererea: n-a făcut nimic din ea. Mesajul e pentru oameni (cu motivul
+/// lui, dacă l-a dat). Când nu se știe dacă a făcut-o: <see cref="UncertainGatewayException"/>.
+/// </summary>
+public class GatewayException : DomainException
 {
     public GatewayException()
     {
@@ -66,6 +69,28 @@ public sealed class GatewayException : DomainException
     }
 
     public GatewayException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+
+/// <summary>
+/// Transportatorul n-a dat un răspuns clar: nu răspunde, a expirat timpul sau a avut o eroare la
+/// el (5xx). Nu se știe dacă a făcut ce i s-a cerut: un AWB poate să fi fost generat sau anulat
+/// fără să aflăm. O reîncercare pe loc poate face al doilea AWB; întâi se verifică la el.
+/// </summary>
+public sealed class UncertainGatewayException : GatewayException
+{
+    public UncertainGatewayException()
+    {
+    }
+
+    public UncertainGatewayException(string message)
+        : base(message)
+    {
+    }
+
+    public UncertainGatewayException(string message, Exception innerException)
         : base(message, innerException)
     {
     }

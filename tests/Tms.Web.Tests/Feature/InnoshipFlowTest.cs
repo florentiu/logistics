@@ -75,6 +75,56 @@ public sealed class InnoshipFlowTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task WhenInnoshipDoesNotAnswerThePageAsksToResolveTheShipment()
+    {
+        var id = await ConfirmedCurierShipmentAsync();
+        innoship.On("POST", "api.innoship.com/api/Order", 0); // nu răspunde: poate a făcut AWB-ul, poate nu
+
+        var failed = await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/generate");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, failed.Status);
+        Assert.Equal(
+            """{"error":"Innoship: serverul nu răspunde. Nu se știe dacă AWB-ul s-a generat: verifică la transportator, apoi lămurește expedierea.","unanswered":true}""",
+            failed.Text);
+
+        var row = Row(await ShipmentsPageAsync(), id);
+        Assert.Contains("Generarea AWB-ului cerută la 17:00 · fără răspuns, de lămurit", row, StringComparison.Ordinal);
+        Assert.Contains("data-action=\"resolve\" data-kind=\"book\"", row, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-action=\"generate\"", row, StringComparison.Ordinal);
+        Assert.Contains("O expediere fără răspuns de la transportator", (await browser.JsonAsync(HttpMethod.Get, "/api/attention")).Text, StringComparison.Ordinal);
+
+        Assert.Equal("Spune dacă s-a făcut la transportator.", (await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/resolve", new JsonObject())).Body!["error"]!.GetValue<string>());
+        var resolved = await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/resolve", new JsonObject { ["done"] = true, ["awb"] = "987654321" });
+        Assert.Equal(HttpStatusCode.OK, resolved.Status);
+        Assert.Equal(("booked", "987654321"), (await StatusOfAsync(id), await database.ValueAsync<string>("SELECT awb FROM shipments WHERE id = @id", new { id })));
+        Assert.DoesNotContain("shipping.unanswered", (await browser.JsonAsync(HttpMethod.Get, "/api/attention")).Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AnAwbThatCouldNotBeSavedIsToldAndResolvedOnceItsAnswerTimeIsOver()
+    {
+        var id = await ConfirmedCurierShipmentAsync();
+        await using (await database.RefuseInsertsAsync("shipment_events", "NEW.note LIKE 'AWB % generat de %'")) // baza cade după răspunsul Innoship
+        {
+            var failed = await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/generate");
+            Assert.Equal(
+                """{"error":"Curier a generat AWB-ul 987654321, dar nu s-a putut salva. Expedierea rămâne cu cererea în așteptare: lămurește-o cu AWB-ul acesta."}""",
+                failed.Text);
+        }
+
+        // cererea a rămas, dar încă poate veni un răspuns: nimeni nu o lămurește încă
+        var row = Row(await ShipmentsPageAsync(), id);
+        Assert.Contains("Generarea AWB-ului cerută la 17:00 · se așteaptă răspunsul", row, StringComparison.Ordinal);
+        Assert.Contains("disabled>Se așteaptă…</button>", row, StringComparison.Ordinal);
+        Assert.Contains("Rezultatul încă poate veni", (await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/resolve", new JsonObject { ["done"] = true, ["awb"] = "987654321" })).Text, StringComparison.Ordinal);
+
+        app.Clock.Advance(TimeSpan.FromMinutes(3));
+        Assert.Contains("data-action=\"resolve\" data-kind=\"book\"", Row(await ShipmentsPageAsync(), id), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/resolve", new JsonObject { ["done"] = true, ["awb"] = "987654321" })).Status);
+        Assert.Equal("booked", await StatusOfAsync(id));
+        Assert.Single(innoship.Requests, r => r.Url.EndsWith("/api/Order", StringComparison.Ordinal)); // un singur AWB cerut
+    }
+
+    [Fact]
     public async Task OnlyAnAdminGetsTheWebhookAddress()
     {
         using var dispatcher = app.Browser();
@@ -153,6 +203,15 @@ public sealed class InnoshipFlowTest(TestDatabase database) : IAsyncLifetime
     }
 
     private Task<string?> StatusOfAsync(long id) => database.ValueAsync<string>("SELECT status FROM shipments WHERE id = @id", new { id });
+
+    /// <summary>Rândul expedierii din pagina Expedieri.</summary>
+    private static string Row(string page, long id)
+    {
+        var start = page.IndexOf($"<tr data-shipment=\"{id}\"", StringComparison.Ordinal);
+        Assert.True(start >= 0, $"Expedierea {id} nu e în pagină.");
+
+        return page[start..page.IndexOf("</tr>", start, StringComparison.Ordinal)];
+    }
 
     // pagina Expedieri, doar cele de la „curier” (sunt pe prima pagină)
     private async Task<string> ShipmentsPageAsync()

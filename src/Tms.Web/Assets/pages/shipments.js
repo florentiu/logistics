@@ -4,7 +4,9 @@ import { esc } from "../tms/format.js";
 import { toast } from "../tms/toast.js";
 
 // Expedieri: lista și meniul de stări vin gata de pe server. Aici: filtrele se aplică
-// singure, iar acțiunile unui rând (AWB, altă stare, pașii) trec printr-o fereastră.
+// singure, iar acțiunile unui rând (AWB, altă stare, lămurirea, pașii) trec printr-o fereastră.
+// Când transportatorul n-a dat un răspuns clar (răspunsul are `unanswered`), pagina se ia din
+// nou: rândul arată cererea rămasă, cu „Lămurește”.
 
 export function mount(root, page) {
   const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
@@ -35,6 +37,7 @@ export function mount(root, page) {
       window.location.reload(); // meniul de stări și lista se recalculează pe server
     } catch (error) {
       toast(error.message, "danger");
+      if (error.data?.unanswered) window.location.reload();
     }
   }
 
@@ -73,9 +76,34 @@ export function mount(root, page) {
         window.location.reload();
       } catch (error) {
         toast(error.message, "danger");
+        if (error.data?.unanswered) {
+          window.location.reload();
+          return;
+        }
         button.disabled = false;
         button.textContent = "Generează AWB";
       }
+    } else if (button.dataset.action === "resolve") {
+      const book = button.dataset.kind === "book";
+      open(
+        book ? `Generarea AWB-ului pentru ${order}` : `Anularea AWB-ului pentru ${order}`,
+        `<p class="small">Transportatorul n-a dat un răspuns clar. Verifică în contul lui ce s-a întâmplat cu
+           ${book ? "AWB-ul acestei comenzi" : "AWB-ul acesta"}, apoi spune aici.</p>
+         <div class="form-check">
+           <input class="form-check-input" type="radio" name="done" id="done-yes" value="yes" required>
+           <label class="form-check-label" for="done-yes">${book ? "S-a generat, cu AWB-ul:" : "S-a anulat"}</label>
+         </div>
+         ${book ? `<input type="text" class="form-control mono my-2" name="awb" maxlength="40" autocomplete="off" aria-label="AWB-ul găsit la transportator">` : ""}
+         <div class="form-check">
+           <input class="form-check-input" type="radio" name="done" id="done-no" value="no">
+           <label class="form-check-label" for="done-no">${book ? "Nu s-a generat" : "Nu s-a anulat"}</label>
+         </div>`,
+        (data) =>
+          save(
+            api("POST", `api/shipments/${id}/resolve`, { done: data.get("done") === "yes", awb: data.get("awb") || null }),
+            `${order}: lămurită.`,
+          ),
+      );
     } else if (button.dataset.action === "awb") {
       open(
         `AWB pentru ${order}`,

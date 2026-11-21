@@ -28,7 +28,7 @@ function apply(data) {
   return plan;
 }
 
-/** Cerere JSON către API. La eroare aruncă Error cu mesajul de la server și codul (status). */
+/** Cerere JSON către API. La eroare aruncă Error cu mesajul de la server, codul (status) și răspunsul (data). */
 export async function api(method, path, body) {
   const response = await http(path, {
     method,
@@ -42,6 +42,7 @@ export async function api(method, path, body) {
       : `Eroare de la server (${response.status}).`;
     const error = new Error(message);
     error.status = response.status;
+    error.data = data;
     error.fields = data.errors ?? {};
     throw error;
   }

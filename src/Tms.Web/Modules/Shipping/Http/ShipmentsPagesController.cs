@@ -14,7 +14,7 @@ namespace Tms.Web.Modules.Shipping.Http;
 /// (<c>?status=</c>, <c>?q=</c> comandă, client sau AWB, <c>?carrier=</c>) și paginare, randată pe
 /// server (<c>Assets/pages/shipments.js</c> face pașii prin <see cref="ShipmentsApiController"/>).
 /// </summary>
-public sealed class ShipmentsPagesController(ShippingService shipping, ShipmentSearch search, PlanService planning, Gateways gateways) : Controller
+public sealed class ShipmentsPagesController(ShippingService shipping, ShipmentSearch search, PlanService planning, Gateways gateways, TimeProvider clock) : Controller
 {
     /// <summary>Câte expedieri are o pagină.</summary>
     public const int PerPage = 50;
@@ -41,7 +41,8 @@ public sealed class ShipmentsPagesController(ShippingService shipping, ShipmentS
             carriers,
             carriers.All.ToDictionary(c => c.Id, gateways.IsAutomatic),
             text,
-            chosenCarrier));
+            chosenCarrier,
+            clock.GetLocalNow()));
     }
 }
 
@@ -60,7 +61,8 @@ public sealed record ShipmentRow(
     string? Awb,
     string? TrackingUrl,
     ShipmentStatus Status,
-    DateTime UpdatedAt)
+    DateTime UpdatedAt,
+    CarrierRequest? Pending = null)
 {
     public static ShipmentRow From(Row row) => new(
         row.GetInt32("id"),
@@ -73,7 +75,8 @@ public sealed record ShipmentRow(
         row.GetStringOrNull("awb"),
         row.GetStringOrNull("tracking_url"),
         ShipmentStatus.TryFrom(row.GetString("status")) ?? ShipmentStatus.Cancelled,
-        row.GetDateTime("updated_at"));
+        row.GetDateTime("updated_at"),
+        DbShipmentRepository.PendingFrom(row));
 
     /// <summary>Localitatea, cu județul („Cluj-Napoca, Cluj”), sau nimic.</summary>
     public string? Place => !string.IsNullOrEmpty(City) && City != "0" ? $"{City}, {County}" : null;
@@ -88,6 +91,7 @@ public sealed record ShipmentRow(
 /// <param name="Automatic">Transportator → are integrare (AWB generat, etichetă, stări prin API).</param>
 /// <param name="Query">Ce s-a căutat.</param>
 /// <param name="Carrier">Transportatorul ales („” = toți).</param>
+/// <param name="Now">Acum: o cerere către transportator mai veche de timpul de răspuns se lămurește de mână.</param>
 public sealed record ShipmentsPage(
     IReadOnlyList<ShipmentRow> Rows,
     Pager Pager,
@@ -96,7 +100,8 @@ public sealed record ShipmentsPage(
     Carriers Carriers,
     IReadOnlyDictionary<string, bool> Automatic,
     string Query,
-    string Carrier)
+    string Carrier,
+    DateTimeOffset Now)
 {
     /// <summary>Câte expedieri sunt, cu totul.</summary>
     public int Total => Counts.Values.Sum();
@@ -105,6 +110,9 @@ public sealed record ShipmentsPage(
     public bool AnyAutomatic => Automatic.Values.Any(a => a);
 
     public bool IsAutomatic(string carrierId) => Automatic.GetValueOrDefault(carrierId);
+
+    /// <summary>Rândul are o cerere către transportator al cărei rezultat nu mai vine de la sine: o lămurește omul.</summary>
+    public bool IsUnanswered(ShipmentRow row) => row.Pending?.IsUnanswered(Now) == true;
 
     /// <summary>Adresa listei cu altă stare (null: toate), cu aceeași căutare și același transportator.</summary>
     public string Link(ShipmentStatus? status) =>

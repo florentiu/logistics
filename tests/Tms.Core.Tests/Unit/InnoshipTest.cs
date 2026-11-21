@@ -53,12 +53,20 @@ public sealed class InnoshipTest
     {
         await BookingFails(401, JsonNode.Parse("""{"message": "Unauthorized"}"""), "cheia API nu e acceptată");
         await BookingFails(400, JsonNode.Parse("""{"errors": {"addressTo.phone": ["Phone is required"]}}"""), "Innoship nu a generat AWB-ul: Phone is required");
-        await BookingFails(500, "oops", "eroare 500");
         await BookingFails(201, JsonNode.Parse("""{"courier": 3}"""), "nu a trimis AWB-ul");
+    }
+
+    [Fact]
+    public async Task WithoutAClearAnswerTheOutcomeIsUnknown()
+    {
+        // o eroare la ei: poate AWB-ul s-a generat, poate nu
+        http.On("POST", "/api/Order", 502, "Bad Gateway");
+        var failed = await Assert.ThrowsAsync<UncertainGatewayException>(() => Gateway().BookAsync(Request()));
+        Assert.Equal("Innoship: eroare la server (502).", failed.Message);
 
         http = new FakeHttp(); // nimic pus: serverul nu răspunde
-        var silent = await Assert.ThrowsAsync<GatewayException>(() => Gateway().BookAsync(Request()));
-        Assert.Contains("serverul nu răspunde", silent.Message, StringComparison.Ordinal);
+        var silent = await Assert.ThrowsAsync<UncertainGatewayException>(() => Gateway().BookAsync(Request()));
+        Assert.Equal("Innoship: serverul nu răspunde.", silent.Message);
     }
 
     [Fact]

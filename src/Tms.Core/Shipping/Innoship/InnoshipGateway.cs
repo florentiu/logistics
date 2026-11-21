@@ -172,16 +172,25 @@ public sealed class InnoshipGateway(IHttpTransport http, InnoshipConfig config) 
             ? courier
             : throw new GatewayException("Expedierea nu are un AWB Innoship.");
 
-    /// <summary>Corpul răspunsului dacă e 2xx, altfel <see cref="GatewayException"/> cu motivul spus de Innoship.</summary>
+    /// <summary>
+    /// Corpul răspunsului dacă e 2xx. Altfel: fără răspuns sau o eroare la Innoship (5xx) e
+    /// <see cref="UncertainGatewayException"/> (poate a făcut-o, poate nu); un refuz (4xx) e
+    /// <see cref="GatewayException"/>, cu motivul spus de Innoship.
+    /// </summary>
     private static JsonNode? Expect(HttpResponse response, string what)
     {
         if (response.Ok)
         {
             return response.Json();
         }
+        // fără un răspuns clar, mesajul nu spune ce a făcut Innoship: nu se știe
         if (response.Status == 0)
         {
-            throw new GatewayException($"{what}: serverul nu răspunde. Încearcă din nou.");
+            throw new UncertainGatewayException("Innoship: serverul nu răspunde.");
+        }
+        if (response.Status >= 500)
+        {
+            throw new UncertainGatewayException(string.Create(CultureInfo.InvariantCulture, $"Innoship: eroare la server ({response.Status})."));
         }
         if (response.Status is 401 or 403)
         {

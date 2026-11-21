@@ -6,9 +6,10 @@ using Tms.Web.Infrastructure;
 namespace Tms.Web.Modules.Shipping.Attention;
 
 /// <summary>
-/// Ce e de rezolvat la expedieri: problemele raportate de transportatori, expedierile din zilele
-/// trecute rămase fără AWB, cele pe drum de la care nu mai vine nicio veste și retururile din
-/// ultimele zile.
+/// Ce e de rezolvat la expedieri: cererile către transportator rămase fără răspuns (un AWB
+/// poate exista la el fără să-l știm), problemele raportate de transportatori, expedierile din
+/// zilele trecute rămase fără AWB, cele pe drum de la care nu mai vine nicio veste și
+/// retururile din ultimele zile.
 /// </summary>
 public sealed class ShipmentAttention(Database database, TimeProvider clock) : IAttentionSource
 {
@@ -23,6 +24,20 @@ public sealed class ShipmentAttention(Database database, TimeProvider clock) : I
         var now = clock.GetLocalNow();
         List<AttentionItem> items = [];
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+        // ca CarrierRequest.IsUnanswered: apelul s-a terminat fără răspuns clar sau a trecut timpul de răspuns
+        var unanswered = await db.ValueAsync<int>(
+            "SELECT count(*) FROM shipments WHERE carrier_request IS NOT NULL AND (carrier_request_unknown OR carrier_request_at < @limit)",
+            new { limit = DbValues.Local(now - CarrierRequest.AnswerTime) }).ConfigureAwait(false);
+        if (unanswered > 0)
+        {
+            items.Add(new AttentionItem(
+                "shipping.unanswered",
+                Severity.Critical,
+                unanswered == 1 ? "O expediere fără răspuns de la transportator" : $"{unanswered} expedieri fără răspuns de la transportator",
+                "Nu se știe dacă AWB-ul s-a generat sau s-a anulat: verifică la transportator, apoi „Lămurește”.",
+                "shipments"));
+        }
 
         var issues = await CountAsync(db, [ShipmentStatus.Issue]).ConfigureAwait(false);
         if (issues > 0)

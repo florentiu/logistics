@@ -176,6 +176,16 @@ curierul și serviciul; fără curier, Innoship alege singur.
 - **AWB, etichetă, anulare:** „Generează AWB” trimite comanda la Innoship (`POST /api/Order`),
   eticheta e PDF A6, iar „Anulează AWB-ul” o anulează și la ei. Curierul cere telefonul
   destinatarului: vine din ERP odată cu comanda (`orders.phone`).
+- **Nici dublu, nici pierdut:** generarea și anularea se notează întâi pe expediere, ca cerere
+  către transportator. Un al doilea clic o găsește și e refuzat, deci nu mai apare al doilea
+  AWB. Innoship se întreabă în afara tranzacției, iar apelul merge până la capăt și dacă
+  pagina se închide. Un refuz clar (4xx) șterge cererea, cu motivul în pașii expedierii. Fără
+  un răspuns clar (nu răspunde, a expirat timpul, eroare 5xx) nu se știe dacă AWB-ul s-a
+  generat sau s-a anulat: cererea rămâne, iar expedierea arată „fără răspuns, de lămurit”
+  (și apare la „De rezolvat”). Dispecerul verifică în contul Innoship și apasă „Lămurește”:
+  s-a făcut (la generare, cu AWB-ul găsit) sau nu. La fel dacă baza cade după ce Innoship a
+  dat AWB-ul: mesajul spune AWB-ul, iar după 2 minute (timpul în care mai poate veni un
+  răspuns) se lămurește cu el.
 - **Stările** vin pe două căi: prin webhook (adresa, cu tokenul ei, e în Setări, doar pentru
   administrator; o pui în contul Innoship) și prin urmărirea periodică, din aplicație, la 15
   minute (`Tms__Shipping__TrackEveryMinutes`; o dată, de mână: `dotnet Tms.Web.dll

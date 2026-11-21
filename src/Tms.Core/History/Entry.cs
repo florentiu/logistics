@@ -26,6 +26,7 @@ public sealed partial record Entry(DateTimeOffset At, Actor Actor, HistoryAction
         HistoryAction.ShipmentsCreated => $"Din planul confirmat: {Count("count", "expediere", "expedieri")}",
         HistoryAction.ShipmentBooked => $"{Text("carrier")} · AWB {Text("awb")}",
         HistoryAction.ShipmentStatus => $"{Text("from")} → {Text("to")}" + (Text("note") != "—" ? $" · {Text("note")}" : ""),
+        HistoryAction.ShipmentAnswered => $"{Text("request")} la {Text("carrier")}: {Text("answer")}",
         HistoryAction.ArrivalCheckedIn => $"{Text("supplier")} · {Text("plate")}",
         HistoryAction.ArrivalDocked => $"Rampa {Text("dock")} · {Text("plate")}",
         HistoryAction.ArrivalReceived => $"{Count("lines", "produs", "produse")} · " + (List("issues") is { Count: > 0 } issues ? string.Join("; ", issues) : "fără diferențe"),

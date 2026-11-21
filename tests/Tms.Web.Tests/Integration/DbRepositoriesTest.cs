@@ -139,6 +139,27 @@ public sealed class DbRepositoriesTest(TestDatabase database) : IAsyncLifetime
             (await repo.EventsAsync(a.Id!.Value)).Select(e => (e.Status, e.Source)));
     }
 
+    [Fact]
+    public async Task AShipmentKeepsItsCarrierRequestAndRefusesAnOlderVersion()
+    {
+        var repo = new DbShipmentRepository(database.Database);
+        var at = At("2026-11-18 19:00:00");
+        var made = await repo.SaveAsync(Shipment.Ready("CMD-1", new DateOnly(2026, 11, 18), "curier", 2, at));
+        var asked = await repo.SaveAsync(made.Asked(CarrierRequestKind.Book, "Ana Test", at.AddMinutes(5)).Unanswered(at.AddMinutes(6)));
+        Assert.Equal((1, 2), (made.Version, asked.Version));
+
+        var found = (await repo.FindAsync(made.Id!.Value))!;
+        Assert.Equal(new CarrierRequest(CarrierRequestKind.Book, At("2026-11-18 19:05:00"), "Ana Test", Unknown: true), found.Pending);
+        Assert.Equal(2, found.Version);
+
+        // cine a citit-o înainte de cerere nu mai poate salva peste ea
+        await Assert.ThrowsAsync<ConcurrentChangeException>(() => repo.SaveAsync(made.MoveTo(ShipmentStatus.Cancelled, at.AddMinutes(7))));
+        Assert.Equal((ShipmentStatus.Ready, CarrierRequestKind.Book), ((await repo.FindAsync(made.Id.Value))!.Status, (await repo.FindAsync(made.Id.Value))!.Pending?.Kind));
+
+        var settled = await repo.SaveAsync(found.Settled(at.AddMinutes(8)));
+        Assert.Null((await repo.FindAsync(settled.Id!.Value))!.Pending);
+    }
+
     private static DateTimeOffset At(string local) => RomanianClock.At(DateTime.Parse(local, System.Globalization.CultureInfo.InvariantCulture));
 
     private static JsonElement Details(string json) => JsonSerializer.Deserialize<JsonElement>(json);

@@ -65,7 +65,7 @@
             var s = r.Status;
             var carrier = Model.Carriers.Get(r.CarrierId);
             var auto = Model.IsAutomatic(r.CarrierId);
-            var next = ShipmentsPage.Next(s).ToList();
+            var next = r.Pending is null ? ShipmentsPage.Next(s).ToList() : []; // cât o cerere la transportator așteaptă rezultatul, starea nu se schimbă
             <tr data-shipment="@r.Id" data-order="@r.OrderNumber">
               <td class="mono fw-medium">@r.OrderNumber</td>
               <td><span class="cell-clip" title="@(r.Client ?? "")">@(r.Client ?? "—")</span></td>
@@ -82,11 +82,28 @@
                   @(r.Awb ?? "—")
                 }
               </td>
-              <td><span class="@Css.Classes("status-chip", ("is-" + s.Tone, s.Tone != ""))"><span class="statusbar-dot" aria-hidden="true"></span>@s.Title</span></td>
+              <td>
+                <span class="@Css.Classes("status-chip", ("is-" + s.Tone, s.Tone != ""))"><span class="statusbar-dot" aria-hidden="true"></span>@s.Title</span>
+                @if (r.Pending is { } pending)
+                {
+                  <div class="@Css.Classes("small", ("text-danger", Model.IsUnanswered(r)), ("cell-muted", !Model.IsUnanswered(r)))">@pending.Title cerută la @pending.At.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture) · @(Model.IsUnanswered(r) ? "fără răspuns, de lămurit" : "se așteaptă răspunsul")</div>
+                }
+              </td>
               <td class="cell-muted" title="@r.UpdatedAt.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)">@r.UpdatedAt.ToString("dd.MM HH:mm", System.Globalization.CultureInfo.InvariantCulture)</td>
               <td class="text-end">
                 <div class="d-inline-flex gap-1">
-                  @if (s == ShipmentStatus.Ready && auto)
+                  @if (r.Pending is { } asked)
+                  {
+                    if (Model.IsUnanswered(r))
+                    {
+                      <button type="button" class="btn btn-sm btn-outline-danger" data-action="resolve" data-kind="@asked.Kind.Value" title="Verifică la transportator ce s-a întâmplat, apoi spune aici">Lămurește</button>
+                    }
+                    else
+                    {
+                      <button type="button" class="btn btn-sm btn-outline-secondary" disabled>Se așteaptă…</button>
+                    }
+                  }
+                  else if (s == ShipmentStatus.Ready && auto)
                   {
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-action="generate" title="Generează AWB-ul prin integrarea transportatorului">Generează AWB</button>
                   }

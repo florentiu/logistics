@@ -56,7 +56,7 @@ public sealed class InMemoryTms
 
     /// <summary>Expedierile, în <see cref="Shipments"/> (aceleași pentru toată durata testului).</summary>
     public ShippingService Shipping(TimeProvider clock) =>
-        new(Shipments, HistoryOn(clock), clock, Gateways, Orders, new SettingsStore(Settings, clock));
+        new(Shipments, new InMemoryUnitOfWork(), HistoryOn(clock), clock, new FixedUser(User), Gateways, Orders, new SettingsStore(Settings, clock));
 
     /// <summary>Foile coletelor, pe planul serviciului dat, cu corecturile din <see cref="Overrides"/>.</summary>
     public ParcelLabels Labels(PlanService planning) =>

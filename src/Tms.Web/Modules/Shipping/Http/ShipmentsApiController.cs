@@ -15,11 +15,14 @@ namespace Tms.Web.Modules.Shipping.Http;
 /// PUT  /api/shipments/{id}/awb        {awb}            AWB scris de mână (De expediat → AWB generat)
 /// POST /api/shipments/{id}/generate                    AWB generat de integrarea transportatorului
 /// POST /api/shipments/{id}/status     {status, note}   altă stare, dacă drumul e permis
+/// POST /api/shipments/{id}/resolve    {done, awb}      lămurește o cerere la transportator rămasă fără rezultat
 /// GET  /api/shipments/{id}/events                      pașii expedierii
 /// POST /api/shipments/track                            întreabă transportatorii unde au ajuns coletele
 /// GET  /api/shipments/webhooks                         adresele de webhook ale firmei (doar admin)
 /// GET  /shipments/{id}/label                           eticheta PDF, de la transportator
 /// </code>
+/// Un refuz e 422 cu <c>{ error }</c>. Când transportatorul n-a dat un răspuns clar, e tot 422,
+/// cu <c>{ error, unanswered: true }</c>: cererea a rămas pe expediere, de lămurit.
 /// </summary>
 public sealed class ShipmentsApiController(ShippingService shipping, ISecrets secrets, IUrlGenerator urls) : Controller
 {
@@ -43,6 +46,17 @@ public sealed class ShipmentsApiController(ShippingService shipping, ISecrets se
         }
 
         return await AttemptAsync(() => shipping.ChangeStatusAsync(id, status, body?["note"].ReadString() ?? "", cancellationToken: cancellationToken));
+    }
+
+    [HttpPost("api/shipments/{id:int}/resolve")]
+    public async Task<IActionResult> ResolveAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonNode? body, CancellationToken cancellationToken)
+    {
+        if (body?["done"] is not JsonValue done || done.GetValueKind() is not (System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False))
+        {
+            return Refused("Spune dacă s-a făcut la transportator.");
+        }
+
+        return await AttemptAsync(() => shipping.ResolveAsync(id, done.GetValue<bool>(), body["awb"].ReadString(), cancellationToken));
     }
 
     [HttpGet("api/shipments/{id:int}/events")]
@@ -112,6 +126,10 @@ public sealed class ShipmentsApiController(ShippingService shipping, ISecrets se
         try
         {
             shipment = await action();
+        }
+        catch (UncertainGatewayException exception)
+        {
+            return new JsonResult(new { error = exception.Message, unanswered = true }) { StatusCode = StatusCodes.Status422UnprocessableEntity };
         }
         catch (Exception exception) when (exception is InvalidTransitionException or GatewayException)
         {

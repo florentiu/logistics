@@ -30,9 +30,14 @@ public sealed class InMemoryShipments : IShipmentRepository
     public Task<IReadOnlyList<Shipment>> InProgressAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Shipment>>([.. shipments.Values.Where(s => s.Awb is not null && !s.Status.IsFinal)]);
 
+    /// <summary>Ca în bază: versiunea următoare, iar peste o versiune veche, refuz.</summary>
     public Task<Shipment> SaveAsync(Shipment shipment, CancellationToken cancellationToken = default)
     {
-        var saved = shipment with { Id = shipment.Id ?? shipments.Count + 1 };
+        if (shipment.Id is { } id && (!shipments.TryGetValue(id, out var stored) || stored.Version != shipment.Version))
+        {
+            throw shipment.ChangedMeanwhile();
+        }
+        var saved = shipment with { Id = shipment.Id ?? shipments.Count + 1, Version = shipment.Version + 1 };
         shipments[saved.Id!.Value] = saved;
 
         return Task.FromResult(saved);
