@@ -6,7 +6,7 @@ namespace Tms.Web.Tests.Unit;
 
 /// <summary>
 /// Interfața în pagini (<c>vite.config.js</c> → <c>wwwroot</c>): după <c>npm run build</c> din
-/// manifest; cu <c>Vite:DevServer</c> (în Development), de la serverul Vite.
+/// manifest; cu <c>Vite:DevServer</c> (cât se lucrează la interfață), de la serverul Vite.
 /// </summary>
 public sealed class ViteTest : IDisposable
 {

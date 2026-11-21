@@ -109,7 +109,7 @@ public sealed class TmsApp(
         builder.UseSetting(PlanningModule.OsrmSetting, "http://127.0.0.1:9");
         builder.UseSetting(LogoFiles.StorageSetting, Storage);
         builder.UseWebRoot(WebRoot);
-        // fără serverul Vite (și în Development): interfața din manifest
+        // fără serverul Vite, chiar dacă mediul îl cere: interfața din manifest
         builder.UseSetting(Vite.DevServerSetting, "");
         if (certificate is not null)
         {

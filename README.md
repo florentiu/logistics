@@ -16,7 +16,7 @@ transportatori.
 
 ```sh
 docker compose up -d postgres                     # PostgreSQL 17 pe 127.0.0.1:5434, cu baza tms (parola: tms-local)
-npm install && npm run build                      # interfața (sau npm run dev, cât lucrezi la ea)
+npm install && npm run build                      # interfața
 export ASPNETCORE_ENVIRONMENT=Development         # setările din appsettings.Development.json
 dotnet run --project src/Tms.Web -- migrate
 dotnet run --project src/Tms.Web -- users create email@firma.ro --name "Nume Prenume" --role admin   # cere parola
@@ -27,11 +27,10 @@ dotnet run --project src/Tms.Web                  # http://localhost:5000
 - Distanțele reale vin de la serverul de rutare: `npm run routing:setup`, apoi
   `docker compose up -d osrm`. Fără el, distanțele sunt estimate.
 - Numele, CUI-ul și adresa firmei se completează în Setări: apar pe foile coletelor.
-- În Development, paginile iau interfața de la serverul Vite (`Vite:DevServer` din
-  `appsettings.Development.json`): `npm run dev` îl pornește pe portul 5173, cu reîncărcare la
-  fiecare schimbare din `Assets/`. Cu interfața din `npm run build`, fără serverul Vite:
-  `Vite__DevServer= dotnet run --project src/Tms.Web`. Pentru view-urile Razor și codul C#:
-  `dotnet watch --project src/Tms.Web`.
+- Paginile iau interfața din `npm run build`. Cât lucrezi la ea, cu reîncărcare la fiecare
+  schimbare din `Assets/`: `npm run dev` (serverul Vite, pe portul 5173) și aplicația pornită cu
+  `Vite__DevServer=http://localhost:5173 dotnet run --project src/Tms.Web`. Pentru view-urile
+  Razor și codul C#: `dotnet watch --project src/Tms.Web`.
 - În Development, cheile Data Protection pot sta necriptate în bază (fără certificat); oriunde
   altundeva aplicația nu pornește fără certificat (vezi Instalare).
 
@@ -42,7 +41,7 @@ dotnet run --project src/Tms.Web                  # http://localhost:5000
 | `ConnectionStrings__Tms` | baza PostgreSQL (obligatoriu) |
 | `Tms__DataProtection__CertificatePath`, `Tms__DataProtection__CertificatePassword` | certificatul instalării (`.pfx` cu cheie RSA; obligatoriu în afara Development). Criptează cheile Data Protection din bază, cu care se protejează cookie-urile și cheile API; cu alt certificat toată lumea iese din cont, iar cheile API se pun din nou în Setări |
 | `ASPNETCORE_ENVIRONMENT` | `Development` local: excepțiile întregi în pagină și interfața de la serverul Vite; altfel (implicit `Production`) pagina „Ceva n-a mers” |
-| `Vite__DevServer` | adresa serverului Vite (`npm run dev`); goală: interfața din `npm run build` |
+| `Vite__DevServer` | adresa serverului Vite (`npm run dev`), doar cât lucrezi la interfață; fără ea: interfața din `npm run build` |
 | `Tms__Routing__OsrmUrl` | serverul de rutare (implicit `http://localhost:5050`) |
 | `Tms__Url` | adresa aplicației, pentru linkuri făcute fără o cerere (din consolă) |
 | `Tms__StoragePath` | unde stau fișierele aplicației (logo-ul); implicit `storage/` lângă aplicație |

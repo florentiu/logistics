@@ -7,11 +7,11 @@ namespace Tms.Web.Infrastructure;
 
 /// <summary>
 /// Interfața (JS, SCSS, fonturile din <c>Assets/</c>), făcută de Vite (<c>vite.config.js</c>), în
-/// pagini, după ghidul Vite pentru integrarea cu un backend. Cu <c>Vite:DevServer</c> în
-/// configurare (în Development: <c>appsettings.Development.json</c>), paginile iau scripturile de
-/// la serverul Vite pornit cu <c>npm run dev</c>. Altfel se folosește ce a făcut
+/// pagini, după ghidul Vite pentru integrarea cu un backend. Implicit se folosește ce a făcut
 /// <c>npm run build</c>: manifestul din <c>wwwroot/build/manifest.json</c> spune ce fișiere are
-/// intrarea, iar ele se servesc din <c>/build</c>, ca orice fișier din <c>wwwroot</c>.
+/// intrarea, iar ele se servesc din <c>/build</c>, ca orice fișier din <c>wwwroot</c>. Cât se
+/// lucrează la interfață, cu <c>Vite__DevServer=http://localhost:5173</c>, paginile iau
+/// scripturile de la serverul Vite pornit cu <c>npm run dev</c>.
 /// </summary>
 public sealed class Vite(string webRoot, string? devServer = null)
 {

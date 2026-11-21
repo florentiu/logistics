@@ -2,8 +2,8 @@
 //
 //   TMS_URL=http://localhost:5000 TMS_EMAIL=admin@firma.ro TMS_PASSWORD=… npm run test:e2e
 //
-// Rulează pe aplicația pornită (după npm run build: Vite__DevServer= dotnet run --project
-// src/Tms.Web), cu un administrator, pe o bază cu comenzi de azi și flotă. Nu salvează nimic.
+// Rulează pe aplicația pornită (după npm run build: dotnet run --project src/Tms.Web), cu un
+// administrator, pe o bază cu comenzi de azi și flotă. Nu salvează nimic.
 // Folosește Chrome-ul instalat (CHROME_PATH, implicit cel de pe macOS).
 
 import { chromium } from "playwright-core";

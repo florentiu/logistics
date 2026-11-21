@@ -79,8 +79,6 @@ jobs:
       ConnectionStrings__Tms: Host=127.0.0.1;Port=5432;Database=tms_visual;Username=tms;Password=tms-local
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://127.0.0.1:5319
-      # interfața din npm run build, nu de la serverul Vite
-      Vite__DevServer: ''
       Tms__Routing__OsrmUrl: http://127.0.0.1:9
       Tms__Shipping__TrackEveryMinutes: '0'
       TMS_VISUAL_EMAIL: vizual@example.test
