@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Net;
 using Tms.Web.Search;
 
 namespace Tms.Web.Modules.Orders.Infrastructure;
@@ -17,28 +16,19 @@ public sealed class OrderSearchSource(OrderSearch orders) : ISearchSource
     {
         var filter = OrderSearch.Filter(null, query, null);
         filter.Parameters.Add("exact", query);
-        var rows = await orders.RowsAsync(
+        var rows = await orders.FindAsync(
             filter,
             "CASE WHEN LOWER(number) = LOWER(@exact) THEN 0 ELSE 1 END, received_at DESC, id DESC",
             limit,
-            "number, received_at, client, city, county",
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
         return
         [
-            .. rows.Select(row =>
-            {
-                var received = row.GetDateTime("received_at");
-                var number = row.GetString("number");
-                var day = received.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-
-                return new SearchHit(
-                    Title: number,
-                    // ca http_build_query din PHP
-                    Url: $"orders?date={WebUtility.UrlEncode(day)}&q={WebUtility.UrlEncode(number)}",
-                    Detail: $"{row.GetString("client")} · {row.GetString("city")}, {row.GetString("county")}",
-                    Hint: received.ToString("dd.MM.yyyy, HH:mm", CultureInfo.InvariantCulture));
-            }),
+            .. rows.Select(order => new SearchHit(
+                Title: order.Number,
+                Url: "orders" + QueryString.Create(new Dictionary<string, string?> { ["date"] = order.ReceivedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), ["q"] = order.Number }),
+                Detail: $"{order.Client} · {order.City}, {order.County}",
+                Hint: order.ReceivedAt.ToString("dd.MM.yyyy, HH:mm", CultureInfo.InvariantCulture))),
         ];
     }
 }

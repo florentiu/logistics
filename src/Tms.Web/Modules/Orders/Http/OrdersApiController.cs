@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc;
+using Tms.Shared;
 using Tms.Web.Modules.Orders.Infrastructure;
 
 namespace Tms.Web.Modules.Orders.Http;
@@ -23,12 +24,12 @@ public sealed class OrdersApiController(OrderSearch orders) : Controller
         }
 
         var filter = new OrderFilter("received_at >= @from AND received_at <= @to", new Dapper.DynamicParameters(new { from = start, to = end }));
-        var rows = await orders.RowsAsync(filter, "received_at, id", cancellationToken: cancellationToken);
+        var rows = await orders.FindAsync(filter, "received_at, id", cancellationToken: cancellationToken);
 
         return Json(new JsonArray([.. rows.Select(row => (JsonNode?)OrderSearch.Present(row))]));
     }
 
-    // o oră care există (PHP muta „2026-02-30” în martie; aici e refuzată, ca data de pe foi)
-    private static DateTime? Valid(string? value) =>
-        DateTime.TryParseExact(value, Format, CultureInfo.InvariantCulture, DateTimeStyles.None, out var time) ? time : null;
+    // o oră din România care există („2026-02-30” e refuzată)
+    private static DateTimeOffset? Valid(string? value) =>
+        DateTime.TryParseExact(value, Format, CultureInfo.InvariantCulture, DateTimeStyles.None, out var time) ? RomanianClock.At(time) : null;
 }

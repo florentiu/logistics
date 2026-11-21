@@ -1,4 +1,3 @@
-using System.Net;
 using Tms.Shipping;
 using Tms.Web.Search;
 
@@ -15,16 +14,16 @@ public sealed class ShipmentSearchSource(ShipmentSearch shipments) : ISearchSour
 
     public async Task<IReadOnlyList<SearchHit>> FindAsync(string query, int limit, CancellationToken cancellationToken = default) =>
     [
-        .. (await shipments.RowsAsync(ShipmentSearch.Filter(null, query, null), limit, cancellationToken: cancellationToken).ConfigureAwait(false)).Select(row =>
+        .. (await shipments.FindAsync(ShipmentSearch.Filter(null, query, null), limit, cancellationToken: cancellationToken).ConfigureAwait(false)).Select(row =>
         {
-            var awb = row.GetStringOrNull("awb") ?? "";
-            var code = awb.Length > 0 ? awb : row.GetString("order_number");
+            var awb = row.Awb ?? "";
+            var code = awb.Length > 0 ? awb : row.OrderNumber;
 
             return new SearchHit(
                 Title: code,
-                Url: $"shipments?q={WebUtility.UrlEncode(code)}",
-                Detail: string.Join(" · ", new[] { awb.Length > 0 ? row.GetString("order_number") : "", row.GetStringOrNull("client") ?? "", row.GetStringOrNull("city") ?? "" }.Where(p => p.Length > 0)),
-                Hint: ShipmentStatus.TryFrom(row.GetString("status"))?.Title ?? "");
+                Url: "shipments" + QueryString.Create("q", code),
+                Detail: string.Join(" · ", new[] { awb.Length > 0 ? row.OrderNumber : "", row.Client ?? "", row.City ?? "" }.Where(p => p.Length > 0)),
+                Hint: ShipmentStatus.TryFrom(row.Status)?.Title ?? "");
         }),
     ];
 }

@@ -1,13 +1,14 @@
 using Dapper;
 using Npgsql;
-using Tms.Shared;
 
 namespace Tms.Web.Infrastructure;
 
 /// <summary>
-/// O conexiune deschisă (și, la nevoie, o tranzacție), cu interogările prin Dapper. Parametrii
-/// sunt un obiect anonim (<c>new { number }</c> pentru <c>@number</c>); o listă se trimite ca
-/// tablou (<c>string[]</c>) și se folosește cu <c>= ANY(@numbers)</c>.
+/// O conexiune deschisă (și, la nevoie, o tranzacție), cu interogările prin Dapper. Rândurile se
+/// citesc în record-uri (coloana <c>received_at</c> în proprietatea <c>ReceivedAt</c>,
+/// <see cref="DbMapping"/>). Parametrii sunt un obiect anonim (<c>new { number }</c> pentru
+/// <c>@number</c>); o listă se trimite ca tablou (<c>string[]</c>) și se folosește cu
+/// <c>= ANY(@numbers)</c>; un document json se scrie ca text, cu <c>@details::json</c>.
 /// </summary>
 /// <remarks>
 /// <para>Toate comenzile folosesc tokenul de anulare primit la deschiderea sesiunii.</para>
@@ -34,25 +35,13 @@ public sealed class DbSession : IAsyncDisposable
         this.owned = owned;
     }
 
-    /// <summary>Rândurile găsite, coloană → valoare, cum le citește domeniul (<c>FromRow</c>).</summary>
-    public async Task<IReadOnlyList<Row>> RowsAsync(string sql, object? parameters = null)
-    {
-        var rows = await connection.QueryAsync(Command(sql, parameters)).ConfigureAwait(false);
-
-        return [.. rows.Select(row => ToRow(row))];
-    }
+    /// <summary>Rândurile găsite, fiecare ca <typeparamref name="T"/> (un record cu coloanele ca proprietăți, sau o singură coloană).</summary>
+    public async Task<IReadOnlyList<T>> QueryAsync<T>(string sql, object? parameters = null) =>
+        [.. await connection.QueryAsync<T>(Command(sql, parameters)).ConfigureAwait(false)];
 
     /// <summary>Primul rând găsit, sau null.</summary>
-    public async Task<Row?> RowAsync(string sql, object? parameters = null)
-    {
-        var row = await connection.QueryFirstOrDefaultAsync(Command(sql, parameters)).ConfigureAwait(false);
-
-        return row is null ? null : ToRow(row);
-    }
-
-    /// <summary>Prima coloană a fiecărui rând.</summary>
-    public async Task<IReadOnlyList<T>> ValuesAsync<T>(string sql, object? parameters = null) =>
-        [.. await connection.QueryAsync<T>(Command(sql, parameters)).ConfigureAwait(false)];
+    public Task<T?> FirstOrDefaultAsync<T>(string sql, object? parameters = null) =>
+        connection.QueryFirstOrDefaultAsync<T>(Command(sql, parameters));
 
     /// <summary>Prima coloană a primului rând, sau valoarea implicită dacă nu e niciun rând (ori e NULL).</summary>
     public Task<T?> ValueAsync<T>(string sql, object? parameters = null) =>
@@ -112,7 +101,4 @@ public sealed class DbSession : IAsyncDisposable
 
     private CommandDefinition Command(string sql, object? parameters) =>
         new(sql, parameters, transaction, cancellationToken: cancellationToken);
-
-    // Dapper dă rândurile ca DapperRow, care e un dicționar coloană → valoare
-    private static Row ToRow(object row) => new((IReadOnlyDictionary<string, object?>)row);
 }

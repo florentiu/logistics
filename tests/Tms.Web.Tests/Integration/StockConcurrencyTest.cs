@@ -206,7 +206,7 @@ public sealed class StockConcurrencyTest(TestDatabase database) : IAsyncLifetime
         foreach (var (number, quantity) in numbers.Zip(quantities))
         {
             await database.ExecuteAsync(
-                "UPDATE orders SET lines = @lines WHERE number = @number",
+                "UPDATE orders SET lines = @lines::json WHERE number = @number",
                 new { number, lines = $$"""[{"sku":"SKU-1","name":"Tricouri din bumbac","qty":{{quantity.ToString(CultureInfo.InvariantCulture)}}}]""" });
             orders.Add(await app.Services.GetRequiredService<IOrderRepository>().FindAsync(number) ?? throw new InvalidOperationException($"Lipsește comanda {number}."));
         }

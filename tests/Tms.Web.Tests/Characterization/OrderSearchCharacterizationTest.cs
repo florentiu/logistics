@@ -26,8 +26,8 @@ public sealed class OrderSearchCharacterizationTest(TestDatabase database) : IAs
     {
         var search = new SearchOfOrders(database.Database);
         async Task<JsonArray> Numbers(OrderFilter filter) =>
-            new([.. (await search.RowsAsync(filter, "id", columns: "number")).Select(r => (JsonNode?)r.GetString("number"))]);
-        var first = (await search.RowsAsync(SearchOfOrders.Filter(null, null, null), "id", limit: 1))[0];
+            new([.. (await search.FindAsync(filter, "id")).Select(r => (JsonNode?)r.Number)]);
+        var first = (await search.FindAsync(SearchOfOrders.Filter(null, null, null), "id", limit: 1))[0];
 
         Golden.AssertMatches("cautare-comenzi", new JsonObject
         {

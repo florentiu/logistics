@@ -118,7 +118,7 @@ public sealed class AllOrNothingTest(TestDatabase database) : IAsyncLifetime
     {
         await database.LoadFixtureAsync();
         var number = await database.ValueAsync<string>("SELECT number FROM orders ORDER BY received_at DESC LIMIT 1");
-        await database.ExecuteAsync("UPDATE orders SET lines = @lines WHERE number = @number", new { number, lines });
+        await database.ExecuteAsync("UPDATE orders SET lines = @lines::json WHERE number = @number", new { number, lines });
 
         return await app.Services.GetRequiredService<IOrderRepository>().FindAsync(number!) ?? throw new InvalidOperationException($"Lipsește comanda {number}.");
     }

@@ -52,7 +52,7 @@ public sealed class OrdersPagesController(
 
         var totals = await search.TotalsAsync(filter, cancellationToken).ConfigureAwait(false);
         var pager = new Pager(Pager.CurrentPage(Request), per, totals.Orders, Url.Content("~/orders"), Request.Query);
-        var rows = await search.RowsAsync(filter, "received_at DESC, id DESC", per, offset: pager.Offset, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var rows = await search.FindAsync(filter, "received_at DESC, id DESC", per, offset: pager.Offset, cancellationToken: cancellationToken).ConfigureAwait(false);
         IReadOnlyList<OrderRow> orders = [.. rows.Select(OrderRow.From)];
 
         ViewData["Title"] = "Comenzi";
@@ -71,15 +71,15 @@ public sealed class OrdersPagesController(
 /// <summary>Un rând din tabelul Comenzi: numărul, ora primirii („14:05”), clientul, localitatea, zona, coletele și volumul (m³).</summary>
 public sealed record OrderRow(string Number, string Time, string Client, string City, string County, string Zone, int Parcels, double VolumeM3)
 {
-    public static OrderRow From(Row row) => new(
-        row.GetString("number"),
-        row.GetDateTime("received_at").ToString("HH:mm", CultureInfo.InvariantCulture),
-        row.GetString("client"),
-        row.GetString("city"),
-        row.GetString("county"),
-        row.GetString("zone"),
-        row.GetInt32("parcels"),
-        row.GetDouble("volume_m3"));
+    public static OrderRow From(OrderRecord order) => new(
+        order.Number,
+        order.ReceivedAt.ToString("HH:mm", CultureInfo.InvariantCulture),
+        order.Client,
+        order.City,
+        order.County,
+        order.Zone,
+        order.Parcels,
+        order.VolumeM3);
 }
 
 /// <summary>Filtrele alese (cele greșite sunt ca lipsă).</summary>

@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Dapper;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
+using Tms.Shared;
 using Tms.Tests.Support;
 using Tms.Web.Infrastructure;
 using Tms.Web.Modules.Warehouse.Infrastructure;
@@ -13,7 +14,7 @@ namespace Tms.Web.Tests.Support;
 /// Baza PostgreSQL a testelor (<c>tms_dotnet_test</c>, sau cea din <c>TMS_TEST_DATABASE</c>).
 /// La pornire se creează dacă lipsește și se refac tabelele din migrări (Migrator), de la zero.
 /// Înaintea fiecărui test, <see cref="ResetAsync"/> golește tabelele și pornește id-urile de la 1,
-/// ca în referințele PHP.
+/// ca rezultatele să fie aceleași la fiecare rulare.
 /// </summary>
 public sealed class TestDatabase : IAsyncLifetime
 {
@@ -55,7 +56,7 @@ public sealed class TestDatabase : IAsyncLifetime
         await connection.ExecuteAsync($"TRUNCATE {string.Join(", ", tables.Select(t => $"\"{t}\""))} RESTART IDENTITY CASCADE").ConfigureAwait(false);
     }
 
-    /// <summary>Datele fixe ale testelor (flota și comenzile, din tests/Support/fixtures), ca în PHP (TmsFixture).</summary>
+    /// <summary>Datele fixe ale testelor (flota și comenzile, din tests/Support/fixtures).</summary>
     public async Task LoadFixtureAsync()
     {
         await InsertJsonAsync("vehicles", "fleet").ConfigureAwait(false);
@@ -130,36 +131,46 @@ public sealed class TestDatabase : IAsyncLifetime
     }
 
     /// <summary>
-    /// Rândurile ca JSON, cum le dădea PHP (PDO): orele ca text <c>Y-m-d H:i:s</c>, numerele ca
-    /// numere, NULL ca null. Pentru comparația cu fișierele golden.
+    /// Rândurile ca JSON, ușor de citit în teste: orele în ora României, ca text
+    /// <c>yyyy-MM-dd HH:mm:ss</c>; zilele ca <c>yyyy-MM-dd</c>; documentele json ca text; numerele
+    /// ca numere; NULL ca null.
     /// </summary>
     public async Task<JsonArray> RowsAsync(string sql, object? parameters = null)
     {
         await using var connection = await Source.OpenConnectionAsync().ConfigureAwait(false);
-        var rows = await connection.QueryAsync(sql, parameters).ConfigureAwait(false);
+        await using var reader = await connection.ExecuteReaderAsync(sql, parameters).ConfigureAwait(false);
+        var rows = new JsonArray();
+        while (await reader.ReadAsync().ConfigureAwait(false))
+        {
+            var row = new JsonObject();
+            for (var i = 0; i < reader.FieldCount; i++)
+            {
+                row[reader.GetName(i)] = await reader.IsDBNullAsync(i).ConfigureAwait(false) ? null : Value(reader.GetDataTypeName(i), reader.GetValue(i));
+            }
+            rows.Add(row);
+        }
 
-        return
-        [
-            .. rows.Select(row => (JsonNode?)new JsonObject(
-                ((IReadOnlyDictionary<string, object?>)row).Select(c => KeyValuePair.Create(c.Key, Value(c.Value))))),
-        ];
+        return rows;
     }
 
-    private static JsonNode? Value(object? value) => value switch
+    private static JsonNode? Value(string type, object value) => (type, value) switch
     {
-        null => null,
-        DateTime time => time.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
-        string text => text,
-        long number => number,
-        int number => number,
-        short number => number,
-        double number => number,
-        decimal number => number,
-        bool flag => flag,
-        _ => throw new NotSupportedException($"Tip de coloană neașteptat: {value.GetType().Name}"),
+        ("timestamp with time zone", DateTime utc) => RomanianClock.Of(new DateTimeOffset(utc)).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+        (_, DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        (_, string text) => text,
+        (_, long number) => number,
+        (_, int number) => number,
+        (_, short number) => number,
+        (_, double number) => number,
+        (_, decimal number) => number,
+        (_, bool flag) => flag,
+        _ => throw new NotSupportedException($"Tip de coloană neașteptat: {type} ({value.GetType().Name})"),
     };
 
-    // fișierul JSON (o listă de rânduri) pus în tabelă așa cum e; baza face conversiile (text → oră)
+    /// <summary>
+    /// Fișierul JSON (o listă de rânduri) pus în tabelă așa cum e; baza face conversiile (orele,
+    /// fără fus, pe ora României: fusul bazei de test).
+    /// </summary>
     private async Task InsertJsonAsync(string table, string fixture)
     {
         var json = await File.ReadAllTextAsync(Path.Combine(Repository.Root, "tests", "Support", "fixtures", $"{fixture}.json")).ConfigureAwait(false);
@@ -200,6 +211,9 @@ public sealed class TestDatabase : IAsyncLifetime
         {
             await connection.ExecuteAsync($"CREATE DATABASE \"{name}\"").ConfigureAwait(false);
         }
+        // orele scrise ca text în teste (și în datele fixe) sunt ora României, ca din ERP;
+        // aplicația nu depinde de asta: ea trimite mereu momente
+        await connection.ExecuteAsync($"ALTER DATABASE \"{name}\" SET timezone TO 'Europe/Bucharest'").ConfigureAwait(false);
     }
 }
 

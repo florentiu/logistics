@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.Extensions.Time.Testing;
+using Tms.Fleet;
 using Tms.History;
 using Tms.Loading;
+using Tms.Orders;
 using Tms.Planning;
 using Tms.Settings;
 using Tms.Shared;
@@ -135,8 +137,8 @@ public sealed class LoadingServiceTest : IAsyncLifetime
     {
         var fleet = new InMemoryFleet(
         [
-            VehicleRow("V2", sort: 1, plate: "B 02 TMS", driver: "Ion"),
-            VehicleRow("V1", sort: 2, plate: "B 01 TMS", driver: null),
+            new Vehicle("V2", "B 02 TMS", "duba", 420, 200, 200, "Ion"),
+            new Vehicle("V1", "B 01 TMS", "duba", 420, 200, 200),
         ]);
 
         return new LoadingService(plans, orders, picks, Picking(), fleet, settings, loads, HistoryLog(), clock, User());
@@ -159,31 +161,17 @@ public sealed class LoadingServiceTest : IAsyncLifetime
 
     private static List<string> Numbers(Load load) => [.. load.Orders.Select(o => o.Order.Number)];
 
-    private static Row VehicleRow(string id, int sort, string plate, string? driver) => new(new Dictionary<string, object?>
-    {
-        ["id"] = id, ["sort"] = sort, ["plate"] = plate, ["type"] = "duba",
-        ["cargo_l"] = 420, ["cargo_w"] = 200, ["cargo_h"] = 200, ["driver"] = driver,
-    });
-
     /// <summary>O comandă primită pe 19.11, cu produsele date (cod, cantitate) și coletele ei.</summary>
-    private static Row OrderRow(string number, (string Sku, int Quantity)[] products, int parcels = 1)
+    private static Order OrderRow(string number, (string Sku, int Quantity)[] products, int parcels = 1)
     {
         object[] lines = products.Length == 0
             ? [new { name = "Servicii de montaj", qty = 1 }]
             : [.. products.Select(p => new { sku = p.Sku, name = "Tricouri", qty = p.Quantity })];
 
-        return new Row(new Dictionary<string, object?>
-        {
-            ["number"] = number,
-            ["received_at"] = "2026-11-19 09:00:00",
-            ["client"] = $"Client {number}",
-            ["city"] = "București",
-            ["county"] = "B",
-            ["zone"] = "bucuresti-ilfov",
-            ["lat"] = 44.4268,
-            ["lng"] = 26.1025,
-            ["packages"] = JsonSerializer.SerializeToElement(Enumerable.Repeat(new { l = 60, w = 40, h = 40, kg = 7 }, parcels)),
-            ["lines"] = JsonSerializer.SerializeToElement(lines),
-        });
+        return TestOrders.FromErp(
+            number,
+            "2026-11-19 09:00:00",
+            JsonSerializer.Serialize(Enumerable.Repeat(new { l = 60, w = 40, h = 40, kg = 7 }, parcels)),
+            JsonSerializer.Serialize(lines));
     }
 }

@@ -44,12 +44,12 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
 
         var newest = (await database.RowsAsync("SELECT number FROM orders ORDER BY received_at DESC LIMIT 2")).Select(r => r!["number"]!.GetValue<string>()).ToList();
         (second, first) = (newest[0], newest[1]);
-        await database.ExecuteAsync("UPDATE orders SET lines = @lines WHERE number = @number", new
+        await database.ExecuteAsync("UPDATE orders SET lines = @lines::json WHERE number = @number", new
         {
             number = first,
             lines = """[{"sku":"SKU-1","name":"Tricouri din bumbac","qty":10},{"sku":"SKU-2","name":"Prosoape din bumbac","qty":5},{"name":"Transport","qty":1}]""",
         });
-        await database.ExecuteAsync("UPDATE orders SET lines = @lines WHERE number = @number", new { number = second, lines = """[{"sku":"SKU-1","name":"Tricouri din bumbac","qty":4}]""" });
+        await database.ExecuteAsync("UPDATE orders SET lines = @lines::json WHERE number = @number", new { number = second, lines = """[{"sku":"SKU-1","name":"Tricouri din bumbac","qty":4}]""" });
 
         browser = app.Browser();
         await browser.LoginAsync("dispecer@example.com", remember: true); // ceasul se mută ore întregi

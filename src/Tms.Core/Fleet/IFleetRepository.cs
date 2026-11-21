@@ -1,6 +1,6 @@
 namespace Tms.Fleet;
 
-/// <summary>Mașinile flotei proprii. Implementările dau rândurile prin <see cref="Vehicle.FromRow"/>.</summary>
+/// <summary>Mașinile flotei proprii.</summary>
 public interface IFleetRepository
 {
     /// <summary>În ordinea din flotă.</summary>

@@ -111,27 +111,6 @@ public sealed record Order
     public bool HasPallet { get; }
 
     /// <summary>
-    /// Din rândul tabelei de comenzi (vezi <see cref="IOrderRepository"/>); packages și lines
-    /// sunt JSON.
-    /// </summary>
-    public static Order FromRow(Row row) => new(
-        number: row.GetString("number"),
-        receivedAt: row.GetDateTime("received_at"),
-        client: row.GetString("client"),
-        clientCui: row.GetStringOrNull("client_cui"),
-        street: row.GetStringOrNull("street"),
-        streetNo: row.GetStringOrNull("street_no"),
-        postalCode: row.GetStringOrNull("postal_code"),
-        city: row.GetString("city"),
-        county: row.GetString("county"),
-        zone: row.GetString("zone"),
-        point: new Point(row.GetDouble("lat"), row.GetDouble("lng")),
-        packages: (row.GetJsonOrNull("packages") ?? NoLines).Items().Select(Package.FromArray),
-        lines: row.GetJsonOrNull("lines"),
-        phone: row.GetStringOrNull("phone") is { Length: > 0 } phone ? phone : null,
-        email: row.GetStringOrNull("email") is { Length: > 0 } email ? email : null);
-
-    /// <summary>
     /// Produsele de cules: liniile cu cod de produs (SKU) din ERP, cu cantitatea lor. Liniile
     /// fără cod (comenzi vechi sau fără nomenclator) nu se culeg din depozit.
     /// </summary>

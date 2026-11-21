@@ -1,6 +1,5 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Identity;
-using Tms.Shared;
 using Tms.Web.Infrastructure;
 
 namespace Tms.Web.Accounts;
@@ -19,7 +18,7 @@ public sealed class DbUserStore(Database database, TimeProvider clock) :
 
     public async Task<IdentityResult> CreateAsync(User user, CancellationToken cancellationToken)
     {
-        var now = DbValues.Local(clock.GetUtcNow());
+        var now = clock.GetUtcNow();
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         user.Id = checked((int)await db.ValueAsync<long>(
             """
@@ -46,7 +45,7 @@ public sealed class DbUserStore(Database database, TimeProvider clock) :
                 lockout_end = @LockoutEnd, lockout_enabled = @LockoutEnabled, updated_at = @now
             WHERE id = @Id
             """,
-            Parameters(user, DbValues.Local(clock.GetUtcNow()))).ConfigureAwait(false);
+            Parameters(user, clock.GetUtcNow())).ConfigureAwait(false);
 
         return IdentityResult.Success;
     }
@@ -66,9 +65,9 @@ public sealed class DbUserStore(Database database, TimeProvider clock) :
             return null;
         }
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var row = await db.RowAsync("SELECT * FROM users WHERE id = @id", new { id }).ConfigureAwait(false);
+        var row = await db.FirstOrDefaultAsync<UserRow>("SELECT * FROM users WHERE id = @id", new { id }).ConfigureAwait(false);
 
-        return row is null ? null : FromRow(row);
+        return row?.ToUser();
     }
 
     /// <summary>Numele de cont e emailul: aceeași căutare ca <see cref="FindByEmailAsync"/>.</summary>
@@ -78,9 +77,9 @@ public sealed class DbUserStore(Database database, TimeProvider clock) :
     public async Task<User?> FindByEmailAsync(string normalizedEmail, CancellationToken cancellationToken)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var row = await db.RowAsync("SELECT * FROM users WHERE normalized_email = @normalizedEmail", new { normalizedEmail }).ConfigureAwait(false);
+        var row = await db.FirstOrDefaultAsync<UserRow>("SELECT * FROM users WHERE normalized_email = @normalizedEmail", new { normalizedEmail }).ConfigureAwait(false);
 
-        return row is null ? null : FromRow(row);
+        return row?.ToUser();
     }
 
     public Task<string> GetUserIdAsync(User user, CancellationToken cancellationToken) =>
@@ -170,7 +169,7 @@ public sealed class DbUserStore(Database database, TimeProvider clock) :
     {
     }
 
-    private static object Parameters(User user, DateTime now) => new
+    private static object Parameters(User user, DateTimeOffset now) => new
     {
         user.Id,
         user.Name,
@@ -180,22 +179,46 @@ public sealed class DbUserStore(Database database, TimeProvider clock) :
         user.Role,
         user.SecurityStamp,
         user.AccessFailedCount,
-        LockoutEnd = user.LockoutEnd?.ToUniversalTime(),
+        user.LockoutEnd,
         user.LockoutEnabled,
         now,
     };
 
-    private static User FromRow(Row row) => new()
+    /// <summary>Un rând din users.</summary>
+    private sealed record UserRow
     {
-        Id = row.GetInt32("id"),
-        Name = row.GetString("name"),
-        Email = row.GetString("email"),
-        NormalizedEmail = row.GetString("normalized_email"),
-        Role = row.GetString("role"),
-        PasswordHash = row.GetString("password_hash"),
-        SecurityStamp = row.GetString("security_stamp"),
-        AccessFailedCount = row.GetInt32("access_failed_count"),
-        LockoutEnd = row["lockout_end"] is DateTime end ? new DateTimeOffset(DateTime.SpecifyKind(end, DateTimeKind.Utc)) : null,
-        LockoutEnabled = row["lockout_enabled"] is true,
-    };
+        public long Id { get; init; }
+
+        public required string Name { get; init; }
+
+        public required string Email { get; init; }
+
+        public required string NormalizedEmail { get; init; }
+
+        public required string PasswordHash { get; init; }
+
+        public required string Role { get; init; }
+
+        public required string SecurityStamp { get; init; }
+
+        public int AccessFailedCount { get; init; }
+
+        public DateTimeOffset? LockoutEnd { get; init; }
+
+        public bool LockoutEnabled { get; init; }
+
+        public User ToUser() => new()
+        {
+            Id = checked((int)Id),
+            Name = Name,
+            Email = Email,
+            NormalizedEmail = NormalizedEmail,
+            Role = Role,
+            PasswordHash = PasswordHash,
+            SecurityStamp = SecurityStamp,
+            AccessFailedCount = AccessFailedCount,
+            LockoutEnd = LockoutEnd,
+            LockoutEnabled = LockoutEnabled,
+        };
+    }
 }

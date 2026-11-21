@@ -1,27 +1,24 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Tms.Labels;
 using Tms.Web.Infrastructure;
 
 namespace Tms.Web.Modules.Labels.Infrastructure;
 
-/// <summary>Corecturile foilor, în tabela label_overrides (câmpurile ca JSON).</summary>
+/// <summary>Corecturile foilor, în tabela label_overrides (câmpurile ca document json).</summary>
 public sealed class DbLabelOverrideRepository(Database database) : ILabelOverrideRepository
 {
     public async Task<IReadOnlyDictionary<string, CorrectedFields>> FindAsync(IReadOnlyCollection<string> keys, CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync(
+        var rows = await db.QueryAsync<(string Key, string Fields)>(
             "SELECT key, fields FROM label_overrides WHERE key = ANY(@keys) ORDER BY key",
             new { keys = keys.ToArray() }).ConfigureAwait(false);
 
         var found = new OrderedDictionary<string, CorrectedFields>();
-        foreach (var row in rows)
+        foreach (var (key, fields) in rows)
         {
             // câmpurile care nu mai există se lasă deoparte (CorrectedFields.Of)
-            found[row.GetString("key")] = row.GetJsonOrNull("fields") is { ValueKind: JsonValueKind.Object } fields
-                ? CorrectedFields.Of(JsonObject.Create(fields)!)
-                : CorrectedFields.None;
+            found[key] = JsonNode.Parse(fields) is JsonObject values ? CorrectedFields.Of(values) : CorrectedFields.None;
         }
 
         return found;
@@ -31,8 +28,8 @@ public sealed class DbLabelOverrideRepository(Database database) : ILabelOverrid
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         await db.ExecuteAsync(
-            "INSERT INTO label_overrides (key, fields, updated_at) VALUES (@key, @fields, @at)",
-            new { key, fields = DbValues.Json(fields.ToJson()), at = DbValues.Local(at) }).ConfigureAwait(false);
+            "INSERT INTO label_overrides (key, fields, updated_at) VALUES (@key, @fields::json, @at)",
+            new { key, fields = DbJson.Text(fields.ToJson()), at }).ConfigureAwait(false);
     }
 
     public async Task DeleteAsync(IReadOnlyCollection<string> keys, CancellationToken cancellationToken = default)
@@ -45,6 +42,6 @@ public sealed class DbLabelOverrideRepository(Database database) : ILabelOverrid
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
 
-        return await db.ValuesAsync<string>("SELECT key FROM label_overrides ORDER BY key").ConfigureAwait(false);
+        return await db.QueryAsync<string>("SELECT key FROM label_overrides ORDER BY key").ConfigureAwait(false);
     }
 }

@@ -10,14 +10,14 @@ public sealed class DbPlanRepository(Database database) : IPlanRepository
     public async Task<IReadOnlyDictionary<string, MoveTarget>> MovesAsync(CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync("SELECT order_number, target FROM order_moves").ConfigureAwait(false);
+        var rows = await db.QueryAsync<(string OrderNumber, string Target)>("SELECT order_number, target FROM order_moves").ConfigureAwait(false);
 
         var moves = new OrderedDictionary<string, MoveTarget>();
-        foreach (var row in rows)
+        foreach (var (orderNumber, target) in rows)
         {
-            if (MoveTarget.Parse(row.GetString("target")) is { } move)
+            if (MoveTarget.Parse(target) is { } move)
             {
-                moves[row.GetString("order_number")] = move;
+                moves[orderNumber] = move;
             }
         }
 
@@ -32,7 +32,7 @@ public sealed class DbPlanRepository(Database database) : IPlanRepository
             INSERT INTO order_moves (order_number, target, moved_at) VALUES (@orderNumber, @target, @at)
             ON CONFLICT (order_number) DO UPDATE SET target = EXCLUDED.target, moved_at = EXCLUDED.moved_at
             """,
-            new { orderNumber, target = target.ToString(), at = DbValues.Local(at) }).ConfigureAwait(false);
+            new { orderNumber, target = target.ToString(), at }).ConfigureAwait(false);
     }
 
     public async Task DeleteMoveAsync(string orderNumber, CancellationToken cancellationToken = default)
@@ -50,14 +50,12 @@ public sealed class DbPlanRepository(Database database) : IPlanRepository
     public async Task<DateTimeOffset?> ConfirmedAtAsync(DateOnly planDate, CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var row = await db.RowAsync("SELECT confirmed_at FROM plans WHERE plan_date = @day", new { day = DbValues.Day(planDate) }).ConfigureAwait(false);
-
-        return row?.GetTime("confirmed_at");
+        return await db.FirstOrDefaultAsync<DateTimeOffset?>("SELECT confirmed_at FROM plans WHERE plan_date = @planDate", new { planDate }).ConfigureAwait(false);
     }
 
     public async Task SaveSnapshotAsync(DateOnly planDate, DateTimeOffset at, IReadOnlyList<PlannedOrder> orders, CancellationToken cancellationToken = default)
     {
-        var day = DbValues.Day(planDate);
+        var day = planDate;
         await using var db = await database.BeginAsync(cancellationToken).ConfigureAwait(false);
         await db.ExecuteAsync("DELETE FROM plan_items WHERE plan_date = @day", new { day }).ConfigureAwait(false);
         await db.ExecuteAsync(
@@ -65,7 +63,7 @@ public sealed class DbPlanRepository(Database database) : IPlanRepository
             INSERT INTO plans (plan_date, confirmed_at) VALUES (@day, @at)
             ON CONFLICT (plan_date) DO UPDATE SET confirmed_at = EXCLUDED.confirmed_at
             """,
-            new { day, at = DbValues.Local(at) }).ConfigureAwait(false);
+            new { day, at }).ConfigureAwait(false);
         // toate rândurile dintr-o comandă, în ordinea planului (id-urile cresc la fel)
         await db.ExecuteAsync(
             """
@@ -89,42 +87,40 @@ public sealed class DbPlanRepository(Database database) : IPlanRepository
     public async Task DeleteSnapshotAsync(DateOnly planDate, CancellationToken cancellationToken = default)
     {
         await using var db = await database.BeginAsync(cancellationToken).ConfigureAwait(false);
-        var day = DbValues.Day(planDate);
-        await db.ExecuteAsync("DELETE FROM plan_items WHERE plan_date = @day", new { day }).ConfigureAwait(false);
-        await db.ExecuteAsync("DELETE FROM plans WHERE plan_date = @day", new { day }).ConfigureAwait(false);
+        // cu rândurile lui (plan_items, ON DELETE CASCADE)
+        await db.ExecuteAsync("DELETE FROM plans WHERE plan_date = @planDate", new { planDate }).ConfigureAwait(false);
         await db.CommitAsync().ConfigureAwait(false);
     }
 
     public async Task<DateOnly?> LastConfirmedDayAsync(DateOnly until, CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var day = await db.ValueAsync<string>("SELECT max(plan_date) FROM plans WHERE plan_date <= @until", new { until = DbValues.Day(until) }).ConfigureAwait(false);
-
-        return day is null ? null : DbValues.ParseDay(day);
+        return await db.ValueAsync<DateOnly?>("SELECT max(plan_date) FROM plans WHERE plan_date <= @until", new { until }).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<PlanItem>> ConfirmedItemsAsync(DateOnly planDate, CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync("SELECT * FROM plan_items WHERE plan_date = @day ORDER BY id", new { day = DbValues.Day(planDate) }).ConfigureAwait(false);
+        var rows = await db.QueryAsync<(string OrderNumber, string Method, string? VehicleId, int? Stop)>(
+            "SELECT order_number, method, vehicle_id, stop FROM plan_items WHERE plan_date = @planDate ORDER BY id",
+            new { planDate }).ConfigureAwait(false);
 
-        return [.. rows.Select(row => new PlanItem(row.GetString("order_number"), row.GetString("method"), row.GetStringOrNull("vehicle_id"), row.GetInt32OrNull("stop")))];
+        return [.. rows.Select(row => new PlanItem(row.OrderNumber, row.Method, row.VehicleId, row.Stop))];
     }
 
     public async Task<IReadOnlyDictionary<string, ConfirmedLane>> ConfirmedLanesAsync(IReadOnlyCollection<string> orderNumbers, CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync(
+        var rows = await db.QueryAsync<(string OrderNumber, string Method, string Reason)>(
             "SELECT order_number, method, reason FROM plan_items WHERE order_number = ANY(@numbers) ORDER BY id",
             new { numbers = orderNumbers.ToArray() }).ConfigureAwait(false);
 
         var found = new OrderedDictionary<string, ConfirmedLane>();
-        foreach (var row in rows)
+        foreach (var (orderNumber, lane, reason) in rows)
         {
-            var lane = row.GetString("method");
-            if (Carriers.IsLane(lane)) // o metodă care nu mai există (date vechi) se lasă deoparte
+            if (Carriers.IsLane(lane)) // un transportator scos între timp din Setări se lasă deoparte
             {
-                found[row.GetString("order_number")] = new ConfirmedLane(lane, row.GetString("reason"));
+                found[orderNumber] = new ConfirmedLane(lane, reason);
             }
         }
 
@@ -135,6 +131,6 @@ public sealed class DbPlanRepository(Database database) : IPlanRepository
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
 
-        return await db.ValuesAsync<string>("SELECT order_number FROM plan_items WHERE method = @lane ORDER BY id", new { lane }).ConfigureAwait(false);
+        return await db.QueryAsync<string>("SELECT order_number FROM plan_items WHERE method = @lane ORDER BY id", new { lane }).ConfigureAwait(false);
     }
 }

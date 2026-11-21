@@ -35,10 +35,10 @@ public sealed class SearchAndOrdersApiTest(TestDatabase database) : IAsyncLifeti
         Assert.Equal(["title", "detail", "hint", "url"], orders[0]!["hits"]![0]!.AsObject().Select(p => p.Key));
 
         var order = TestData.Orders()[0];
-        var number = order.GetString("number");
+        var number = order.Number;
         var exact = (await browser.JsonAsync(HttpMethod.Get, "/api/search?q=" + Uri.EscapeDataString(number))).Body!["groups"]![0]!["hits"]![0]!;
         Assert.Equal(number, exact["title"]!.GetValue<string>()); // numărul întreg, primul
-        Assert.Equal($"orders?date={order.GetString("received_at")[..10]}&q={number}", exact["url"]!.GetValue<string>());
+        Assert.Equal($"orders?date={order.ReceivedAt:yyyy-MM-dd}&q={number}", exact["url"]!.GetValue<string>());
 
         Assert.Empty((await browser.JsonAsync(HttpMethod.Get, "/api/search?q=c")).Body!["groups"]!.AsArray()); // sub două caractere: nimic
         Assert.Empty((await browser.JsonAsync(HttpMethod.Get, "/api/search?q[]=cmd")).Body!["groups"]!.AsArray()); // nu e text
@@ -50,13 +50,13 @@ public sealed class SearchAndOrdersApiTest(TestDatabase database) : IAsyncLifeti
     {
         using var browser = await AdminAsync();
         var vehicle = TestData.Fleet()[0];
-        var plate = vehicle.GetString("plate");
+        var plate = vehicle.Plate;
 
         var groups = (await browser.JsonAsync(HttpMethod.Get, "/api/search?q=" + Uri.EscapeDataString(plate.Replace(" ", "", StringComparison.Ordinal).ToLowerInvariant()))).Body!["groups"]!.AsArray();
         var vehicles = groups.Single(g => g!["title"]!.GetValue<string>() == "Vehicule")!;
 
         Assert.Equal(plate, vehicles["hits"]![0]!["title"]!.GetValue<string>()); // fără spații și cu litere mici, același număr
-        Assert.Equal("vehicles?v=" + vehicle.GetString("id"), vehicles["hits"]![0]!["url"]!.GetValue<string>());
+        Assert.Equal("vehicles?v=" + vehicle.Id, vehicles["hits"]![0]!["url"]!.GetValue<string>());
         Assert.Equal("Vehicule", groups[0]!["title"]!.GetValue<string>()); // numărul începe cu textul căutat: grupul lui primul
         Assert.EndsWith(" m³", vehicles["hits"]![0]!["hint"]!.GetValue<string>(), StringComparison.Ordinal);
     }

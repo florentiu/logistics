@@ -61,7 +61,7 @@ lui sau de mai sus, sau dacă apare un namespace nou fără strat.
 | `Tms.Geo` | `Point`, `Locations`: zone, localități, județe |
 | `Tms.Orders` | `Order` (și produsele de cules: liniile cu cod de produs), `Package`, `IOrderRepository` |
 | `Tms.Fleet` | `Vehicle`, `IFleetRepository` |
-| `Tms.Shared` | `RomanianClock`, `Row` și câmpurile JSON (citirea rândurilor), `IUnitOfWork` (un caz de utilizare: tot sau nimic), `ConcurrentChangeException` (altcineva a schimbat între timp același lucru), `IUrlGenerator`, `Actor` și `ICurrentUser` (cine face acțiunea), `IHttpTransport` și `HttpClientTransport`, `ISecrets`, `Quantity`, `Numbers`, `Texts`, `Rounding` (scrisul pentru oameni, ca în PHP) |
+| `Tms.Shared` | `RomanianClock`, câmpurile JSON (`JsonFields`), `IUnitOfWork` (un caz de utilizare: tot sau nimic), `ConcurrentChangeException` (altcineva a schimbat între timp același lucru), `IUrlGenerator`, `Actor` și `ICurrentUser` (cine face acțiunea), `IHttpTransport` și `HttpClientTransport`, `ISecrets`, `Quantity`, `Numbers`, `Texts`, `Rounding` (scrisul pentru oameni, ca în PHP) |
 
 ## Interfețele și implementările lor
 
@@ -94,8 +94,9 @@ Legăturile sunt în modulele care le folosesc: `Register` din
 - **În nucleu se lucrează cu obiecte.** Repository-urile primesc și dau obiecte (`Order`,
   `Vehicle`, `PlannedOrder`, `OrderTransport` ...), iar momentele ca `DateTimeOffset` cu ora
   României. Transformarea în rânduri și înapoi o fac implementările din aplicație.
-- **JSON există doar la margini:** `FromRow` (rândul din bază), `FromArray` și `ToJson()` (forma
-  din API, cu cheile în aceeași ordine ca în PHP).
+- **JSON există doar la margini:** `FromArray` (documentele: pachetele, liniile, setările) și
+  `ToJson()` (forma din API). Rândurile din bază le citesc implementările din aplicație, în
+  record-uri, și dau mai departe obiectele domeniului.
 - **Planul, odată făcut, doar se citește.** Tot ce ajunge din `DayPlan` e imuabil (`record` cu
   `init`, liste copiate), iar `PlanIsReadOnlyTest` verifică asta. Doar `Assignment` și `Route`
   se schimbă, în `Planner`, cât se face planul, apoi devin `PlannedOrder` și `Trip`.

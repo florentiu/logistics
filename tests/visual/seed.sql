@@ -1,4 +1,7 @@
 -- Date fictive pentru capturile de referință. Se încarcă în baza tms_visual.
+-- Orele scrise ca text sunt ora României (baza le ține ca momente).
+SET TIME ZONE 'Europe/Bucharest';
+
 INSERT INTO arrivals (number, supplier, expected_at, slot_minutes, dock, plate, status, announced_at, arrived_at)
 VALUES
   ('AV-1701', 'Furnizor Nord SRL', '2026-11-18 08:30', 30, 1, 'B 17 TMS', 'at_gate', '2026-11-18 07:00', '2026-11-18 08:25'),

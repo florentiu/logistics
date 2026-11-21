@@ -3,6 +3,7 @@ using Tms.Orders;
 using Tms.Planning;
 using Tms.Shared;
 using Tms.Transport;
+using Tms.Tests.Support;
 
 namespace Tms.Tests.Unit;
 
@@ -26,7 +27,7 @@ public sealed class OrderTest
     [Fact]
     public void TotalsComeFromThePackages()
     {
-        var order = Order.FromRow(Row(packages: """[{"l":60,"w":40,"h":40,"kg":7},{"l":120,"w":80,"h":150,"kg":200}]"""));
+        var order = Erp(packages: """[{"l":60,"w":40,"h":40,"kg":7},{"l":120,"w":80,"h":150,"kg":200}]""");
 
         Assert.Equal(2, order.Parcels);
         Assert.Equal(207.0, order.Kg);
@@ -44,8 +45,8 @@ public sealed class OrderTest
     {
         var now = RomanianClock.At(new DateTime(2026, 11, 18, 17, 0, 0));
 
-        Assert.Equal(label, Order.FromRow(Row(receivedAt: receivedAt)).ReceivedLabel(now));
-        Assert.Equal(label, Order.FromRow(Row(receivedAt: receivedAt)).ReceivedLabel(now.ToUniversalTime())); // oricare ar fi fusul primit
+        Assert.Equal(label, Erp(receivedAt: receivedAt).ReceivedLabel(now));
+        Assert.Equal(label, Erp(receivedAt: receivedAt).ReceivedLabel(now.ToUniversalTime())); // oricare ar fi fusul primit
     }
 
     [Fact]
@@ -60,26 +61,14 @@ public sealed class OrderTest
                 {"sku": "P-3", "name": "Cantitate zero", "qty": 0}
             ]
             """;
-        var order = Order.FromRow(Row(lines: lines));
+        var order = Erp(lines: lines);
 
         Assert.Equal([new OrderProduct("P-1", "Încălțăminte sport", 160), new OrderProduct("P-2", "P-2", 2.5)], order.Products());
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(lines), order.ToJson(RomanianClock.At(new DateTime(2026, 11, 18, 17, 0, 0)))["lines"]));
     }
 
-    private static Row Row(
+    private static Order Erp(
         string receivedAt = "2026-11-18 14:05:00",
         string packages = """[{"l":60,"w":40,"h":40,"kg":7}]""",
-        string? lines = null) => new(new Dictionary<string, object?>
-        {
-            ["number"] = "CMD-1",
-            ["received_at"] = receivedAt,
-            ["client"] = "Client SRL",
-            ["city"] = "Brașov",
-            ["county"] = "BV",
-            ["zone"] = "transilvania",
-            ["lat"] = "45.6427",
-            ["lng"] = "25.5887",
-            ["packages"] = packages,
-            ["lines"] = lines,
-        });
+        string? lines = null) => TestOrders.FromErp("CMD-1", receivedAt, packages, lines, city: "Brașov", client: "Client SRL");
 }

@@ -269,25 +269,13 @@ public sealed class PickingServiceTest : IAsyncLifetime
         _ => sku,
     };
 
-    /// <summary>Un rând de comandă ca în tabela orders, cu produsele date (cod, cantitate).</summary>
-    private static Row OrderRow(string number, string receivedAt, params (string Sku, int Quantity)[] products)
+    /// <summary>O comandă ca din ERP, cu produsele date (cod, cantitate).</summary>
+    private static Order OrderRow(string number, string receivedAt, params (string Sku, int Quantity)[] products)
     {
         object[] lines = products.Length == 0
             ? [new { name = "Servicii de montaj", qty = 1 }]
             : [.. products.Select(p => new { sku = p.Sku, name = ProductName(p.Sku), qty = p.Quantity })];
 
-        return new Row(new Dictionary<string, object?>
-        {
-            ["number"] = number,
-            ["received_at"] = receivedAt,
-            ["client"] = $"Client {number}",
-            ["city"] = "București",
-            ["county"] = "B",
-            ["zone"] = "bucuresti-ilfov",
-            ["lat"] = 44.4268,
-            ["lng"] = 26.1025,
-            ["packages"] = JsonSerializer.SerializeToElement(new[] { new { l = 60, w = 40, h = 40, kg = 7 } }),
-            ["lines"] = JsonSerializer.SerializeToElement(lines),
-        });
+        return TestOrders.FromErp(number, receivedAt, """[{"l":60,"w":40,"h":40,"kg":7}]""", JsonSerializer.Serialize(lines));
     }
 }

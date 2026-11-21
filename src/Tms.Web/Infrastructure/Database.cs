@@ -27,6 +27,8 @@ public sealed class Database(NpgsqlDataSource source) : IUnitOfWork
     /// <summary>Unitatea de lucru în curs pe firul logic care o rulează, sau null.</summary>
     private static readonly AsyncLocal<Unit?> Current = new();
 
+    static Database() => DbMapping.Apply();
+
     /// <summary>
     /// E în curs o unitate de lucru (pe baza asta)? Ce ține doar până la sfârșitul tranzacției
     /// (blocările) are nevoie de una.

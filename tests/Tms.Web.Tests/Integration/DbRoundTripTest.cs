@@ -49,7 +49,7 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal([window[0].Number, window[1].Number], many.Keys.Order()); // fiecare o dată, fără cele care nu există
 
         var fleet = await new DbFleetRepository(database.Database).AllAsync();
-        Assert.Equal(TestData.Fleet().Select(v => v.GetString("id")), fleet.Select(v => v.Id));
+        Assert.Equal(TestData.Fleet().Select(v => v.Id), fleet.Select(v => v.Id));
     }
 
     [Fact]
@@ -63,8 +63,8 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal("""{"depot":"Iași","maxDetourKm":25}""", (await settings.LoadAsync()).ToJsonString(new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
         Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*) FROM settings"));
 
-        await database.ExecuteAsync("UPDATE settings SET value = 'nu e JSON' WHERE name = 'planning'");
-        Assert.Empty(await settings.LoadAsync()); // un rând stricat: setările implicite
+        await database.ExecuteAsync("UPDATE settings SET value = '[1, 2]' WHERE name = 'planning'");
+        Assert.Empty(await settings.LoadAsync()); // altceva decât un obiect: setările implicite
 
         await settings.DeleteAsync();
         Assert.Equal(0, await database.ValueAsync<int>("SELECT count(*) FROM settings"));

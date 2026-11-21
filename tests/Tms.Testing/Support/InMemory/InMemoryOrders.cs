@@ -1,5 +1,4 @@
 using Tms.Orders;
-using Tms.Shared;
 
 namespace Tms.Tests.Support.InMemory;
 
@@ -7,9 +6,9 @@ public sealed class InMemoryOrders : IOrderRepository
 {
     private readonly List<Order> orders;
 
-    /// <param name="rows">Rânduri ca în tabela orders.</param>
-    public InMemoryOrders(IEnumerable<Row>? rows = null) =>
-        orders = [.. (rows ?? []).OrderBy(r => r.GetDateTime("received_at")).Select(Order.FromRow)];
+    /// <param name="received">Comenzile primite (în orice ordine).</param>
+    public InMemoryOrders(IEnumerable<Order>? received = null) =>
+        orders = [.. (received ?? []).OrderBy(o => o.ReceivedAt)];
 
     public Task<Order?> FindAsync(string number, CancellationToken cancellationToken = default) =>
         Task.FromResult(orders.FirstOrDefault(o => o.Number == number));

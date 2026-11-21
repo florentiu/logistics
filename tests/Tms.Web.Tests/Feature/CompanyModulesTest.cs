@@ -57,7 +57,7 @@ public sealed class CompanyModulesTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await browser.JsonAsync(HttpMethod.Get, "/api/plan")).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.JsonAsync(HttpMethod.Get, "/api/routes?p=26.1,44.4;25.6,45.6")).Status);
         // căutarea caută doar în modulele pornite: vehiculele (flota are nevoie de planificare) lipsesc, comenzile rămân
-        var plate = Tms.Tests.Support.TestData.Fleet()[0].GetString("plate");
+        var plate = Tms.Tests.Support.TestData.Fleet()[0].Plate;
         Assert.DoesNotContain("Vehicule", (await browser.JsonAsync(HttpMethod.Get, "/api/search?q=" + Uri.EscapeDataString(plate))).Body!["groups"]!.AsArray().Select(g => g!["title"]!.GetValue<string>()));
         Assert.Equal("Comenzi", (await browser.JsonAsync(HttpMethod.Get, "/api/search?q=cmd-3000")).Body!["groups"]![0]!["title"]!.GetValue<string>());
         // nici ce e de rezolvat de la planificare

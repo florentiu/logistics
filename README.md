@@ -17,8 +17,7 @@ transportatori.
 ## Pornire locală
 
 ```sh
-docker compose up -d postgres                     # PostgreSQL 17 pe 127.0.0.1:5434
-createdb -h 127.0.0.1 -p 5434 -U tms tms          # o dată (parola: tms-local)
+docker compose up -d postgres                     # PostgreSQL 17 pe 127.0.0.1:5434, cu baza tms (parola: tms-local)
 npm install && npm run build                      # interfața (sau npm run dev, cât lucrezi la ea)
 export ASPNETCORE_ENVIRONMENT=Development         # setările din appsettings.Development.json
 dotnet run --project src/Tms.Web -- migrate
@@ -58,10 +57,12 @@ Local, valorile sunt în `src/Tms.Web/appsettings.Development.json`.
 ## Ora
 
 Aplicația merge pe ora României (`Europe/Bucharest`, `RomanianClock`): comenzile din ERP, ora
-limită, termenul planificării, programările la rampe și orele din istoric sunt ora locală și
-așa se scriu în bază. Ce vine din afară cu fus orar, de pildă stările de la transportatori (în
-UTC), se trece în ora aceasta la primire. Spre browser, orele pleacă cu decalajul zilei (+02:00
-iarna, +03:00 vara). Testul: `TimeZoneTest`.
+limită, termenul planificării, programările la rampe și orele din istoric sunt ora locală. În
+bază, orele sunt momente (`timestamptz`, păstrate în UTC) și se citesc înapoi în ora României
+(`DbMapping`); zilele (ziua unui plan, a unei încărcări) sunt `date`. Ce vine din afară fără
+fus, de pildă comenzile din ERP, e ora României; ce vine cu fus (stările de la transportatori,
+în UTC) se trece în ora aceasta la primire. Spre browser, orele pleacă cu decalajul zilei
+(+02:00 iarna, +03:00 vara). Testul: `TimeZoneTest`.
 
 ## Istoric
 
@@ -413,7 +414,8 @@ dotnet out/Tms.Web.dll                           # cu ConnectionStrings__Tms și
   `Tms__DataProtection__CertificatePassword` parola dată la export.
 - Aplicația ascultă HTTP (Kestrel); HTTPS-ul îl face un proxy în față.
 - Baza trebuie să existe; `migrate` face tabelele (o dată) și ce s-a adăugat de la ultima
-  versiune.
+  versiune. O bază făcută de o schemă mai veche, înlocuită (scripturi pe care aplicația nu le
+  mai are), e refuzată fără să se atingă ceva în ea: aplicația se pune pe o bază nouă.
 - `/health/live` răspunde cât rulează aplicația; `/health/ready` și când baza de date răspunde.
 - Urmărirea periodică a expedierilor rulează în aplicație. Cu mai multe instanțe, o lași pornită
   doar pe una (`Tms__Shipping__TrackEveryMinutes=0` pe celelalte).

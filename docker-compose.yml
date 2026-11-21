@@ -11,14 +11,14 @@ services:
       - "127.0.0.1:5050:5000"
     restart: unless-stopped
 
-  # Baza de date: una centrală (firmele și domeniile lor) + câte una pentru fiecare
-  # firmă (se creează singură la înrolare). Doar local, nu în rețea.
+  # Baza de date a instalării locale (tms), plus bazele testelor, făcute de teste.
+  # Doar local, nu în rețea.
   postgres:
     image: postgres:17
     environment:
       POSTGRES_USER: tms
       POSTGRES_PASSWORD: tms-local
-      POSTGRES_DB: tms_central
+      POSTGRES_DB: tms
     volumes:
       - ./docker/postgres/data:/var/lib/postgresql/data
     ports:

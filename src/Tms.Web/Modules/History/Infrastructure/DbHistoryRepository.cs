@@ -5,7 +5,7 @@ using Tms.Web.Infrastructure;
 
 namespace Tms.Web.Modules.History.Infrastructure;
 
-/// <summary>Istoricul acțiunilor, în tabela history (detaliile ca JSON).</summary>
+/// <summary>Istoricul acțiunilor, în tabela history (detaliile ca document json).</summary>
 public sealed class DbHistoryRepository(Database database) : IHistoryRepository
 {
     public async Task AddAsync(Entry entry, CancellationToken cancellationToken = default)
@@ -14,16 +14,16 @@ public sealed class DbHistoryRepository(Database database) : IHistoryRepository
         await db.ExecuteAsync(
             """
             INSERT INTO history (at, user_id, user_name, action, subject, details)
-            VALUES (@at, @userId, @userName, @action, @subject, @details)
+            VALUES (@at, @userId, @userName, @action, @subject, @details::json)
             """,
             new
             {
-                at = DbValues.Local(entry.At),
+                at = entry.At,
                 userId = (long?)entry.Actor.Id,
                 userName = entry.Actor.Name,
                 action = entry.Action.Value,
                 subject = entry.Subject,
-                details = DbValues.Json(entry.Details),
+                details = DbJson.Text(entry.Details),
             }).ConfigureAwait(false);
     }
 
@@ -33,33 +33,40 @@ public sealed class DbHistoryRepository(Database database) : IHistoryRepository
         string? search = null,
         CancellationToken cancellationToken = default)
     {
-        var text = Texts.Trim(search ?? "");
-        var matching = text.Length > 0 ? " AND LOWER(subject) LIKE @pattern ESCAPE '!'" : "";
+        var text = (search ?? "").Trim();
+        var matching = text.Length > 0 ? " AND subject ILIKE @pattern" : "";
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync(
+        var rows = await db.QueryAsync<EntryRow>(
             $"SELECT * FROM history WHERE at >= @from AND at < @to{matching} ORDER BY at DESC, id DESC",
-            new { from = DbValues.Local(from), to = DbValues.Local(to), pattern = $"%{Literal(text.ToLowerInvariant())}%" }).ConfigureAwait(false);
+            new { from, to, pattern = SqlText.Contains(text) }).ConfigureAwait(false);
 
         List<Entry> entries = [];
         foreach (var row in rows)
         {
-            // o acțiune care nu mai există (date vechi) sau detalii stricate: lăsate deoparte
-            if (HistoryAction.TryFrom(row.GetString("action")) is { } action
-                && row.GetJsonOrNull("details") is { ValueKind: JsonValueKind.Object or JsonValueKind.Array } details)
+            // o acțiune pe care aplicația n-o mai cunoaște: lăsată deoparte
+            if (HistoryAction.TryFrom(row.Action) is { } action
+                && DbJson.Parse(row.Details) is { ValueKind: JsonValueKind.Object or JsonValueKind.Array } details)
             {
-                entries.Add(new Entry(
-                    row.GetTime("at"),
-                    new Actor(row.GetInt32OrNull("user_id"), row.GetString("user_name")),
-                    action,
-                    row.GetString("subject"),
-                    details));
+                entries.Add(new Entry(row.At, new Actor(row.UserId is { } id ? checked((int)id) : null, row.UserName), action, row.Subject, details));
             }
         }
 
         return entries;
     }
 
-    // textul căutat, literă cu literă: %, _ și ! nu sunt caractere speciale
-    private static string Literal(string text) =>
-        text.Replace("!", "!!", StringComparison.Ordinal).Replace("%", "!%", StringComparison.Ordinal).Replace("_", "!_", StringComparison.Ordinal);
+    /// <summary>Un rând din history.</summary>
+    private sealed record EntryRow
+    {
+        public DateTimeOffset At { get; init; }
+
+        public long? UserId { get; init; }
+
+        public required string UserName { get; init; }
+
+        public required string Action { get; init; }
+
+        public required string Subject { get; init; }
+
+        public required string Details { get; init; }
+    }
 }

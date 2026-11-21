@@ -28,7 +28,7 @@ public sealed class ShipmentAttention(Database database, TimeProvider clock) : I
         // ca CarrierRequest.IsUnanswered: apelul s-a terminat fără răspuns clar sau a trecut timpul de răspuns
         var unanswered = await db.ValueAsync<int>(
             "SELECT count(*) FROM shipments WHERE carrier_request IS NOT NULL AND (carrier_request_unknown OR carrier_request_at < @limit)",
-            new { limit = DbValues.Local(now - CarrierRequest.AnswerTime) }).ConfigureAwait(false);
+            new { limit = now - CarrierRequest.AnswerTime }).ConfigureAwait(false);
         if (unanswered > 0)
         {
             items.Add(new AttentionItem(
@@ -42,7 +42,7 @@ public sealed class ShipmentAttention(Database database, TimeProvider clock) : I
         var issues = await CountAsync(db, [ShipmentStatus.Issue]).ConfigureAwait(false);
         if (issues > 0)
         {
-            var last = await db.RowAsync(
+            var last = await db.FirstOrDefaultAsync<(string Note, string OrderNumber)?>(
                 """
                 SELECT shipment_events.note, shipments.order_number FROM shipment_events
                 JOIN shipments ON shipments.id = shipment_events.shipment_id
@@ -54,22 +54,21 @@ public sealed class ShipmentAttention(Database database, TimeProvider clock) : I
                 "shipping.issue",
                 Severity.Critical,
                 issues == 1 ? "O expediere cu problemă" : $"{issues} expedieri cu probleme",
-                last is not null ? $"Ultima: {last.GetString("note")} ({last.GetString("order_number")})." : "Raportate de transportator.",
+                last is { } issue ? $"Ultima: {issue.Note} ({issue.OrderNumber})." : "Raportate de transportator.",
                 $"shipments?status={ShipmentStatus.Issue.Value}"));
         }
 
         var today = DateOnly.FromDateTime(now.DateTime);
-        var unbooked = await db.RowAsync(
-            "SELECT count(*) AS n, min(plan_date) AS oldest FROM shipments WHERE status = @ready AND plan_date < @today",
-            new { ready = ShipmentStatus.Ready.Value, today }).ConfigureAwait(false);
-        var count = unbooked!.GetInt32("n");
-        if (count > 0)
+        var (count, oldest) = (await db.FirstOrDefaultAsync<(int Count, DateOnly? Oldest)>(
+            "SELECT count(*)::int, min(plan_date) FROM shipments WHERE status = @ready AND plan_date < @today",
+            new { ready = ShipmentStatus.Ready.Value, today }).ConfigureAwait(false));
+        if (count > 0 && oldest is { } day)
         {
             items.Add(new AttentionItem(
                 "shipping.unbooked",
                 Severity.Warning,
                 count == 1 ? "O expediere fără AWB" : $"{count} expedieri fără AWB",
-                $"Din planurile zilelor trecute; cea mai veche din {unbooked.GetDay("oldest").ToString("dd.MM", CultureInfo.InvariantCulture)}.",
+                $"Din planurile zilelor trecute; cea mai veche din {day.ToString("dd.MM", CultureInfo.InvariantCulture)}.",
                 $"shipments?status={ShipmentStatus.Ready.Value}"));
         }
 
@@ -106,7 +105,7 @@ public sealed class ShipmentAttention(Database database, TimeProvider clock) : I
             new
             {
                 statuses = statuses.Select(s => s.Value).ToArray(),
-                before = before is { } b ? DbValues.Local(b) : (DateTime?)null,
-                after = after is { } a ? DbValues.Local(a) : (DateTime?)null,
+                before,
+                after,
             });
 }

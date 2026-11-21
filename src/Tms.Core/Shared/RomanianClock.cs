@@ -18,7 +18,7 @@ public sealed class RomanianClock : TimeProvider
 
     /// <summary>
     /// Momentul unei ore din România, cu decalajul zilei: 20.11.2026 18:30 → +02:00,
-    /// 20.07.2026 18:30 → +03:00. Așa se citesc orele din bază, unde se scriu ca oră locală.
+    /// 20.07.2026 18:30 → +03:00. Așa se citesc orele locale primite din afară (comenzile din ERP).
     /// </summary>
     public static DateTimeOffset At(DateTime local)
     {
@@ -26,4 +26,14 @@ public sealed class RomanianClock : TimeProvider
 
         return new DateTimeOffset(time, TimeZone.GetUtcOffset(time));
     }
+
+    /// <summary>Același moment, în ora României (cu decalajul zilei).</summary>
+    public static DateTimeOffset Of(DateTimeOffset moment) => TimeZoneInfo.ConvertTime(moment, TimeZone);
+
+    /// <summary>
+    /// O zi din România ca interval de momente: de la miezul nopții ei (inclusiv) până la miezul
+    /// nopții următoare (exclusiv). Ziua schimbării orei are 23 sau 25 de ore.
+    /// </summary>
+    public static (DateTimeOffset Start, DateTimeOffset End) Day(DateOnly day) =>
+        (At(day.ToDateTime(TimeOnly.MinValue)), At(day.AddDays(1).ToDateTime(TimeOnly.MinValue)));
 }

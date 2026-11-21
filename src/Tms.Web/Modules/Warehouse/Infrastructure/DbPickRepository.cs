@@ -1,4 +1,3 @@
-using Tms.Shared;
 using Tms.Warehouse;
 using Tms.Web.Infrastructure;
 
@@ -20,7 +19,7 @@ public sealed class DbPickRepository(Database database) : IPickRepository
     public async Task<Pick?> ForOrderAsync(string orderNumber, CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync("SELECT * FROM picks WHERE order_number = @orderNumber", new { orderNumber }).ConfigureAwait(false);
+        var rows = await db.QueryAsync<PickRow>("SELECT * FROM picks WHERE order_number = @orderNumber", new { orderNumber }).ConfigureAwait(false);
 
         return (await HydrateAsync(db, rows).ConfigureAwait(false)) is [var first, ..] ? first : null;
     }
@@ -28,7 +27,7 @@ public sealed class DbPickRepository(Database database) : IPickRepository
     public async Task<IReadOnlyDictionary<string, Pick>> ForOrdersAsync(IReadOnlyCollection<string> orderNumbers, CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync(
+        var rows = await db.QueryAsync<PickRow>(
             "SELECT * FROM picks WHERE order_number = ANY(@numbers) ORDER BY id",
             new { numbers = orderNumbers.Distinct().ToArray() }).ConfigureAwait(false);
 
@@ -52,7 +51,7 @@ public sealed class DbPickRepository(Database database) : IPickRepository
             _ => throw new ArgumentOutOfRangeException(nameof(status), status, null),
         };
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync($"SELECT * FROM picks WHERE status = @status ORDER BY {since}, id", new { status = status.Value }).ConfigureAwait(false);
+        var rows = await db.QueryAsync<PickRow>($"SELECT * FROM picks WHERE status = @status ORDER BY {since}, id", new { status = status.Value }).ConfigureAwait(false);
 
         return await HydrateAsync(db, rows).ConfigureAwait(false);
     }
@@ -60,7 +59,7 @@ public sealed class DbPickRepository(Database database) : IPickRepository
     public async Task<IReadOnlyDictionary<(string Location, string Sku), double>> ReservedAsync(CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync(
+        var rows = await db.QueryAsync<(string Location, string Sku, decimal Quantity)>(
             """
             SELECT pick_lines.location, pick_lines.sku, SUM(pick_lines.quantity) AS quantity
             FROM pick_lines JOIN picks ON picks.id = pick_lines.pick_id
@@ -69,7 +68,7 @@ public sealed class DbPickRepository(Database database) : IPickRepository
             """,
             new { open = PickStatus.Open.Value }).ConfigureAwait(false);
 
-        return rows.ToDictionary(row => (row.GetString("location"), row.GetString("sku")), row => row.GetDouble("quantity"));
+        return rows.ToDictionary(row => (row.Location, row.Sku), row => (double)row.Quantity);
     }
 
     public async Task<Pick> SaveAsync(Pick pick, CancellationToken cancellationToken = default)
@@ -80,9 +79,9 @@ public sealed class DbPickRepository(Database database) : IPickRepository
             orderNumber = pick.OrderNumber,
             client = pick.Client,
             status = pick.Status.Value,
-            createdAt = DbValues.Local(pick.CreatedAt),
-            pickedAt = DbValues.Local(pick.PickedAt),
-            loadedAt = DbValues.Local(pick.LoadedAt),
+            createdAt = pick.CreatedAt,
+            pickedAt = pick.PickedAt,
+            loadedAt = pick.LoadedAt,
             picker = pick.Picker,
             version = pick.Version,
         };
@@ -143,48 +142,81 @@ public sealed class DbPickRepository(Database database) : IPickRepository
     }
 
     private static async Task<Pick?> FindAsync(DbSession db, int id) =>
-        (await HydrateAsync(db, await db.RowsAsync("SELECT * FROM picks WHERE id = @id", new { id }).ConfigureAwait(false)).ConfigureAwait(false))
+        (await HydrateAsync(db, await db.QueryAsync<PickRow>("SELECT * FROM picks WHERE id = @id", new { id }).ConfigureAwait(false)).ConfigureAwait(false))
              is [var first, ..] ? first : null;
 
-    private static async Task<IReadOnlyList<Pick>> HydrateAsync(DbSession db, IReadOnlyList<Row> rows)
+    private static async Task<IReadOnlyList<Pick>> HydrateAsync(DbSession db, IReadOnlyList<PickRow> rows)
     {
         if (rows.Count == 0)
         {
             return [];
         }
-        var lines = (await db.RowsAsync(
+        var lines = (await db.QueryAsync<LineRow>(
                 "SELECT * FROM pick_lines WHERE pick_id = ANY(@ids) ORDER BY position",
-                new { ids = rows.Select(r => (long)r.GetInt32("id")).ToArray() }).ConfigureAwait(false))
+                new { ids = rows.Select(r => r.Id).ToArray() }).ConfigureAwait(false))
             .ToLookup(
-                line => line.GetInt32("pick_id"),
-                line => new PickLine(
-                    line.GetString("sku"),
-                    line.GetString("name"),
-                    line.GetString("unit"),
-                    line.GetDouble("quantity"),
-                    line.GetStringOrNull("location"),
-                    line.GetDoubleOrNull("picked")));
+                line => line.PickId,
+                line => new PickLine(line.Sku, line.Name, line.Unit, (double)line.Quantity, line.Location, (double?)line.Picked));
 
         List<Pick> picks = [];
         foreach (var row in rows)
         {
-            if (PickStatus.TryFrom(row.GetString("status")) is { } status) // o stare necunoscută (date vechi): lăsată deoparte
+            if (PickStatus.TryFrom(row.Status) is { } status) // o stare pe care aplicația n-o cunoaște: lăsată deoparte
             {
-                var id = row.GetInt32("id");
                 picks.Add(new Pick(
-                    id,
-                    row.GetString("order_number"),
-                    row.GetString("client"),
+                    checked((int)row.Id),
+                    row.OrderNumber,
+                    row.Client,
                     status,
-                    [.. lines[id]],
-                    row.GetTime("created_at"),
-                    row.GetTimeOrNull("picked_at"),
-                    row.GetTimeOrNull("loaded_at"),
-                    row.GetString("picker"),
-                    row.GetInt32("version")));
+                    [.. lines[row.Id]],
+                    row.CreatedAt,
+                    row.PickedAt,
+                    row.LoadedAt,
+                    row.Picker,
+                    row.Version));
             }
         }
 
         return picks;
+    }
+
+    /// <summary>Un rând din picks.</summary>
+    private sealed record PickRow
+    {
+        public long Id { get; init; }
+
+        public required string OrderNumber { get; init; }
+
+        public required string Client { get; init; }
+
+        public required string Status { get; init; }
+
+        public DateTimeOffset CreatedAt { get; init; }
+
+        public DateTimeOffset? PickedAt { get; init; }
+
+        public DateTimeOffset? LoadedAt { get; init; }
+
+        public string Picker { get; init; } = "";
+
+        public int Version { get; init; }
+    }
+
+    /// <summary>Un rând din pick_lines.</summary>
+    private sealed record LineRow
+    {
+        public long PickId { get; init; }
+
+        public required string Sku { get; init; }
+
+        public required string Name { get; init; }
+
+        public required string Unit { get; init; }
+
+        public decimal Quantity { get; init; }
+
+        public string? Location { get; init; }
+
+        public decimal? Picked { get; init; }
     }
 }

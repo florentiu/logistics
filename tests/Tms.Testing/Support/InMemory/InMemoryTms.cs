@@ -79,12 +79,11 @@ public sealed class InMemoryTms
     public static IReadOnlyList<string> WindowNumbers() =>
     [
         .. TestData.Orders()
-            .Where(o => o.GetDateTime("received_at") >= new DateTime(2026, 11, 17, 16, 0, 0) && o.GetDateTime("received_at") < new DateTime(2026, 11, 18, 16, 0, 0))
-            .OrderBy(o => o.GetDateTime("received_at"))
-            .Select(o => o.GetString("number")),
+            .Where(o => o.ReceivedAt >= new DateTime(2026, 11, 17, 16, 0, 0) && o.ReceivedAt < new DateTime(2026, 11, 18, 16, 0, 0))
+            .Select(o => o.Number),
     ];
 
-    /// <summary>Câteva mutări ale dispecerului, ca să trecem și prin drumul „manual” (loadMoves din PHP).</summary>
+    /// <summary>Câteva mutări ale dispecerului, ca să trecem și prin drumul „manual”.</summary>
     public static async Task<IReadOnlyDictionary<string, string>> MoveLikeFixture(PlanService service)
     {
         var numbers = WindowNumbers();

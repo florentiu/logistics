@@ -18,16 +18,16 @@ public sealed class DbArrivalRepository(Database database) : IArrivalRepository
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
 
-        return (await HydrateAsync(db, await db.RowsAsync("SELECT * FROM arrivals WHERE number = @number", new { number }).ConfigureAwait(false)).ConfigureAwait(false))
+        return (await HydrateAsync(db, await db.QueryAsync<ArrivalRow>("SELECT * FROM arrivals WHERE number = @number", new { number }).ConfigureAwait(false)).ConfigureAwait(false))
              is [var first, ..] ? first : null;
     }
 
     public async Task<IReadOnlyList<Arrival>> OfDayAsync(DateOnly date, CancellationToken cancellationToken = default)
     {
-        var (start, end) = DbValues.WholeDay(date);
+        var (start, end) = RomanianClock.Day(date);
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync(
-            "SELECT * FROM arrivals WHERE expected_at >= @start AND expected_at <= @end ORDER BY expected_at, id",
+        var rows = await db.QueryAsync<ArrivalRow>(
+            "SELECT * FROM arrivals WHERE expected_at >= @start AND expected_at < @end ORDER BY expected_at, id",
             new { start, end }).ConfigureAwait(false);
 
         return await HydrateAsync(db, rows).ConfigureAwait(false);
@@ -36,7 +36,7 @@ public sealed class DbArrivalRepository(Database database) : IArrivalRepository
     public async Task<Arrival?> UnloadingAtAsync(int dock, CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync(
+        var rows = await db.QueryAsync<ArrivalRow>(
             "SELECT * FROM arrivals WHERE dock = @dock AND status = @unloading",
             new { dock, unloading = ArrivalStatus.Unloading.Value }).ConfigureAwait(false);
 
@@ -46,7 +46,7 @@ public sealed class DbArrivalRepository(Database database) : IArrivalRepository
     public async Task<IReadOnlyList<Arrival>> WithOpenIssuesAsync(CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync(
+        var rows = await db.QueryAsync<ArrivalRow>(
             """
             SELECT * FROM arrivals
             WHERE status = ANY(@done) AND resolved_at IS NULL
@@ -69,17 +69,17 @@ public sealed class DbArrivalRepository(Database database) : IArrivalRepository
             number = arrival.Number,
             supplier = arrival.Supplier,
             supplierCui = arrival.SupplierCui,
-            expectedAt = DbValues.Local(arrival.ExpectedAt),
+            expectedAt = arrival.ExpectedAt,
             slotMinutes = arrival.SlotMinutes,
             dock = arrival.Dock,
             plate = arrival.Plate,
             status = arrival.Status.Value,
-            announcedAt = DbValues.Local(arrival.AnnouncedAt),
-            arrivedAt = DbValues.Local(arrival.ArrivedAt),
-            dockedAt = DbValues.Local(arrival.DockedAt),
-            receivedAt = DbValues.Local(arrival.ReceivedAt),
-            departedAt = DbValues.Local(arrival.DepartedAt),
-            resolvedAt = DbValues.Local(arrival.ResolvedAt),
+            announcedAt = arrival.AnnouncedAt,
+            arrivedAt = arrival.ArrivedAt,
+            dockedAt = arrival.DockedAt,
+            receivedAt = arrival.ReceivedAt,
+            departedAt = arrival.DepartedAt,
+            resolvedAt = arrival.ResolvedAt,
             resolution = arrival.Resolution,
         };
 
@@ -138,56 +138,103 @@ public sealed class DbArrivalRepository(Database database) : IArrivalRepository
     }
 
     private static async Task<Arrival?> FindAsync(DbSession db, int id) =>
-        (await HydrateAsync(db, await db.RowsAsync("SELECT * FROM arrivals WHERE id = @id", new { id }).ConfigureAwait(false)).ConfigureAwait(false))
+        (await HydrateAsync(db, await db.QueryAsync<ArrivalRow>("SELECT * FROM arrivals WHERE id = @id", new { id }).ConfigureAwait(false)).ConfigureAwait(false))
              is [var first, ..] ? first : null;
 
-    private static async Task<IReadOnlyList<Arrival>> HydrateAsync(DbSession db, IReadOnlyList<Row> rows)
+    private static async Task<IReadOnlyList<Arrival>> HydrateAsync(DbSession db, IReadOnlyList<ArrivalRow> rows)
     {
         if (rows.Count == 0)
         {
             return [];
         }
-        var lines = (await db.RowsAsync(
+        var lines = (await db.QueryAsync<LineRow>(
                 "SELECT * FROM arrival_lines WHERE arrival_id = ANY(@ids) ORDER BY position",
-                new { ids = rows.Select(r => (long)r.GetInt32("id")).ToArray() }).ConfigureAwait(false))
+                new { ids = rows.Select(r => r.Id).ToArray() }).ConfigureAwait(false))
             .ToLookup(
-                line => line.GetInt32("arrival_id"),
-                line => new ArrivalLine(
-                    line.GetString("code"),
-                    line.GetString("name"),
-                    line.GetString("unit"),
-                    line.GetDouble("expected"),
-                    line.GetDoubleOrNull("received"),
-                    line.GetDouble("damaged")));
+                line => line.ArrivalId,
+                line => new ArrivalLine(line.Code, line.Name, line.Unit, (double)line.Expected, (double?)line.Received, (double)line.Damaged));
 
         List<Arrival> arrivals = [];
         foreach (var row in rows)
         {
-            if (ArrivalStatus.TryFrom(row.GetString("status")) is not { } status)
+            if (ArrivalStatus.TryFrom(row.Status) is not { } status)
             {
-                continue; // o stare necunoscută (date vechi): lăsată deoparte
+                continue; // o stare pe care aplicația n-o cunoaște: lăsată deoparte
             }
-            var id = row.GetInt32("id");
             arrivals.Add(new Arrival(
-                Id: id,
-                Number: row.GetString("number"),
-                Supplier: row.GetString("supplier"),
-                SupplierCui: row.GetStringOrNull("supplier_cui"),
-                ExpectedAt: row.GetTime("expected_at"),
-                SlotMinutes: row.GetInt32("slot_minutes"),
-                Dock: row.GetInt32OrNull("dock"),
-                Plate: row.GetStringOrNull("plate"),
-                Lines: [.. lines[id]],
+                Id: checked((int)row.Id),
+                Number: row.Number,
+                Supplier: row.Supplier,
+                SupplierCui: row.SupplierCui,
+                ExpectedAt: row.ExpectedAt,
+                SlotMinutes: row.SlotMinutes,
+                Dock: row.Dock,
+                Plate: row.Plate,
+                Lines: [.. lines[row.Id]],
                 Status: status,
-                AnnouncedAt: row.GetTime("announced_at"),
-                ArrivedAt: row.GetTimeOrNull("arrived_at"),
-                DockedAt: row.GetTimeOrNull("docked_at"),
-                ReceivedAt: row.GetTimeOrNull("received_at"),
-                DepartedAt: row.GetTimeOrNull("departed_at"),
-                ResolvedAt: row.GetTimeOrNull("resolved_at"),
-                Resolution: row.GetString("resolution")));
+                AnnouncedAt: row.AnnouncedAt,
+                ArrivedAt: row.ArrivedAt,
+                DockedAt: row.DockedAt,
+                ReceivedAt: row.ReceivedAt,
+                DepartedAt: row.DepartedAt,
+                ResolvedAt: row.ResolvedAt,
+                Resolution: row.Resolution));
         }
 
         return arrivals;
+    }
+
+    /// <summary>Un rând din arrivals.</summary>
+    private sealed record ArrivalRow
+    {
+        public long Id { get; init; }
+
+        public required string Number { get; init; }
+
+        public required string Supplier { get; init; }
+
+        public string? SupplierCui { get; init; }
+
+        public DateTimeOffset ExpectedAt { get; init; }
+
+        public short SlotMinutes { get; init; }
+
+        public short? Dock { get; init; }
+
+        public string? Plate { get; init; }
+
+        public required string Status { get; init; }
+
+        public DateTimeOffset AnnouncedAt { get; init; }
+
+        public DateTimeOffset? ArrivedAt { get; init; }
+
+        public DateTimeOffset? DockedAt { get; init; }
+
+        public DateTimeOffset? ReceivedAt { get; init; }
+
+        public DateTimeOffset? DepartedAt { get; init; }
+
+        public DateTimeOffset? ResolvedAt { get; init; }
+
+        public string Resolution { get; init; } = "";
+    }
+
+    /// <summary>Un rând din arrival_lines.</summary>
+    private sealed record LineRow
+    {
+        public long ArrivalId { get; init; }
+
+        public required string Code { get; init; }
+
+        public required string Name { get; init; }
+
+        public required string Unit { get; init; }
+
+        public decimal Expected { get; init; }
+
+        public decimal? Received { get; init; }
+
+        public decimal Damaged { get; init; }
     }
 }

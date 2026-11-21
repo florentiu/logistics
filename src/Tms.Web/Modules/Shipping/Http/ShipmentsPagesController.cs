@@ -29,7 +29,7 @@ public sealed class ShipmentsPagesController(ShippingService shipping, ShipmentS
 
         var filter = ShipmentSearch.Filter(chosen?.Value, text, chosenCarrier);
         var pager = new Pager(Pager.CurrentPage(Request), PerPage, await search.CountAsync(filter, cancellationToken).ConfigureAwait(false), Url.Content("~/shipments"), Request.Query);
-        var rows = await search.RowsAsync(filter, PerPage, pager.Offset, cancellationToken).ConfigureAwait(false);
+        var rows = await search.FindAsync(filter, PerPage, pager.Offset, cancellationToken).ConfigureAwait(false);
 
         ViewData["Title"] = "Expedieri";
 
@@ -48,7 +48,7 @@ public sealed class ShipmentsPagesController(ShippingService shipping, ShipmentS
 
 /// <summary>
 /// O expediere din listă, cu clientul și localitatea comenzii (dacă mai există comanda). O stare
-/// necunoscută e „Anulată”, ca în PHP.
+/// pe care aplicația n-o cunoaște apare ca „Anulată”.
 /// </summary>
 public sealed record ShipmentRow(
     int Id,
@@ -61,25 +61,25 @@ public sealed record ShipmentRow(
     string? Awb,
     string? TrackingUrl,
     ShipmentStatus Status,
-    DateTime UpdatedAt,
+    DateTimeOffset UpdatedAt,
     CarrierRequest? Pending = null)
 {
-    public static ShipmentRow From(Row row) => new(
-        row.GetInt32("id"),
-        row.GetString("order_number"),
-        row.GetStringOrNull("client"),
-        row.GetStringOrNull("city"),
-        row.GetStringOrNull("county"),
-        row.GetString("carrier_id"),
-        row.GetInt32("parcels"),
-        row.GetStringOrNull("awb"),
-        row.GetStringOrNull("tracking_url"),
-        ShipmentStatus.TryFrom(row.GetString("status")) ?? ShipmentStatus.Cancelled,
-        row.GetDateTime("updated_at"),
-        DbShipmentRepository.PendingFrom(row));
+    public static ShipmentRow From(ShipmentRecord row) => new(
+        checked((int)row.Id),
+        row.OrderNumber,
+        row.Client,
+        row.City,
+        row.County,
+        row.CarrierId,
+        row.Parcels,
+        row.Awb,
+        row.TrackingUrl,
+        ShipmentStatus.TryFrom(row.Status) ?? ShipmentStatus.Cancelled,
+        row.UpdatedAt,
+        row.Pending);
 
     /// <summary>Localitatea, cu județul („Cluj-Napoca, Cluj”), sau nimic.</summary>
-    public string? Place => !string.IsNullOrEmpty(City) && City != "0" ? $"{City}, {County}" : null;
+    public string? Place => !string.IsNullOrEmpty(City) ? $"{City}, {County}" : null;
 }
 
 /// <summary>Pagina Expedieri.</summary>

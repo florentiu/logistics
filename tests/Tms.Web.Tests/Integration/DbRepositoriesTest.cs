@@ -51,13 +51,18 @@ public sealed class DbRepositoriesTest(TestDatabase database) : IAsyncLifetime
         var first = day.Plan.Orders[0];
 
         await plans.SaveSnapshotAsync(day.Date, At("2026-11-18 18:40:00"), day.Plan.Orders);
-        await database.ExecuteAsync("INSERT INTO plan_items (plan_date, order_number, method, reason) VALUES ('2026-11-10', 'CMD-VECHE', 'Metodă veche!', '—')");
+        // un plan vechi, cu un transportator scos între timp din Setări
+        await database.ExecuteAsync(
+            """
+            INSERT INTO plans (plan_date, confirmed_at) VALUES ('2026-11-10', '2026-11-10 18:00:00');
+            INSERT INTO plan_items (plan_date, order_number, method, reason) VALUES ('2026-11-10', 'CMD-VECHE', 'Metodă veche!', '—');
+            """);
 
         Assert.Equal(At("2026-11-18 18:40:00"), await plans.ConfirmedAtAsync(day.Date));
         Assert.Null(await plans.ConfirmedAtAsync(new DateOnly(2026, 11, 17)));
 
         var found = await plans.ConfirmedLanesAsync([first.Order.Number, "CMD-VECHE"]);
-        Assert.Equal([first.Order.Number], found.Keys); // o coloană care nu se poate citi se lasă deoparte
+        Assert.Equal([first.Order.Number], found.Keys); // transportatorul care nu mai există se lasă deoparte
         Assert.Equal(new ConfirmedLane(first.Lane, first.Reason), found[first.Order.Number]);
 
         Assert.Equal(day.Plan.NumbersIn("curier"), await plans.ConfirmedNumbersInAsync("curier"));

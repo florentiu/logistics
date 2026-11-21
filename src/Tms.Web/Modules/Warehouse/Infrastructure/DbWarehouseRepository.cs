@@ -75,7 +75,7 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
     public async Task<IReadOnlyList<Location>> LocationsAsync(CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync(
+        var rows = await db.QueryAsync<LocationRow>(
             // rafturile întâi, apoi recepția și expedierea
             """
             SELECT * FROM locations
@@ -83,15 +83,15 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
             """,
             new { receiving = Location.ReceivingCode, dispatch = Location.DispatchCode }).ConfigureAwait(false);
 
-        return [.. rows.Select(ToLocation)];
+        return [.. rows.Select(row => row.ToLocation())];
     }
 
     public async Task<Location?> LocationAsync(string code, CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var row = await db.RowAsync("SELECT * FROM locations WHERE code = @code", new { code }).ConfigureAwait(false);
+        var row = await db.FirstOrDefaultAsync<LocationRow>("SELECT * FROM locations WHERE code = @code", new { code }).ConfigureAwait(false);
 
-        return row is null ? null : ToLocation(row);
+        return row?.ToLocation();
     }
 
     public async Task SaveLocationAsync(Location location, CancellationToken cancellationToken = default)
@@ -136,7 +136,7 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
             """,
             new
             {
-                at = DbValues.Local(move.At),
+                at = move.At,
                 kind = move.Kind.Value,
                 productCode = move.ProductCode,
                 productName = move.ProductName,
@@ -162,37 +162,37 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
     public Task<IReadOnlyList<StockMove>> ReceiptsBetweenAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default) =>
         MovesAsync(
             "SELECT * FROM stock_moves WHERE kind = @receipt AND at > @from AND at <= @to ORDER BY at, id",
-            new { receipt = MoveKind.Receipt.Value, from = DbValues.Local(from), to = DbValues.Local(to) },
+            new { receipt = MoveKind.Receipt.Value, from, to },
             cancellationToken);
 
     public Task<IReadOnlyList<StockMove>> MovesOnAsync(DateOnly day, CancellationToken cancellationToken = default)
     {
-        var (start, end) = DbValues.WholeDay(day);
+        var (start, end) = RomanianClock.Day(day);
 
-        return MovesAsync("SELECT * FROM stock_moves WHERE at >= @start AND at <= @end ORDER BY at DESC, id DESC", new { start, end }, cancellationToken);
+        return MovesAsync("SELECT * FROM stock_moves WHERE at >= @start AND at < @end ORDER BY at DESC, id DESC", new { start, end }, cancellationToken);
     }
 
     private async Task<IReadOnlyList<StockMove>> MovesAsync(string sql, object parameters, CancellationToken cancellationToken)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync(sql, parameters).ConfigureAwait(false);
+        var rows = await db.QueryAsync<MoveRow>(sql, parameters).ConfigureAwait(false);
 
         List<StockMove> moves = [];
         foreach (var row in rows)
         {
-            if (MoveKind.TryFrom(row.GetString("kind")) is { } kind) // un fel de mișcare necunoscut (date vechi): lăsat deoparte
+            if (MoveKind.TryFrom(row.Kind) is { } kind) // un fel de mișcare pe care aplicația n-o cunoaște: lăsat deoparte
             {
                 moves.Add(new StockMove(
-                    row.GetTime("at"),
+                    row.At,
                     kind,
-                    row.GetString("product_code"),
-                    row.GetString("product_name"),
-                    row.GetString("unit"),
-                    row.GetDouble("quantity"),
-                    row.GetStringOrNull("from_location"),
-                    row.GetStringOrNull("to_location"),
-                    row.GetString("reference"),
-                    row.GetString("user_name")));
+                    row.ProductCode,
+                    row.ProductName,
+                    row.Unit,
+                    (double)row.Quantity,
+                    row.FromLocation,
+                    row.ToLocation,
+                    row.Reference,
+                    row.UserName));
             }
         }
 
@@ -206,10 +206,10 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
     /// </summary>
     private static async Task<List<Lot>> TakeAsync(DbSession db, string location, StockMove move)
     {
-        var rows = await db.RowsAsync(
+        var rows = await db.QueryAsync<(long Id, decimal Quantity, DateTimeOffset Since)>(
             "SELECT id, quantity, since FROM stock WHERE location = @location AND product_code = @productCode ORDER BY since FOR UPDATE",
             new { location, productCode = move.ProductCode }).ConfigureAwait(false);
-        var available = rows.Sum(row => row.GetDouble("quantity"));
+        var available = rows.Sum(row => (double)row.Quantity);
         if (available - move.Quantity < -Epsilon)
         {
             throw new InvalidStockMoveException(
@@ -224,8 +224,8 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
             {
                 break;
             }
-            var id = row["id"];
-            var quantity = row.GetDouble("quantity");
+            var id = row.Id;
+            var quantity = (double)row.Quantity;
             var take = Math.Min(need, quantity);
             if (quantity - take <= Epsilon)
             {
@@ -236,7 +236,7 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
             {
                 await db.ExecuteAsync("UPDATE stock SET quantity = @rest WHERE id = @id", new { id, rest = Rounding.Round(quantity - take, 3) }).ConfigureAwait(false);
             }
-            taken.Add(new Lot(row.GetTime("since"), take));
+            taken.Add(new Lot(row.Since, take));
             need -= take;
         }
 
@@ -265,30 +265,58 @@ public sealed class DbWarehouseRepository(Database database) : IWarehouseReposit
                 productName = move.ProductName,
                 unit = move.Unit,
                 quantity,
-                since = DbValues.Local(lot.Since),
+                since = lot.Since,
             }).ConfigureAwait(false);
     }
 
     private async Task<IReadOnlyList<StockItem>> ItemsAsync(string sql, object? parameters, CancellationToken cancellationToken)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync(sql, parameters).ConfigureAwait(false);
+        var rows = await db.QueryAsync<(string Location, string ProductCode, string ProductName, string Unit, decimal Quantity, DateTimeOffset Since)>(sql, parameters).ConfigureAwait(false);
 
-        return
-        [
-            .. rows.Select(row => new StockItem(
-                row.GetString("location"),
-                row.GetString("product_code"),
-                row.GetString("product_name"),
-                row.GetString("unit"),
-                row.GetDouble("quantity"),
-                row.GetTime("since"))),
-        ];
+        return [.. rows.Select(row => new StockItem(row.Location, row.ProductCode, row.ProductName, row.Unit, (double)row.Quantity, row.Since))];
     }
-
-    private static Location ToLocation(Row row) =>
-        new(row.GetString("code"), row.GetString("rack_row"), row.GetInt32("rack_column"), row.GetInt32("rack_level"), row.GetStringOrNull("blocked_reason"));
 
     /// <summary>Marfa unui lot luată dintr-o locație: ora recepției ei și cât.</summary>
     private readonly record struct Lot(DateTimeOffset Since, double Quantity);
+
+    /// <summary>Un rând din locations.</summary>
+    private sealed record LocationRow
+    {
+        public required string Code { get; init; }
+
+        public string RackRow { get; init; } = "";
+
+        public short RackColumn { get; init; }
+
+        public short RackLevel { get; init; }
+
+        public string? BlockedReason { get; init; }
+
+        public Location ToLocation() => new(Code, RackRow, RackColumn, RackLevel, BlockedReason);
+    }
+
+    /// <summary>Un rând din stock_moves.</summary>
+    private sealed record MoveRow
+    {
+        public DateTimeOffset At { get; init; }
+
+        public required string Kind { get; init; }
+
+        public required string ProductCode { get; init; }
+
+        public required string ProductName { get; init; }
+
+        public required string Unit { get; init; }
+
+        public decimal Quantity { get; init; }
+
+        public string? FromLocation { get; init; }
+
+        public string? ToLocation { get; init; }
+
+        public string Reference { get; init; } = "";
+
+        public required string UserName { get; init; }
+    }
 }

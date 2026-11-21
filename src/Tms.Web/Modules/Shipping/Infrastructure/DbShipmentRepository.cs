@@ -1,32 +1,31 @@
-using Tms.Shared;
 using Tms.Shipping;
 using Tms.Web.Infrastructure;
 
 namespace Tms.Web.Modules.Shipping.Infrastructure;
 
 /// <summary>
-/// Expedierile (shipments) și pașii lor (shipment_events). Un rând cu o stare care nu mai
-/// există (date vechi) se lasă deoparte.
+/// Expedierile (shipments) și pașii lor (shipment_events). Un rând cu o stare pe care aplicația
+/// n-o cunoaște se lasă deoparte.
 /// </summary>
 public sealed class DbShipmentRepository(Database database) : IShipmentRepository
 {
     public async Task<Shipment?> FindAsync(int id, CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var row = await db.RowAsync("SELECT * FROM shipments WHERE id = @id", new { id }).ConfigureAwait(false);
+        var row = await db.FirstOrDefaultAsync<ShipmentRecord>("SELECT * FROM shipments WHERE id = @id", new { id }).ConfigureAwait(false);
 
-        return row is null ? null : FromRow(row);
+        return row?.ToShipment();
     }
 
     public async Task<IReadOnlyDictionary<string, Shipment>> ActiveForAsync(IReadOnlyCollection<string> orderNumbers, CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync(
+        var rows = await db.QueryAsync<ShipmentRecord>(
             "SELECT * FROM shipments WHERE order_number = ANY(@numbers) AND status <> @cancelled ORDER BY id",
             new { numbers = orderNumbers.ToArray(), cancelled = ShipmentStatus.Cancelled.Value }).ConfigureAwait(false);
 
         var found = new OrderedDictionary<string, Shipment>();
-        foreach (var shipment in rows.Select(FromRow).OfType<Shipment>())
+        foreach (var shipment in rows.Select(row => row.ToShipment()).OfType<Shipment>())
         {
             found[shipment.OrderNumber] = shipment;
         }
@@ -37,19 +36,19 @@ public sealed class DbShipmentRepository(Database database) : IShipmentRepositor
     public async Task<Shipment?> FindByAwbAsync(string awb, CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var row = await db.RowAsync("SELECT * FROM shipments WHERE awb = @awb ORDER BY id DESC LIMIT 1", new { awb }).ConfigureAwait(false);
+        var row = await db.FirstOrDefaultAsync<ShipmentRecord>("SELECT * FROM shipments WHERE awb = @awb ORDER BY id DESC LIMIT 1", new { awb }).ConfigureAwait(false);
 
-        return row is null ? null : FromRow(row);
+        return row?.ToShipment();
     }
 
     public async Task<IReadOnlyList<Shipment>> InProgressAsync(CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync(
+        var rows = await db.QueryAsync<ShipmentRecord>(
             "SELECT * FROM shipments WHERE awb IS NOT NULL AND status <> ALL(@final) ORDER BY id",
             new { final = Enum.GetValues<ShipmentStatus>().Where(s => s.IsFinal).Select(s => s.Value).ToArray() }).ConfigureAwait(false);
 
-        return [.. rows.Select(FromRow).OfType<Shipment>()];
+        return [.. rows.Select(row => row.ToShipment()).OfType<Shipment>()];
     }
 
     public async Task<Shipment> SaveAsync(Shipment shipment, CancellationToken cancellationToken = default)
@@ -63,12 +62,12 @@ public sealed class DbShipmentRepository(Database database) : IShipmentRepositor
             status = shipment.Status.Value,
             awb = shipment.Awb,
             parcels = shipment.Parcels,
-            createdAt = DbValues.Local(shipment.CreatedAt),
-            updatedAt = DbValues.Local(shipment.UpdatedAt),
+            createdAt = shipment.CreatedAt,
+            updatedAt = shipment.UpdatedAt,
             trackingUrl = shipment.TrackingUrl,
             externalRef = shipment.ExternalRef,
             carrierRequest = shipment.Pending?.Kind.Value,
-            carrierRequestAt = DbValues.Local(shipment.Pending?.At),
+            carrierRequestAt = shipment.Pending?.At,
             carrierRequestBy = shipment.Pending?.By,
             carrierRequestUnknown = shipment.Pending?.Unknown ?? false,
             version = shipment.Version,
@@ -116,9 +115,9 @@ public sealed class DbShipmentRepository(Database database) : IShipmentRepositor
             new
             {
                 shipmentId,
-                at = DbValues.Local(shipmentEvent.At),
+                at = shipmentEvent.At,
                 status = shipmentEvent.Status.Value,
-                note = Texts.Left(shipmentEvent.Note, 255),
+                note = shipmentEvent.Note,
                 source = shipmentEvent.Source.Value,
             }).ConfigureAwait(false);
     }
@@ -126,19 +125,20 @@ public sealed class DbShipmentRepository(Database database) : IShipmentRepositor
     public async Task<IReadOnlyList<ShipmentEvent>> EventsAsync(int shipmentId, CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync("SELECT * FROM shipment_events WHERE shipment_id = @shipmentId ORDER BY id", new { shipmentId }).ConfigureAwait(false);
+        var rows = await db.QueryAsync<(DateTimeOffset At, string Status, string Note, string Source)>(
+            "SELECT at, status, note, source FROM shipment_events WHERE shipment_id = @shipmentId ORDER BY id", new { shipmentId }).ConfigureAwait(false);
 
         List<ShipmentEvent> events = [];
         foreach (var row in rows)
         {
-            if (ShipmentStatus.TryFrom(row.GetString("status")) is { } status)
+            if (ShipmentStatus.TryFrom(row.Status) is { } status)
             {
                 events.Add(new ShipmentEvent(
-                    row.GetTime("at"),
+                    row.At,
                     status,
-                    row.GetString("note"),
+                    row.Note,
                     // sursa doar se ține minte (nu se arată nicăieri): una necunoscută e „manual”
-                    ShipmentEventSource.TryFrom(row.GetString("source")) ?? ShipmentEventSource.Manual));
+                    ShipmentEventSource.TryFrom(row.Source) ?? ShipmentEventSource.Manual));
             }
         }
 
@@ -148,42 +148,18 @@ public sealed class DbShipmentRepository(Database database) : IShipmentRepositor
     public async Task<IReadOnlyDictionary<ShipmentStatus, int>> CountsAsync(CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync("SELECT status, COUNT(*) AS n FROM shipments GROUP BY status").ConfigureAwait(false);
+        var rows = await db.QueryAsync<(string Status, int Count)>("SELECT status, COUNT(*)::int FROM shipments GROUP BY status").ConfigureAwait(false);
 
-        // doar stările cunoscute (în PHP le păstra pe toate, iar ShippingService le arăta doar pe acestea)
+        // doar stările cunoscute
         var counts = new Dictionary<ShipmentStatus, int>();
-        foreach (var row in rows)
+        foreach (var (name, count) in rows)
         {
-            if (ShipmentStatus.TryFrom(row.GetString("status")) is { } status)
+            if (ShipmentStatus.TryFrom(name) is { } status)
             {
-                counts[status] = row.GetInt32("n");
+                counts[status] = count;
             }
         }
 
         return counts;
     }
-
-    private static Shipment? FromRow(Row row) =>
-        ShipmentStatus.TryFrom(row.GetString("status")) is { } status
-            ? new Shipment(
-                row.GetInt32("id"),
-                row.GetString("order_number"),
-                row.GetDay("plan_date"),
-                row.GetString("carrier_id"),
-                status,
-                row.GetStringOrNull("awb"),
-                row.GetInt32("parcels"),
-                row.GetTime("created_at"),
-                row.GetTime("updated_at"),
-                row.GetStringOrNull("tracking_url"),
-                row.GetStringOrNull("external_ref"),
-                PendingFrom(row),
-                row.GetInt32("version"))
-            : null;
-
-    /// <summary>Cererea către transportator care așteaptă rezultatul (și pentru lista din pagina Expedieri).</summary>
-    internal static CarrierRequest? PendingFrom(Row row) =>
-        CarrierRequestKind.TryFrom(row.GetStringOrNull("carrier_request") ?? "") is { } kind
-            ? new CarrierRequest(kind, row.GetTime("carrier_request_at"), row.GetString("carrier_request_by"), row.GetInt32("carrier_request_unknown") == 1)
-            : null;
 }

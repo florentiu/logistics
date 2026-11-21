@@ -12,11 +12,11 @@ public sealed class DbRoadCache(Database database) : IRoadCache
     public async Task<IReadOnlyList<RoadDistance>> DistancesAsync(IReadOnlyList<string> keys, CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.RowsAsync(
-            "SELECT * FROM road_distances WHERE from_key = ANY(@keys) AND to_key = ANY(@keys) ORDER BY from_key, to_key",
+        var rows = await db.QueryAsync<(string FromKey, string ToKey, double Km, double Minutes)>(
+            "SELECT from_key, to_key, km, minutes FROM road_distances WHERE from_key = ANY(@keys) AND to_key = ANY(@keys) ORDER BY from_key, to_key",
             new { keys = keys.ToArray() }).ConfigureAwait(false);
 
-        return [.. rows.Select(row => new RoadDistance(row.GetString("from_key"), row.GetString("to_key"), row.GetDouble("km"), row.GetDouble("minutes")))];
+        return [.. rows.Select(row => new RoadDistance(row.FromKey, row.ToKey, row.Km, row.Minutes))];
     }
 
     public async Task SaveDistancesAsync(IReadOnlyList<string> keys, IReadOnlyList<RoadDistance> rows, CancellationToken cancellationToken = default)
@@ -40,18 +40,19 @@ public sealed class DbRoadCache(Database database) : IRoadCache
     public async Task<RoadRoute?> RouteAsync(string hash, CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var row = await db.RowAsync("SELECT km, minutes, geometry FROM road_routes WHERE route_key = @hash", new { hash }).ConfigureAwait(false);
-        if (row is null)
+        var found = await db.QueryAsync<(double Km, double Minutes, string Geometry)>(
+            "SELECT km, minutes, geometry FROM road_routes WHERE route_key = @hash", new { hash }).ConfigureAwait(false);
+        if (found is not [var row])
         {
             return null;
         }
 
         // geometria: [[lat, lng], ...]
-        var coords = row.GetJsonOrNull("geometry") is { ValueKind: JsonValueKind.Array } points
+        var coords = DbJson.Parse(row.Geometry) is { ValueKind: JsonValueKind.Array } points
             ? points.EnumerateArray().Select(p => new Point(p[0].GetDouble(), p[1].GetDouble())).ToList()
             : [];
 
-        return new RoadRoute(coords, row.GetDouble("km"), row.GetDouble("minutes"));
+        return new RoadRoute(coords, row.Km, row.Minutes);
     }
 
     public async Task SaveRouteAsync(string hash, RoadRoute route, DateTimeOffset createdAt, CancellationToken cancellationToken = default)
@@ -60,9 +61,9 @@ public sealed class DbRoadCache(Database database) : IRoadCache
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         await db.ExecuteAsync(
             """
-            INSERT INTO road_routes (route_key, km, minutes, geometry, created_at) VALUES (@hash, @km, @minutes, @geometry, @createdAt)
+            INSERT INTO road_routes (route_key, km, minutes, geometry, created_at) VALUES (@hash, @km, @minutes, @geometry::json, @createdAt)
             ON CONFLICT (route_key) DO UPDATE SET km = EXCLUDED.km, minutes = EXCLUDED.minutes, geometry = EXCLUDED.geometry, created_at = EXCLUDED.created_at
             """,
-            new { hash, km = route.Km, minutes = route.Minutes, geometry = geometry.ToJsonString(), createdAt = DbValues.Local(createdAt) }).ConfigureAwait(false);
+            new { hash, km = route.Km, minutes = route.Minutes, geometry = geometry.ToJsonString(), createdAt }).ConfigureAwait(false);
     }
 }

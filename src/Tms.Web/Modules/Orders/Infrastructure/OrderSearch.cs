@@ -16,28 +16,27 @@ public sealed record OrderTotals(int Orders, double Parcels, double VolumeM3);
 public sealed class OrderSearch(Database database)
 {
     /// <summary>
-    /// Ziua primirii (<paramref name="date"/>), textul căutat în număr, client și localitate
-    /// (fără să conteze literele mari), zona, și doar anumite numere (de exemplu după transport).
+    /// Ziua primirii (<paramref name="date"/>, în ora României), textul căutat în număr, client și
+    /// localitate (fără să conteze literele mari), zona, și doar anumite numere (de exemplu după
+    /// transport). Un text gol nu filtrează.
     /// </summary>
-    /// <remarks>Un text gol sau „0” nu filtrează, ca în PHP (unde „0” e fals).</remarks>
     public static OrderFilter Filter(DateOnly? date, string? search, string? zone, IReadOnlyCollection<string>? numbers = null)
     {
         List<string> where = [];
         var parameters = new DynamicParameters();
         if (date is { } day)
         {
-            var (start, end) = DbValues.WholeDay(day);
-            where.Add("received_at >= @start AND received_at <= @end");
+            var (start, end) = RomanianClock.Day(day);
+            where.Add("received_at >= @start AND received_at < @end");
             parameters.Add("start", start);
             parameters.Add("end", end);
         }
-        if (Given(search))
+        if (!string.IsNullOrEmpty(search))
         {
-            // ILIKE în PostgreSQL, ca whereLike din Laravel; textul nu e escapat: % și _ caută ca în PHP
-            where.Add("(number::text ILIKE @pattern OR client::text ILIKE @pattern OR city::text ILIKE @pattern)");
-            parameters.Add("pattern", $"%{search}%");
+            where.Add("(number ILIKE @pattern OR client ILIKE @pattern OR city ILIKE @pattern)");
+            parameters.Add("pattern", SqlText.Contains(search));
         }
-        if (Given(zone))
+        if (!string.IsNullOrEmpty(zone))
         {
             where.Add("zone = @zone");
             parameters.Add("zone", zone);
@@ -51,43 +50,41 @@ public sealed class OrderSearch(Database database)
         return new OrderFilter(where.Count > 0 ? string.Join(" AND ", where) : "TRUE", parameters);
     }
 
-    /// <summary>Rândurile filtrate, în ordinea dată, cel mult <paramref name="limit"/>, de la <paramref name="offset"/> (o pagină).</summary>
-    public async Task<IReadOnlyList<Row>> RowsAsync(OrderFilter filter, string orderBy, int? limit = null, string columns = "*", long offset = 0, CancellationToken cancellationToken = default)
+    /// <summary>Comenzile filtrate, în ordinea dată, cel mult <paramref name="limit"/>, de la <paramref name="offset"/> (o pagină).</summary>
+    public async Task<IReadOnlyList<OrderRecord>> FindAsync(OrderFilter filter, string orderBy, int? limit = null, long offset = 0, CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         var top = limit is { } n ? string.Create(CultureInfo.InvariantCulture, $" LIMIT {n}") : "";
         var skip = offset > 0 ? string.Create(CultureInfo.InvariantCulture, $" OFFSET {offset}") : "";
 
-        return await db.RowsAsync($"SELECT {columns} FROM orders WHERE {filter.Where} ORDER BY {orderBy}{top}{skip}", filter.Parameters).ConfigureAwait(false);
+        return await db.QueryAsync<OrderRecord>($"SELECT * FROM orders WHERE {filter.Where} ORDER BY {orderBy}{top}{skip}", filter.Parameters).ConfigureAwait(false);
     }
 
     /// <summary>Câte comenzi sunt, cu câte colete și ce volum, pe toate paginile.</summary>
     public async Task<OrderTotals> TotalsAsync(OrderFilter filter, CancellationToken cancellationToken = default)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var row = (await db.RowAsync(
-            $"SELECT COUNT(*) AS orders, COALESCE(SUM(volume_m3), 0) AS m3, COALESCE(SUM(parcels), 0) AS parcels FROM orders WHERE {filter.Where}",
-            filter.Parameters).ConfigureAwait(false))!;
 
-        return new OrderTotals(row.GetInt32("orders"), row.GetDouble("parcels"), row.GetDouble("m3"));
+        // pe constructorul lui OrderTotals: coloanele cu numele parametrilor
+        return (await db.FirstOrDefaultAsync<OrderTotals>(
+            $"SELECT COUNT(*)::int AS orders, COALESCE(SUM(parcels), 0)::float8 AS parcels, COALESCE(SUM(volume_m3), 0) AS volumem3 FROM orders WHERE {filter.Where}",
+            filter.Parameters).ConfigureAwait(false))!;
     }
 
-    /// <summary>Pentru API: pachetele citite din JSON, numerele ca numere, ora ca text.</summary>
-    public static JsonObject Present(Row row) => new()
+    /// <summary>Pentru API: pachetele ca listă, numerele ca numere, ora ca text.</summary>
+    public static JsonObject Present(OrderRecord order) => new()
     {
-        ["number"] = row.GetString("number"),
-        ["received_at"] = row.GetDateTime("received_at").ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
-        ["client"] = row.GetString("client"),
-        ["city"] = row.GetString("city"),
-        ["county"] = row.GetString("county"),
-        ["zone"] = row.GetString("zone"),
-        ["lat"] = row.GetDouble("lat"),
-        ["lng"] = row.GetDouble("lng"),
-        ["parcels"] = row.GetInt32("parcels"),
-        ["weight_kg"] = row.GetDouble("weight_kg"),
-        ["volume_m3"] = row.GetDouble("volume_m3"),
-        ["packages"] = row.GetJsonOrNull("packages") is { } packages ? JsonNode.Parse(packages.GetRawText()) : null,
+        ["number"] = order.Number,
+        ["received_at"] = order.ReceivedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+        ["client"] = order.Client,
+        ["city"] = order.City,
+        ["county"] = order.County,
+        ["zone"] = order.Zone,
+        ["lat"] = order.Lat,
+        ["lng"] = order.Lng,
+        ["parcels"] = order.Parcels,
+        ["weight_kg"] = order.WeightKg,
+        ["volume_m3"] = order.VolumeM3,
+        ["packages"] = JsonNode.Parse(order.Packages),
     };
-
-    private static bool Given(string? value) => !string.IsNullOrEmpty(value) && value != "0";
 }

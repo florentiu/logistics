@@ -1,5 +1,7 @@
 -- Se rulează pe baza dedicată testelor Playwright. Reface doar datele fictive ale acestui flux.
 BEGIN;
+-- orele scrise ca text sunt ora României (baza le ține ca momente)
+SET LOCAL TIME ZONE 'Europe/Bucharest';
 
 DELETE FROM history WHERE subject IN ('AV-E2E-DEP', 'CMD-E2E-DEP', 'AMB-E2E-DEP');
 DELETE FROM history WHERE action = 'load.done' AND subject = 'Platformă curierat' AND details::jsonb->>'plan' = '2026-11-20';

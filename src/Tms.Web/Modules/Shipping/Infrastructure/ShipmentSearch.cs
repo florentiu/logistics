@@ -1,6 +1,5 @@
 using System.Globalization;
 using Dapper;
-using Tms.Shared;
 using Tms.Web.Infrastructure;
 
 namespace Tms.Web.Modules.Shipping.Infrastructure;
@@ -15,41 +14,39 @@ public sealed class ShipmentSearch(Database database)
 
     /// <summary>
     /// O stare (sau null = toate), o parte din comandă, AWB sau client (fără să conteze literele
-    /// mari) și transportatorul.
+    /// mari) și transportatorul. Un text gol nu filtrează.
     /// </summary>
-    /// <remarks>Un text gol sau „0” nu filtrează, ca în PHP (unde „0” e fals).</remarks>
     public static ShipmentFilter Filter(string? status, string? search, string? carrier)
     {
         List<string> where = ["TRUE"];
         var parameters = new DynamicParameters();
-        if (Given(status))
+        if (!string.IsNullOrEmpty(status))
         {
             where.Add("shipments.status = @status");
             parameters.Add("status", status);
         }
-        if (Given(carrier))
+        if (!string.IsNullOrEmpty(carrier))
         {
             where.Add("shipments.carrier_id = @carrier");
             parameters.Add("carrier", carrier);
         }
-        if (Given(search))
+        if (!string.IsNullOrEmpty(search))
         {
-            // ILIKE, ca whereLike din Laravel; % și _ caută ca în PHP
-            where.Add("(shipments.order_number::text ILIKE @pattern OR shipments.awb::text ILIKE @pattern OR orders.client::text ILIKE @pattern)");
-            parameters.Add("pattern", $"%{search}%");
+            where.Add("(shipments.order_number ILIKE @pattern OR shipments.awb ILIKE @pattern OR orders.client ILIKE @pattern)");
+            parameters.Add("pattern", SqlText.Contains(search));
         }
 
         return new ShipmentFilter(string.Join(" AND ", where), parameters);
     }
 
     /// <summary>Expedierile filtrate, cele mai recente întâi: cel mult <paramref name="limit"/>, de la <paramref name="offset"/> (o pagină).</summary>
-    public async Task<IReadOnlyList<Row>> RowsAsync(ShipmentFilter filter, int? limit = null, long offset = 0, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ShipmentRecord>> FindAsync(ShipmentFilter filter, int? limit = null, long offset = 0, CancellationToken cancellationToken = default)
     {
         var top = limit is { } n ? string.Create(CultureInfo.InvariantCulture, $" LIMIT {n}") : "";
         var skip = offset > 0 ? string.Create(CultureInfo.InvariantCulture, $" OFFSET {offset}") : "";
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
 
-        return await db.RowsAsync(
+        return await db.QueryAsync<ShipmentRecord>(
             $"SELECT shipments.*, orders.client, orders.city, orders.county {From} WHERE {filter.Where} ORDER BY shipments.updated_at DESC, shipments.id DESC{top}{skip}",
             filter.Parameters).ConfigureAwait(false);
     }
@@ -59,8 +56,6 @@ public sealed class ShipmentSearch(Database database)
     {
         await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
 
-        return (await db.RowAsync($"SELECT COUNT(*) AS n {From} WHERE {filter.Where}", filter.Parameters).ConfigureAwait(false))!.GetInt32("n");
+        return await db.ValueAsync<int>($"SELECT COUNT(*)::int {From} WHERE {filter.Where}", filter.Parameters).ConfigureAwait(false);
     }
-
-    private static bool Given(string? value) => !string.IsNullOrEmpty(value) && value != "0";
 }
