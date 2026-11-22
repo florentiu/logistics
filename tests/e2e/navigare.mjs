@@ -1,20 +1,19 @@
 // Test în browser pentru navigarea fără reîncărcare (src/Logistics.Web/Assets/navigator.js).
 //
-//   LOGISTICS_URL=http://localhost:5000 LOGISTICS_EMAIL=admin@example.com LOGISTICS_PASSWORD=logistics-local npm run test:e2e
+//   LOGISTICS_URL=http://localhost:5000 npm run test:e2e
 //
-// Rulează pe aplicația pornită (după npm run build: dotnet run --project src/Logistics.Web), pe o
-// bază cu comenzi de azi și flotă. Intră prin contul firmei, cu un administrator din Keycloak-ul
-// local (docker compose up -d keycloak): emailul și parola lui de acolo. Nu salvează nimic.
+// Rulează pe o bază de test cu comenzi de azi și flotă. Folosește o sesiune de administrator
+// salvată din browser după autentificarea prin contul firmei (vezi README).
 // Folosește Chrome-ul instalat (CHROME_PATH, implicit cel de pe macOS).
 
+import { existsSync } from "node:fs";
 import { chromium } from "playwright-core";
 
 const base = (process.env.LOGISTICS_URL ?? "http://localhost:5000").replace(/\/$/, "");
-const email = process.env.LOGISTICS_EMAIL;
-const password = process.env.LOGISTICS_PASSWORD;
+const storageState = process.env.LOGISTICS_TEST_STORAGE_STATE ?? "TestResults/browser-auth.json";
 const chrome = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-if (!email || !password) {
-  console.error("Lipsesc LOGISTICS_EMAIL și LOGISTICS_PASSWORD (un administrator din Keycloak).");
+if (!existsSync(storageState)) {
+  console.error(`Sesiunea de test lipsește din ${storageState}. Salveaz-o cu Playwright după autentificare (vezi README).`);
   process.exit(2);
 }
 
@@ -29,7 +28,7 @@ const browser = await chromium.launch({
   headless: true,
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
-const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const context = await browser.newContext({ storageState, viewport: { width: 1440, height: 900 } });
 const page = await context.newPage();
 const errors = [];
 const webgl = [];
@@ -52,12 +51,10 @@ const path = () => page.evaluate(() => location.pathname);
 const samePage = () => page.evaluate(() => window.__faraReincarcare === true);
 
 try {
-  // prin contul firmei: butonul din pagina de login, formularul Keycloak, înapoi în aplicație
-  await page.goto(`${base}/login`);
-  await page.click('button[type="submit"]');
-  await page.fill("#username", email);
-  await page.fill("#password", password);
-  await Promise.all([page.waitForURL(`${base}/`), page.click("#kc-login")]);
+  await page.goto(`${base}/`);
+  if ((await path()) === "/login") {
+    throw new Error(`Sesiunea din ${storageState} a expirat sau aparține altei instanțe. Salvează o sesiune pentru ${base}.`);
+  }
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => (window.__faraReincarcare = true));
 

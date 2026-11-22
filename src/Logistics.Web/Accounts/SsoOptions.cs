@@ -4,8 +4,8 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 namespace Logistics.Web.Accounts;
 
 /// <summary>
-/// Furnizorul de identitate al firmei (OpenID Connect: Entra ID, ADFS, Okta, Keycloak), singurul
-/// drum în aplicație, din configurarea instalării: <c>Logistics:Sso:Authority</c>,
+/// Autentificarea firmei prin Microsoft Entra ID, configurată pentru un singur tenant:
+/// <c>Logistics:Sso:Authority</c>,
 /// <c>Logistics:Sso:ClientId</c>, <c>Logistics:Sso:ClientSecret</c> și, opțional,
 /// <c>Logistics:Sso:RoleClaim</c> (sau <c>Logistics__Sso__...</c>). Cine intră și cu ce rol
 /// hotărăște furnizorul (<see cref="SsoSignIn"/>). Fără ele, aplicația web nu pornește.
@@ -28,6 +28,8 @@ public sealed record SsoOptions
     /// <summary>Claim-ul cu rolurile, dacă nu se dă altul: cel al rolurilor de aplicație din Entra ID.</summary>
     public const string DefaultRoleClaim = "roles";
 
+    private static readonly Guid ConsumerTenant = new("9188040d-6c67-4c5b-b112-36a304b66dad");
+
     private SsoOptions(string authority, string clientId, string clientSecret, string roleClaim)
     {
         Authority = authority;
@@ -36,7 +38,7 @@ public sealed record SsoOptions
         RoleClaim = roleClaim;
     }
 
-    /// <summary>Emitentul OpenID Connect (de unde se citește <c>.well-known/openid-configuration</c>).</summary>
+    /// <summary>Adresa tenantului Entra ID (de unde se citește <c>.well-known/openid-configuration</c>).</summary>
     public string Authority { get; }
 
     public string ClientId { get; }
@@ -48,7 +50,7 @@ public sealed record SsoOptions
 
     /// <summary>Setările din configurare.</summary>
     /// <exception cref="InvalidOperationException">Setările lipsesc, sunt incomplete sau greșite.</exception>
-    public static SsoOptions Load(IConfiguration configuration, IHostEnvironment environment)
+    public static SsoOptions Load(IConfiguration configuration)
     {
         var authority = configuration[AuthoritySetting]?.Trim() ?? "";
         var clientId = configuration[ClientIdSetting]?.Trim() ?? "";
@@ -64,28 +66,47 @@ public sealed record SsoOptions
             throw new InvalidOperationException(
                 $"Se intră doar prin contul firmei, iar furnizorul de identitate nu e configurat: lipsește {string.Join(", ", missing)}. Vezi README, „Intrarea prin contul firmei”.");
         }
-        if (!Uri.TryCreate(authority, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps && !(uri.Scheme == Uri.UriSchemeHttp && environment.IsDevelopment()))
+        if (!IsEntraAuthority(authority))
         {
-            throw new InvalidOperationException($"{AuthoritySetting} trebuie să fie o adresă https (acum: „{authority}”).");
+            throw new InvalidOperationException($"{AuthoritySetting} trebuie să fie adresa unui tenant Microsoft Entra ID: https://login.microsoftonline.com/<tenant>/v2.0.");
         }
         if (roleClaim == "")
         {
             throw new InvalidOperationException($"{RoleClaimSetting} e gol: lasă-l nesetat pentru „{DefaultRoleClaim}”.");
         }
 
-        return new SsoOptions(authority, clientId, clientSecret, roleClaim ?? DefaultRoleClaim);
+        return new SsoOptions(authority.TrimEnd('/'), clientId, clientSecret, roleClaim ?? DefaultRoleClaim);
+    }
+
+    private static bool IsEntraAuthority(string authority)
+    {
+        if (!Uri.TryCreate(authority, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||
+            !string.Equals(uri.IdnHost, "login.microsoftonline.com", StringComparison.OrdinalIgnoreCase) ||
+            !uri.IsDefaultPort || uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0)
+        {
+            return false;
+        }
+
+        if (uri.AbsolutePath.TrimEnd('/').Split('/') is not ["", var tenant, "v2.0"])
+        {
+            return false;
+        }
+
+        return Guid.TryParseExact(tenant, "D", out var tenantId)
+            ? tenantId != ConsumerTenant
+            : tenant.Contains('.') && Uri.CheckHostName(tenant) == UriHostNameType.Dns;
     }
 
     /// <summary>
     /// Handler-ul OpenID Connect: fluxul cu cod și PKCE, claim-urile cu numele din token, iar
     /// identitatea primită ajunge în cookie-ul extern, de unde o ia <see cref="LoginController"/>.
     /// </summary>
-    public void Configure(OpenIdConnectOptions options, IHostEnvironment environment)
+    public void Configure(OpenIdConnectOptions options)
     {
         options.Authority = Authority;
         options.ClientId = ClientId;
         options.ClientSecret = ClientSecret;
-        options.RequireHttpsMetadata = !environment.IsDevelopment();
+        options.RequireHttpsMetadata = true;
         options.ResponseType = OpenIdConnectResponseType.Code;
         options.UsePkce = true;
         options.Scope.Clear();
@@ -94,7 +115,7 @@ public sealed record SsoOptions
         options.Scope.Add(OpenIdConnectScope.Email);
         options.SignInScheme = ExternalScheme;
         // ID token-ul ajunge în sesiune (SessionCookie.Properties): la ieșire e id_token_hint,
-        // ca furnizorul să închidă sesiunea fără să mai întrebe ce cont (Entra ID) sau dacă sigur (Keycloak)
+        // ca furnizorul să identifice sesiunea pe care trebuie să o închidă
         options.SaveTokens = true;
         options.SignOutScheme = SessionCookie.Scheme;
         options.GetClaimsFromUserInfoEndpoint = false;

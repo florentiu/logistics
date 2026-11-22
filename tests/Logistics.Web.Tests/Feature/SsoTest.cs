@@ -5,8 +5,6 @@ using Logistics.Web.Tests.Support;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Hosting.Internal;
 
 namespace Logistics.Web.Tests.Feature;
 
@@ -38,6 +36,7 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         var page = await (await browser.GetAsync("/login?ReturnUrl=%2Fhistory")).Content.ReadAsStringAsync();
         Assert.Contains("<form action=\"/login/sso?ReturnUrl=%2Fhistory\" method=\"post\">", page, StringComparison.Ordinal);
         Assert.Contains("Intră cu contul firmei", page, StringComparison.Ordinal);
+        Assert.Contains("Microsoft Entra ID", page, StringComparison.Ordinal);
         Assert.Contains("Pentru acces, contactează echipa IT a companiei.", page, StringComparison.Ordinal);
         Assert.DoesNotContain("type=\"password\"", page, StringComparison.Ordinal);
 
@@ -56,7 +55,7 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal("/history", done.RedirectsTo); // înapoi la pagina cerută înainte de login
         Assert.Equal("ana.pop@example.com admin", await WhoAmIAsync(admin));
         Assert.Equal(
-            """[{"id":1,"name":"Ana Pop","email":"ana.pop@example.com","role":"admin","login_provider":"https://login.example.com/firma/v2.0","provider_key":"ana-sub"}]""",
+            $$"""[{"id":1,"name":"Ana Pop","email":"ana.pop@example.com","role":"admin","login_provider":"{{FakeIdentityProvider.DefaultIssuer}}","provider_key":"ana-sub"}]""",
             (await UsersAsync()).ToJsonString());
 
         // rolul din token hotărăște ce poate face: adminul schimbă Setările, dispecerul nu
@@ -251,7 +250,7 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
             await Provider.SignInAsync(browser, Admin);
         }
 
-        using var entra = new FakeIdentityProvider("https://login.example.com/firma-noua/v2.0");
+        using var entra = new FakeIdentityProvider(FakeIdentityProvider.OtherIssuer);
         await using var moved = new TestApp(identityProvider: entra);
         using var again = moved.Browser();
         using var refused = await entra.SignInAsync(again, Admin);
@@ -326,24 +325,42 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
-    public void TheProviderIsOnHttpsOutsideDevelopmentAndCommandsDoNotNeedIt()
+    public void TheAuthorityMustIdentifyASpecificEntraTenantOverHttps()
     {
-        var plain = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            [SsoOptions.AuthoritySetting] = "http://localhost:8180/realms/logistics",
+            [SsoOptions.AuthoritySetting] = FakeIdentityProvider.DefaultIssuer,
             [SsoOptions.ClientIdSetting] = "logistics",
             [SsoOptions.ClientSecretSetting] = "secret",
         }).Build();
-        var production = new HostingEnvironment { EnvironmentName = Environments.Production };
-        var development = new HostingEnvironment { EnvironmentName = Environments.Development };
 
-        Assert.StartsWith("Logistics:Sso:Authority trebuie să fie o adresă https", Assert.Throws<InvalidOperationException>(() => SsoOptions.Load(plain, production)).Message, StringComparison.Ordinal);
-        Assert.Equal("http://localhost:8180/realms/logistics", SsoOptions.Load(plain, development).Authority); // Keycloak local
+        Assert.Equal(FakeIdentityProvider.DefaultIssuer, SsoOptions.Load(configuration).Authority);
+        const string domainAuthority = "https://login.microsoftonline.com/firma.onmicrosoft.com/v2.0";
+        configuration[SsoOptions.AuthoritySetting] = domainAuthority + "/";
+        Assert.Equal(domainAuthority, SsoOptions.Load(configuration).Authority);
 
-        // o comandă din terminal, de exemplu migrate, pornește fără furnizor
+        foreach (var authority in new[]
+        {
+            "http://login.microsoftonline.com/firma.onmicrosoft.com/v2.0",
+            "https://login.example.com/firma.onmicrosoft.com/v2.0",
+            "https://login.microsoftonline.com.example.com/firma.onmicrosoft.com/v2.0",
+            "https://login.microsoftonline.com/common/v2.0",
+            "https://login.microsoftonline.com/organizations/v2.0",
+            "https://login.microsoftonline.com/consumers/v2.0",
+            "https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0",
+            "https://login.microsoftonline.com/firma.onmicrosoft.com",
+        })
+        {
+            configuration[SsoOptions.AuthoritySetting] = authority;
+            Assert.StartsWith("Logistics:Sso:Authority trebuie să fie adresa unui tenant Microsoft Entra ID", Assert.Throws<InvalidOperationException>(() => SsoOptions.Load(configuration)).Message, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void TerminalCommandsDoNotNeedTheEntraConfiguration()
+    {
         var none = new ConfigurationBuilder().Build();
-        Assert.Contains("lipsește Logistics:Sso:Authority, Logistics:Sso:ClientId, Logistics:Sso:ClientSecret.", Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddAccounts(none, production)).Message, StringComparison.Ordinal);
-        using var services = new ServiceCollection().AddAccounts(none, production, command: true).BuildServiceProvider();
+        using var services = new ServiceCollection().AddAccounts(none, command: true).BuildServiceProvider();
         Assert.Null(services.GetService<SsoOptions>());
     }
 

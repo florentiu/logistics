@@ -21,7 +21,7 @@ if (!command)
         options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
 }
 builder.Services.AddKeys(builder.Configuration, builder.Environment, command);
-builder.Services.AddAccounts(builder.Configuration, builder.Environment, command);
+builder.Services.AddAccounts(builder.Configuration, command);
 builder.Services.AddModules();
 builder.Services.AddPages();
 builder.Services.AddControllersWithViews(options =>

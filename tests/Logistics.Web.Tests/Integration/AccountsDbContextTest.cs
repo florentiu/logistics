@@ -9,9 +9,7 @@ namespace Logistics.Web.Tests.Integration;
 [Collection(DatabaseTests.Name)]
 public sealed class AccountsDbContextTest(TestDatabase database) : IAsyncLifetime
 {
-    private const string Entra = "https://login.example.com/firma/v2.0";
-
-    private const string Adfs = "https://adfs.example.com/adfs";
+    private const string Entra = FakeIdentityProvider.DefaultIssuer;
 
     public async ValueTask InitializeAsync() => await database.ResetAsync();
 
@@ -28,7 +26,7 @@ public sealed class AccountsDbContextTest(TestDatabase database) : IAsyncLifetim
         var ion = User.Create("Ion Ionescu", "ion.ionescu@example.com", User.Dispatcher, now);
         context.Users.AddRange(ana, ion);
         context.UserLogins.AddRange(
-            new AccountsDbContext.UserLogin(Adfs, "S-1-5-21-ana", null, now) { User = ana },
+            new AccountsDbContext.UserLogin(FakeIdentityProvider.OtherIssuer, "alt-tenant-sub", null, now) { User = ana },
             new AccountsDbContext.UserLogin(Entra, "ana-sub", null, now) { User = ana });
         await context.SaveChangesAsync(cancellationToken);
         context.ChangeTracker.Clear();

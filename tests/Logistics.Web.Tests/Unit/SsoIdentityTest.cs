@@ -1,12 +1,13 @@
 using System.Security.Claims;
 using Logistics.Web.Accounts;
+using Logistics.Web.Tests.Support;
 
 namespace Logistics.Web.Tests.Unit;
 
 /// <summary>Cine a intrat prin contul firmei, din claim-urile ID token-ului (<see cref="SsoIdentity"/>).</summary>
 public sealed class SsoIdentityTest
 {
-    private const string Issuer = "https://login.example.com/firma/v2.0";
+    private const string Issuer = FakeIdentityProvider.DefaultIssuer;
 
     [Fact]
     public void TheClaimsGiveThePersonAndTheRole()
@@ -24,7 +25,7 @@ public sealed class SsoIdentityTest
         Assert.Null(Role(("roles", "Contabil")));
         Assert.Null(Role());
         Assert.Null(Role(("role", User.Admin))); // alt claim decât cel din configurare
-        Assert.Equal(User.Admin, SsoIdentity.From(Principal(("sub", "x"), ("email", "x@example.com"), ("http://schemas.microsoft.com/ws/2008/06/identity/claims/role", User.Admin)), "http://schemas.microsoft.com/ws/2008/06/identity/claims/role")!.Role); // ADFS
+        Assert.Equal(User.Admin, SsoIdentity.From(Principal(("sub", "x"), ("email", "x@example.com"), ("app_roles", User.Admin)), "app_roles")!.Role);
     }
 
     [Fact]

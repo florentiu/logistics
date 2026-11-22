@@ -9,8 +9,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   updateSnapshots: "none",
   use: {
-    // localhost: adresa la care Keycloak trimite înapoi după intrare (docker/keycloak/logistics-realm.json)
     baseURL: process.env.LOGISTICS_VISUAL_URL ?? "http://localhost:5319",
+    storageState: process.env.LOGISTICS_TEST_STORAGE_STATE ?? "TestResults/browser-auth.json",
     browserName: "chromium",
     trace: "retain-on-failure",
     viewport: { width: 1200, height: 720 },

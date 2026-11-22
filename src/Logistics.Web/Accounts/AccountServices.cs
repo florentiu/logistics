@@ -9,14 +9,13 @@ public static class AccountServices
     {
         /// <summary>
         /// Conturile locale sunt salvate prin EF Core. Autentificarea se face prin contul firmei
-        /// (OpenID Connect), iar sesiunea se ține într-un cookie (<see cref="SessionCookie"/>).
+        /// în Microsoft Entra ID, iar sesiunea se ține într-un cookie (<see cref="SessionCookie"/>).
         /// Rutele cer autentificare, cu excepția celor marcate <c>AllowAnonymous</c>.
         /// </summary>
         /// <param name="configuration">Setările furnizorului de identitate (<see cref="SsoOptions.Load"/>).</param>
-        /// <param name="environment">În Development, furnizorul poate fi și pe http (Keycloak local).</param>
         /// <param name="command">O comandă din terminal: fără furnizor (nu intră nimeni în cont din consolă).</param>
         /// <exception cref="InvalidOperationException">Setările furnizorului lipsesc, sunt incomplete sau greșite.</exception>
-        public IServiceCollection AddAccounts(IConfiguration configuration, IHostEnvironment environment, bool command = false)
+        public IServiceCollection AddAccounts(IConfiguration configuration, bool command = false)
         {
             services.AddHttpContextAccessor();
             services.AddScoped<CurrentUser>();
@@ -26,7 +25,7 @@ public static class AccountServices
                 return services;
             }
 
-            var sso = SsoOptions.Load(configuration, environment);
+            var sso = SsoOptions.Load(configuration);
             services.AddSingleton(sso);
             services.AddScoped<SsoSignIn>();
             services.AddAuthentication(SessionCookie.Scheme)
@@ -40,7 +39,7 @@ public static class AccountServices
                     options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
                     options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
                 })
-                .AddOpenIdConnect(SsoOptions.Scheme, SsoSignIn.ProviderDisplayName, options => sso.Configure(options, environment));
+                .AddOpenIdConnect(SsoOptions.Scheme, SsoSignIn.ProviderDisplayName, sso.Configure);
             services.AddAuthorization(options =>
                 options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 

@@ -1,13 +1,7 @@
 // Cu LOGISTICS_VISUAL_HOST (de pildă host.docker.internal, pe Docker Desktop), browserul din
-// container ajunge la aplicație și la Keycloak prin localhost, ca pe calculatorul care le rulează:
-// porturile lor din containerul Playwright duc la aceleași porturi de pe gazdă. Pe localhost,
-// furnizorul trimite înapoi la adresa înregistrată în Keycloak, iar cookie-urile intrării (Secure)
-// merg și pe http. Fără variabilă (de pildă cu --network host pe Linux), nu face nimic.
+// container ajunge la aplicația de pe gazdă folosind aceeași adresă localhost ca sesiunea salvată.
 
 import net from "node:net";
-
-// portul Keycloak din docker-compose.yml
-const keycloakPort = 8180;
 
 function forward(port, host) {
   return new Promise((resolve, reject) => {
@@ -32,9 +26,7 @@ export default async function forwardToHost(config) {
 
   const app = new URL(config.projects[0].use.baseURL);
   if (app.hostname !== "localhost") throw new Error(`Cu LOGISTICS_VISUAL_HOST, aplicația e la http://localhost:<port> (acum: ${app.origin}).`);
-  const servers = await Promise.all([Number(app.port), keycloakPort].map((port) => forward(port, host)));
+  const server = await forward(Number(app.port), host);
 
-  return async () => {
-    await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
-  };
+  return () => new Promise((resolve) => server.close(resolve));
 }

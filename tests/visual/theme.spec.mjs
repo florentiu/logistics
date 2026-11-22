@@ -1,8 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { signInCookies } from "./sign-in.mjs";
 
 const arrivals = "/inbound?date=2026-11-18";
-let cookies;
 
 test.use({ launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } });
 
@@ -17,12 +15,7 @@ async function showKeyboard(page, height = 570) {
   }, height);
 }
 
-test.beforeAll(async ({ browser, baseURL }) => {
-  cookies = await signInCookies(browser, baseURL);
-});
-
 test.beforeEach(async ({ page }) => {
-  await page.context().addCookies(cookies);
   await page.goto(arrivals);
   await expect(page.getByRole("heading", { level: 1, name: "Sosiri" })).toBeVisible();
   await expect(page.locator(".inbound-table tbody tr")).toHaveCount(3);

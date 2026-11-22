@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./sign-in.mjs";
 
 const arrival = "AV-E2E-DEP";
 const order = "CMD-E2E-DEP";
@@ -15,7 +14,7 @@ async function expectStock(page, total, receiving, dispatch, shelves) {
 }
 
 test("marfa bună trece din recepție pe raft, la culegere și la încărcare", async ({ page }) => {
-  await signIn(page, arrivalsPath);
+  await page.goto(arrivalsPath);
   await expect(page.getByRole("heading", { level: 1, name: "Sosiri" })).toBeVisible();
   const arrivalRow = page.getByRole("row", { name: new RegExp(arrival) });
   const depotTabs = page.getByRole("navigation", { name: "Paginile din Depozit" });

@@ -7,7 +7,7 @@ namespace Logistics.Web.Accounts;
 /// URI-urile Microsoft). Omul e emitentul (<c>iss</c>) și subiectul (<c>sub</c>); emailul, numele
 /// și rolul se pot schimba la furnizor și se aduc la zi la fiecare intrare (<see cref="SsoSignIn"/>).
 /// </summary>
-/// <param name="Issuer">Emitentul: furnizorul de identitate al firmei (un tenant Entra ID, un ADFS).</param>
+/// <param name="Issuer">Emitentul tenantului Entra ID al firmei.</param>
 /// <param name="Subject">Omul, la emitentul lui; nu se schimbă.</param>
 /// <param name="Email"><c>email</c> sau, dacă lipsește, <c>preferred_username</c> (UPN-ul din Entra ID, pe care îl au și cei fără căsuță de mail).</param>
 /// <param name="Name"><c>name</c> sau, dacă lipsește, partea dinaintea @ a emailului.</param>

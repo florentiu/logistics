@@ -9,16 +9,18 @@ using Microsoft.IdentityModel.Tokens;
 namespace Logistics.Web.Tests.Support;
 
 /// <summary>
-/// Un furnizor de identitate OpenID Connect simulat (ca Entra ID sau Keycloak), pentru
+/// Un tenant Microsoft Entra ID simulat pentru
 /// intrarea prin contul firmei. Răspunde pe canalul din spate al aplicației
 /// (<c>OpenIdConnectOptions.BackchannelHttpHandler</c>): documentul de descoperire, cheile
 /// (JWKS) și schimbul codului pe ID token, semnat cu o cheie RSA a testului. Pagina lui de
 /// login e <see cref="SignInAsync"/>: omul „se autentifică” și browserul se întoarce în aplicație.
 /// </summary>
-/// <param name="issuer">Emitentul (și <c>Logistics:Sso:Authority</c>); altul simulează alt furnizor.</param>
+/// <param name="issuer">Emitentul (și <c>Logistics:Sso:Authority</c>) tenantului de test.</param>
 public sealed class FakeIdentityProvider(string issuer = FakeIdentityProvider.DefaultIssuer) : HttpMessageHandler
 {
-    public const string DefaultIssuer = "https://login.example.com/firma/v2.0";
+    public const string DefaultIssuer = "https://login.microsoftonline.com/11111111-1111-4111-8111-111111111111/v2.0";
+
+    public const string OtherIssuer = "https://login.microsoftonline.com/22222222-2222-4222-8222-222222222222/v2.0";
 
     public const string ClientId = "logistics-test";
 

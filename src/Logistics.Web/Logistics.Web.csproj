@@ -5,6 +5,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <RootNamespace>Logistics.Web</RootNamespace>
+    <UserSecretsId>a4fc922a-a369-41e4-a4f6-ef17876fab4a</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
