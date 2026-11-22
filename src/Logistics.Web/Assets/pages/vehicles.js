@@ -5,17 +5,13 @@ import { count, km, m3, num, progress, stopColor, url } from "../app/format.js";
 import { delegate, plainClick, refs } from "../app/dom.js";
 import { html, setHtml } from "../app/html.js";
 
+// cât din volumul dubei ocupă comenzile ei
+const fill = (vehicle) => (vehicle.capacityM3 ? vehicle.m3 / vehicle.capacityM3 : 0);
+
 const mini = (ratio) => html`
   <div class="vehicle-mini-meter">
     <div><span>Volum</span><strong>${num(ratio * 100)}%</strong></div>
     ${progress(ratio, "Volum")}
-  </div>`;
-
-const meter = (label, used, max, unit, digits = 0) => html`
-  <div class="vehicle-meter">
-    <div class="vehicle-meter-label">${label}</div>
-    <div class="vehicle-meter-value"><strong>${num(used, digits)}</strong> / ${num(max, digits)} ${unit}</div>
-    ${progress(max ? used / max : 0, label)}
   </div>`;
 
 const loadOrder = (orders) => [...orders].reverse();
@@ -49,38 +45,21 @@ export async function mount(root, page) {
 
   function renderVehicles(vehicles) {
     const focused = els.vehicles.contains(document.activeElement) ? document.activeElement.dataset.vehicle : null;
-    setHtml(els.vehicles, html`${vehicles.map((entry) => html`
+    setHtml(els.vehicles, vehicles.length ? html`${vehicles.map((entry) => html`
       <a class="vehicle-item" href="${url("vehicles")}?v=${encodeURIComponent(entry.id)}" data-vehicle="${entry.id}"${entry.id === selected ? html` aria-current="true"` : ""}>
         <div class="vehicle-item-head">
           <div><strong class="vehicle-plate">${entry.plate}</strong><span class="vehicle-type">${entry.type} · ${count(entry.orders.length, "oprire", "opriri")}</span></div>
           <span class="small text-body-secondary">${km(entry.km)}</span>
         </div>
-        ${mini(entry.capacityM3 ? entry.m3 / entry.capacityM3 : 0)}
-      </a>`)}`);
+        ${mini(fill(entry))}
+      </a>`)}` : html`<p class="vehicle-empty">Nu sunt vehicule în flotă.</p>`);
+    // pe tabletă și telefon lista e ascunsă: selectorul spune și cât e de plină duba
     setHtml(els.picker, vehicles.length
-      ? html`${vehicles.map((entry) => html`<option value="${entry.id}">${entry.plate} · ${count(entry.orders.length, "oprire", "opriri")}</option>`)}`
+      ? html`${vehicles.map((entry) => html`<option value="${entry.id}">${entry.plate} · ${count(entry.orders.length, "oprire", "opriri")} · ${num(fill(entry) * 100)}% volum</option>`)}`
       : html`<option>Flotă fără vehicule</option>`);
     if (vehicle) els.picker.value = selected;
     els.picker.disabled = !vehicle;
     if (focused) els.vehicles.querySelector(`[data-vehicle="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
-  }
-
-  function renderSummary(settings) {
-    const { l, w, h } = vehicle.cargo;
-    setHtml(els.summary, html`
-      <div class="vehicle-summary-head">
-        <div>
-          <h2 class="summary-plate">${vehicle.plate}</h2>
-          <div class="vehicle-type">${vehicle.type} · ${num(l / 100, 2)} × ${num(w / 100, 2)} × ${num(h / 100, 2)} m${vehicle.driver ? ` · ${vehicle.driver}` : ""}</div>
-        </div>
-        <span class="vehicle-stop-count small text-body-secondary">${count(vehicle.orders.length, "oprire", "opriri")}</span>
-      </div>
-      <div class="summary-meters">
-        ${meter("Volum", vehicle.m3, vehicle.capacityM3, "m³", 1)}
-        ${meter("Traseu dus-întors", vehicle.km, settings.maxRouteKm, "km")}
-      </div>
-      ${layout.rejected.length ? html`<p class="alert alert-warning small mb-0 py-2">
-        ${count(layout.rejected.length, "colet nu încape", "colete nu încap")}. Vezi alocările în <a href="${url("planning")}">Planificare</a>.</p>` : ""}`);
   }
 
   function renderStops() {
@@ -112,25 +91,28 @@ export async function mount(root, page) {
 
     const shown = order ? layout.placed.filter(({ parcel }) => parcel.id === order.id).length : layout.placed.length;
     const rejected = order ? layout.rejected.filter((parcel) => parcel.id === order.id).length : layout.rejected.length;
+    // coletele care nu încap în dubă se mută din Planificare (pe altă mașină sau la un transportator)
     setHtml(els.sceneStatus, html`
       ${order ? html`<strong>Oprirea ${order.stop} · ${order.city}</strong>` : ""}
-      <span>${count(shown, "colet în dubă", "colete în dubă")}${rejected ? ` · ${count(rejected, "colet neîncărcat", "colete neîncărcate")}` : ""}</span>`);
+      <span>${count(shown, "colet în dubă", "colete în dubă")}${rejected
+        ? html` · ${count(rejected, "colet neîncărcat", "colete neîncărcate")} · <a href="${url("planning")}">Vezi alocările în Planificare</a>`
+        : ""}</span>`);
   }
 
   function render() {
     const plan = getPlan();
     if (!plan) {
-      els.summary.textContent = "Planul nu s-a putut încărca.";
+      els.sceneMessage.textContent = "Planul nu s-a putut încărca.";
+      els.sceneMessage.hidden = false;
       return;
     }
     if (!plan.vehicles.some((entry) => entry.id === selected)) selected = plan.vehicles[0]?.id;
     vehicle = plan.vehicles.find((entry) => entry.id === selected);
     renderVehicles(plan.vehicles);
     if (!vehicle) {
-      setHtml(els.summary, html`<p class="vehicle-empty">Nu sunt vehicule în flotă.</p>`);
       els.stops.replaceChildren();
       els.sceneStatus.replaceChildren();
-      els.sceneMessage.textContent = "Vederea 3D apare după alegerea unui vehicul.";
+      els.sceneMessage.textContent = plan.vehicles.length ? "Vederea 3D apare după alegerea unui vehicul." : "Nu sunt vehicule în flotă.";
       els.sceneMessage.hidden = false;
       for (const button of [...sceneButtons, ...ordering]) button.disabled = true;
       clearStop.hidden = true;
@@ -171,7 +153,6 @@ export async function mount(root, page) {
     if (!view) els.sceneMessage.textContent = "Vederea 3D necesită WebGL. Poți consulta ordinea din lista opririlor.";
     els.sceneMessage.hidden = Boolean(view);
     for (const button of sceneButtons) button.disabled = !view;
-    renderSummary(plan.settings);
     renderStops();
     showHighlight();
   }
