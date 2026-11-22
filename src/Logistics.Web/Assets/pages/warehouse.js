@@ -1,6 +1,7 @@
 import { Modal } from "bootstrap";
 import { api } from "../app/store.js";
 import { esc } from "../app/format.js";
+import { refs } from "../app/dom.js";
 import { fitEditorViewport } from "../app/editor-viewport.js";
 import { toast } from "../app/toast.js";
 import { visit } from "../navigator.js";
@@ -29,14 +30,14 @@ function rackDetails(items, blocked, reason) {
 }
 
 export function mount(root, page) {
-  const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
+  const els = refs(root);
 
-  const filters = ref("filters");
+  const filters = els.filters;
   filters?.addEventListener("change", (e) => {
     if (e.target.matches('select, input[type="date"]')) filters.requestSubmit();
   });
 
-  const modalEl = ref("modal");
+  const modalEl = els.modal;
   if (!modalEl) return;
   if (root.matches(".locations-page, .picking-page, .putaway-page")) {
     modalEl.querySelector(".modal-dialog").classList.add("modal-dialog-scrollable");
@@ -47,10 +48,10 @@ export function mount(root, page) {
   let submit = null;
 
   function open(title, body, label, onSubmit, focus = "input") {
-    ref("modal-title").textContent = title;
-    ref("modal-body").innerHTML = body;
-    ref("modal-submit").textContent = label;
-    ref("modal-submit").disabled = false;
+    els.modalTitle.textContent = title;
+    els.modalBody.innerHTML = body;
+    els.modalSubmit.textContent = label;
+    els.modalSubmit.disabled = false;
     submit = onSubmit;
     modal.show();
     modalEl.addEventListener("shown.bs.modal", () => modalEl.querySelector(focus)?.focus(), { once: true });
@@ -59,8 +60,8 @@ export function mount(root, page) {
   // după pas, pagina se ia din nou de pe server, abia după ce fereastra s-a închis de tot;
   // la fel după un 409 (altcineva a lucrat între timp pe listă), ca să se vadă ce e acum
   async function step(request, message) {
-    const button = ref("modal-submit");
-    const feedback = ref("modal-error");
+    const button = els.modalSubmit;
+    const feedback = els.modalError;
     button.disabled = true;
     if (feedback) feedback.hidden = true;
 
@@ -94,9 +95,9 @@ export function mount(root, page) {
     else button.disabled = false;
   }
 
-  ref("modal-form").addEventListener("submit", (e) => {
+  els.modalForm.addEventListener("submit", (e) => {
     e.preventDefault();
-    if (!ref("modal-submit").disabled) submit?.(new FormData(e.target));
+    if (!els.modalSubmit.disabled) submit?.(new FormData(e.target));
   });
 
   root.addEventListener("click", async (e) => {

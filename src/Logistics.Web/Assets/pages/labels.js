@@ -1,4 +1,5 @@
 import { count, esc, http, methodDot, url } from "../app/format.js";
+import { refs } from "../app/dom.js";
 import { fitEditorViewport } from "../app/editor-viewport.js";
 import { toast } from "../app/toast.js";
 import { api } from "../app/store.js";
@@ -23,15 +24,9 @@ const codeOf = ({ order, n }) => `${order}-${String(n).padStart(2, "0")}`;
 const parcelPath = ({ order, n }) => `${encodeURIComponent(order)}/${n}`;
 
 export async function mount(root, page) {
-  const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
+  const els = refs(root);
   const action = (name) => root.querySelector(`[data-action="${name}"]`);
-  const els = {
-    list: ref("list"), search: ref("search"), date: ref("date"), summary: ref("list-summary"),
-    selection: ref("selection"), placeholder: ref("placeholder"), head: ref("head"), body: ref("body"),
-    stage: ref("stage"), wrap: ref("wrap"), frame: ref("frame"), previewStatus: ref("preview-status"),
-    open: ref("open"), orderAll: ref("order-all"), printNote: ref("print-note"),
-    prev: action("prev"), next: action("next"), print: action("print"), form: ref("form"),
-  };
+  const buttons = { prev: action("prev"), next: action("next"), print: action("print") };
   const compact = window.matchMedia("(max-width: 1199.98px)");
   const views = [...root.querySelectorAll("[data-label-view]")];
   const params = new URLSearchParams(location.search);
@@ -69,12 +64,12 @@ export async function mount(root, page) {
 
   function updateActions() {
     const index = selected ? results.findIndex(({ order, n }) => order === selected.order && n === selected.n) : -1;
-    els.prev.disabled = saving || index <= 0;
-    els.next.disabled = saving || index < 0 || index >= results.length - 1;
-    els.print.disabled = saving || !frameReady;
+    buttons.prev.disabled = saving || index <= 0;
+    buttons.next.disabled = saving || index < 0 || index >= results.length - 1;
+    buttons.print.disabled = saving || !frameReady;
     els.date.disabled = saving;
     els.printNote.hidden = !dirty;
-    const status = ref("edit-status");
+    const status = els.editStatus;
     if (status) status.hidden = !dirty;
     for (const button of views) button.disabled = button.dataset.labelView !== "list" && !selected;
   }
@@ -126,7 +121,7 @@ export async function mount(root, page) {
         </section>`;
     }).join("");
     els.list.innerHTML = html || `<p class="labels-empty">${q ? "Niciun colet pentru căutarea introdusă." : "Nu sunt colete în planul de azi."}</p>`;
-    els.summary.textContent = `${count(results.length, "colet", "colete")} · ${count(ordersShown, "comandă", "comenzi")}`;
+    els.listSummary.textContent = `${count(results.length, "colet", "colete")} · ${count(ordersShown, "comandă", "comenzi")}`;
     updateActions();
   }
 
@@ -306,7 +301,7 @@ export async function mount(root, page) {
     field.removeAttribute("aria-invalid");
     field.removeAttribute("aria-describedby");
     els.form.querySelector(`[data-reset="${CSS.escape(field.name)}"]`).hidden = !edited;
-    ref("form-error").hidden = true;
+    els.formError.hidden = true;
     dirty = formData.fields.some((value) => els.form.elements.namedItem(value.key)?.value !== value.value);
     if (dirty) schedulePreview();
     else showSaved();
@@ -340,7 +335,7 @@ export async function mount(root, page) {
     const parcel = selected;
     const fields = method === "PUT" ? { fields: collect() } : undefined;
     const focusSave = els.form.contains(document.activeElement);
-    ref("form-error").hidden = true;
+    els.formError.hidden = true;
     setSaving(true);
     let firstInvalid;
     try {
@@ -354,7 +349,7 @@ export async function mount(root, page) {
       if (focusSave) els.form.querySelector('[type="submit"]')?.focus({ preventScroll: true });
     } catch (error) {
       if (page.disposed) return;
-      const feedback = ref("form-error");
+      const feedback = els.formError;
       feedback.textContent = error.message;
       feedback.hidden = false;
       for (const [key, message] of Object.entries(error.fields ?? {})) {
@@ -421,9 +416,9 @@ export async function mount(root, page) {
     }
     els.date.value = date;
   });
-  els.prev.addEventListener("click", () => step(-1));
-  els.next.addEventListener("click", () => step(1));
-  els.print.addEventListener("click", () => {
+  buttons.prev.addEventListener("click", () => step(-1));
+  buttons.next.addEventListener("click", () => step(1));
+  buttons.print.addEventListener("click", () => {
     if (frameReady && !saving) els.frame.contentWindow?.print();
   });
   page.guard(() => dirty ? "Foaia are corecturi nesalvate. Pleci fără să le salvezi?" : null);

@@ -1,6 +1,7 @@
 import { Modal } from "bootstrap";
 import { api } from "../app/store.js";
 import { count, esc } from "../app/format.js";
+import { refs } from "../app/dom.js";
 import { fitEditorViewport } from "../app/editor-viewport.js";
 import { toast } from "../app/toast.js";
 import { visit } from "../navigator.js";
@@ -12,24 +13,24 @@ import { visit } from "../navigator.js";
 const reload = () => visit(window.location.href);
 
 export function mount(root, page) {
-  const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
+  const els = refs(root);
 
   // filtrele: ziua (și orice select) se aplică la schimbare
-  const filters = ref("filters");
+  const filters = els.filters;
   filters?.addEventListener("change", (e) => {
     if (e.target.matches('select, input[type="date"]')) filters.requestSubmit();
   });
 
-  const modalEl = ref("modal");
-  if (modalEl) actions(root, page, modalEl, ref);
+  const modalEl = els.modal;
+  if (modalEl) actions(root, page, modalEl, els);
 
-  const form = ref("receive-form");
-  if (form && form.querySelector("input")) receiving(form, ref, page);
+  const form = els.receiveForm;
+  if (form && form.querySelector("input")) receiving(form, els, page);
 
-  const receiptFilter = ref("receipt-filter");
+  const receiptFilter = els.receiptFilter;
   if (receiptFilter) {
     const lines = [...root.querySelectorAll("#receipt-lines [data-line]")];
-    const countLabel = ref("receipt-count");
+    const countLabel = els.receiptCount;
     const filterReceipt = () => {
       let visible = 0;
       for (const line of lines) {
@@ -44,7 +45,7 @@ export function mount(root, page) {
 }
 
 /** Pașii din listă și din neconformități, printr-o fereastră. */
-function actions(root, page, modalEl, ref) {
+function actions(root, page, modalEl, els) {
   if (root.classList.contains("issues-page")) {
     modalEl.querySelector(".modal-dialog").classList.add("modal-dialog-scrollable");
     fitEditorViewport(modalEl, page);
@@ -55,10 +56,10 @@ function actions(root, page, modalEl, ref) {
   let submit = null;
 
   function open(title, body, label, onSubmit) {
-    ref("modal-title").textContent = title;
-    ref("modal-body").innerHTML = body;
-    ref("modal-submit").textContent = label;
-    ref("modal-submit").disabled = false;
+    els.modalTitle.textContent = title;
+    els.modalBody.innerHTML = body;
+    els.modalSubmit.textContent = label;
+    els.modalSubmit.disabled = false;
     submit = onSubmit;
     modal.show();
     modalEl.addEventListener("shown.bs.modal", () => modalEl.querySelector("input, select, textarea")?.focus(), { once: true });
@@ -67,8 +68,8 @@ function actions(root, page, modalEl, ref) {
   // după pas, lista se ia din nou de pe server; cu fereastra deschisă, abia după ce s-a
   // închis de tot (altfel fundalul ei ar rămâne în pagină)
   async function step(request, message) {
-    const feedback = ref("modal-error");
-    const button = ref("modal-submit");
+    const feedback = els.modalError;
+    const button = els.modalSubmit;
     if (feedback) {
       feedback.hidden = true;
       button.disabled = true;
@@ -94,9 +95,9 @@ function actions(root, page, modalEl, ref) {
     }
   }
 
-  ref("modal-form").addEventListener("submit", (e) => {
+  els.modalForm.addEventListener("submit", (e) => {
     e.preventDefault();
-    if (!ref("modal-submit").disabled) submit?.(new FormData(e.target));
+    if (!els.modalSubmit.disabled) submit?.(new FormData(e.target));
   });
 
   root.addEventListener("click", (e) => {
@@ -134,7 +135,7 @@ function actions(root, page, modalEl, ref) {
         step(api("POST", `api/arrivals/${id}/depart`), `${number}: camionul a plecat.`);
         break;
       case "resolve": {
-        const supplier = row.querySelector('[data-ref="issue-supplier"]').textContent;
+        const supplier = refs(row).issueSupplier.textContent;
         const lines = row.querySelector(".issue-lines").outerHTML;
         modalEl.addEventListener("hidden.bs.modal", () => button.focus({ preventScroll: true }), { once: true });
         open(
@@ -156,10 +157,10 @@ function actions(root, page, modalEl, ref) {
 }
 
 /** Recepția: diferența fiecărui produs, pe loc, și trimiterea cantităților. */
-function receiving(form, ref, page) {
+function receiving(form, els, page) {
   fitEditorViewport(form, page);
   const rows = [...form.querySelectorAll("[data-line]")];
-  const nextIssue = ref("next-issue");
+  const nextIssue = els.nextIssue;
   let issues = [];
   let currentIssue = null;
   const value = (row, name) => Number(row.querySelector(`[name="${name}"]`).value || 0);
@@ -181,14 +182,14 @@ function receiving(form, ref, page) {
   function update() {
     issues = rows.filter((row) => {
       const parts = difference(row);
-      const cell = row.querySelector('[data-ref="issue"]');
+      const cell = refs(row).issue;
       cell.textContent = parts.length ? parts.join(", ") : "—";
       cell.classList.toggle("text-danger", parts.length > 0);
       cell.classList.toggle("cell-muted", parts.length === 0);
       return parts.length > 0;
     });
     nextIssue.hidden = issues.length === 0;
-    ref("summary").textContent = issues.length
+    els.summary.textContent = issues.length
       ? count(issues.length, "produs cu diferențe", "produse cu diferențe")
       : "Totul a venit cum s-a anunțat.";
   }

@@ -2,6 +2,7 @@ import { api, problem, refresh } from "../app/store.js";
 import { fitEditorViewport } from "../app/editor-viewport.js";
 import { toast } from "../app/toast.js";
 import { count, esc, hasModule, http, m3, num, setCarriers, url } from "../app/format.js";
+import { refs } from "../app/dom.js";
 
 const field = (name, label, input, help = "") => `
   <div>
@@ -86,13 +87,13 @@ function integrationFields(carrier, index, config, canEdit) {
 const amount = (value) => value == null || String(value).trim() === "" ? null : Number(value);
 
 export async function mount(form, page) {
-  const ref = (name) => form.querySelector(`[data-ref="${name}"]`);
+  const els = refs(form);
   const action = (name) => form.querySelector(`[data-action="${name}"]`);
   const named = (name) => form.elements.namedItem(name);
   const feedback = (name) => form.querySelector(`[data-error="${CSS.escape(name)}"]`);
-  const editor = ref("editor");
+  const editor = els.editor;
   const fieldset = editor.querySelector("fieldset");
-  const selector = ref("section");
+  const selector = els.section;
   const nav = [...form.querySelectorAll("[data-section]")];
   const submit = form.querySelector('[type="submit"]');
   const canEdit = form.dataset.canEdit === "true";
@@ -114,7 +115,7 @@ export async function mount(form, page) {
       if (button.dataset.section === id) button.setAttribute("aria-current", "true");
       else button.removeAttribute("aria-current");
     }
-    for (const card of ref("cards").children) card.hidden = card.dataset.settingsSection !== id;
+    for (const card of els.cards.children) card.hidden = card.dataset.settingsSection !== id;
     editor.scrollTop = 0;
   }
 
@@ -161,13 +162,13 @@ export async function mount(form, page) {
 
   function trackChanges() {
     const changed = JSON.stringify(documentInForm()) !== saved;
-    if (changed !== dirty) ref("status").textContent = changed ? "Modificări nesalvate" : "";
+    if (changed !== dirty) els.status.textContent = changed ? "Modificări nesalvate" : "";
     dirty = changed;
     actions();
   }
 
   async function showWebhook(carriers) {
-    const box = ref("webhook");
+    const box = els.webhook;
     const version = ++webhookVersion;
     box.hidden = true;
     if (!canEdit || !hasModule("shipping") || !carriers.some((carrier) => carrier.integration === "innoship")) return;
@@ -183,7 +184,7 @@ export async function mount(form, page) {
 
   function renderCarriers(carriers, small = {}) {
     const options = { ...data.carrier, only: carriers.length === 1 };
-    ref("carriers").innerHTML = carriers.map((carrier, i) => carrierCard(carrier, i, options, canEdit)).join("");
+    els.carriers.innerHTML = carriers.map((carrier, i) => carrierCard(carrier, i, options, canEdit)).join("");
     for (const id of Object.keys(data.zones)) {
       const select = named(`smallByZone[${id}]`);
       const chosen = small[id] ?? select.value;
@@ -197,7 +198,7 @@ export async function mount(form, page) {
     const { settings: s, cities, zones, fleet } = data;
     const fields = (body) => `<div class="app-card-body settings-fields">${body}</div>`;
 
-    ref("cards").innerHTML = [
+    els.cards.innerHTML = [
       section("program", "Program și depozit", fields(`
         ${field("cutoff", "Ora limită pentru comenzi", time("cutoff", s.cutoff), "Comenzile primite după această oră intră în planul de mâine.")}
         ${field("planningEnd", "Planul se confirmă până la", time("planningEnd", s.planningEnd))}
@@ -245,7 +246,7 @@ export async function mount(form, page) {
     setCarriers(s.carriers);
     saved = JSON.stringify(documentInForm());
     dirty = false;
-    ref("loading").hidden = true;
+    els.loading.hidden = true;
     selector.disabled = false;
     for (const button of nav) button.disabled = false;
     showSection(active);
@@ -263,8 +264,8 @@ export async function mount(form, page) {
       const id = sectionFor(key);
       if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
     }
-    ref("errors").hidden = !failure;
-    ref("error-text").textContent = failure ? `${failure.message}${keys.length > 1 ? ` ${count(keys.length, "eroare", "erori")}.` : ""}` : "";
+    els.errors.hidden = !failure;
+    els.errorText.textContent = failure ? `${failure.message}${keys.length > 1 ? ` ${count(keys.length, "eroare", "erori")}.` : ""}` : "";
     action("first-error").hidden = counts.size === 0;
     for (const button of nav) {
       const indicator = button.querySelector("[data-section-errors]");
@@ -320,7 +321,7 @@ export async function mount(form, page) {
     const body = method === "PUT" ? documentInForm() : undefined;
     pending = true;
     actions();
-    ref("status").textContent = "Se salvează…";
+    els.status.textContent = "Se salvează…";
     let failed = false;
     try {
       const result = await api(method, "api/settings", body);
@@ -329,13 +330,13 @@ export async function mount(form, page) {
       failure = null;
       render();
       updateErrors();
-      ref("status").textContent = method === "PUT" ? "Setările au fost salvate." : "Valorile implicite au fost restaurate.";
+      els.status.textContent = method === "PUT" ? "Setările au fost salvate." : "Valorile implicite au fost restaurate.";
       refresh();
     } catch (error) {
       if (page.disposed) return;
       failed = true;
       showFailure(error);
-      ref("status").textContent = dirty ? "Modificări nesalvate" : "";
+      els.status.textContent = dirty ? "Modificări nesalvate" : "";
     } finally {
       pending = false;
       if (!page.disposed) {
@@ -363,11 +364,11 @@ export async function mount(form, page) {
       if (page.disposed) return;
       const { logoFile, logoVersion } = result.settings.company;
       Object.assign(data.settings.company, { logoFile, logoVersion });
-      ref("logo").innerHTML = logoBlock(data.settings.company, canEdit);
+      els.logo.innerHTML = logoBlock(data.settings.company, canEdit);
       refresh();
       toast(file ? "Logo-ul a fost încărcat." : "Logo-ul a fost șters.");
     } catch (error) {
-      const input = ref("logo").querySelector('[type="file"]');
+      const input = els.logo.querySelector('[type="file"]');
       if (input) input.value = "";
       toast(error.message, "danger");
     } finally {
@@ -434,7 +435,7 @@ export async function mount(form, page) {
       form.querySelector(`[data-integration-for="${integration[1]}"]`).hidden = input.value !== "innoship";
       showWebhook(carriersInForm());
     } else if (input.dataset.action === "carrier-color") {
-      input.closest("[data-carrier]").querySelector('[data-ref="dot"]').className = `method-dot lane-carrier-${input.value}`;
+      refs(input.closest("[data-carrier]")).dot.className = `method-dot lane-carrier-${input.value}`;
     } else if (input.dataset.action === "logo-upload" && input.files.length) {
       changeLogo("POST", input.files[0]);
     }
@@ -446,7 +447,7 @@ export async function mount(form, page) {
     if (!page.disposed) render();
   } catch (error) {
     if (!page.disposed) {
-      ref("loading").textContent = "Setările nu s-au putut încărca.";
+      els.loading.textContent = "Setările nu s-au putut încărca.";
       showFailure(error);
     }
   }

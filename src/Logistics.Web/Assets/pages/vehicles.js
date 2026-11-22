@@ -2,6 +2,7 @@ import { getPlan, ready, subscribe } from "../app/store.js";
 import { packAll } from "../app/packing.js";
 import { createLoadView } from "../three/load-view.js";
 import { count, esc, km, m3, num, progress, stopColor, url } from "../app/format.js";
+import { refs } from "../app/dom.js";
 
 const mini = (ratio) => `
   <div class="vehicle-mini-meter">
@@ -19,12 +20,8 @@ const meter = (label, used, max, unit, digits = 0) => `
 const loadOrder = (orders) => [...orders].reverse();
 
 export async function mount(root, page) {
-  const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
-  const els = {
-    vehicles: ref("vehicles"), picker: ref("picker"), summary: ref("summary"), stops: ref("stops"),
-    viewport: ref("viewport"), sceneMessage: ref("scene-message"), sceneStatus: ref("scene-status"),
-    clear: root.querySelector('[data-action="clear-stop"]'),
-  };
+  const els = refs(root);
+  const clearStop = root.querySelector('[data-action="clear-stop"]');
   const perspectives = [...root.querySelectorAll("[data-perspective]")];
   const ordering = [...root.querySelectorAll("[data-stop-order]")];
   const sceneButtons = [...perspectives, ...root.querySelectorAll("[data-zoom]")];
@@ -110,7 +107,7 @@ export async function mount(root, page) {
     for (const button of els.stops.querySelectorAll("[data-highlight]")) {
       button.setAttribute("aria-pressed", button.dataset.highlight === order?.id);
     }
-    els.clear.hidden = !order;
+    clearStop.hidden = !order;
 
     const shown = order ? layout.placed.filter(({ parcel }) => parcel.id === order.id).length : layout.placed.length;
     const rejected = order ? layout.rejected.filter((parcel) => parcel.id === order.id).length : layout.rejected.length;
@@ -135,7 +132,7 @@ export async function mount(root, page) {
       els.sceneMessage.textContent = "Vederea 3D apare după alegerea unui vehicul.";
       els.sceneMessage.hidden = false;
       for (const button of [...sceneButtons, ...ordering]) button.disabled = true;
-      els.clear.hidden = true;
+      clearStop.hidden = true;
       view?.dispose();
       view = null;
       shownVehicle = shownLoad = null;

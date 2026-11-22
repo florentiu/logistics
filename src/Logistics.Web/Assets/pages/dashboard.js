@@ -1,6 +1,7 @@
 import { api, getPlan, ready, subscribe } from "../app/store.js";
 import { carrierIds, count, dayPhase, esc, hasModule, km, lei, m3, methodDot, methodOf, num, progress, url } from "../app/format.js";
 import { icon } from "../app/icon.js";
+import { refs } from "../app/dom.js";
 import { toast } from "../app/toast.js";
 
 // Panou principal: unde suntem în zi (indicatorii, pe un rând), apoi widgeturile.
@@ -14,11 +15,7 @@ const ROW_PX = 40;
 const MARGIN_PX = 6;
 
 export async function mount(root, page) {
-  const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
-  const els = {
-    kpis: ref("kpis"), methods: ref("methods"), fleet: ref("fleet"), zones: ref("zones"),
-    widgets: ref("widgets"), arrange: ref("arrange"), add: ref("add"), addMenu: ref("add-menu"),
-  };
+  const els = refs(root);
 
   function phaseKpi(settings) {
     const p = dayPhase(settings);
@@ -33,7 +30,7 @@ export async function mount(root, page) {
   }
 
   function renderClock() {
-    const phase = ref("phase");
+    const phase = els.phase;
     const plan = getPlan();
     if (phase && plan) phase.innerHTML = phaseKpi(plan.settings);
   }

@@ -1,4 +1,5 @@
 import { api } from "../app/store.js";
+import { refs } from "../app/dom.js";
 import { toast } from "../app/toast.js";
 import { visit } from "../navigator.js";
 
@@ -6,8 +7,7 @@ import { visit } from "../navigator.js";
 // „Confirmă încărcarea” trimite încărcătura și ia pagina din nou.
 
 export function mount(root) {
-  const filters = root.querySelector('[data-ref="filters"]');
-  const picker = root.querySelector('[data-ref="load-picker"]');
+  const { filters, loadPicker: picker } = refs(root);
   if (picker) {
     const cards = [...root.querySelectorAll("[data-load]")];
     const address = new URL(window.location.href);

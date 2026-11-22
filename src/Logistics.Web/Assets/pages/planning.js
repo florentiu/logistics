@@ -4,6 +4,7 @@ import { toast } from "../app/toast.js";
 import { fitEditorViewport } from "../app/editor-viewport.js";
 import { visit } from "../navigator.js";
 import { icon } from "../app/icon.js";
+import { refs } from "../app/dom.js";
 import { assignPopup, createRoutesMap } from "../app/routes-map.js";
 import {
   METHODS,
@@ -26,12 +27,7 @@ import {
 // și confirmă planul până la ora de sfârșit a planificării.
 
 export async function mount(root, page) {
-  const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
-  const els = {
-    stats: ref("stats"), board: ref("board"), map: ref("map"), confirm: ref("confirm"), clear: ref("clear"),
-    confirmError: ref("confirm-error"), group: ref("group"), groupPicker: ref("group-picker"),
-    modal: ref("modal"), form: ref("modal-form"), submit: ref("modal-submit"),
-  };
+  const els = refs(root);
   const narrow = window.matchMedia("(max-width: 991.98px)");
   const scroll = new Map();
   const modal = new Modal(els.modal);
@@ -240,8 +236,8 @@ export async function mount(root, page) {
     const option = (value, label) =>
       `<option value="${esc(value)}"${current === value ? " selected" : ""}>${esc(label)}</option>`;
     const carriers = carrierIds();
-    ref("modal-title").textContent = `Mută comanda ${order.id}`;
-    ref("modal-body").innerHTML = `
+    els.modalTitle.textContent = `Mută comanda ${order.id}`;
+    els.modalBody.innerHTML = `
       <p class="small text-body-secondary mb-3">${esc(order.client)} · ${esc(order.city)}, ${esc(order.county)}</p>
       <label class="form-label" for="planning-destination">Destinație</label>
       <select class="form-select" id="planning-destination" data-ref="destination">
@@ -252,13 +248,13 @@ export async function mount(root, page) {
       </select>
       ${hasModule("labels") ? `<a class="small d-inline-block mt-3" data-parcel-link href="${url(`labels?parcel=${encodeURIComponent(order.id)}-01`)}">${icon("tag")} Foi colete (${num(order.parcels)})</a>` : ""}
       <p class="alert alert-danger mt-3 mb-0" role="alert" data-ref="move-error" hidden></p>`;
-    els.submit.textContent = "Mută comanda";
-    els.submit.disabled = true;
+    els.modalSubmit.textContent = "Mută comanda";
+    els.modalSubmit.disabled = true;
     editing = { id, current };
     modal.show();
   }
 
-  page.on(els.modal, "shown.bs.modal", () => ref("destination")?.focus());
+  page.on(els.modal, "shown.bs.modal", () => els.destination?.focus());
   page.on(els.modal, "hide.bs.modal", (event) => {
     if (savingMove) event.preventDefault();
   });
@@ -268,9 +264,9 @@ export async function mount(root, page) {
     (button ?? (narrow.matches ? els.group : els.board.querySelector(".board-col h2")))?.focus({ preventScroll: true });
   });
   page.on(els.modal, "change", (event) => {
-    if (event.target !== ref("destination") || !editing) return;
-    ref("move-error").hidden = true;
-    els.submit.disabled = event.target.value === editing.current;
+    if (event.target !== els.destination || !editing) return;
+    els.moveError.hidden = true;
+    els.modalSubmit.disabled = event.target.value === editing.current;
   });
   page.on(els.modal, "click", (event) => {
     const link = event.target.closest("[data-parcel-link]");
@@ -280,17 +276,17 @@ export async function mount(root, page) {
     els.modal.addEventListener("hidden.bs.modal", () => visit(link.href), { once: true });
     modal.hide();
   });
-  page.on(els.form, "submit", async (event) => {
+  page.on(els.modalForm, "submit", async (event) => {
     event.preventDefault();
-    if (!editing || els.submit.disabled) return;
-    const destination = ref("destination");
-    const feedback = ref("move-error");
+    if (!editing || els.modalSubmit.disabled) return;
+    const destination = els.destination;
+    const feedback = els.moveError;
     const { id } = editing;
     const label = destination.selectedOptions[0].textContent;
     const target = destination.value;
     savingMove = true;
     destination.disabled = true;
-    els.submit.disabled = true;
+    els.modalSubmit.disabled = true;
     feedback.hidden = true;
     try {
       await moveOrder(id, target || null);
@@ -302,7 +298,7 @@ export async function mount(root, page) {
       feedback.textContent = error.message;
       feedback.hidden = false;
       destination.disabled = false;
-      els.submit.disabled = false;
+      els.modalSubmit.disabled = false;
     }
   });
 

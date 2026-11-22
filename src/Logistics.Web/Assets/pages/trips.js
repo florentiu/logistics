@@ -1,6 +1,7 @@
 import { getPlan, moveOrder, ready, subscribe } from "../app/store.js";
 import { assignPopup, createRoutesMap, routeColor } from "../app/routes-map.js";
 import { icon } from "../app/icon.js";
+import { refs } from "../app/dom.js";
 import { toast } from "../app/toast.js";
 import { count, esc, hasModule, km, m3, METHODS, num, progress, url } from "../app/format.js";
 
@@ -64,11 +65,7 @@ function details(vehicle, color, plan) {
 }
 
 export async function mount(root, page) {
-  const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
-  const els = {
-    trips: ref("trips"), detail: ref("detail"), panel: ref("panel"),
-    mapPanel: ref("map-panel"),
-  };
+  const els = refs(root);
   const desktop = window.matchMedia("(min-width: 992px)");
   let selected = null;
   let showMap = false;
@@ -79,7 +76,7 @@ export async function mount(root, page) {
     if (els.mapPanel.hidden || !plan) return;
 
     if (!map) {
-      map = createRoutesMap(ref("map"), {
+      map = createRoutesMap(els.map, {
         popup: (order) => assignPopup(order, getPlan(), map.colorOf),
         keepPopupInView: true,
         onPopupClick(event) {

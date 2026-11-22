@@ -7,6 +7,7 @@
 //   Esc               închide panoul
 
 import { visit } from "./navigator.js";
+import { refs } from "./app/dom.js";
 
 const SEQUENCE_MS = 1200; // cât așteptăm litera de după G
 
@@ -29,7 +30,7 @@ function revealCurrentTab() {
 
 /** Pe Mac, scurtătura căutării se scrie ⌘ K. */
 function labelSearchKey() {
-  const key = document.querySelector('[data-ref="palette-key"]');
+  const key = refs(document).paletteKey;
   if (key && isApple()) key.textContent = "⌘ K";
 }
 

@@ -1,6 +1,7 @@
 import { Modal } from "bootstrap";
 import { api } from "../app/store.js";
 import { esc } from "../app/format.js";
+import { refs } from "../app/dom.js";
 import { toast } from "../app/toast.js";
 
 // Expedieri: lista și meniul de stări vin gata de pe server. Aici: filtrele se aplică
@@ -9,9 +10,8 @@ import { toast } from "../app/toast.js";
 // nou: rândul arată cererea rămasă, cu „Lămurește”.
 
 export function mount(root, page) {
-  const ref = (name) => root.querySelector(`[data-ref="${name}"]`);
-  const filters = ref("filters");
-  const modalEl = ref("modal");
+  const els = refs(root);
+  const { filters, modal: modalEl } = els;
   const modal = new Modal(modalEl);
   page.cleanup(() => modal.dispose());
   let submit = null; // ce face „Salvează” pentru fereastra deschisă
@@ -21,9 +21,9 @@ export function mount(root, page) {
   });
 
   function open(title, body, onSubmit) {
-    ref("modal-title").textContent = title;
-    ref("modal-body").innerHTML = body;
-    ref("modal-footer").hidden = !onSubmit;
+    els.modalTitle.textContent = title;
+    els.modalBody.innerHTML = body;
+    els.modalFooter.hidden = !onSubmit;
     submit = onSubmit;
     modal.show();
     modalEl.addEventListener("shown.bs.modal", () => modalEl.querySelector("input, textarea")?.focus(), { once: true });
@@ -41,7 +41,7 @@ export function mount(root, page) {
     }
   }
 
-  ref("modal-form").addEventListener("submit", (e) => {
+  els.modalForm.addEventListener("submit", (e) => {
     e.preventDefault();
     submit?.(new FormData(e.target));
   });

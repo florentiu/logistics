@@ -9,6 +9,7 @@
 // Bara rămâne pe loc la navigarea fără reîncărcare.
 
 import { esc } from "./app/format.js";
+import { refs } from "./app/dom.js";
 
 const PROVIDERS = import.meta.glob("./status/*.js");
 const TICK_MS = 15_000; // numărătorile („2 h 10 min până la …”) se reîmprospătează singure
@@ -26,7 +27,7 @@ function render(el, items) {
 
 export async function startStatusBar() {
   const bar = document.getElementById("statusbar");
-  const el = bar?.querySelector('[data-ref="live"]');
+  const el = bar && refs(bar).live;
   if (!el) return;
 
   const names = (bar.dataset.providers ?? "").split(/\s+/).filter(Boolean);
