@@ -318,6 +318,10 @@
   min-height: 0;
   overflow: auto;
 
+  &[aria-busy="true"] {
+    overflow: hidden;
+  }
+
   &:focus-visible {
     outline-offset: -2px;
   }
@@ -332,6 +336,44 @@
 
 .app-card-body > .dash-empty {
   padding: 0;
+}
+
+.dash-skeleton .placeholder,
+.kpi-skeleton .placeholder {
+  color: $line-strong;
+  border-radius: $radius;
+}
+
+.dash-skeleton {
+  pointer-events: none;
+
+  .attention-text {
+    gap: 0.3125rem;
+    padding-block: 0.125rem;
+  }
+
+  .progress.placeholder {
+    min-height: 0;
+  }
+
+  .fleet-metrics.placeholder {
+    width: clamp(2.5rem, 12vw, 7rem);
+  }
+}
+
+.dash-table-skeleton {
+  th:first-child,
+  td:first-child {
+    width: 40%;
+
+    .placeholder {
+      width: min(75%, 8rem);
+    }
+  }
+
+  .num .placeholder {
+    width: min(55%, 2.5rem);
+  }
 }
 
 .dash-attention-list .attention-text {
@@ -560,6 +602,20 @@
   &-note {
     font-size: 0.75rem;
     color: $ink-2;
+  }
+
+  &-skeleton {
+    .kpi-label .placeholder {
+      width: min(76%, 9.5rem);
+    }
+
+    .kpi-value .placeholder {
+      width: min(48%, 5rem);
+    }
+
+    .kpi-note .placeholder {
+      width: min(90%, 12rem);
+    }
   }
 
   &.is-link {

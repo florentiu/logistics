@@ -1,0 +1,26 @@
+@model (int Rows, int MobileColumns)
+@{
+    const string desktop = "num d-none d-sm-table-cell";
+    string?[] columns = [null, "num", Model.MobileColumns == 3 ? "num" : desktop, desktop, desktop];
+}
+<table class="table app-table dash-skeleton dash-table-skeleton placeholder-glow" aria-hidden="true">
+  <thead>
+    <tr>
+      @foreach (var column in columns)
+      {
+        <th class="@column"><span class="placeholder placeholder-sm"></span></th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (var row = 0; row < Model.Rows; row++)
+    {
+      <tr>
+        @foreach (var column in columns)
+        {
+          <td class="@column"><span class="placeholder placeholder-sm"></span></td>
+        }
+      </tr>
+    }
+  </tbody>
+</table>

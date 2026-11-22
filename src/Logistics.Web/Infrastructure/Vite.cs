@@ -18,11 +18,17 @@ public sealed class Vite(string webRoot, string? devServer = null)
     /// <summary>Adresa serverului Vite (<c>npm run dev</c>), de exemplu <c>http://localhost:5173</c>.</summary>
     public const string DevServerSetting = "Vite:DevServer";
 
-    /// <summary>Intrarea interfeței (<c>Assets/main.js</c>): JavaScript și stilurile aplicației.</summary>
+    /// <summary>Intrarea JavaScript a interfeței (<c>Assets/main.js</c>).</summary>
     public const string Entry = "main.js";
+
+    /// <summary>Stylesheet-ul paginilor aplicației.</summary>
+    public const string MainStyleEntry = "styles/main.scss";
 
     /// <summary>Stylesheet-ul comun cu variabilele temei.</summary>
     public const string ThemeEntry = "styles/theme.scss";
+
+    /// <summary>Stilurile paginii de autentificare.</summary>
+    public const string LoginEntry = "styles/login.scss";
 
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
@@ -47,20 +53,27 @@ public sealed class Vite(string webRoot, string? devServer = null)
     {
         if (DevServer() is { } server)
         {
-            return DevTheme(server) + Script($"{server}/@vite/client") + Script($"{server}/{Entry}");
+            return DevStylesheet(server, ThemeEntry) + DevStylesheet(server, MainStyleEntry)
+                + Script($"{server}/@vite/client") + Script($"{server}/{Entry}");
         }
 
         var chunks = Manifest();
         var entry = RequireEntry(chunks, Entry);
+        var mainStyle = RequireEntry(chunks, MainStyleEntry);
         var build = BuildPath(root);
         var imports = new List<Chunk>();
         Collect(entry, chunks, imports);
-        var tags = new StringBuilder(Stylesheet(build + RequireEntry(chunks, ThemeEntry).File));
+        var tags = new StringBuilder();
+        foreach (var font in mainStyle.Assets.Where(IsBodyFont))
+        {
+            tags.Append(CultureInfo.InvariantCulture, $"<link rel=\"preload\" href=\"{Encode(build + font)}\" as=\"font\" type=\"font/woff2\" crossorigin>");
+        }
+        tags.Append(Stylesheet(build + RequireEntry(chunks, ThemeEntry).File));
         foreach (var chunk in imports)
         {
             tags.Append(CultureInfo.InvariantCulture, $"<link rel=\"modulepreload\" href=\"{Encode(build + chunk.File)}\">");
         }
-        foreach (var css in new[] { entry }.Concat(imports).SelectMany(c => c.Css).Distinct())
+        foreach (var css in new[] { entry }.Concat(imports).SelectMany(c => c.Css).Prepend(mainStyle.File).Distinct())
         {
             tags.Append(Stylesheet(build + css));
         }
@@ -68,9 +81,23 @@ public sealed class Vite(string webRoot, string? devServer = null)
         return tags.Append(Script(build + entry.File)).ToString();
     }
 
+    /// <summary>Tema și stilurile paginii de autentificare.</summary>
+    public string LoginTags(string root)
+    {
+        if (DevServer() is { } server)
+        {
+            return DevStylesheet(server, ThemeEntry) + DevStylesheet(server, LoginEntry) + Script($"{server}/@vite/client");
+        }
+
+        var chunks = Manifest();
+        var build = BuildPath(root);
+
+        return Stylesheet(build + RequireEntry(chunks, ThemeEntry).File) + Stylesheet(build + RequireEntry(chunks, LoginEntry).File);
+    }
+
     /// <summary>Doar stylesheet-ul temei, pentru paginile de tipărit.</summary>
     public string ThemeTag(string root) => DevServer() is { } server
-        ? DevTheme(server)
+        ? DevStylesheet(server, ThemeEntry)
         : Stylesheet(BuildPath(root) + RequireEntry(Manifest(), ThemeEntry).File);
 
     private string? DevServer() => string.IsNullOrWhiteSpace(devServer) ? null : devServer.Trim().TrimEnd('/');
@@ -117,7 +144,17 @@ public sealed class Vite(string webRoot, string? devServer = null)
 
     private static string Stylesheet(string href) => $"<link rel=\"stylesheet\" href=\"{Encode(href)}\">";
 
-    private static string DevTheme(string server) => Stylesheet($"{server}/{ThemeEntry}?direct");
+    private static string DevStylesheet(string server, string entry) => Stylesheet($"{server}/{entry}?direct");
+
+    // Greutatea regular, pentru textul de bază, cu și fără diacritice.
+    private static bool IsBodyFont(string file)
+    {
+        var name = Path.GetFileName(file);
+
+        return name.EndsWith(".woff2", StringComparison.Ordinal) &&
+            (name.StartsWith("ibm-plex-sans-latin-400-normal-", StringComparison.Ordinal) ||
+             name.StartsWith("ibm-plex-sans-latin-ext-400-normal-", StringComparison.Ordinal));
+    }
 
     private static string BuildPath(string root) => root.TrimEnd('/') + "/build/";
 
@@ -129,6 +166,8 @@ public sealed class Vite(string webRoot, string? devServer = null)
         public string File { get; init; } = "";
 
         public IReadOnlyList<string> Css { get; init; } = [];
+
+        public IReadOnlyList<string> Assets { get; init; } = [];
 
         public IReadOnlyList<string> Imports { get; init; } = [];
     }

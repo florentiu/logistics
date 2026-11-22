@@ -5,5 +5,18 @@
     <h2 id="attention-title">De rezolvat</h2>
     <span class="caps ms-auto" data-ref="attention-summary"></span>
   </header>
-  <div class="dash-card-body dash-attention-list" data-ref="attention-list" role="region" aria-label="Operațiuni care cer atenție" tabindex="0"><p class="attention-empty">Se încarcă…</p></div>
+  <div class="dash-card-body dash-attention-list" data-ref="attention-list" role="region" aria-label="Operațiuni care cer atenție" aria-busy="true" tabindex="0">
+    <div class="dash-skeleton placeholder-glow" aria-hidden="true">
+      @for (var i = 0; i < 3; i++)
+      {
+        <div class="attention-item">
+          <span class="placeholder placeholder-sm w-75"></span>
+          <div class="attention-text">
+            <span class="placeholder placeholder-sm w-75"></span>
+            <span class="placeholder placeholder-sm w-50"></span>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
 </section>

@@ -25,7 +25,17 @@
         <button type="button" class="btn btn-sm btn-outline-secondary dash-arrange-start" data-action="arrange" title="Aranjarea e aceeași pentru toți utilizatorii"><app-icon name="layout-dashboard" /> Aranjează panoul</button>
       }
     </div>
-    <div class="kpi-grid" data-ref="kpis"><p class="small text-body-secondary" role="status">Se încarcă planul…</p></div>
+    <p class="small text-body-secondary mb-0 visually-hidden" data-ref="kpi-status" role="status">Se încarcă indicatorii…</p>
+    <div class="kpi-grid" data-ref="kpis" aria-busy="true">
+      @for (var i = 0; i < 4; i++)
+      {
+        <div class="kpi kpi-skeleton placeholder-glow" aria-hidden="true">
+          <div class="kpi-label"><span class="placeholder placeholder-sm"></span></div>
+          <div class="kpi-value"><span class="placeholder placeholder-sm"></span></div>
+          <div class="kpi-note"><span class="placeholder placeholder-sm"></span></div>
+        </div>
+      }
+    </div>
   </section>
 
   @if (canArrange)
@@ -65,19 +75,34 @@
             case "methods":
               <section class="app-card dash-card" aria-labelledby="dash-methods-title">
                 <header class="app-card-head"><h2 id="dash-methods-title">@kind.Title</h2></header>
-                <div class="dash-card-body table-scroll" data-ref="methods" role="region" aria-label="Tabel metode de transport" tabindex="0"><p class="dash-empty">Se încarcă planul…</p></div>
+                <div class="dash-card-body table-scroll" data-ref="methods" role="region" aria-label="Tabel metode de transport" aria-busy="true" tabindex="0">
+                  @await Html.PartialAsync("~/Modules/Planning/Views/_DashboardTableSkeleton.cshtml", (4, 3))
+                </div>
               </section>
               break;
             case "fleet":
               <section class="app-card dash-card" aria-labelledby="dash-fleet-title">
                 <header class="app-card-head"><h2 id="dash-fleet-title">@kind.Title</h2></header>
-                <div class="dash-card-body app-card-body" data-ref="fleet"><p class="dash-empty">Se încarcă planul…</p></div>
+                <div class="dash-card-body app-card-body" data-ref="fleet" aria-busy="true">
+                  <div class="dash-skeleton placeholder-glow" aria-hidden="true">
+                    @for (var i = 0; i < 3; i++)
+                    {
+                      <div class="fleet-row">
+                        <span class="placeholder placeholder-sm w-50"></span>
+                        <span class="progress placeholder"></span>
+                        <span class="fleet-metrics placeholder placeholder-sm"></span>
+                      </div>
+                    }
+                  </div>
+                </div>
               </section>
               break;
             case "zones":
               <section class="app-card dash-card" aria-labelledby="dash-zones-title">
                 <header class="app-card-head"><h2 id="dash-zones-title">@kind.Title</h2></header>
-                <div class="dash-card-body table-scroll" data-ref="zones" role="region" aria-label="Tabel zone" tabindex="0"><p class="dash-empty">Se încarcă planul…</p></div>
+                <div class="dash-card-body table-scroll" data-ref="zones" role="region" aria-label="Tabel zone" aria-busy="true" tabindex="0">
+                  @await Html.PartialAsync("~/Modules/Planning/Views/_DashboardTableSkeleton.cshtml", (6, 2))
+                </div>
               </section>
               break;
           }

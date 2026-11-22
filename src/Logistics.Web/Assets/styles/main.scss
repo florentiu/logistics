@@ -1,3 +1,6 @@
+@use "fonts-mono";
+@use "fonts-sans";
+
 // Ordinea contează: întâi Bootstrap, apoi stilurile noastre peste el.
 @use "bootstrap";
 @use "skin";

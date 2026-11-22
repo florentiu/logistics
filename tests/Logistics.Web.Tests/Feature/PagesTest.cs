@@ -39,10 +39,18 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
 
         var login = await TextAsync(browser, "/login");
         Assert.Contains("<title>Autentificare · Logistics</title>", login, StringComparison.Ordinal);
+        var head = Between(login, "<head>", "</head>");
+        Assert.Contains($"<link rel=\"stylesheet\" href=\"/build/{TestApp.ThemeStyle}\"><link rel=\"stylesheet\" href=\"/build/{TestApp.LoginStyle}\">", head);
+        Assert.DoesNotContain(TestApp.MainStyle, head, StringComparison.Ordinal);
+        Assert.DoesNotContain("<script", head, StringComparison.Ordinal);
         Assert.Contains("Intră cu contul firmei", login, StringComparison.Ordinal);
         Assert.Contains("<form action=\"/login/sso\" method=\"post\">", login, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(login, "name=\"__RequestVerificationToken\""));
         Assert.DoesNotContain("id=\"shell\"", login, StringComparison.Ordinal); // fără fereastra aplicației
+
+        var style = await browser.GetAsync("/build/" + TestApp.LoginStyle);
+        Assert.Equal(HttpStatusCode.OK, style.StatusCode);
+        Assert.Equal(".login-page{display:flex}", await style.Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -91,7 +99,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(3, Count(bar, "class=\"shell-section\"")); // Sosiri, Depozit și Transport; Administrarea e în meniul contului
         Assert.Contains("href=\"/inbound\" class=\"shell-section\" aria-current=\"false\">Sosiri</a>", bar);
         Assert.Contains("href=\"/warehouse\" class=\"shell-section\" aria-current=\"false\">Depozit</a>", bar);
-        Assert.Contains("<span>Transport</span>", bar); // pe ecrane înguste
+        Assert.Equal(1, Count(bar, "data-shell-toggle=\"switcher\""));
         Assert.Contains("href=\"/settings\" class=\"dropdown-item\" aria-current=\"false\">", bar);
         Assert.Contains("<strong>Șef Test</strong><span>Administrator</span>", bar);
         Assert.Contains("<span>admin@example.com · Administrator</span>", bar);
@@ -115,8 +123,9 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         var home = await TextAsync(browser, "/");
         Assert.DoesNotContain("class=\"tab\"", Between(home, "id=\"tabbar\"", "id=\"content\""));
         Assert.Contains("<h1 class=\"tabbar-title\">Panou principal</h1>", home);
-        Assert.DoesNotContain("aria-current=\"true\"", Between(home, "id=\"shell\"", "id=\"switcher\""));
-        Assert.Contains("<span>Panou principal</span>\n", Between(home, "class=\"shell-picker\"", "class=\"shell-search\""));
+        var homeBar = Between(home, "id=\"shell\"", "id=\"switcher\"");
+        Assert.DoesNotContain("aria-current=\"true\"", homeBar);
+        Assert.Equal(1, Count(homeBar, "data-shell-toggle=\"switcher\""));
     }
 
     [Fact]
@@ -142,7 +151,15 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
 
         var planning = await TextAsync(browser, "/planning");
         Assert.Contains("<div class=\"board-page\" data-module=\"planning\">", planning);
-        Assert.Contains("aria-describedby=\"planning-error\" disabled>Confirmă planul</button>", planning);
+        var heading = Between(planning, "<div class=\"tabbar-heading\">", "<main");
+        Assert.Contains("<h1 class=\"tabbar-title\">Planificare</h1>", heading);
+        Assert.Contains("id=\"planning-actions\"", heading);
+        Assert.Contains("data-view=\"board\"", heading);
+        Assert.Contains("data-view=\"map\"", heading);
+        Assert.Contains("data-action=\"clear-moves\"", heading);
+        Assert.Contains("aria-label=\"Confirmă planul\" aria-describedby=\"planning-error\" disabled", heading);
+        Assert.DoesNotContain("data-ref=\"stats\"", planning);
+        Assert.DoesNotContain("id=\"planning-actions\"", Between(planning, "<main", "</main>"));
         Assert.Contains("Grup de transport</label>", planning);
         Assert.Contains("<div class=\"board-map\" data-ref=\"map\" hidden></div>", planning);
 
@@ -302,7 +319,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         Assert.Matches("<meta name=\"request-verification-token\" content=\"[^\"]{20,}\">", head);
         Assert.Contains($"<link rel=\"stylesheet\" href=\"/build/{TestApp.MainStyle}\"><script type=\"module\" src=\"/build/{TestApp.MainScript}\"></script>", head);
 
-        // fișierele interfeței: și fără cont (pagina de login le folosește)
+        // fișierele statice ale interfeței sunt servite și fără cont
         using var guest = app.Browser();
         var style = await guest.GetAsync("/build/" + TestApp.MainStyle);
         Assert.Equal(HttpStatusCode.OK, style.StatusCode);

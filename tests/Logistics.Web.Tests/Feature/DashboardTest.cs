@@ -30,6 +30,12 @@ public sealed class DashboardTest(TestDatabase database) : IAsyncLifetime
         using var browser = await LoginAsync("admin@example.com");
         var home = await TextAsync(browser, "/");
 
+        Assert.Contains("""<div class="kpi-grid" data-ref="kpis" aria-busy="true">""", home, StringComparison.Ordinal);
+        Assert.Equal(4, Regex.Count(home, "class=\"kpi kpi-skeleton placeholder-glow\" aria-hidden=\"true\""));
+        foreach (var widget in new[] { "attention-list", "methods", "fleet", "zones" })
+        {
+            Assert.Matches($"data-ref=\"{widget}\"[^>]*aria-busy=\"true\"[^>]*>\\s*<(div|table)[^>]*dash-skeleton", home);
+        }
         Assert.Equal(["attention", "methods", "fleet", "zones"], Widgets(home));
         Assert.Equal(
             "<div class=\"dash-widget grid-stack-item\" data-widget=\"zones\" data-title=\"Pe zone\" gs-id=\"zones\" gs-x=\"6\" gs-y=\"6\" gs-w=\"6\" gs-h=\"9\" gs-min-w=\"4\" gs-min-h=\"4\" style=\"grid-area: 7 / 7 / span 9 / span 6\">",

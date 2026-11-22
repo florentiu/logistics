@@ -46,6 +46,8 @@ public sealed class TestApp(
 
     public const string ThemeStyle = "assets/theme-test.css";
 
+    public const string LoginStyle = "assets/login-test.css";
+
     /// <summary><c>wwwroot</c>-ul aplicației, într-un folder doar al testului: interfața făcută de Vite (<see cref="Vite"/>), doar manifestul și stilul.</summary>
     public string WebRoot { get; } = ViteBuild();
 
@@ -105,12 +107,15 @@ public sealed class TestApp(
             Path.Combine(folder, "build", "manifest.json"),
             $$$"""
                 {
-                  "{{{Vite.Entry}}}": {"file": "{{{MainScript}}}", "isEntry": true, "css": ["{{{MainStyle}}}"]},
-                  "{{{Vite.ThemeEntry}}}": {"file": "{{{ThemeStyle}}}", "isEntry": true}
+                  "{{{Vite.Entry}}}": {"file": "{{{MainScript}}}", "isEntry": true},
+                  "{{{Vite.MainStyleEntry}}}": {"file": "{{{MainStyle}}}", "isEntry": true},
+                  "{{{Vite.ThemeEntry}}}": {"file": "{{{ThemeStyle}}}", "isEntry": true},
+                  "{{{Vite.LoginEntry}}}": {"file": "{{{LoginStyle}}}", "isEntry": true}
                 }
                 """);
         File.WriteAllText(Path.Combine(folder, "build", MainStyle), ".app{display:grid}");
         File.WriteAllText(Path.Combine(folder, "build", ThemeStyle), ":root{--app-bg:#fff}");
+        File.WriteAllText(Path.Combine(folder, "build", LoginStyle), ".login-page{display:flex}");
 
         return folder;
     }

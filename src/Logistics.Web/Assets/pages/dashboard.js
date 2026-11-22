@@ -17,6 +17,9 @@ const MARGIN_PX = 6;
 
 export async function mount(root, page) {
   const els = refs(root);
+  const kpis = els.kpis;
+  const kpiStatus = els.kpiStatus;
+  const widgetBodies = [els.methods, els.fleet, els.zones];
 
   function phaseKpi(settings) {
     const p = dayPhase(settings);
@@ -39,8 +42,14 @@ export async function mount(root, page) {
   function render() {
     const plan = getPlan();
     if (!plan) {
-      els.kpis.querySelector('[role="status"]').textContent = "Planul nu s-a putut încărca.";
-      for (const body of [els.methods, els.fleet, els.zones]) setHtml(body, html`<p class="dash-empty">Planul nu s-a putut încărca.</p>`);
+      kpis.replaceChildren();
+      kpis.removeAttribute("aria-busy");
+      kpiStatus.classList.remove("visually-hidden");
+      kpiStatus.textContent = "Planul nu s-a putut încărca.";
+      for (const body of widgetBodies) {
+        setHtml(body, html`<p class="dash-empty">Planul nu s-a putut încărca.</p>`);
+        body.removeAttribute("aria-busy");
+      }
       return;
     }
     const methods = ["flota", ...carrierIds(), "neplanificat"];
@@ -51,7 +60,7 @@ export async function mount(root, page) {
       ? new Date(plan.confirmedAt).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })
       : null;
 
-    setHtml(els.kpis, html`
+    setHtml(kpis, html`
       <div class="kpi" data-ref="phase">${phaseKpi(plan.settings)}</div>
       <div class="kpi">
          <div class="kpi-label">Comenzi în planul de azi</div>
@@ -70,6 +79,9 @@ export async function mount(root, page) {
          <div class="kpi-value">${confirmedAt ? "Confirmat" : "Neconfirmat"}</div>
          <div class="kpi-note">${confirmedAt ? `la ${confirmedAt}` : `de confirmat până la ${plan.settings.planningEnd}`}</div>
        </a>`);
+    kpis.removeAttribute("aria-busy");
+    kpiStatus.classList.add("visually-hidden");
+    kpiStatus.textContent = "";
 
     function methodRow(method) {
       const totals = plan.totals[method];
@@ -133,6 +145,7 @@ export async function mount(root, page) {
             </tr>`)}
         </tbody>
       </table>`);
+    for (const body of widgetBodies) body.removeAttribute("aria-busy");
   }
 
   if (els.arrange) arranging(root, page, els);

@@ -27,6 +27,8 @@ import {
 
 export async function mount(root, page) {
   const els = refs(root);
+  const actions = document.getElementById("planning-actions");
+  const buttons = refs(actions);
   const narrow = window.matchMedia("(max-width: 991.98px)");
   const scroll = new Map();
   // la un 409 (altcineva a schimbat planul între timp), planul se ia din nou
@@ -42,7 +44,8 @@ export async function mount(root, page) {
   function render() {
     const state = getPlan();
     if (!state) {
-      els.stats.textContent = "Planul nu s-a putut încărca.";
+      els.confirmError.textContent = "Planul nu s-a putut încărca.";
+      els.confirmError.hidden = false;
       return;
     }
 
@@ -63,20 +66,16 @@ export async function mount(root, page) {
   }
 
   function renderToolbar(state) {
-    const totalM3 = state.orders.reduce((total, order) => total + order.m3, 0);
-    const later = state.tomorrow.length
-      ? html`<span>${count(state.tomorrow.length, "comandă intrată", "comenzi intrate")} după ${state.settings.cutoff} trec în planul de mâine.</span>`
-      : "";
-    setHtml(els.stats, html`<strong>Planul de azi</strong><span>${count(state.orders.length, "comandă", "comenzi")} · ${m3(totalM3)}</span>${later}`);
-
     const blocked = !state.confirmedAt && (state.totals.neplanificat.count > 0 || state.vehicles.some((vehicle) => vehicle.overM3));
-    els.confirm.disabled = confirming || Boolean(state.confirmedAt) || blocked;
-    els.confirm.classList.toggle("btn-success", Boolean(state.confirmedAt));
-    els.confirm.classList.toggle("btn-primary", !state.confirmedAt);
-    els.confirm.textContent = state.confirmedAt
+    const confirmLabel = state.confirmedAt
       ? `Plan confirmat la ${new Date(state.confirmedAt).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })}`
       : confirming ? "Se confirmă…" : "Confirmă planul";
-    els.clear.disabled = state.movesCount === 0;
+    buttons.confirm.disabled = confirming || Boolean(state.confirmedAt) || blocked;
+    buttons.confirm.classList.toggle("btn-success", Boolean(state.confirmedAt));
+    buttons.confirm.classList.toggle("btn-primary", !state.confirmedAt);
+    buttons.confirm.setAttribute("aria-label", confirmLabel);
+    buttons.confirmLabel.textContent = confirmLabel;
+    buttons.clear.disabled = state.movesCount === 0;
   }
 
   function renderGroupPicker(state) {
@@ -287,14 +286,14 @@ export async function mount(root, page) {
 
   function setView(next) {
     view = next;
-    for (const button of root.querySelectorAll("[data-view]")) {
+    for (const button of actions.querySelectorAll("[data-view]")) {
       const active = button.dataset.view === view;
       button.classList.toggle("active", active);
       button.setAttribute("aria-pressed", active);
     }
     els.board.hidden = view !== "board";
     els.map.hidden = view !== "map";
-    render();
+    if (plan) render();
   }
 
   page.on(els.group, "change", () => {
@@ -316,7 +315,7 @@ export async function mount(root, page) {
 
   // Serverul verifică să nu mai fie comenzi neplanificate sau mașini supraîncărcate
   async function confirm() {
-    if (!plan || els.confirm.disabled) return;
+    if (!plan || buttons.confirm.disabled) return;
     confirming = true;
     els.confirmError.textContent = "";
     els.confirmError.hidden = true;
@@ -351,9 +350,12 @@ export async function mount(root, page) {
         .then(() => toast(`Am trimis înapoi în Neplanificate ${count(ids.length, "comandă", "comenzi")}.`))
         .catch((error) => toast(error.message, "danger"));
     },
+  }));
+
+  page.on(actions, "click", delegate({
     "[data-view]": (button) => setView(button.dataset.view),
     '[data-action="clear-moves"]': () => {
-      if (!plan.movesCount) {
+      if (!plan?.movesCount) {
         toast("Nu ai nicio mutare manuală.", "primary");
         return;
       }

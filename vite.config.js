@@ -5,7 +5,7 @@ import { defineConfig } from "vite";
 // Interfața aplicației (src/Logistics.Web/Assets), pentru paginile Razor. Le leagă
 // src/Logistics.Web/Infrastructure/Vite.cs:
 //  - `npm run build`: fișierele în src/Logistics.Web/wwwroot/build, cu manifest.json (ce fișiere are
-//    intrarea main.js); aplicația le servește la /build.
+//    intrările aplicației, temei și loginului); aplicația le servește la /build.
 //  - `npm run dev`: serverul Vite, pe portul 5173. În Development, aplicația ia scripturile de
 //    aici (Vite:DevServer din appsettings.Development.json), cu reîncărcare la fiecare schimbare.
 
@@ -23,7 +23,14 @@ export default defineConfig(({ command }) => ({
     outDir: path.join(webroot, "build"),
     emptyOutDir: true,
     manifest: "manifest.json",
-    rollupOptions: { input: [path.join(root, "main.js"), path.join(root, "styles/theme.scss")] },
+    rollupOptions: {
+      input: [
+        path.join(root, "main.js"),
+        path.join(root, "styles/main.scss"),
+        path.join(root, "styles/theme.scss"),
+        path.join(root, "styles/login.scss"),
+      ],
+    },
     // three.js singur are ~560 KB; se încarcă doar pe paginile cu scene 3D
     chunkSizeWarningLimit: 700,
   },

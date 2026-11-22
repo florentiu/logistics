@@ -30,12 +30,6 @@
     }
   </nav>
 
-  @* Pe ecrane înguste, secțiunile stau în panou: butonul arată unde ești *@
-  <button type="button" class="shell-picker" data-shell-toggle="switcher" aria-controls="switcher" aria-expanded="false">
-    <span>@(section?.Area.Title ?? Model.Title ?? "Panou principal")</span>
-    <app-icon name="chevron-down" />
-  </button>
-
   <button type="button" class="shell-search" data-palette aria-label="Caută o pagină sau un cod" aria-keyshortcuts="Control+K Meta+K /">
     <app-icon name="search" />
     <span class="shell-search-text">Caută o pagină sau un cod</span>
@@ -86,7 +80,7 @@
     </div>
   </div>
 
-  @* Toate paginile, pe secțiuni: se deschide din butonul din stânga (sau din cel cu secțiunea, pe telefon) *@
+  @* Toate paginile, pe secțiuni. Panoul se deschide din butonul din stânga. *@
   <div class="shell-switcher" id="switcher" hidden>
     @if (Model.Navigation.HasHome)
     {

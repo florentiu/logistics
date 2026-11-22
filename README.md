@@ -317,7 +317,7 @@ Fără bară laterală: pagina are toată lățimea, iar navigarea stă în dou�
   produsului, în ordinea drumului mărfii (`Modules/Area`; azi Sosiri, Depozit și Transport). O
   secțiune apare de îndată ce un modul pornit are pagini în ea. Administrarea (Setări) stă în
   meniul contului.
-- **Taburile** (`Views/Shared/_TabBar.cshtml`): paginile secțiunii curente. Cel mult 7 pe
+- **Taburile** (`Views/Shared/_Layout.cshtml`): paginile secțiunii curente. Cel mult 7 pe
   secțiune (`NavigationTest` pică altfel): una care crește peste se împarte în două secțiuni.
 - **O pagină nouă** a unui modul: un `MenuItem` în `Menu`, cu secțiunea, adresa, numele,
   iconița, locul printre taburi și, opțional, litera scurtăturii. Două pagini cu aceeași adresă

@@ -1,6 +1,6 @@
 @use "config" as *;
 
-// Bara de sus (Views/Shared/_Shell.cshtml) și taburile secțiunii (Views/Shared/_TabBar.cshtml).
+// Bara de sus (Views/Shared/_Shell.cshtml) și taburile secțiunii (Views/Shared/_Layout.cshtml).
 //
 // Navigarea globală folosește culorile bării, iar taburile și meniurile folosesc
 // suprafața deschisă a paginii.
@@ -17,7 +17,7 @@
   background: var(--app-shell-bg);
   border-bottom: $border-width solid var(--app-shell-line);
 
-  :is(.shell-btn, .shell-brand, .shell-section, .shell-picker, .shell-search, .shell-user):focus-visible {
+  :is(.shell-btn, .shell-brand, .shell-section, .shell-search, .shell-user):focus-visible {
     outline-color: var(--app-shell-accent);
   }
 }
@@ -56,6 +56,10 @@
   text-decoration: none;
   border-radius: $radius;
 
+  @include media-breakpoint-down(md) {
+    flex-shrink: 1;
+  }
+
   &:hover {
     color: var(--app-shell-ink);
     background: var(--app-shell-hover);
@@ -69,7 +73,7 @@
   @include text-truncate();
 
   @include media-breakpoint-down(md) {
-    max-width: min(22vw, 90px);
+    max-width: none;
   }
 }
 
@@ -137,40 +141,6 @@
   }
 }
 
-// Pe ecrane înguste: secțiunea curentă, ca buton spre panoul cu toate paginile
-.shell-picker {
-  display: none;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  height: 32px;
-  padding: 0 8px;
-  color: var(--app-shell-ink);
-  font-weight: 600;
-  background: transparent;
-  border: $border-width solid var(--app-shell-line);
-  border-radius: $radius;
-
-  span {
-    @include text-truncate();
-  }
-
-  .icon {
-    width: 12px;
-    height: 12px;
-    color: var(--app-shell-ink-2);
-  }
-
-  &:hover,
-  &[aria-expanded="true"] {
-    background: var(--app-shell-hover);
-  }
-
-  @include media-breakpoint-down(md) {
-    display: inline-flex;
-  }
-}
-
 // Căutarea: arată ca un câmp, deschide fereastra de căutare (Assets/palette.js)
 .shell-search {
   flex: 0 1 330px;
@@ -189,7 +159,7 @@
 
   &:hover {
     color: var(--app-shell-ink);
-    border-color: color-mix(in srgb, var(--app-shell-ink) 30%, var(--app-shell-bg));
+    border-color: var(--app-shell-accent);
   }
 
   .kbd {
@@ -501,9 +471,17 @@
   }
 }
 
-.tabbar-title {
-  margin: 0;
+.tabbar-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
   padding: 0.75rem var(--app-page-gutter);
+}
+
+.tabbar-title {
+  min-width: 0;
+  margin: 0;
   font-size: clamp(1.125rem, 1.65vw, 1.5rem);
   line-height: 1.25;
   font-weight: 600;
