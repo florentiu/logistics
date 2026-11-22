@@ -17,6 +17,7 @@
     <PackageReference Include="dbup-postgresql" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
     <PackageReference Include="Npgsql" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="System.CommandLine" />
   </ItemGroup>
 

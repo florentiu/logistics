@@ -3,7 +3,7 @@ using Logistics.Web.Accounts;
 using Logistics.Web.Tests.Support;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -92,15 +92,32 @@ public sealed class AuthTest(TestDatabase database) : IAsyncLifetime
         // de dinainte, cu „Ține-mă minte”, valabil încă două săptămâni)
         var now = app.Clock.GetUtcNow();
         await using var scope = app.Services.CreateAsyncScope();
-        var admin = (await scope.ServiceProvider.GetRequiredService<UserManager<User>>().FindByEmailAsync("admin@example.com"))!;
-        var principal = await scope.ServiceProvider.GetRequiredService<SignInManager<User>>().CreateUserPrincipalAsync(admin);
-        var ticket = new AuthenticationTicket(principal, new AuthenticationProperties { IsPersistent = true, IssuedUtc = now, ExpiresUtc = now.AddDays(14) }, IdentityConstants.ApplicationScheme);
-        var cookie = app.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(IdentityConstants.ApplicationScheme).TicketDataFormat.Protect(ticket);
+        var accounts = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
+        var admin = await accounts.Users.SingleAsync(user => user.Email == "admin@example.com", TestContext.Current.CancellationToken);
+        var ticket = new AuthenticationTicket(UserClaims.Create(admin), new AuthenticationProperties { IsPersistent = true, IssuedUtc = now, ExpiresUtc = now.AddDays(14) }, SessionCookie.Scheme);
+        var cookie = app.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(SessionCookie.Scheme).TicketDataFormat.Protect(ticket);
         using var browser = app.Browser();
         browser.SetCookie(SessionCookie.Name, cookie);
 
         Assert.Equal("/login?ReturnUrl=%2Ftest%2Fwhoami", (await browser.GetAsync("/test/whoami")).RedirectsTo);
         Assert.False(browser.IsSignedIn); // și cookie-ul se șterge
+    }
+
+    [Fact]
+    public async Task AChangedSecurityStampInvalidatesTheCookie()
+    {
+        using var browser = app.Browser();
+        await browser.LoginAsync("dispecer@example.com");
+        Assert.True(browser.IsSignedIn);
+
+        await using var scope = app.Services.CreateAsyncScope();
+        var accounts = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
+        await accounts.Users.Where(account => account.Email == "dispecer@example.com")
+            .ExecuteUpdateAsync(setters => setters.SetProperty(account => account.SecurityStamp, "stamp-schimbat"), TestContext.Current.CancellationToken);
+
+        using var response = await browser.GetAsync("/test/whoami");
+        Assert.Equal("/login?ReturnUrl=%2Ftest%2Fwhoami", response.RedirectsTo);
+        Assert.False(browser.IsSignedIn);
     }
 
     [Fact]

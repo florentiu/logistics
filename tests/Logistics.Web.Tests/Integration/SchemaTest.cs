@@ -19,7 +19,7 @@ public sealed class SchemaTest(TestDatabase database)
     ];
 
     [Fact]
-    public async Task UsersHaveTheColumnsOfAspNetCoreIdentity()
+    public async Task UsersHaveTheColumnsForLocalSsoProfiles()
     {
         var columns = await database.RowsAsync(
             "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' ORDER BY ordinal_position");
@@ -69,12 +69,12 @@ public sealed class SchemaTest(TestDatabase database)
             await old.ExecuteAsync(
                 """
                 CREATE TABLE schemaversions (schemaversionsid serial PRIMARY KEY, scriptname varchar(255) NOT NULL, applied timestamp NOT NULL);
-                INSERT INTO schemaversions (scriptname, applied) VALUES ('0001_schema.sql', now());
+                INSERT INTO schemaversions (scriptname, applied) VALUES ('0001_initial_schema.sql', now());
                 """);
         }
 
         var error = Assert.Throws<InvalidOperationException>(() => new Migrator(builder.ConnectionString, NullLogger<Migrator>.Instance).Run());
-        Assert.Contains("0001_schema.sql", error.Message, StringComparison.Ordinal);
+        Assert.Contains("0001_initial_schema.sql", error.Message, StringComparison.Ordinal);
 
         await using var check = new NpgsqlConnection(builder.ConnectionString);
         Assert.Null(await check.ExecuteScalarAsync<string>("SELECT to_regclass('public.users')::text")); // nimic nou în ea

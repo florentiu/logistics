@@ -1,7 +1,5 @@
 using System.Globalization;
 using System.Security.Claims;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Options;
 
 namespace Logistics.Web.Accounts;
 
@@ -10,23 +8,24 @@ namespace Logistics.Web.Accounts;
 /// amprenta de securitate. Se refac din bază la fiecare cerere (<see cref="SessionCookie"/>),
 /// deci un rol schimbat sau un cont șters se văd imediat.
 /// </summary>
-public sealed class UserClaims(IOptions<IdentityOptions> options) : IUserClaimsPrincipalFactory<User>
+internal static class UserClaims
 {
-    public Task<ClaimsPrincipal> CreateAsync(User user)
+    internal const string SecurityStamp = "AspNet.Identity.SecurityStamp";
+
+    internal static ClaimsPrincipal Create(User user)
     {
-        var types = options.Value.ClaimsIdentity;
         var identity = new ClaimsIdentity(
             [
-                new Claim(types.UserIdClaimType, user.Id.ToString(CultureInfo.InvariantCulture)),
+                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString(CultureInfo.InvariantCulture)),
                 new Claim(ClaimTypes.Name, user.Name),
-                new Claim(types.EmailClaimType, user.Email),
-                new Claim(types.RoleClaimType, user.Role),
-                new Claim(types.SecurityStampClaimType, user.SecurityStamp),
+                new Claim(ClaimTypes.Email, user.Email),
+                new Claim(ClaimTypes.Role, user.Role),
+                new Claim(SecurityStamp, user.SecurityStamp),
             ],
-            IdentityConstants.ApplicationScheme,
+            SessionCookie.Scheme,
             ClaimTypes.Name,
-            types.RoleClaimType);
+            ClaimTypes.Role);
 
-        return Task.FromResult(new ClaimsPrincipal(identity));
+        return new ClaimsPrincipal(identity);
     }
 }

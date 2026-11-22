@@ -242,9 +242,11 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         using var signedIn = await entra.SignInAsync(again, Admin with { Email = "ana.pop@firma-noua.example.com" });
         Assert.Equal("/", signedIn.RedirectsTo);
         Assert.Equal("ana.pop@firma-noua.example.com admin", await WhoAmIAsync(again));
+        var links = await database.RowsAsync("SELECT login_provider, provider_key, user_id FROM user_logins ORDER BY user_id");
         Assert.Equal(
-            """[{"login_provider":"https://login.example.com/firma/v2.0","provider_key":"ana-sub","user_id":1},{"login_provider":"https://login.example.com/firma-noua/v2.0","provider_key":"ana-sub","user_id":2}]""",
-            (await database.RowsAsync("SELECT login_provider, provider_key, user_id FROM user_logins ORDER BY user_id")).ToJsonString());
+            [(Provider.Issuer, Admin.Subject), (entra.Issuer, Admin.Subject)],
+            links.Select(link => (link!["login_provider"]!.GetValue<string>(), link["provider_key"]!.GetValue<string>())));
+        Assert.NotEqual(links[0]!["user_id"]!.GetValue<long>(), links[1]!["user_id"]!.GetValue<long>());
     }
 
     [Fact]

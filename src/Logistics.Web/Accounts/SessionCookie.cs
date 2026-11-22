@@ -1,12 +1,13 @@
 using System.Globalization;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace Logistics.Web.Accounts;
 
 /// <summary>
-/// Sesiunea: cookie-ul de autentificare al ASP.NET Core Identity, pus la intrarea prin contul
+/// Sesiunea: cookie-ul de autentificare al aplicației, pus la intrarea prin contul
 /// firmei (<see cref="SsoSignIn"/>). Se închide odată cu browserul, după <see cref="IdleTimeout"/>
 /// fără cereri (expirarea se mută mai departe când a trecut jumătate din ea, sliding expiration)
 /// și oricum după <see cref="MaxAge"/> de la intrare, oricâte cereri ar fi.
@@ -14,6 +15,8 @@ namespace Logistics.Web.Accounts;
 public static class SessionCookie
 {
     public const string Name = "Logistics.Auth";
+
+    internal const string Scheme = "Identity.Application";
 
     public static readonly TimeSpan IdleTimeout = TimeSpan.FromHours(2);
 
@@ -69,24 +72,32 @@ public static class SessionCookie
     }
 
     /// <summary>
-    /// La fiecare cerere: utilizatorul se citește din bază și amprenta lui de securitate trebuie
-    /// să fie cea din cookie (<see cref="SignInManager{TUser}.ValidateSecurityStampAsync(System.Security.Claims.ClaimsPrincipal)"/>).
+    /// La fiecare cerere, aplicația citește utilizatorul din bază și compară amprenta lui
+    /// de securitate cu cea din cookie.
     /// Ștergerea contului din bază închide sesiunea, iar schimbarea rolului în bază se vede la
     /// următoarea cerere. Sesiunea se închide după <see cref="MaxAge"/> de la intrare.
     /// </summary>
     private static async Task ValidateAsync(CookieValidatePrincipalContext context)
     {
-        var signIn = context.HttpContext.RequestServices.GetRequiredService<SignInManager<User>>();
-        var user = Expired(context) ? null : await signIn.ValidateSecurityStampAsync(context.Principal).ConfigureAwait(false);
-        if (user is null)
+        var principal = context.Principal;
+        User? user = null;
+        if (!Expired(context)
+            && int.TryParse(principal?.FindFirstValue(ClaimTypes.NameIdentifier), NumberStyles.None, CultureInfo.InvariantCulture, out var id))
+        {
+            var accounts = context.HttpContext.RequestServices.GetRequiredService<AccountsDbContext>();
+            user = await accounts.Users.AsNoTracking()
+                .SingleOrDefaultAsync(account => account.Id == id, context.HttpContext.RequestAborted).ConfigureAwait(false);
+        }
+
+        if (user is null || !string.Equals(user.SecurityStamp, principal?.FindFirstValue(UserClaims.SecurityStamp), StringComparison.Ordinal))
         {
             context.RejectPrincipal();
-            await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme).ConfigureAwait(false);
+            await context.HttpContext.SignOutAsync(Scheme).ConfigureAwait(false);
 
             return;
         }
 
-        context.ReplacePrincipal(await signIn.CreateUserPrincipalAsync(user).ConfigureAwait(false));
+        context.ReplacePrincipal(UserClaims.Create(user));
         CurrentUser.Set(context.HttpContext, user);
     }
 

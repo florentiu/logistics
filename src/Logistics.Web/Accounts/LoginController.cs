@@ -1,7 +1,6 @@
 using Logistics.Settings;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Logistics.Web.Accounts;
@@ -12,7 +11,7 @@ namespace Logistics.Web.Accounts;
 /// unde <see cref="SsoSignIn"/> hotărăște. Ieșirea închide și sesiunea de la furnizor, ca pe un
 /// calculator folosit de mai mulți oameni următorul să nu intre pe contul celui dinainte.
 /// </summary>
-public sealed class LoginController(SignInManager<User> signIn, SettingsStore settings, SsoOptions sso, SsoSignIn ssoSignIn) : Controller
+public sealed class LoginController(SettingsStore settings, SsoOptions sso, SsoSignIn ssoSignIn) : Controller
 {
     /// <summary>Codul (<c>/login?error=</c>) pentru o intrare care n-a mers.</summary>
     public const string SsoFailed = "failed";
@@ -57,7 +56,10 @@ public sealed class LoginController(SignInManager<User> signIn, SettingsStore se
     [AllowAnonymous]
     public IActionResult Sso(string? returnUrl)
     {
-        var properties = signIn.ConfigureExternalAuthenticationProperties(SsoOptions.Scheme, Url.Content("~/login/sso/done") + Forward(returnUrl));
+        var properties = new AuthenticationProperties
+        {
+            RedirectUri = Url.Content("~/login/sso/done") + Forward(returnUrl),
+        };
 
         return Challenge(properties, SsoOptions.Scheme);
     }
@@ -67,11 +69,11 @@ public sealed class LoginController(SignInManager<User> signIn, SettingsStore se
     [AllowAnonymous]
     public async Task<IActionResult> SsoDoneAsync(string? returnUrl)
     {
-        var external = await HttpContext.AuthenticateAsync(IdentityConstants.ExternalScheme).ConfigureAwait(false);
-        await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme).ConfigureAwait(false);
+        var external = await HttpContext.AuthenticateAsync(SsoOptions.ExternalScheme).ConfigureAwait(false);
+        await HttpContext.SignOutAsync(SsoOptions.ExternalScheme).ConfigureAwait(false);
 
         var outcome = external.Succeeded && SsoIdentity.From(external.Principal, sso.RoleClaim) is { } identity
-            ? await ssoSignIn.SignInAsync(identity, external.Properties.GetTokenValue("id_token")).ConfigureAwait(false)
+            ? await ssoSignIn.SignInAsync(HttpContext, identity, external.Properties.GetTokenValue("id_token")).ConfigureAwait(false)
             : SsoOutcome.Failed;
         if (outcome != SsoOutcome.SignedIn)
         {
@@ -91,7 +93,8 @@ public sealed class LoginController(SignInManager<User> signIn, SettingsStore se
     [HttpPost("logout")]
     public async Task<IActionResult> LogoutAsync()
     {
-        await signIn.SignOutAsync().ConfigureAwait(false);
+        await HttpContext.SignOutAsync(SessionCookie.Scheme).ConfigureAwait(false);
+        await HttpContext.SignOutAsync(SsoOptions.ExternalScheme).ConfigureAwait(false);
 
         return SignOut(new AuthenticationProperties { RedirectUri = Url.Content("~/login") }, SsoOptions.Scheme);
     }

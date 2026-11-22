@@ -3,7 +3,6 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -134,7 +133,7 @@ public sealed class TestBrowser(TestApp app) : IDisposable
         {
             return null;
         }
-        var options = app.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(IdentityConstants.ApplicationScheme);
+        var options = app.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(Logistics.Web.Accounts.SessionCookie.Scheme);
         var ticket = options.TicketDataFormat.Unprotect(Uri.UnescapeDataString(session.Value));
 
         return ticket?.Properties.ExpiresUtc <= app.Clock.GetUtcNow() ? null : ticket?.Principal;

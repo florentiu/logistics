@@ -1,6 +1,5 @@
 using Logistics.Shared;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 
 namespace Logistics.Web.Accounts;
 
@@ -9,10 +8,9 @@ public static class AccountServices
     extension(IServiceCollection services)
     {
         /// <summary>
-        /// Conturile: ASP.NET Core Identity pe tabela users, fără parole. Se intră doar prin contul
-        /// firmei (OpenID Connect, <see cref="SsoOptions"/>, <see cref="SsoSignIn"/>), iar sesiunea
-        /// e un cookie (<see cref="SessionCookie"/>). Fără cont se vede doar login-ul: tot restul
-        /// cere autentificare, în afară de ce e marcat <c>AllowAnonymous</c>.
+        /// Conturile locale sunt salvate prin EF Core. Autentificarea se face prin contul firmei
+        /// (OpenID Connect), iar sesiunea se ține într-un cookie (<see cref="SessionCookie"/>).
+        /// Rutele cer autentificare, cu excepția celor marcate <c>AllowAnonymous</c>.
         /// </summary>
         /// <param name="configuration">Setările furnizorului de identitate (<see cref="SsoOptions.Load"/>).</param>
         /// <param name="environment">În Development, furnizorul poate fi și pe http (Keycloak local).</param>
@@ -28,22 +26,13 @@ public static class AccountServices
                 return services;
             }
 
-            services.AddIdentityCore<User>(options =>
-                {
-                    // Identity folosește emailul ca nume de cont pentru validarea formatului și a unicității.
-                    options.User.AllowedUserNameCharacters = "";
-                    options.User.RequireUniqueEmail = true;
-                })
-                .AddUserStore<DbUserStore>()
-                .AddSignInManager()
-                .AddClaimsPrincipalFactory<UserClaims>();
             var sso = SsoOptions.Load(configuration, environment);
             services.AddSingleton(sso);
             services.AddScoped<SsoSignIn>();
-            services.AddAuthentication(IdentityConstants.ApplicationScheme)
-                .AddCookie(IdentityConstants.ApplicationScheme, SessionCookie.Configure)
-                // ce a spus furnizorul, cât ajunge omul înapoi la /login/sso/done (SsoSignIn)
-                .AddCookie(IdentityConstants.ExternalScheme, options =>
+            services.AddAuthentication(SessionCookie.Scheme)
+                .AddCookie(SessionCookie.Scheme, SessionCookie.Configure)
+                // Identitatea de la furnizor, cât browserul revine la /login/sso/done.
+                .AddCookie(SsoOptions.ExternalScheme, options =>
                 {
                     options.Cookie.Name = "Logistics.External";
                     options.Cookie.HttpOnly = true;

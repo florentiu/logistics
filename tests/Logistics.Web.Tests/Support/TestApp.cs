@@ -7,7 +7,6 @@ using Logistics.Web.Modules.Planning;
 using Logistics.Web.Modules.Shipping.Infrastructure;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -73,16 +72,18 @@ public sealed class TestApp(
     public async Task<User> AddUserAsync(string email, string name, string role, string? subject = null)
     {
         await using var scope = Services.CreateAsyncScope();
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
-        var user = new User(name, email, role);
-        var created = await users.CreateAsync(user);
-        Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(e => e.Description)));
-        if (subject is not null)
+        var accounts = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
+        var now = Clock.GetUtcNow();
+        var user = User.Create(name, email, role, now);
+        if (subject is null)
         {
-            var login = new UserLoginInfo(IdentityProvider.Issuer, subject, SsoSignIn.ProviderDisplayName);
-            var linked = await users.AddLoginAsync(user, login);
-            Assert.True(linked.Succeeded, string.Join(" ", linked.Errors.Select(e => e.Description)));
+            accounts.Users.Add(user);
         }
+        else
+        {
+            accounts.UserLogins.Add(new AccountsDbContext.UserLogin(IdentityProvider.Issuer, subject, SsoSignIn.ProviderDisplayName, now) { User = user });
+        }
+        await accounts.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         return user;
     }

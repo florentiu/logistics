@@ -10,9 +10,9 @@ namespace Logistics.Web.Infrastructure;
 /// <summary>
 /// Schema bazei: rulează, în ordinea numelui, scripturile din <c>Infrastructure/Schema</c>
 /// care nu au rulat încă. DbUp le ține minte în tabela <c>schemaversions</c>, după numele
-/// fișierului (<c>0001_initial_schema.sql</c>), care nu depinde de numele proiectului sau al
-/// assembly-ului. Fiecare script rulează în tranzacția lui. Un script deja rulat nu se mai
-/// schimbă: o schimbare de schemă e un script nou.
+/// fișierului (<c>0001_logistics_schema.sql</c>), care nu depinde de numele proiectului sau al
+/// assembly-ului. Fiecare script rulează în tranzacția lui. După prima livrare, schimbările
+/// de schemă se adaugă ca scripturi noi.
 /// </summary>
 /// <remarks>
 /// Se pornește cu <c>dotnet Logistics.Web.dll migrate</c>, la instalare și la fiecare versiune nouă.
@@ -21,7 +21,7 @@ namespace Logistics.Web.Infrastructure;
 /// </remarks>
 public sealed class Migrator(string connectionString, ILogger<Migrator> logger)
 {
-    // resursele din assembly (Logistics.Web.csproj): Schema/0001_initial_schema.sql, …
+    // Resursele din assembly au prefixul definit în Logistics.Web.csproj.
     private const string Folder = "Schema/";
 
     public void Run()

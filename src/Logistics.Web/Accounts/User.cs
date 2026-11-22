@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Logistics.Shared;
 
@@ -11,8 +12,7 @@ namespace Logistics.Web.Accounts;
 /// </summary>
 /// <remarks>
 /// Numele, emailul și rolul vin de la furnizorul de identitate al firmei și se aduc la zi la
-/// fiecare intrare (<see cref="SsoSignIn"/>). Amprenta de securitate o schimbă doar ASP.NET Core
-/// Identity, prin <see cref="DbUserStore"/>.
+/// fiecare intrare (<see cref="SsoSignIn"/>).
 /// </remarks>
 public sealed partial class User(string name, string email, string role)
 {
@@ -30,7 +30,7 @@ public sealed partial class User(string name, string email, string role)
 
     public string Email { get; internal set; } = email;
 
-    /// <summary>Forma emailului pe care ASP.NET Core Identity verifică unicitatea.</summary>
+    /// <summary>Forma emailului folosită de constrângerea de unicitate.</summary>
     public string NormalizedEmail { get; internal set; } = "";
 
     public string Role { get; internal set; } = role;
@@ -39,6 +39,10 @@ public sealed partial class User(string name, string email, string role)
     /// O schimbare a amprentei invalidează sesiunile cu amprenta veche (<see cref="SessionCookie"/>).
     /// </summary>
     public string SecurityStamp { get; internal set; } = "";
+
+    internal DateTimeOffset CreatedAt { get; set; }
+
+    internal DateTimeOffset UpdatedAt { get; set; }
 
     public string RoleTitle => Roles.TryGetValue(Role, out var title) ? title : Role;
 
@@ -62,6 +66,25 @@ public sealed partial class User(string name, string email, string role)
 
     /// <summary>Cine face o acțiune, pentru istoric.</summary>
     public Actor Actor => new(Id, Name);
+
+    internal static User Create(string name, string email, string role, DateTimeOffset now) => new(name, email, role)
+    {
+        NormalizedEmail = NormalizeEmail(email),
+        SecurityStamp = Convert.ToHexString(RandomNumberGenerator.GetBytes(20)),
+        CreatedAt = now,
+        UpdatedAt = now,
+    };
+
+    internal void UpdateProfile(string name, string email, string role, DateTimeOffset now)
+    {
+        Name = name;
+        Email = email;
+        NormalizedEmail = NormalizeEmail(email);
+        Role = role;
+        UpdatedAt = now;
+    }
+
+    private static string NormalizeEmail(string email) => email.Normalize().ToUpperInvariant();
 
     [GeneratedRegex(@"[\s._@-]+")]
     private static partial Regex Separators();

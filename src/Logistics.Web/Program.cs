@@ -6,6 +6,8 @@ using Logistics.Web.Modules;
 using Logistics.Web.Shell;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 // o comandă din terminal (InstallationCommands): argumentele ei nu sunt configurarea aplicației
 var command = InstallationCommands.Handles(args);
@@ -13,6 +15,11 @@ var builder = WebApplication.CreateBuilder(command ? Array.Empty<string>() : arg
 
 builder.Services.AddSingleton<TimeProvider>(new RomanianClock());
 builder.Services.AddDatabase();
+if (!command)
+{
+    builder.Services.AddDbContext<AccountsDbContext>((provider, options) =>
+        options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
+}
 builder.Services.AddKeys(builder.Configuration, builder.Environment, command);
 builder.Services.AddAccounts(builder.Configuration, builder.Environment, command);
 builder.Services.AddModules();

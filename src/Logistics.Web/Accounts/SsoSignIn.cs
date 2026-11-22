@@ -1,6 +1,6 @@
-using Logistics.Shared;
-using Microsoft.AspNetCore.Identity;
-using Npgsql;
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.EntityFrameworkCore;
 
 namespace Logistics.Web.Accounts;
 
@@ -31,13 +31,13 @@ public enum SsoOutcome
 /// </list>
 /// </remarks>
 public sealed partial class SsoSignIn(
-    UserManager<User> users,
-    SignInManager<User> signIn,
-    IUnitOfWork unitOfWork,
+    AccountsDbContext context,
     TimeProvider clock,
     ILogger<SsoSignIn> logger)
 {
     public const string ProviderDisplayName = "Contul firmei";
+
+    private static readonly EmailAddressAttribute EmailAddress = new();
 
     // Păstrează identificatorul de eveniment folosit de loggerul generat anterior.
     private static readonly Action<ILogger, string, string, Exception?> LogTaken = LoggerMessage.Define<string, string>(
@@ -46,9 +46,10 @@ public sealed partial class SsoSignIn(
         "{Email} ({Issuer}): conflict de unicitate la salvarea contului sau a identității.");
 
     /// <summary>Contul pentru identitate (făcut, legat sau adus la zi) și sesiunea lui (<see cref="SessionCookie.Properties"/>).</summary>
+    /// <param name="httpContext">Cererea în care se emite cookie-ul de sesiune.</param>
     /// <param name="identity">Cine e omul, după furnizor.</param>
     /// <param name="idToken">ID token-ul de la furnizor, păstrat în sesiune pentru ieșire.</param>
-    public async Task<SsoOutcome> SignInAsync(SsoIdentity identity, string? idToken)
+    public async Task<SsoOutcome> SignInAsync(HttpContext httpContext, SsoIdentity identity, string? idToken)
     {
         if (identity.Role is not { } role)
         {
@@ -56,98 +57,79 @@ public sealed partial class SsoSignIn(
 
             return SsoOutcome.NoRole;
         }
+        if (!EmailAddress.IsValid(identity.Email))
+        {
+            NotSaved(logger, identity.Email, "Adresa de email din token este invalidă.");
 
-        User user;
-        try
-        {
-            user = await SaveWithRetryAsync(identity, role).ConfigureAwait(false);
+            return SsoOutcome.Failed;
         }
-        catch (AccountSaveRejected rejected)
-        {
-            return Refused(rejected.Result, identity);
-        }
-        catch (PostgresException conflict) when (IsAccountConflict(conflict))
+
+        var user = await SaveAccountAsync(identity, role, httpContext.RequestAborted).ConfigureAwait(false);
+        if (user is null)
         {
             Taken(logger, identity.Email, identity.Issuer);
 
             return SsoOutcome.Taken;
         }
 
-        await signIn.SignInAsync(user, SessionCookie.Properties(clock.GetUtcNow(), idToken)).ConfigureAwait(false);
+        var principal = UserClaims.Create(user);
+        await httpContext.SignInAsync(SessionCookie.Scheme, principal, SessionCookie.Properties(clock.GetUtcNow(), idToken)).ConfigureAwait(false);
+        httpContext.User = principal;
 
         return SsoOutcome.SignedIn;
     }
 
-    private async Task<User> SaveWithRetryAsync(SsoIdentity identity, string role)
+    private async Task<User?> SaveAccountAsync(SsoIdentity identity, string role, CancellationToken cancellationToken)
     {
-        try
+        var matchingLogins = context.UserLogins
+            .Where(login => login.LoginProvider == identity.Issuer && login.ProviderKey == identity.Subject);
+        for (var canRetry = true; ; canRetry = false)
         {
-            return await unitOfWork.RunAsync(() => SaveAccountAsync(identity, role)).ConfigureAwait(false);
+            var login = await matchingLogins.Include(login => login.User).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+            // Identificatorii din token se compară exact, inclusiv pe baze cu o colaționare permisivă.
+            if (login is not null && (login.LoginProvider != identity.Issuer || login.ProviderKey != identity.Subject))
+            {
+                return null;
+            }
+
+            var user = login?.User;
+            if (user is null)
+            {
+                var now = clock.GetUtcNow();
+                user = User.Create(identity.Name, identity.Email, role, now);
+                context.UserLogins.Add(new AccountsDbContext.UserLogin(identity.Issuer, identity.Subject, ProviderDisplayName, now) { User = user });
+            }
+            else if (user.Name != identity.Name || user.Email != identity.Email || user.Role != role)
+            {
+                user.UpdateProfile(identity.Name, identity.Email, role, clock.GetUtcNow());
+            }
+
+            try
+            {
+                // O singură salvare include contul și asocierea în tranzacția EF Core.
+                await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                return user;
+            }
+            catch (DbUpdateException)
+            {
+                context.ChangeTracker.Clear();
+                // După rollback, datele salvate disting un conflict de o eroare de scriere.
+                if (canRetry && login is null && await matchingLogins.AnyAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    continue;
+                }
+
+                var accountId = login?.UserId;
+                if (await context.Users.AnyAsync(
+                    account => account.NormalizedEmail == user.NormalizedEmail && (accountId == null || account.Id != accountId),
+                    cancellationToken).ConfigureAwait(false))
+                {
+                    return null;
+                }
+
+                throw;
+            }
         }
-        catch (Exception conflict) when (
-            conflict is AccountSaveRejected rejected && IsAccountConflict(rejected.Result)
-            || conflict is PostgresException postgres && IsAccountConflict(postgres))
-        {
-            // După rollback, recitim contul și legăturile salvate de cererea concurentă.
-            return await unitOfWork.RunAsync(() => SaveAccountAsync(identity, role)).ConfigureAwait(false);
-        }
-    }
-
-    private async Task<User> SaveAccountAsync(SsoIdentity identity, string role)
-    {
-        var user = await users.FindByLoginAsync(identity.Issuer, identity.Subject).ConfigureAwait(false);
-        if (user is null)
-        {
-            user = new User(identity.Name, identity.Email, role);
-            RequireSaved(await users.CreateAsync(user).ConfigureAwait(false));
-            var login = new UserLoginInfo(identity.Issuer, identity.Subject, ProviderDisplayName);
-            RequireSaved(await users.AddLoginAsync(user, login).ConfigureAwait(false));
-        }
-        else if (user.Name != identity.Name || user.Email != identity.Email || user.Role != role)
-        {
-            user.Name = identity.Name;
-            user.Email = identity.Email;
-            user.Role = role;
-            RequireSaved(await users.UpdateAsync(user).ConfigureAwait(false));
-        }
-
-        return user;
-    }
-
-    private static void RequireSaved(IdentityResult result)
-    {
-        // Identity întoarce rezultatul și când store-ul a scris deja. Excepția anulează unitatea.
-        if (!result.Succeeded)
-        {
-            throw new AccountSaveRejected(result);
-        }
-    }
-
-    private SsoOutcome Refused(IdentityResult result, SsoIdentity identity)
-    {
-        if (IsAccountConflict(result))
-        {
-            Taken(logger, identity.Email, identity.Issuer);
-
-            return SsoOutcome.Taken;
-        }
-        NotSaved(logger, identity.Email, string.Join(" ", result.Errors.Select(error => error.Description)));
-
-        return SsoOutcome.Failed;
-    }
-
-    private static bool IsAccountConflict(IdentityResult result) => result.Errors.Any(error => error.Code is
-        nameof(IdentityErrorDescriber.DuplicateEmail)
-        or nameof(IdentityErrorDescriber.DuplicateUserName)
-        or nameof(IdentityErrorDescriber.LoginAlreadyAssociated));
-
-    private static bool IsAccountConflict(PostgresException error) =>
-        error.SqlState == PostgresErrorCodes.UniqueViolation
-        && error.ConstraintName is "users_normalized_email_key" or "user_logins_pkey" or "user_logins_user_id_login_provider_key";
-
-    private sealed class AccountSaveRejected(IdentityResult result) : Exception
-    {
-        public IdentityResult Result { get; } = result;
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Email} ({Issuer}) n-are niciun rol din aplicație: nu intră.")]

@@ -8,8 +8,9 @@ transportatori.
 - **O instalare e a unei singure firme**, cu o singură bază de date PostgreSQL.
 - **Nucleul** e în [`src/Logistics.Core`](src/Logistics.Core/README.md) (namespace `Logistics.`): C# simplu,
   fără framework.
-- **Aplicația** e ASP.NET Core (.NET 10) în `src/Logistics.Web`: pagini Razor, API JSON, conturi cu
-  ASP.NET Identity, intrarea doar prin contul firmei (OpenID Connect), baza prin Dapper și Npgsql.
+- **Aplicația** e ASP.NET Core (.NET 10) în `src/Logistics.Web`: pagini Razor, API JSON,
+  autentificare prin contul firmei (OpenID Connect), EF Core pentru conturi
+  și Dapper pentru celelalte module. Ambele folosesc PostgreSQL prin Npgsql.
 - **Interfața** e în `src/Logistics.Web/Assets` (Vite, Bootstrap, Leaflet, three.js).
 
 ## Pornire locală
@@ -116,9 +117,9 @@ paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de re
   Tabelele lui rămân, deci pornit din nou își găsește datele.
 - **Un modul nou:** un folder `Modules/<Nume>` cu clasa modulului (și, după nevoie, `Http/`,
   `Infrastructure/`, `Views/`), plus un rând în `InstalledModules`. Controllerele din folderul
-  lui sunt ale lui: cât e oprit, răspund cu 404. Tabelele lui noi sunt un script nou în
-  `Infrastructure/Schema` (un script rulat nu se mai schimbă). Paginile lui JS sunt `Assets/pages/<nume>.js` (le găsește singur
-  navigatorul), iar ce pune în bara de status, `Assets/status/<nume>.js`.
+  lui sunt ale lui: cât e oprit, răspund cu 404. Tabelele țin de schema din `Infrastructure/Schema`.
+  După prima livrare, schimbările de schemă se adaugă ca scripturi noi. Navigatorul găsește paginile
+  JS în `Assets/pages/<nume>.js`, iar bara de status folosește `Assets/status/<nume>.js`.
 - **Modulele nu se folosesc între ele direct,** ci doar prin nucleu (`Logistics.`).
   `ModuleArchitectureTest` pică dacă un modul folosește clasele altuia.
 - **Un caz de utilizare care scrie se salvează tot sau deloc,** chiar și peste module: la
@@ -128,9 +129,8 @@ paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de re
 
 ## Utilizatori
 
-- Se intră doar prin contul firmei (vezi „Intrarea prin contul firmei”): cine intră și cu ce rol
-  hotărăște IT-ul firmei, la furnizorul de identitate. Contul din Logistics (ASP.NET Core
-  Identity, fără parolă) se face singur la prima intrare. Nu există înregistrare publică.
+- Se intră prin contul firmei. IT-ul administrează accesul și rolurile la furnizorul de
+  identitate, iar Logistics creează automat profilul la prima autentificare.
 - **dispecer:** sosiri, depozit, planificare, curse, vehicule, foi pentru colete, expedieri,
   istoric. Setările le vede, dar nu le poate schimba.
 - **admin:** tot ce face dispecerul, plus Setările (permisiunea `setari.schimba`, din
@@ -160,6 +160,9 @@ buton, „Intră cu contul firmei”.
   subiect (`sub`), păstrați în `user_logins` (`SsoSignIn`).
 - **Emailul de profil este unic.** Dacă adresa aparține deja unui alt cont Logistics,
   autentificarea se oprește cu eroarea „taken”. Istoricul rămâne asociat contului inițial.
+- **Providerul de date pentru conturi** se configurează în `Program.cs` la înregistrarea
+  `AccountsDbContext`. Schema trebuie să aplice unicitatea emailului normalizat și să compare
+  exact emitentul și subiectul, inclusiv literele mari și mici.
 - **Sesiunea** se închide odată cu browserul, după 2 ore fără cereri și oricum după 12 ore de la
   intrare (`SessionCookie.MaxAge`). Atunci omul trece din nou pe la furnizor, deci cine a fost
   scos de acolo, sau și-a pierdut rolul, iese cel târziu după o tură. Un cookie de sesiune pus
@@ -503,9 +506,9 @@ dotnet out/Logistics.Web.dll                     # cu ConnectionStrings__Logisti
 - Aplicația se înregistrează întâi la furnizorul de identitate al firmei (Entra ID, ADFS, Okta),
   apoi primește `Logistics__Sso__*` (vezi „Intrarea prin contul firmei”). Primul administrator e
   primul om căruia IT-ul îi dă rolul `admin`.
-- Baza trebuie să existe; `migrate` face tabelele (o dată) și ce s-a adăugat de la ultima
-  versiune. O bază făcută de o schemă mai veche, înlocuită (scripturi pe care aplicația nu le
-  mai are), e refuzată fără să se atingă ceva în ea: aplicația se pune pe o bază nouă.
+- Baza trebuie să existe. La prima instalare, `migrate` creează toate tabelele din
+  `0001_logistics_schema.sql`. Pentru o bază de dezvoltare inițializată cu schema veche,
+  configurează o bază nouă și rulează `migrate` acolo.
 - `/health/live` răspunde cât rulează aplicația; `/health/ready` și când baza de date răspunde.
 - Urmărirea periodică a expedierilor rulează în aplicație. Cu mai multe instanțe, o lași pornită
   doar pe una (`Logistics__Shipping__TrackEveryMinutes=0` pe celelalte).

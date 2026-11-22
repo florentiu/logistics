@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace Logistics.Web.Accounts;
@@ -23,6 +22,8 @@ public sealed record SsoOptions
 
     /// <summary>Schema de autentificare a furnizorului (handler-ul OpenID Connect).</summary>
     public const string Scheme = "sso";
+
+    internal const string ExternalScheme = "Identity.External";
 
     /// <summary>Claim-ul cu rolurile, dacă nu se dă altul: cel al rolurilor de aplicație din Entra ID.</summary>
     public const string DefaultRoleClaim = "roles";
@@ -77,7 +78,7 @@ public sealed record SsoOptions
 
     /// <summary>
     /// Handler-ul OpenID Connect: fluxul cu cod și PKCE, claim-urile cu numele din token, iar
-    /// identitatea primită ajunge în cookie-ul extern al Identity, de unde o ia <see cref="SsoSignIn"/>.
+    /// identitatea primită ajunge în cookie-ul extern, de unde o ia <see cref="LoginController"/>.
     /// </summary>
     public void Configure(OpenIdConnectOptions options, IHostEnvironment environment)
     {
@@ -91,11 +92,11 @@ public sealed record SsoOptions
         options.Scope.Add(OpenIdConnectScope.OpenId);
         options.Scope.Add(OpenIdConnectScope.OpenIdProfile);
         options.Scope.Add(OpenIdConnectScope.Email);
-        options.SignInScheme = IdentityConstants.ExternalScheme;
+        options.SignInScheme = ExternalScheme;
         // ID token-ul ajunge în sesiune (SessionCookie.Properties): la ieșire e id_token_hint,
         // ca furnizorul să închidă sesiunea fără să mai întrebe ce cont (Entra ID) sau dacă sigur (Keycloak)
         options.SaveTokens = true;
-        options.SignOutScheme = IdentityConstants.ApplicationScheme;
+        options.SignOutScheme = SessionCookie.Scheme;
         options.GetClaimsFromUserInfoEndpoint = false;
         // claim-urile cu numele din token (sub, email, roles), nu cu URI-urile Microsoft
         options.MapInboundClaims = false;
