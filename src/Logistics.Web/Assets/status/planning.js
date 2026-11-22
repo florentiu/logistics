@@ -3,6 +3,7 @@
 // din store.js, același pe care îl folosesc paginile.
 
 import { dayPhase, url } from "../app/format.js";
+import { html } from "../app/html.js";
 import { getPlan, getSync, subscribe, subscribeSync } from "../app/store.js";
 
 const time = (date, seconds = false) =>
@@ -12,10 +13,10 @@ const time = (date, seconds = false) =>
 function phase(settings) {
   const p = dayPhase(settings);
   if (p.id === "comenzi") {
-    return { key: "phase", tone: "accent", text: `Se primesc comenzi · <strong>${p.left}</strong> până la ${p.until}`, title: "Comenzile de până la ora limită intră în planul de azi." };
+    return { key: "phase", tone: "accent", text: html`Se primesc comenzi · <strong>${p.left}</strong> până la ${p.until}`, title: "Comenzile de până la ora limită intră în planul de azi." };
   }
   if (p.id === "planificare") {
-    return { key: "phase", tone: p.urgent ? "danger" : "warning", text: `Planificare · <strong>${p.left}</strong> până la ${p.until}`, title: "Planul de azi trebuie confirmat până la această oră." };
+    return { key: "phase", tone: p.urgent ? "danger" : "warning", text: html`Planificare · <strong>${p.left}</strong> până la ${p.until}`, title: "Planul de azi trebuie confirmat până la această oră." };
   }
   return { key: "phase", tone: "", text: `Planificarea s-a încheiat la ${p.until}`, title: "" };
 }
@@ -28,7 +29,7 @@ function planState(plan) {
   }
   const open = plan.totals.neplanificat.count;
   return open > 0
-    ? { key: "plan", tone: "danger", text: `Plan neconfirmat · <strong>${open}</strong> ${open === 1 ? "neplanificată" : "neplanificate"}`, title: "Rezolvă comenzile neplanificate în Planificare", href }
+    ? { key: "plan", tone: "danger", text: html`Plan neconfirmat · <strong>${open}</strong> ${open === 1 ? "neplanificată" : "neplanificate"}`, title: "Rezolvă comenzile neplanificate în Planificare", href }
     : { key: "plan", tone: "warning", text: "Plan neconfirmat · gata de confirmat", title: "Confirmă planul în Planificare", href };
 }
 

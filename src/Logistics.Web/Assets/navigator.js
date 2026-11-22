@@ -13,6 +13,7 @@
 // le oprește pe toate. Orice nu putem naviga așa se deschide normal, cu reîncărcare.
 
 import { url } from "./app/format.js";
+import { plainClick } from "./app/dom.js";
 
 // Modulul paginii (<div data-module="nume"> → Assets/pages/nume.js), găsit singur: o
 // pagină nouă e doar un fișier nou. Se descarcă doar pe pagina lui (three.js și harta sunt mari).
@@ -193,7 +194,7 @@ export function visit(href) {
 }
 
 function onClick(e) {
-  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  if (e.defaultPrevented || !plainClick(e)) return;
   const link = e.target.closest("a[href]");
   if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download") || "reload" in link.dataset) return;
   const target = inside(link.href);

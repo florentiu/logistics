@@ -1,5 +1,5 @@
 import { Toast } from "bootstrap";
-import { esc } from "./format.js";
+import { html, setHtml } from "./html.js";
 import { icon } from "./icon.js";
 
 let container;
@@ -15,11 +15,11 @@ export function toast(message, color = "success") {
   const el = document.createElement("div");
   el.className = `toast align-items-center text-bg-${color} border-0`;
   el.setAttribute("role", "status");
-  el.innerHTML = `
+  setHtml(el, html`
     <div class="d-flex">
-      <div class="toast-body">${esc(message)}</div>
+      <div class="toast-body">${message}</div>
       <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Închide">${icon("x")}</button>
-    </div>`;
+    </div>`);
   container.append(el);
   el.addEventListener("hidden.bs.toast", () => el.remove());
   new Toast(el, { delay: 3500 }).show();

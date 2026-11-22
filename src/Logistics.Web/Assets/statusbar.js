@@ -4,25 +4,26 @@
 //
 //   start(update)  pornește ascultarea datelor lui și cheamă update() când se schimbă
 //   items()        elementele de acum: { key, tone, text, title?, href? }
-//                  (tone: "", "accent", "success", "warning", "danger"; text poate avea <strong>)
+//                  (tone: "", "accent", "success", "warning", "danger"; text: text sau html`…`, de
+//                  exemplu cu <strong>)
 //
 // Bara rămâne pe loc la navigarea fără reîncărcare.
 
-import { esc } from "./app/format.js";
+import { html, setHtml } from "./app/html.js";
 import { refs } from "./app/dom.js";
 
 const PROVIDERS = import.meta.glob("./status/*.js");
 const TICK_MS = 15_000; // numărătorile („2 h 10 min până la …”) se reîmprospătează singure
 
 function render(el, items) {
-  el.innerHTML = items
-    .map(({ key, tone, text, title = "", href = "" }) => {
-      const cls = `statusbar-item${tone ? ` is-${tone}` : ""}`;
-      const body = `<span class="statusbar-dot" aria-hidden="true"></span><span>${text}</span>`;
-      const attrs = `class="${cls}" data-item="${key}"${title ? ` title="${esc(title)}"` : ""}`;
-      return href ? `<a ${attrs} href="${href}">${body}</a>` : `<span ${attrs}>${body}</span>`;
-    })
-    .join("");
+  setHtml(el, html`${items.map(({ key, tone, text, title = "", href = "" }) => {
+    const cls = `statusbar-item${tone ? ` is-${tone}` : ""}`;
+    const tip = title ? html` title="${title}"` : "";
+    const body = html`<span class="statusbar-dot" aria-hidden="true"></span><span>${text}</span>`;
+    return href
+      ? html`<a class="${cls}" data-item="${key}"${tip} href="${href}">${body}</a>`
+      : html`<span class="${cls}" data-item="${key}"${tip}>${body}</span>`;
+  })}`);
 }
 
 export async function startStatusBar() {

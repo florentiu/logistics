@@ -1,5 +1,6 @@
-import { count, esc, http, methodDot, url } from "../app/format.js";
-import { refs } from "../app/dom.js";
+import { count, http, methodDot, url } from "../app/format.js";
+import { html, setHtml } from "../app/html.js";
+import { delegate, refs } from "../app/dom.js";
 import { fitEditorViewport } from "../app/editor-viewport.js";
 import { toast } from "../app/toast.js";
 import { api } from "../app/store.js";
@@ -25,8 +26,7 @@ const parcelPath = ({ order, n }) => `${encodeURIComponent(order)}/${n}`;
 
 export async function mount(root, page) {
   const els = refs(root);
-  const action = (name) => root.querySelector(`[data-action="${name}"]`);
-  const buttons = { prev: action("prev"), next: action("next"), print: action("print") };
+  const buttons = refs(root, "data-action");
   const compact = window.matchMedia("(max-width: 1199.98px)");
   const views = [...root.querySelectorAll("[data-label-view]")];
   const params = new URLSearchParams(location.search);
@@ -91,36 +91,38 @@ export async function mount(root, page) {
     const active = selected && codeOf(selected);
     let ordersShown = 0;
     results = [];
-    const html = groups.map((g) => {
+    const sections = groups.flatMap((g) => {
       const orders = g.orders.map((o) => {
         const orderMatch = !q || [o.id, o.client, o.city].some((text) => fold(text).includes(q));
         const matching = orderMatch ? o.parcels : o.parcels.filter((p) => fold(p.code).includes(q));
         return { ...o, parcels: matching };
       }).filter((o) => o.parcels.length);
-      if (!orders.length) return "";
+      if (!orders.length) return [];
       ordersShown += orders.length;
       const total = orders.reduce((sum, o) => sum + o.parcels.length, 0);
       for (const o of orders) results.push(...o.parcels.map((p) => ({ order: o.id, n: p.n })));
-      return `
-        <section class="labels-group" data-group="${esc(g.id)}">
-          <header class="labels-group-head">${methodDot(g.method)}<h2>${esc(g.title)}</h2><span>${count(total, "colet", "colete")}</span></header>
-          ${orders.map((o) => `
+      return [html`
+        <section class="labels-group" data-group="${g.id}">
+          <header class="labels-group-head">${methodDot(g.method)}<h2>${g.title}</h2><span>${count(total, "colet", "colete")}</span></header>
+          ${orders.map((o) => html`
             <div class="labels-order">
               <div class="labels-order-head">
-                ${o.stop ? `<span class="order-stop">${o.stop}</span>` : ""}
-                <span class="order-id">${esc(o.id)}</span>
+                ${o.stop ? html`<span class="order-stop">${o.stop}</span>` : ""}
+                <span class="order-id">${o.id}</span>
               </div>
-              <div class="labels-order-client">${esc(o.client)} · ${esc(o.city)}</div>
+              <div class="labels-order-client">${o.client} · ${o.city}</div>
               <div class="labels-chips">
-                ${o.parcels.map((p) => `
+                ${o.parcels.map((p) => html`
                   <button type="button" class="labels-chip${active === p.code ? " is-active" : ""}${p.edited ? " is-edited" : ""}"
-                    data-order="${esc(o.id)}" data-n="${p.n}" title="${esc(p.dims)} · ${weight(p.kg)}"
-                    aria-label="Colet ${esc(p.code)}" aria-pressed="${active === p.code}"${p.edited ? ' aria-description="Cu corecturi salvate"' : ""}>${p.n}</button>`).join("")}
+                    data-order="${o.id}" data-n="${p.n}" title="${p.dims} · ${weight(p.kg)}"
+                    aria-label="Colet ${p.code}" aria-pressed="${active === p.code}"${p.edited ? html` aria-description="Cu corecturi salvate"` : ""}>${p.n}</button>`)}
               </div>
-            </div>`).join("")}
-        </section>`;
-    }).join("");
-    els.list.innerHTML = html || `<p class="labels-empty">${q ? "Niciun colet pentru căutarea introdusă." : "Nu sunt colete în planul de azi."}</p>`;
+            </div>`)}
+        </section>`];
+    });
+    setHtml(els.list, sections.length
+      ? html`${sections}`
+      : html`<p class="labels-empty">${q ? "Niciun colet pentru căutarea introdusă." : "Nu sunt colete în planul de azi."}</p>`);
     els.listSummary.textContent = `${count(results.length, "colet", "colete")} · ${count(ordersShown, "comandă", "comenzi")}`;
     updateActions();
   }
@@ -155,11 +157,11 @@ export async function mount(root, page) {
     const parcel = parcels.find((p) => p.order === order && p.n === n);
     const code = codeOf(selected);
 
-    els.head.innerHTML = `
-      <h2 class="labels-code" tabindex="-1">Colet ${esc(code)}${parcel ? ` <span>· ${parcel.n} din ${parcel.total}</span>` : ""}</h2>
-      <div class="labels-meta">${parcel ? `${esc(parcel.client)} · ${esc(parcel.city)} · ${esc(parcel.group)}` : "Colet din afara listei de azi."}</div>
-      ${parcel ? `<div class="labels-meta">${esc(parcel.dims)} · ${weight(parcel.kg)}</div>` : ""}
-      <div class="labels-dirty" data-ref="edit-status" role="status" hidden>Corecturi nesalvate</div>`;
+    setHtml(els.head, html`
+      <h2 class="labels-code" tabindex="-1">Colet ${code}${parcel ? html` <span>· ${parcel.n} din ${parcel.total}</span>` : ""}</h2>
+      <div class="labels-meta">${parcel ? `${parcel.client} · ${parcel.city} · ${parcel.group}` : "Colet din afara listei de azi."}</div>
+      ${parcel ? html`<div class="labels-meta">${parcel.dims} · ${weight(parcel.kg)}</div>` : ""}
+      <div class="labels-dirty" data-ref="edit-status" role="status" hidden>Corecturi nesalvate</div>`);
     els.selection.hidden = false;
     els.placeholder.hidden = true;
     els.body.hidden = false;
@@ -234,11 +236,12 @@ export async function mount(root, page) {
           body: JSON.stringify({ fields }),
         });
         if (!response.ok) throw new Error();
-        const html = await response.text();
+        // foaia întreagă, făcută de server (escapată acolo), pusă în iframe
+        const sheet = await response.text();
         if (request.signal.aborted || selected !== parcel || page.disposed) return;
         const draft = String(++revision);
         expectedFrame = { draft };
-        els.frame.srcdoc = html.replace("<head>", `<head><meta name="label-preview" content="${draft}">`);
+        els.frame.srcdoc = sheet.replace("<head>", `<head><meta name="label-preview" content="${draft}">`);
       } catch {
         if (!request.signal.aborted && selected === parcel && !page.disposed) previewFailed();
       }
@@ -246,14 +249,14 @@ export async function mount(root, page) {
   }
 
   async function loadForm(parcel) {
-    els.form.innerHTML = '<p class="labels-empty" role="status">Se încarcă datele coletului…</p>';
+    setHtml(els.form, html`<p class="labels-empty" role="status">Se încarcă datele coletului…</p>`);
     try {
       const data = await api("GET", `api/parcels/${parcelPath(parcel)}?date=${parcel.date}`);
       if (selected !== parcel || page.disposed) return;
       formData = data;
       renderForm();
     } catch (error) {
-      if (selected === parcel && !page.disposed) els.form.innerHTML = `<p class="alert alert-danger m-3" role="alert">${esc(error.message)}</p>`;
+      if (selected === parcel && !page.disposed) setHtml(els.form, html`<p class="alert alert-danger m-3" role="alert">${error.message}</p>`);
     }
   }
 
@@ -261,32 +264,33 @@ export async function mount(root, page) {
     const position = els.form.querySelector(".labels-form-scroll")?.scrollTop ?? 0;
     const byKey = Object.fromEntries(formData.fields.map((field) => [field.key, field]));
     const input = (f) => {
-      const common = `class="form-control form-control-sm${f.value !== f.auto ? " is-edited" : ""}" id="lf-${f.key}" name="${f.key}" data-auto="${esc(f.auto)}"`;
-      if (f.key === "notes") return `<textarea ${common} rows="2" placeholder="ex. Fragil">${esc(f.value)}</textarea>`;
-      return `<input type="${f.key === "date" ? "date" : "text"}" ${common} value="${esc(f.value)}">`;
+      const cls = `form-control form-control-sm${f.value !== f.auto ? " is-edited" : ""}`;
+      return f.key === "notes"
+        ? html`<textarea class="${cls}" id="lf-${f.key}" name="${f.key}" data-auto="${f.auto}" rows="2" placeholder="ex. Fragil">${f.value}</textarea>`
+        : html`<input type="${f.key === "date" ? "date" : "text"}" class="${cls}" id="lf-${f.key}" name="${f.key}" data-auto="${f.auto}" value="${f.value}">`;
     };
-    els.form.innerHTML = `
+    setHtml(els.form, html`
       <div class="labels-form-scroll">
         <p class="alert alert-danger small mb-2" role="alert" data-ref="form-error" hidden></p>
-        ${GROUPS.map((g) => `
+        ${GROUPS.map((g) => html`
           <fieldset class="labels-fieldset">
             <legend>${g.title} <span>${g.level === "comanda" ? `toată comanda (${count(formData.total, "colet", "colete")})` : "doar acest colet"}</span></legend>
-            ${g.keys.map((key) => byKey[key]).filter(Boolean).map((f) => `
+            ${g.keys.map((key) => byKey[key]).filter(Boolean).map((f) => html`
               <div class="lf">
-                <label for="lf-${f.key}">${esc(f.label)}</label>
+                <label for="lf-${f.key}">${f.label}</label>
                 <div class="lf-row">
                   ${input(f)}
-                  <button type="button" class="lf-reset" data-reset="${f.key}" aria-label="Revino la valoarea automată pentru ${esc(f.label)}" title="Revino la: ${esc(f.auto || "gol")}"${f.value === f.auto ? " hidden" : ""}>↺</button>
+                  <button type="button" class="lf-reset" data-reset="${f.key}" aria-label="Revino la valoarea automată pentru ${f.label}" title="Revino la: ${f.auto || "gol"}"${f.value === f.auto ? html` hidden` : ""}>↺</button>
                 </div>
                 <div class="invalid-feedback" id="lf-error-${f.key}" data-error="${f.key}"></div>
-              </div>`).join("")}
-          </fieldset>`).join("")}
+              </div>`)}
+          </fieldset>`)}
       </div>
       <div class="labels-form-actions">
         <button type="submit" class="btn btn-primary btn-sm">Salvează</button>
         <button type="button" class="btn btn-outline-secondary btn-sm" data-form="cancel">Renunță</button>
         <button type="button" class="btn btn-link btn-sm text-danger ms-auto" data-form="reset">Revino la datele automate</button>
-      </div>`;
+      </div>`);
     els.form.querySelector(".labels-form-scroll").scrollTop = position;
     dirty = false;
     updateActions();
@@ -381,30 +385,33 @@ export async function mount(root, page) {
   els.form.addEventListener("input", (event) => {
     if (event.target.name && formData) changed(event.target);
   });
-  els.form.addEventListener("click", (event) => {
-    const reset = event.target.closest("[data-reset]");
-    if (reset) {
-      const field = els.form.elements.namedItem(reset.dataset.reset);
+  root.addEventListener("click", delegate({
+    ".labels-chip": (chip) => select(chip.dataset.order, Number(chip.dataset.n), { openPreview: compact.matches }),
+    "[data-label-view]": (button) => setView(button.dataset.labelView),
+    '[data-action="prev"]': () => step(-1),
+    '[data-action="next"]': () => step(1),
+    '[data-action="print"]': () => {
+      if (frameReady && !saving) els.frame.contentWindow?.print();
+    },
+    "[data-reset]": (button) => {
+      const field = els.form.elements.namedItem(button.dataset.reset);
       field.value = field.dataset.auto;
       changed(field);
       field.focus();
-    } else if (event.target.closest('[data-form="cancel"]')) {
+    },
+    '[data-form="cancel"]': () => {
       renderForm();
       showSaved();
+      // butonul de dinainte a dispărut odată cu formularul vechi
       els.form.querySelector('[data-form="cancel"]').focus({ preventScroll: true });
-    } else if (event.target.closest('[data-form="reset"]')
-      && window.confirm("Ștergi corecturile acestui colet și pe cele ale comenzii (destinatar, transport)?")) {
-      save("DELETE");
-    }
-  });
+    },
+    '[data-form="reset"]': () => {
+      if (window.confirm("Ștergi corecturile acestui colet și pe cele ale comenzii (destinatar, transport)?")) save("DELETE");
+    },
+  }));
   els.form.addEventListener("submit", (event) => {
     event.preventDefault();
     save("PUT");
-  });
-  for (const button of views) button.addEventListener("click", () => setView(button.dataset.labelView));
-  els.list.addEventListener("click", (event) => {
-    const chip = event.target.closest(".labels-chip");
-    if (chip) select(chip.dataset.order, Number(chip.dataset.n), { openPreview: compact.matches });
   });
   els.search.addEventListener("input", renderList);
   els.date.addEventListener("change", () => {
@@ -415,11 +422,6 @@ export async function mount(root, page) {
       rememberSelection();
     }
     els.date.value = date;
-  });
-  buttons.prev.addEventListener("click", () => step(-1));
-  buttons.next.addEventListener("click", () => step(1));
-  buttons.print.addEventListener("click", () => {
-    if (frameReady && !saving) els.frame.contentWindow?.print();
   });
   page.guard(() => dirty ? "Foaia are corecturi nesalvate. Pleci fără să le salvezi?" : null);
   page.on(document, "keydown", (event) => {
@@ -439,7 +441,7 @@ export async function mount(root, page) {
     setGroups(data.groups);
     renderList();
   } catch {
-    if (!page.disposed) els.list.innerHTML = '<p class="labels-empty" role="alert">Lista coletelor nu s-a putut încărca.</p>';
+    if (!page.disposed) setHtml(els.list, html`<p class="labels-empty" role="alert">Lista coletelor nu s-a putut încărca.</p>`);
     return;
   }
 

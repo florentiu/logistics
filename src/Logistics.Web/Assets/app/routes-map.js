@@ -1,6 +1,7 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { carrierIds, count, esc, http, km, m3, methodBadge, methodDot, methodOf, METHODS, stopColor, url } from "./format.js";
+import { carrierIds, count, http, km, m3, methodBadge, methodDot, methodOf, METHODS, stopColor } from "./format.js";
+import { html, setHtml } from "./html.js";
 
 // Harta cu cursele flotei proprii (pe drumurile reale) și toate destinațiile coletelor.
 //
@@ -35,41 +36,39 @@ export function roadRoute(points) {
 export function assignPopup(o, plan, colorOf) {
   const where = o.method === "flota" ? `vehicle:${o.vehicleId}` : o.method;
   const button = (value, dot, label, note = "") =>
-    `<button type="button" class="map-assign-btn${value.startsWith("vehicle:") ? " is-van" : ""}${where === value ? " is-active" : ""}" data-move="${value}" data-order="${o.id}">
-       ${dot}<span>${label}</span>${note ? `<small>${note}</small>` : ""}
+    html`<button type="button" class="map-assign-btn${value.startsWith("vehicle:") ? " is-van" : ""}${where === value ? " is-active" : ""}" data-move="${value}" data-order="${o.id}">
+       ${dot}<span>${label}</span>${note && html`<small>${note}</small>`}
      </button>`;
 
-  const vans = plan.vehicles
-    .map((v) =>
-      button(
-        `vehicle:${v.id}`,
-        `<span class="method-dot" style="background:${colorOf(v.id)}"></span>`,
-        esc(v.plate),
-        v.destination ? `→ ${esc(v.destination)}` : "fără cursă",
-      ),
-    )
-    .join("");
+  const vans = plan.vehicles.map((v) =>
+    button(
+      `vehicle:${v.id}`,
+      html`<span class="method-dot" style="background:${colorOf(v.id)}"></span>`,
+      v.plate,
+      v.destination ? `→ ${v.destination}` : "fără cursă",
+    ));
 
-  return `
+  return html`
     <div class="map-popup">
-      <div class="order-card-top"><span class="order-id">${o.id}</span> ${methodBadge(o.method)}${o.stop ? ` <span class="order-time">oprirea ${o.stop}</span>` : ""}</div>
-      <div class="order-client">${esc(o.client)}</div>
-      <div class="order-meta">${esc(o.city)}, ${o.county} · ${count(o.parcels, "colet", "colete")} · ${m3(o.m3)} · ${km(o.km)}</div>
-      <div class="order-meta">${esc(o.reason)}</div>
+      <div class="order-card-top"><span class="order-id">${o.id}</span> ${methodBadge(o.method)}${o.stop ? html` <span class="order-time">oprirea ${o.stop}</span>` : ""}</div>
+      <div class="order-client">${o.client}</div>
+      <div class="order-meta">${o.city}, ${o.county} · ${count(o.parcels, "colet", "colete")} · ${m3(o.m3)} · ${km(o.km)}</div>
+      <div class="order-meta">${o.reason}</div>
       <div class="map-assign-title">Trimite cu</div>
       <div class="map-assign">
         ${vans}
-        ${carrierIds().map((id) => button(id, methodDot(id), esc(METHODS[id].one))).join("")}
+        ${carrierIds().map((id) => button(id, methodDot(id), METHODS[id].one))}
         ${button("neplanificat", methodDot("neplanificat"), "Neplanificat")}
       </div>
-      ${o.manual ? `<button type="button" class="btn btn-link btn-sm p-0 mt-1" data-move="" data-order="${o.id}">Revino la propunerea automată</button>` : ""}
+      ${o.manual && html`<button type="button" class="btn btn-link btn-sm p-0 mt-1" data-move="" data-order="${o.id}">Revino la propunerea automată</button>`}
     </div>`;
 }
 
+// Leaflet primește HTML ca text (iconițe, etichete, ferestre): îl facem cu html`…`, apoi String(…)
 const stopIcon = (number, color, dim) =>
   L.divIcon({
     className: "",
-    html: `<span class="map-stop${dim ? " is-dim" : ""}" style="--stop-color:${color}">${number}</span>`,
+    html: String(html`<span class="map-stop${dim ? " is-dim" : ""}" style="--stop-color:${color}">${number}</span>`),
     iconSize: [22, 22],
     iconAnchor: [11, 11],
   });
@@ -78,7 +77,8 @@ const depotIcon = L.divIcon({ className: "", html: '<span class="map-depot">D</s
 
 /**
  * @param {HTMLElement} el
- * @param {{ popup?: (order) => string, onPopupClick?: (event) => void, keepPopupInView?: boolean, onRoadKm?: (vehicleId, km) => void }} options
+ * @param {{ popup?: (order) => Html, onPopupClick?: (event) => void, keepPopupInView?: boolean, onRoadKm?: (vehicleId, km) => void }} options
+ *   popup: fereastra unei destinații, ca html`…` (de exemplu assignPopup)
  */
 export function createRoutesMap(el, options = {}) {
   const map = L.map(el, { zoomSnap: 0.5 });
@@ -93,10 +93,10 @@ export function createRoutesMap(el, options = {}) {
   const legend = L.control({ position: "topright" });
   legend.onAdd = () => {
     const div = L.DomUtil.create("div", "map-legend");
-    div.innerHTML = `
+    setHtml(div, html`
       <div><span class="map-stop is-legend" style="--stop-color:${routeColor(0)}">1</span> Oprire mașină proprie</div>
-      ${[...carrierIds(), "neplanificat"].map((m) => `<div><span class="method-dot ${methodOf(m).cls}" style="border-radius:50%"></span> ${esc(methodOf(m).label)}</div>`).join("")}
-      <div><span class="map-depot is-legend">D</span> Depozit</div>`;
+      ${[...carrierIds(), "neplanificat"].map((m) => html`<div><span class="method-dot ${methodOf(m).cls}" style="border-radius:50%"></span> ${methodOf(m).label}</div>`)}
+      <div><span class="map-depot is-legend">D</span> Depozit</div>`);
     return div;
   };
   legend.addTo(map);
@@ -133,7 +133,7 @@ export function createRoutesMap(el, options = {}) {
         points.map((p) => [p.lat, p.lng]),
         { color, weight: 4, opacity: dim ? 0.15 : 0.45, dashArray: "6 8" },
       )
-        .bindTooltip(`${esc(v.plate)} → ${esc(v.destination ?? "")} · ${km(v.km)}`, { sticky: true })
+        .bindTooltip(String(html`${v.plate} → ${v.destination ?? ""} · ${km(v.km)}`), { sticky: true })
         .addTo(routesLayer);
 
       roadRoute(points).then((road) => {
@@ -164,12 +164,12 @@ export function createRoutesMap(el, options = {}) {
           fillOpacity: highlight ? 0.35 : 0.95,
         });
       }
-      if (popup) marker.bindPopup(popup, { minWidth: 280, maxWidth: 320, keepInView: options.keepPopupInView });
+      if (popup) marker.bindPopup(String(popup), { minWidth: 280, maxWidth: 320, keepInView: options.keepPopupInView });
       marker.addTo(markersLayer);
     }
 
     L.marker([depot.lat, depot.lng], { icon: depotIcon, zIndexOffset: 1000 })
-      .bindTooltip(`Depozit · ${esc(depot.name)}`)
+      .bindTooltip(String(html`Depozit · ${depot.name}`))
       .addTo(markersLayer);
 
     map.invalidateSize();

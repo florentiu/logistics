@@ -3,7 +3,8 @@
 // minut (doar cu fereastra vizibilă), la fiecare pagină nouă și când cineva o cere
 // (de pildă când se deschid excepțiile).
 
-import { esc, http, url } from "./format.js";
+import { http, url } from "./format.js";
+import { html } from "./html.js";
 
 const REFRESH_MS = 60_000;
 const listeners = new Set();
@@ -51,14 +52,10 @@ export function summary(counts) {
 
 /** Rândurile listei (linkuri spre pagina unde se rezolvă fiecare); cls = clasa fiecărui rând. */
 export function rows(items, cls = "") {
-  if (!items.length) return '<p class="attention-empty is-clear">Nimic de rezolvat acum.</p>';
-  return items
-    .map(
-      (item) => `
-      <a class="attention-item is-${item.severity} ${cls}" href="${esc(url(item.url))}">
-        <span class="attention-severity">${esc(item.severityTitle)}</span>
-        <span class="attention-text"><strong>${esc(item.title)}</strong><span>${esc(item.detail)}</span></span>
-      </a>`,
-    )
-    .join("");
+  if (!items.length) return html`<p class="attention-empty is-clear">Nimic de rezolvat acum.</p>`;
+  return html`${items.map((item) => html`
+      <a class="attention-item is-${item.severity} ${cls}" href="${url(item.url)}">
+        <span class="attention-severity">${item.severityTitle}</span>
+        <span class="attention-text"><strong>${item.title}</strong><span>${item.detail}</span></span>
+      </a>`)}`;
 }

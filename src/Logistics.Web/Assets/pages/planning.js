@@ -1,16 +1,15 @@
-import { Modal } from "bootstrap";
-import { clearMoves, confirmPlan, getPlan, moveOrder, moveOrders, ready, subscribe } from "../app/store.js";
+import { clearMoves, confirmPlan, getPlan, moveOrder, moveOrders, ready, refresh, subscribe } from "../app/store.js";
 import { toast } from "../app/toast.js";
-import { fitEditorViewport } from "../app/editor-viewport.js";
 import { visit } from "../navigator.js";
 import { icon } from "../app/icon.js";
-import { refs } from "../app/dom.js";
+import { delegate, plainClick, refs } from "../app/dom.js";
+import { actionModal } from "../app/action-modal.js";
+import { html, setHtml } from "../app/html.js";
 import { assignPopup, createRoutesMap } from "../app/routes-map.js";
 import {
   METHODS,
   carrierIds,
   count,
-  esc,
   hasModule,
   km,
   lei,
@@ -30,17 +29,13 @@ export async function mount(root, page) {
   const els = refs(root);
   const narrow = window.matchMedia("(max-width: 991.98px)");
   const scroll = new Map();
-  const modal = new Modal(els.modal);
-  els.modal.querySelector(".modal-dialog").classList.add("modal-dialog-scrollable");
-  fitEditorViewport(els.modal, page);
-  page.cleanup(() => modal.dispose());
+  // la un 409 (altcineva a schimbat planul între timp), planul se ia din nou
+  const modal = actionModal(els.modal, page, { scrollable: true, reload: refresh });
 
   let view = "board";
   let group = null;
   let plan = null;
   let confirming = false;
-  let editing = null;
-  let savingMove = false;
 
   // ---------- Afișare ----------
 
@@ -70,9 +65,9 @@ export async function mount(root, page) {
   function renderToolbar(state) {
     const totalM3 = state.orders.reduce((total, order) => total + order.m3, 0);
     const later = state.tomorrow.length
-      ? `<span>${count(state.tomorrow.length, "comandă intrată", "comenzi intrate")} după ${esc(state.settings.cutoff)} trec în planul de mâine.</span>`
+      ? html`<span>${count(state.tomorrow.length, "comandă intrată", "comenzi intrate")} după ${state.settings.cutoff} trec în planul de mâine.</span>`
       : "";
-    els.stats.innerHTML = `<strong>Planul de azi</strong><span>${count(state.orders.length, "comandă", "comenzi")} · ${m3(totalM3)}</span>${later}`;
+    setHtml(els.stats, html`<strong>Planul de azi</strong><span>${count(state.orders.length, "comandă", "comenzi")} · ${m3(totalM3)}</span>${later}`);
 
     const blocked = !state.confirmedAt && (state.totals.neplanificat.count > 0 || state.vehicles.some((vehicle) => vehicle.overM3));
     els.confirm.disabled = confirming || Boolean(state.confirmedAt) || blocked;
@@ -86,10 +81,8 @@ export async function mount(root, page) {
 
   function renderGroupPicker(state) {
     els.groupPicker.hidden = view !== "board";
-    els.group.innerHTML = Object.keys(METHODS).map((method) => {
-      const count = state.totals[method]?.count ?? 0;
-      return `<option value="${esc(method)}">${esc(methodOf(method).label)} · ${num(count)}</option>`;
-    }).join("");
+    setHtml(els.group, html`${Object.keys(METHODS).map((method) =>
+      html`<option value="${method}">${methodOf(method).label} · ${num(state.totals[method]?.count ?? 0)}</option>`)}`);
     els.group.value = group;
   }
 
@@ -103,7 +96,7 @@ export async function mount(root, page) {
       scroll.set(col.dataset.drop, col.querySelector(".board-col-body").scrollTop);
     }
     const methods = narrow.matches ? [group] : Object.keys(METHODS);
-    els.board.innerHTML = methods.map((method) => column(method, state)).join("");
+    setHtml(els.board, html`${methods.map((method) => column(method, state))}`);
     for (const col of els.board.querySelectorAll(".board-col")) {
       col.querySelector(".board-col-body").scrollTop = scroll.get(col.dataset.drop) ?? 0;
     }
@@ -120,42 +113,40 @@ export async function mount(root, page) {
 
     let body;
     if (method === "flota") {
-      body = state.vehicles.map((v) => vehicleBlock(v, state)).join("") || '<p class="board-empty">Flota nu are vehicule disponibile.</p>';
+      body = state.vehicles.length
+        ? html`${state.vehicles.map((v) => vehicleBlock(v, state))}`
+        : html`<p class="board-empty">Flota nu are vehicule disponibile.</p>`;
     } else if (!list.length) {
-      body = `<div class="board-empty">${method === "neplanificat" ? "Nicio excepție. Toate comenzile au transport." : "Nicio comandă."}</div>`;
+      body = html`<div class="board-empty">${method === "neplanificat" ? "Nicio excepție. Toate comenzile au transport." : "Nicio comandă."}</div>`;
     } else if (method === "neplanificat") {
-      body = list.map((o) => card(o, true)).join("");
+      body = html`${list.map((o) => card(o, true))}`;
     } else {
-      body = groupByZone(list)
-        .map(
-          ([zone, items]) => `
-            <div class="board-group-head"><span>${esc(state.zones[zone] ?? zone)}</span><span>${items.length} · ${m3(items.reduce((s, o) => s + o.m3, 0))}</span></div>
-            ${items.map((o) => card(o)).join("")}`,
-        )
-        .join("");
+      body = html`${groupByZone(list).map(([zone, items]) => html`
+            <div class="board-group-head"><span>${state.zones[zone] ?? zone}</span><span>${items.length} · ${m3(items.reduce((s, o) => s + o.m3, 0))}</span></div>
+            ${items.map((o) => card(o))}`)}`;
     }
 
     let actions = "";
     if (method === "neplanificat" && list.length && carrierIds().length) {
-      actions = `<div class="board-col-actions">
+      actions = html`<div class="board-col-actions">
              <div class="dropdown">
                <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Toate la …</button>
                <ul class="dropdown-menu">
-                 ${carrierIds().map((id) => `<li><button type="button" class="dropdown-item d-flex align-items-center gap-2" data-move-all="${id}">${methodDot(id)} ${esc(METHODS[id].one)}</button></li>`).join("")}
+                 ${carrierIds().map((id) => html`<li><button type="button" class="dropdown-item d-flex align-items-center gap-2" data-move-all="${id}">${methodDot(id)} ${METHODS[id].one}</button></li>`)}
                </ul>
              </div>
            </div>`;
     } else if (method !== "neplanificat" && list.length) {
-      actions = `<div class="board-col-actions">
+      actions = html`<div class="board-col-actions">
              <button type="button" class="btn btn-outline-secondary" data-move-back="${method}">${icon("arrow-back-up")} Toate → Neplanificate</button>
            </div>`;
     }
 
-    return `
-      <section class="board-col ${methodOf(method).cls}" data-drop="${esc(method)}">
+    return html`
+      <section class="board-col ${methodOf(method).cls}" data-drop="${method}">
         <header class="board-col-head">
-          <div class="board-col-title">${methodDot(method)}<h2 tabindex="-1">${esc(methodOf(method).label)}</h2><span class="board-col-count">${list.length}</span></div>
-          ${meta ? `<div class="board-col-meta">${meta}</div>` : ""}
+          <div class="board-col-title">${methodDot(method)}<h2 tabindex="-1">${methodOf(method).label}</h2><span class="board-col-count">${list.length}</span></div>
+          ${meta ? html`<div class="board-col-meta">${meta}</div>` : ""}
           ${actions}
         </header>
         <div class="board-col-body">${body}</div>
@@ -171,7 +162,7 @@ export async function mount(root, page) {
     return [...groups];
   }
 
-  const bar = (label, ratio) => `
+  const bar = (label, ratio) => html`
     <div class="bar">
       <div class="bar-label"><span>${label}</span><span>${num(ratio * 100)}%</span></div>
       ${progress(ratio, label)}
@@ -182,19 +173,19 @@ export async function mount(root, page) {
       ? `${count(v.orders.length, "oprire", "opriri")} · ${km(v.km)} dus-întors${v.overKm ? ` (peste ${km(state.settings.maxRouteKm)})` : ""} · ~${lei(v.cost)}`
       : "Fără comenzi";
 
-    return `
-      <div class="board-vehicle${v.overM3 ? " is-overloaded" : ""}" data-drop="vehicle:${esc(v.id)}">
+    return html`
+      <div class="board-vehicle${v.overM3 ? " is-overloaded" : ""}" data-drop="vehicle:${v.id}">
         <div class="board-vehicle-head">
-          <strong>${esc(v.plate)}</strong>
-          <span class="board-vehicle-type">${v.destination ? `→ ${esc(v.destination)}` : esc(v.type)}</span>
-          ${hasModule("fleet") ? `<a href="${url("vehicles")}?v=${encodeURIComponent(v.id)}">Încărcare 3D</a>` : ""}
+          <strong>${v.plate}</strong>
+          <span class="board-vehicle-type">${v.destination ? `→ ${v.destination}` : v.type}</span>
+          ${hasModule("fleet") ? html`<a href="${url("vehicles")}?v=${encodeURIComponent(v.id)}">Încărcare 3D</a>` : ""}
         </div>
         <div class="board-vehicle-meters">
           ${bar("Volum", v.m3 / v.capacityM3)}
         </div>
-        ${v.overM3 ? `<div class="board-vehicle-overload">${icon("alert-triangle")} Supraîncărcat · ${m3(v.m3)} / ${m3(v.capacityM3)}</div>` : ""}
+        ${v.overM3 ? html`<div class="board-vehicle-overload">${icon("alert-triangle")} Supraîncărcat · ${m3(v.m3)} / ${m3(v.capacityM3)}</div>` : ""}
         <div class="board-vehicle-route${v.overKm ? " is-warning" : ""}">${route}</div>
-        ${v.orders.length ? v.orders.map((o) => card(o)).join("") : '<div class="board-empty">Nicio comandă alocată.</div>'}
+        ${v.orders.length ? v.orders.map((o) => card(o)) : html`<div class="board-empty">Nicio comandă alocată.</div>`}
       </div>`;
   }
 
@@ -203,26 +194,26 @@ export async function mount(root, page) {
 
   function card(o, showReason = false) {
     const reason = o.manual
-      ? '<div class="order-reason is-manual">Mutată manual</div>'
-      : showReason && o.reason ? `<div class="order-reason">${esc(o.reason)}</div>` : "";
+      ? html`<div class="order-reason is-manual">Mutată manual</div>`
+      : showReason && o.reason ? html`<div class="order-reason">${o.reason}</div>` : "";
 
-    return `
-      <article class="order-card" draggable="${!narrow.matches}" data-order="${esc(o.id)}">
+    return html`
+      <article class="order-card" draggable="${!narrow.matches}" data-order="${o.id}">
         <div class="order-card-top">
           <div class="order-identity">
-            ${o.stop ? `<span class="order-stop" title="Oprirea ${o.stop}">${o.stop}</span>` : ""}
-            <span class="order-id">${esc(o.id)}</span>
-            <span class="order-time">${esc(o.time)}</span>
-            ${o.big ? '<span class="order-tag is-big">mare</span>' : ""}
-            ${o.onTheWay ? `<span class="order-tag is-way" title="${esc(o.reason)}">pe drum</span>` : ""}
+            ${o.stop ? html`<span class="order-stop" title="Oprirea ${o.stop}">${o.stop}</span>` : ""}
+            <span class="order-id">${o.id}</span>
+            <span class="order-time">${o.time}</span>
+            ${o.big ? html`<span class="order-tag is-big">mare</span>` : ""}
+            ${o.onTheWay ? html`<span class="order-tag is-way" title="${o.reason}">pe drum</span>` : ""}
           </div>
           <div class="order-actions">
-            ${o.method !== "neplanificat" ? `<button type="button" class="btn btn-sm order-back d-none d-lg-inline-flex" data-move="neplanificat" title="Trimite înapoi în Neplanificate" aria-label="Trimite ${esc(o.id)} înapoi în Neplanificate">${icon("arrow-back-up")}</button>` : ""}
-            <button type="button" class="btn btn-sm btn-outline-secondary order-move" data-open-move aria-haspopup="dialog" aria-label="Mută comanda ${esc(o.id)}">Mută</button>
+            ${o.method !== "neplanificat" ? html`<button type="button" class="btn btn-sm order-back d-none d-lg-inline-flex" data-move="neplanificat" title="Trimite înapoi în Neplanificate" aria-label="Trimite ${o.id} înapoi în Neplanificate">${icon("arrow-back-up")}</button>` : ""}
+            <button type="button" class="btn btn-sm btn-outline-secondary order-move" data-open-move aria-haspopup="dialog" aria-label="Mută comanda ${o.id}">Mută</button>
           </div>
         </div>
-        <div class="order-client"><span>${esc(o.client)}</span><span class="order-qty">${count(o.parcels, "colet", "colete")} · ${m3(o.m3)}</span></div>
-        <div class="order-meta">${esc(o.city)}, ${esc(o.county)} · ${km(o.km)}${o.cost ? ` · ~${lei(o.cost)}` : ""}</div>
+        <div class="order-client"><span>${o.client}</span><span class="order-qty">${count(o.parcels, "colet", "colete")} · ${m3(o.m3)}</span></div>
+        <div class="order-meta">${o.city}, ${o.county} · ${km(o.km)}${o.cost ? ` · ~${lei(o.cost)}` : ""}</div>
         ${reason}
       </article>`;
   }
@@ -234,73 +225,45 @@ export async function mount(root, page) {
     if (!order) return;
     const current = placeOf(order);
     const option = (value, label) =>
-      `<option value="${esc(value)}"${current === value ? " selected" : ""}>${esc(label)}</option>`;
+      html`<option value="${value}"${current === value ? html` selected` : ""}>${label}</option>`;
     const carriers = carrierIds();
-    els.modalTitle.textContent = `Mută comanda ${order.id}`;
-    els.modalBody.innerHTML = `
-      <p class="small text-body-secondary mb-3">${esc(order.client)} · ${esc(order.city)}, ${esc(order.county)}</p>
-      <label class="form-label" for="planning-destination">Destinație</label>
-      <select class="form-select" id="planning-destination" data-ref="destination">
-        ${plan.fleet.length ? `<optgroup label="Flotă proprie">${plan.fleet.map((vehicle) => option(`vehicle:${vehicle.id}`, vehicle.plate)).join("")}</optgroup>` : ""}
-        ${carriers.length ? `<optgroup label="Transportatori">${carriers.map((id) => option(id, methodOf(id).one)).join("")}</optgroup>` : ""}
-        ${option("neplanificat", "Neplanificate")}
-        ${order.manual ? option("", "Revino la propunerea automată") : ""}
-      </select>
-      ${hasModule("labels") ? `<a class="small d-inline-block mt-3" data-parcel-link href="${url(`labels?parcel=${encodeURIComponent(order.id)}-01`)}">${icon("tag")} Foi colete (${num(order.parcels)})</a>` : ""}
-      <p class="alert alert-danger mt-3 mb-0" role="alert" data-ref="move-error" hidden></p>`;
-    els.modalSubmit.textContent = "Mută comanda";
-    els.modalSubmit.disabled = true;
-    editing = { id, current };
-    modal.show();
+    modal.open({
+      title: `Mută comanda ${order.id}`,
+      body: html`
+        <p class="small text-body-secondary mb-3">${order.client} · ${order.city}, ${order.county}</p>
+        <label class="form-label" for="planning-destination">Destinație</label>
+        <select class="form-select" id="planning-destination" data-ref="destination" data-current="${current}">
+          ${plan.fleet.length ? html`<optgroup label="Flotă proprie">${plan.fleet.map((vehicle) => option(`vehicle:${vehicle.id}`, vehicle.plate))}</optgroup>` : ""}
+          ${carriers.length ? html`<optgroup label="Transportatori">${carriers.map((id) => option(id, methodOf(id).one))}</optgroup>` : ""}
+          ${option("neplanificat", "Neplanificate")}
+          ${order.manual ? option("", "Revino la propunerea automată") : ""}
+        </select>
+        ${hasModule("labels") ? html`<a class="small d-inline-block mt-3" data-parcel-link href="${url(`labels?parcel=${encodeURIComponent(order.id)}-01`)}">${icon("tag")} Foi colete (${num(order.parcels)})</a>` : ""}`,
+      submit: "Mută comanda",
+      ready: false, // abia după ce alegi altă destinație
+      // după mutare, tabla e redesenată: focusul pe comanda din locul nou
+      from: () => orderButton(id) ?? (narrow.matches ? els.group : els.board.querySelector(".board-col h2")),
+      onSubmit: () => {
+        const destination = els.destination;
+        const label = destination.selectedOptions[0].textContent;
+        const target = destination.value;
+        // planul se actualizează singur (store.js): fără pagina luată din nou
+        modal.send(moveOrder(id, target || null), target ? `${id} → ${label}` : `${id} revine la propunerea automată.`, { reload: false });
+      },
+    });
   }
 
-  page.on(els.modal, "shown.bs.modal", () => els.destination?.focus());
-  page.on(els.modal, "hide.bs.modal", (event) => {
-    if (savingMove) event.preventDefault();
-  });
-  page.on(els.modal, "hidden.bs.modal", () => {
-    const button = editing && orderButton(editing.id);
-    editing = null;
-    (button ?? (narrow.matches ? els.group : els.board.querySelector(".board-col h2")))?.focus({ preventScroll: true });
-  });
-  page.on(els.modal, "change", (event) => {
-    if (event.target !== els.destination || !editing) return;
-    els.moveError.hidden = true;
-    els.modalSubmit.disabled = event.target.value === editing.current;
-  });
-  page.on(els.modal, "click", (event) => {
-    const link = event.target.closest("[data-parcel-link]");
-    if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    if (savingMove) return;
-    els.modal.addEventListener("hidden.bs.modal", () => visit(link.href), { once: true });
-    modal.hide();
-  });
-  page.on(els.modalForm, "submit", async (event) => {
-    event.preventDefault();
-    if (!editing || els.modalSubmit.disabled) return;
-    const destination = els.destination;
-    const feedback = els.moveError;
-    const { id } = editing;
-    const label = destination.selectedOptions[0].textContent;
-    const target = destination.value;
-    savingMove = true;
-    destination.disabled = true;
-    els.modalSubmit.disabled = true;
-    feedback.hidden = true;
-    try {
-      await moveOrder(id, target || null);
-      toast(target ? `${id} → ${label}` : `${id} revine la propunerea automată.`);
-      savingMove = false;
-      if (!page.disposed) modal.hide();
-    } catch (error) {
-      savingMove = false;
-      feedback.textContent = error.message;
-      feedback.hidden = false;
-      destination.disabled = false;
-      els.modalSubmit.disabled = false;
-    }
-  });
+  page.on(els.modal, "change", delegate({
+    '[data-ref="destination"]': (select) => modal.ready(select.value !== select.dataset.current),
+  }));
+  page.on(els.modal, "click", delegate({
+    // spre foile coletelor: întâi se închide fereastra, apoi se navighează
+    "[data-parcel-link]": (link, event) => {
+      if (!plainClick(event)) return;
+      event.preventDefault();
+      modal.close(() => visit(link.href));
+    },
+  }));
 
   // ---------- Harta ----------
 
@@ -310,12 +273,12 @@ export async function mount(root, page) {
     routesMap ??= createRoutesMap(els.map, {
       popup,
       keepPopupInView: true,
-      onPopupClick(ev) {
-        const button = ev.target.closest("[data-move]");
-        if (!button) return;
-        routesMap.map.closePopup();
-        moveTo(button.dataset.order, button.dataset.move);
-      },
+      onPopupClick: delegate({
+        "[data-move]": (button) => {
+          routesMap.map.closePopup();
+          moveTo(button.dataset.order, button.dataset.move);
+        },
+      }),
     });
     routesMap.update(plan);
   }
@@ -370,30 +333,26 @@ export async function mount(root, page) {
     }
   }
 
-  root.addEventListener("click", (e) => {
-    const target = e.target.closest("[data-move], [data-move-all], [data-move-back], [data-open-move], [data-view], [data-action]");
-    if (!target || !root.contains(target)) return;
-
-    if ("openMove" in target.dataset) {
-      openMove(target.closest("[data-order]").dataset.order);
-    } else if ("move" in target.dataset) {
-      moveTo(target.closest("[data-order]")?.dataset.order ?? target.dataset.order, target.dataset.move);
-    } else if (target.dataset.moveAll) {
+  root.addEventListener("click", delegate({
+    "[data-open-move]": (button) => openMove(button.closest("[data-order]").dataset.order),
+    "[data-move]": (button) => moveTo(button.closest("[data-order]")?.dataset.order ?? button.dataset.order, button.dataset.move),
+    "[data-move-all]": (button) => {
       const ids = plan.orders.filter((o) => o.method === "neplanificat").map((o) => o.id);
-      const method = target.dataset.moveAll;
+      const method = button.dataset.moveAll;
       moveOrders(ids, method)
         .then(() => toast(`Am mutat ${count(ids.length, "comandă", "comenzi")} la ${methodOf(method).one}.`))
         .catch((error) => toast(error.message, "danger"));
-    } else if (target.dataset.moveBack) {
-      const from = target.dataset.moveBack;
+    },
+    "[data-move-back]": (button) => {
+      const from = button.dataset.moveBack;
       const ids = plan.orders.filter((o) => o.method === from).map((o) => o.id);
       if (!window.confirm(`Trimiți înapoi în Neplanificate ${count(ids.length, "comanda", "comenzile")} de la ${methodOf(from).label}?`)) return;
       moveOrders(ids, "neplanificat")
         .then(() => toast(`Am trimis înapoi în Neplanificate ${count(ids.length, "comandă", "comenzi")}.`))
         .catch((error) => toast(error.message, "danger"));
-    } else if (target.dataset.view) {
-      setView(target.dataset.view);
-    } else if (target.dataset.action === "clear-moves") {
+    },
+    "[data-view]": (button) => setView(button.dataset.view),
+    '[data-action="clear-moves"]': () => {
       if (!plan.movesCount) {
         toast("Nu ai nicio mutare manuală.", "primary");
         return;
@@ -401,10 +360,9 @@ export async function mount(root, page) {
       clearMoves()
         .then(() => toast("Am anulat mutările. Totul e din nou după propunerea automată."))
         .catch((error) => toast(error.message, "danger"));
-    } else if (target.dataset.action === "confirm") {
-      confirm();
-    }
-  });
+    },
+    '[data-action="confirm"]': () => confirm(),
+  }));
 
   // ---------- Drag & drop ----------
 

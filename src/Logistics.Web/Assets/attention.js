@@ -5,6 +5,7 @@
 
 import { getAttention, refresh, rows, subscribe, summary } from "./app/attention.js";
 import { refs } from "./app/dom.js";
+import { setHtml } from "./app/html.js";
 
 function render({ items, counts }) {
   const box = document.querySelector("[data-attention]");
@@ -20,7 +21,7 @@ function render({ items, counts }) {
   const critical = counts.critical ? `, dintre care ${counts.critical} ${counts.critical === 1 ? "critic" : "critice"}` : "";
   box.querySelector(".shell-attention").setAttribute("aria-label", urgent ? `De rezolvat: ${urgent}${critical}` : "De rezolvat: nimic urgent");
   els.attentionSummary.textContent = summary(counts);
-  els.attentionList.innerHTML = rows(items, "dropdown-item");
+  setHtml(els.attentionList, rows(items, "dropdown-item"));
 }
 
 export function initAttention() {

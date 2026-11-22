@@ -413,6 +413,10 @@
   .pick-note {
     padding-inline: var(--#{$prefix}modal-padding);
   }
+
+  .modal-error {
+    margin: var(--#{$prefix}modal-padding);
+  }
 }
 
 @include media-breakpoint-down(sm) {

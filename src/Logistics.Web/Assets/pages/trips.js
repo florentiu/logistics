@@ -1,9 +1,10 @@
 import { getPlan, moveOrder, ready, subscribe } from "../app/store.js";
 import { assignPopup, createRoutesMap, routeColor } from "../app/routes-map.js";
 import { icon } from "../app/icon.js";
-import { refs } from "../app/dom.js";
+import { delegate, refs } from "../app/dom.js";
 import { toast } from "../app/toast.js";
-import { count, esc, hasModule, km, m3, METHODS, num, progress, url } from "../app/format.js";
+import { count, hasModule, km, m3, METHODS, num, progress, url } from "../app/format.js";
+import { html, setHtml } from "../app/html.js";
 
 const hours = (minutes) => {
   const rounded = Math.round(minutes);
@@ -13,14 +14,14 @@ const hours = (minutes) => {
 };
 
 function vehicleRow(vehicle, color, selected) {
-  return `
+  return html`
     <li>
-      <button type="button" class="trip-row" data-vehicle="${esc(vehicle.id)}" aria-controls="trips-details"
+      <button type="button" class="trip-row" data-vehicle="${vehicle.id}" aria-controls="trips-details"
           aria-pressed="${selected === vehicle.id}" style="--trip-color:${color}">
         <span class="trip-swatch" aria-hidden="true"></span>
         <span class="trip-row-main">
-          <strong class="mono">${esc(vehicle.plate)}</strong>
-          <span>${esc(vehicle.destination)} · ${count(vehicle.orders.length, "oprire", "opriri")}</span>
+          <strong class="mono">${vehicle.plate}</strong>
+          <span>${vehicle.destination} · ${count(vehicle.orders.length, "oprire", "opriri")}</span>
         </span>
         <span class="trip-row-km num${vehicle.overKm ? " text-danger" : ""}">${km(vehicle.km)}</span>
         ${icon("chevron-right")}
@@ -30,36 +31,36 @@ function vehicleRow(vehicle, color, selected) {
 
 function details(vehicle, color, plan) {
   const way = vehicle.orders.filter((order) => order.onTheWay).length;
-  const stops = vehicle.orders.map((order) => `
+  const stops = vehicle.orders.map((order) => html`
     <li>
       <span class="trip-stop-num">${order.stop}</span>
       <div class="trip-stop-info">
-        <div><strong>${esc(order.city)}</strong> <span class="trip-stop-code mono">${esc(order.id)}</span></div>
-        <div class="trip-stop-meta">${esc(order.client)} · ${count(order.parcels, "colet", "colete")} · ${m3(order.m3)}</div>
-        ${order.onTheWay ? `<span class="order-tag is-way">pe drum${order.detour > 0 ? ` +${km(order.detour)}` : ""}</span>` : ""}
-        ${order.big ? '<span class="order-tag is-big">mare</span>' : ""}
+        <div><strong>${order.city}</strong> <span class="trip-stop-code mono">${order.id}</span></div>
+        <div class="trip-stop-meta">${order.client} · ${count(order.parcels, "colet", "colete")} · ${m3(order.m3)}</div>
+        ${order.onTheWay ? html`<span class="order-tag is-way">pe drum${order.detour > 0 ? ` +${km(order.detour)}` : ""}</span>` : ""}
+        ${order.big ? html`<span class="order-tag is-big">mare</span>` : ""}
       </div>
-    </li>`).join("");
+    </li>`);
   const id = encodeURIComponent(vehicle.id);
   const actions = [
-    hasModule("labels") ? `<a class="btn btn-sm btn-outline-secondary" href="${url(`labels?trip=${id}`)}">${icon("tag")} Foi colete</a>` : "",
-    hasModule("fleet") ? `<a class="btn btn-sm btn-outline-secondary" href="${url(`vehicles?v=${id}`)}">${icon("truck-loading")} Încărcare 3D</a>` : "",
-  ].filter(Boolean).join("");
+    hasModule("labels") && html`<a class="btn btn-sm btn-outline-secondary" href="${url(`labels?trip=${id}`)}">${icon("tag")} Foi colete</a>`,
+    hasModule("fleet") && html`<a class="btn btn-sm btn-outline-secondary" href="${url(`vehicles?v=${id}`)}">${icon("truck-loading")} Încărcare 3D</a>`,
+  ].filter(Boolean);
 
-  return `
+  return html`
     <header class="app-card-head">
-      <h2 id="trips-detail-title">Opriri · <span class="mono">${esc(vehicle.plate)}</span></h2>
+      <h2 id="trips-detail-title">Opriri · <span class="mono">${vehicle.plate}</span></h2>
       <span class="ms-auto small text-body-secondary">${count(vehicle.orders.length, "oprire", "opriri")}</span>
     </header>
     <div class="trip-details-meta">
-      <div>${esc(vehicle.type)} · ~${hours(vehicle.minutes)} la volan${way ? ` · ${count(way, "colet mic luat", "colete mici luate")} pe drum` : ""}
-        ${vehicle.overKm ? ` · <span class="text-danger fw-semibold">peste ${km(plan.settings.maxRouteKm)}</span>` : ""}
+      <div>${vehicle.type} · ~${hours(vehicle.minutes)} la volan${way ? ` · ${count(way, "colet mic luat", "colete mici luate")} pe drum` : ""}
+        ${vehicle.overKm ? html` · <span class="text-danger fw-semibold">peste ${km(plan.settings.maxRouteKm)}</span>` : ""}
       </div>
       <div class="trip-load">
         <span>${m3(vehicle.m3)} / ${m3(vehicle.capacityM3)}</span>
         ${progress(vehicle.m3 / vehicle.capacityM3, `Volum ${vehicle.plate}`)}
       </div>
-      ${actions ? `<div class="trip-actions">${actions}</div>` : ""}
+      ${actions.length ? html`<div class="trip-actions">${actions}</div>` : ""}
     </div>
     <ol class="trip-stops" role="list" aria-label="Opriri în ordinea traseului" tabindex="0" style="--trip-color:${color}">${stops}</ol>`;
 }
@@ -79,19 +80,19 @@ export async function mount(root, page) {
       map = createRoutesMap(els.map, {
         popup: (order) => assignPopup(order, getPlan(), map.colorOf),
         keepPopupInView: true,
-        onPopupClick(event) {
-          const button = event.target.closest("[data-move]");
-          if (!button) return;
-          const { order, move } = button.dataset;
-          map.map.closePopup();
-          moveOrder(order, move || null)
-            .then((updated) => {
-              const item = updated.orders.find((entry) => entry.id === order);
-              const vehicle = updated.vehicles.find((entry) => entry.id === item?.vehicleId);
-              toast(vehicle ? `${order} → ${vehicle.plate}, oprirea ${item.stop}` : `${order} → ${METHODS[item?.method]?.one ?? "propunerea automată"}`);
-            })
-            .catch((error) => toast(error.message, "danger"));
-        },
+        onPopupClick: delegate({
+          "[data-move]": (button) => {
+            const { order, move } = button.dataset;
+            map.map.closePopup();
+            moveOrder(order, move || null)
+              .then((updated) => {
+                const item = updated.orders.find((entry) => entry.id === order);
+                const vehicle = updated.vehicles.find((entry) => entry.id === item?.vehicleId);
+                toast(vehicle ? `${order} → ${vehicle.plate}, oprirea ${item.stop}` : `${order} → ${METHODS[item?.method]?.one ?? "propunerea automată"}`);
+              })
+              .catch((error) => toast(error.message, "danger"));
+          },
+        }),
       });
       page.cleanup(() => map.destroy());
     }
@@ -114,13 +115,14 @@ export async function mount(root, page) {
     const index = plan.vehicles.findIndex((vehicle) => vehicle.id === selected);
     const vehicle = plan.vehicles[index];
     els.detail.hidden = !vehicle;
-    els.detail.innerHTML = vehicle ? details(vehicle, routeColor(index), plan) : "";
+    if (vehicle) setHtml(els.detail, details(vehicle, routeColor(index), plan));
+    else els.detail.replaceChildren();
   }
 
   function render() {
     const plan = getPlan();
     if (!plan) {
-      els.trips.innerHTML = '<p class="trips-empty" role="alert">Planul nu s-a putut încărca.</p>';
+      setHtml(els.trips, html`<p class="trips-empty" role="alert">Planul nu s-a putut încărca.</p>`);
       return;
     }
 
@@ -130,16 +132,16 @@ export async function mount(root, page) {
     const focusedVehicle = els.trips.contains(document.activeElement) ? document.activeElement.dataset.vehicle : null;
     const idleOpen = els.trips.querySelector(".trips-idle-group")?.open;
     const idle = plan.vehicles.filter((vehicle) => !vehicle.orders.length);
-    const routes = plan.vehicles.map((vehicle, index) =>
-      vehicle.orders.length ? vehicleRow(vehicle, routeColor(index), selected) : "").join("");
-    els.trips.innerHTML = `
-      ${routes ? `<ul class="trips-routes" aria-label="Vehicule cu cursă">${routes}</ul>` : '<p class="trips-empty">Nu sunt curse planificate pentru azi.</p>'}
-      ${idle.length ? `<details class="trips-idle-group"${idleOpen ? " open" : ""}>
+    const routes = plan.vehicles.flatMap((vehicle, index) =>
+      (vehicle.orders.length ? [vehicleRow(vehicle, routeColor(index), selected)] : []));
+    setHtml(els.trips, html`
+      ${routes.length ? html`<ul class="trips-routes" aria-label="Vehicule cu cursă">${routes}</ul>` : html`<p class="trips-empty">Nu sunt curse planificate pentru azi.</p>`}
+      ${idle.length ? html`<details class="trips-idle-group"${idleOpen ? html` open` : ""}>
         <summary>Fără cursă <span class="num">${num(idle.length)}</span></summary>
         <ul class="trips-idle">
-          ${idle.map((vehicle) => `<li><strong class="mono">${esc(vehicle.plate)}</strong><span>${esc(vehicle.type)}</span></li>`).join("")}
+          ${idle.map((vehicle) => html`<li><strong class="mono">${vehicle.plate}</strong><span>${vehicle.type}</span></li>`)}
         </ul>
-      </details>` : ""}`;
+      </details>` : ""}`);
     if (focusedVehicle) {
       els.trips.querySelector(`[data-vehicle="${CSS.escape(focusedVehicle)}"]`)?.focus({ preventScroll: true });
     }
@@ -158,17 +160,16 @@ export async function mount(root, page) {
     drawMap(true);
   }
 
-  els.trips.addEventListener("click", (event) => {
-    const vehicle = event.target.closest("[data-vehicle]");
-    if (vehicle) selectVehicle(vehicle.dataset.vehicle);
-  });
-  root.querySelector(".trips-views").addEventListener("click", (event) => {
-    const button = event.target.closest("[data-view]");
-    if (!button) return;
-    showMap = button.dataset.view === "map";
-    updateView();
-    drawMap(true);
-  });
+  els.trips.addEventListener("click", delegate({
+    "[data-vehicle]": (row) => selectVehicle(row.dataset.vehicle),
+  }));
+  root.querySelector(".trips-views").addEventListener("click", delegate({
+    "[data-view]": (button) => {
+      showMap = button.dataset.view === "map";
+      updateView();
+      drawMap(true);
+    },
+  }));
   page.on(desktop, "change", () => {
     updateView();
     drawMap(true);

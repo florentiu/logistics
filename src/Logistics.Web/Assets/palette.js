@@ -8,7 +8,9 @@
 // scanerul) deschide primul rezultat de îndată ce vine, dacă nu ai ales între timp altul.
 
 import { Modal } from "bootstrap";
-import { esc, http, url } from "./app/format.js";
+import { http, url } from "./app/format.js";
+import { delegate } from "./app/dom.js";
+import { html, raw, setHtml } from "./app/html.js";
 import { icon } from "./app/icon.js";
 import { visit } from "./navigator.js";
 
@@ -38,7 +40,7 @@ function pages() {
     title: a.dataset.page,
     detail: a.dataset.section ?? "",
     kbd: a.querySelector(".kbd")?.textContent.trim() ?? "",
-    icon: a.querySelector("svg")?.outerHTML ?? "",
+    icon: raw(a.querySelector("svg")?.outerHTML ?? ""), // iconița din panou, făcută de server
     code: false,
     href: a.href,
   }));
@@ -62,12 +64,12 @@ function arrange(query, local, remote = []) {
   return [...groups.filter(starts), ...groups.filter((g) => !starts(g))];
 }
 
-const option = (item, index) => `
+const option = (item, index) => html`
   <div class="palette-item" role="option" id="palette-option-${index}" data-index="${index}" aria-selected="false">
     <span aria-hidden="true">${item.icon}</span>
-    <span class="palette-title${item.code ? " mono" : ""}">${esc(item.title)}</span>
-    <span class="palette-detail">${esc(item.detail)}</span>
-    <span class="palette-hint">${item.kbd ? `<kbd class="kbd">${esc(item.kbd)}</kbd>` : esc(item.hint ?? "")}</span>
+    <span class="palette-title${item.code ? " mono" : ""}">${item.title}</span>
+    <span class="palette-detail">${item.detail}</span>
+    <span class="palette-hint">${item.kbd ? html`<kbd class="kbd">${item.kbd}</kbd>` : item.hint ?? ""}</span>
   </div>`;
 
 function render(groups, message = "") {
@@ -76,13 +78,8 @@ function render(groups, message = "") {
   selected = moved ? Math.max(0, options.findIndex((o) => o.href === keep)) : 0;
 
   let index = 0;
-  const html = groups
-    .map((g, n) => {
-      const items = g.items.map((item) => option(item, index++)).join("");
-      return `<div role="group" aria-labelledby="palette-group-${n}"><div class="palette-group" id="palette-group-${n}">${esc(g.title)}</div>${items}</div>`;
-    })
-    .join("");
-  ui.results.innerHTML = html + (message ? `<div class="palette-empty">${esc(message)}</div>` : "");
+  const list = groups.map((g, n) => html`<div role="group" aria-labelledby="palette-group-${n}"><div class="palette-group" id="palette-group-${n}">${g.title}</div>${g.items.map((item) => option(item, index++))}</div>`);
+  setHtml(ui.results, html`${list}${message ? html`<div class="palette-empty">${message}</div>` : ""}`);
   mark();
 }
 
@@ -183,7 +180,7 @@ function build() {
   el.id = "palette";
   el.tabIndex = -1;
   el.setAttribute("aria-label", "Caută");
-  el.innerHTML = `
+  setHtml(el, html`
     <div class="modal-dialog palette-dialog">
       <div class="modal-content">
         <div class="palette-field">
@@ -200,7 +197,7 @@ function build() {
           <span><kbd class="kbd">G</kbd> apoi litera: o pagină direct, de oriunde</span>
         </div>
       </div>
-    </div>`;
+    </div>`);
   document.body.append(el);
 
   const parts = {
@@ -212,18 +209,18 @@ function build() {
   };
   parts.input.addEventListener("input", onInput);
   parts.input.addEventListener("keydown", onKeydown);
-  parts.results.addEventListener("mousemove", (e) => {
-    const item = e.target.closest(".palette-item");
-    if (!item || Number(item.dataset.index) === selected) return;
-    selected = Number(item.dataset.index);
-    moved = true;
-    for (const opt of parts.results.querySelectorAll(".palette-item")) opt.setAttribute("aria-selected", String(opt === item));
-    parts.input.setAttribute("aria-activedescendant", item.id);
-  });
-  parts.results.addEventListener("click", (e) => {
-    const item = e.target.closest(".palette-item");
-    if (item) choose(Number(item.dataset.index));
-  });
+  parts.results.addEventListener("mousemove", delegate({
+    ".palette-item": (item) => {
+      if (Number(item.dataset.index) === selected) return;
+      selected = Number(item.dataset.index);
+      moved = true;
+      for (const opt of parts.results.querySelectorAll(".palette-item")) opt.setAttribute("aria-selected", String(opt === item));
+      parts.input.setAttribute("aria-activedescendant", item.id);
+    },
+  }));
+  parts.results.addEventListener("click", delegate({
+    ".palette-item": (item) => choose(Number(item.dataset.index)),
+  }));
   el.addEventListener("shown.bs.modal", () => parts.input.focus());
   el.addEventListener("hidden.bs.modal", () => {
     stopSearch();

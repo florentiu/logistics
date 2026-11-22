@@ -1,5 +1,7 @@
 // Formatare, etichete și mici bucăți de HTML folosite pe toate paginile.
 
+import { html } from "./html.js";
+
 // Un token de design al temei (--app-*, din styles/_tokens.scss), citit din CSS
 export function token(name, fallback = "") {
   return getComputedStyle(document.documentElement).getPropertyValue(`--app-${name}`).trim() || fallback;
@@ -53,9 +55,6 @@ export function count(n, one, many) {
   return `${num(n)} ${n === 1 ? one : de + many}`;
 }
 
-export const esc = (s) =>
-  String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-
 export const hhmm = (minutes) =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
@@ -98,13 +97,13 @@ export const tone = (ratio) => (ratio > 1 ? "bg-danger" : ratio >= 0.9 ? "bg-war
 
 export function progress(ratio, label = "") {
   const pct = Math.max(0, Math.min(100, ratio * 100));
-  return `<div class="progress" role="progressbar" aria-label="${esc(label)}" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar ${tone(ratio)}" style="width:${pct}%"></div></div>`;
+  return html`<div class="progress" role="progressbar" aria-label="${label}" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar ${tone(ratio)}" style="width:${pct}%"></div></div>`;
 }
 
-export const methodDot = (method) => `<span class="method-dot ${methodOf(method).cls}"></span>`;
+export const methodDot = (method) => html`<span class="method-dot ${methodOf(method).cls}"></span>`;
 
 export const methodBadge = (method) =>
-  `<span class="badge method-badge ${methodOf(method).cls}">${esc(methodOf(method).one)}</span>`;
+  html`<span class="badge method-badge ${methodOf(method).cls}">${methodOf(method).one}</span>`;
 
 // Adresa unei pagini, relativ la baza aplicației (<meta name="base-url">)
 export function url(path = "") {

@@ -1,7 +1,8 @@
 import { api, getPlan, ready, subscribe } from "../app/store.js";
-import { carrierIds, count, dayPhase, esc, hasModule, km, lei, m3, methodDot, methodOf, num, progress, url } from "../app/format.js";
+import { carrierIds, count, dayPhase, hasModule, km, lei, m3, methodDot, methodOf, num, progress, url } from "../app/format.js";
+import { appendHtml, html, setHtml } from "../app/html.js";
 import { icon } from "../app/icon.js";
-import { refs } from "../app/dom.js";
+import { delegate, refs } from "../app/dom.js";
 import { toast } from "../app/toast.js";
 
 // Panou principal: unde suntem în zi (indicatorii, pe un rând), apoi widgeturile.
@@ -23,23 +24,23 @@ export async function mount(root, page) {
       comenzi: `până la ${settings.cutoff} se primesc comenzile pentru planul de azi`,
       planificare: `până la ${settings.planningEnd} trebuie confirmat planul`,
     };
-    return `
+    return html`
       <div class="kpi-label">${p.title}</div>
-      <div class="kpi-value">${esc(p.left ?? p.until)}</div>
-      ${notes[p.id] ? `<div class="kpi-note">${esc(notes[p.id])}</div>` : ""}`;
+      <div class="kpi-value">${p.left ?? p.until}</div>
+      ${notes[p.id] ? html`<div class="kpi-note">${notes[p.id]}</div>` : ""}`;
   }
 
   function renderClock() {
     const phase = els.phase;
     const plan = getPlan();
-    if (phase && plan) phase.innerHTML = phaseKpi(plan.settings);
+    if (phase && plan) setHtml(phase, phaseKpi(plan.settings));
   }
 
   function render() {
     const plan = getPlan();
     if (!plan) {
       els.kpis.querySelector('[role="status"]').textContent = "Planul nu s-a putut încărca.";
-      for (const body of [els.methods, els.fleet, els.zones]) body.innerHTML = '<p class="dash-empty">Planul nu s-a putut încărca.</p>';
+      for (const body of [els.methods, els.fleet, els.zones]) setHtml(body, html`<p class="dash-empty">Planul nu s-a putut încărca.</p>`);
       return;
     }
     const methods = ["flota", ...carrierIds(), "neplanificat"];
@@ -50,33 +51,32 @@ export async function mount(root, page) {
       ? new Date(plan.confirmedAt).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })
       : null;
 
-    els.kpis.innerHTML = [
-      `<div class="kpi" data-ref="phase">${phaseKpi(plan.settings)}</div>`,
-      `<div class="kpi">
+    setHtml(els.kpis, html`
+      <div class="kpi" data-ref="phase">${phaseKpi(plan.settings)}</div>
+      <div class="kpi">
          <div class="kpi-label">Comenzi în planul de azi</div>
          <div class="kpi-value">${num(plan.orders.length)}</div>
          <div class="kpi-note">${count(totalParcels, "colet", "colete")} · ${m3(totalM3)}${plan.tomorrow.length ? ` · ${num(plan.tomorrow.length)} pentru mâine` : ""}</div>
-       </div>`,
-      `<a class="kpi is-link ${open ? "is-danger" : "is-success"}" href="${url("planning")}">
+       </div>
+      <a class="kpi is-link ${open ? "is-danger" : "is-success"}" href="${url("planning")}">
          ${icon("chevron-right")}
          <div class="kpi-label">Comenzi fără transport</div>
          <div class="kpi-value">${num(open)}</div>
          <div class="kpi-note">${open ? "Vezi în Planificare" : "Toate comenzile au transport"}</div>
-       </a>`,
-      `<a class="kpi is-link${confirmedAt ? " is-success" : ""}" href="${url("planning")}">
+       </a>
+      <a class="kpi is-link${confirmedAt ? " is-success" : ""}" href="${url("planning")}">
          ${icon("chevron-right")}
          <div class="kpi-label">Planul de azi</div>
          <div class="kpi-value">${confirmedAt ? "Confirmat" : "Neconfirmat"}</div>
-         <div class="kpi-note">${confirmedAt ? `la ${confirmedAt}` : `de confirmat până la ${esc(plan.settings.planningEnd)}`}</div>
-       </a>`,
-    ].join("");
+         <div class="kpi-note">${confirmedAt ? `la ${confirmedAt}` : `de confirmat până la ${plan.settings.planningEnd}`}</div>
+       </a>`);
 
     function methodRow(method) {
       const totals = plan.totals[method];
-      return `
+      return html`
         <tr>
           <td>
-            <span class="d-inline-flex align-items-center gap-2">${methodDot(method)} ${esc(methodOf(method).label)}</span>
+            <span class="d-inline-flex align-items-center gap-2">${methodDot(method)} ${methodOf(method).label}</span>
             <span class="dash-table-detail d-sm-none">${count(totals.parcels, "colet", "colete")} · ${m3(totals.m3)}</span>
           </td>
           <td class="num">${num(totals.count)}</td>
@@ -86,7 +86,7 @@ export async function mount(root, page) {
         </tr>`;
     }
 
-    els.methods.innerHTML = `
+    setHtml(els.methods, html`
       <table class="table app-table">
         <thead><tr>
           <th scope="col">Metodă</th>
@@ -95,45 +95,44 @@ export async function mount(root, page) {
           <th scope="col" class="num d-none d-sm-table-cell">Volum</th>
           <th scope="col" class="num">Cost estimat</th>
         </tr></thead>
-        <tbody>${methods.map(methodRow).join("")}</tbody>
-      </table>`;
+        <tbody>${methods.map(methodRow)}</tbody>
+      </table>`);
 
-    els.fleet.innerHTML = plan.vehicles.length
-      ? plan.vehicles.map((vehicle) => {
-        const plate = esc(vehicle.plate);
+    setHtml(els.fleet, plan.vehicles.length
+      ? html`${plan.vehicles.map((vehicle) => {
         const ratio = vehicle.capacityM3 ? vehicle.m3 / vehicle.capacityM3 : 0;
         const link = `${url("vehicles")}?v=${encodeURIComponent(vehicle.id)}`;
-        return `
+        return html`
           <div class="fleet-row">
-            ${hasModule("fleet") ? `<a href="${esc(link)}" class="fw-semibold">${plate}</a>` : `<strong>${plate}</strong>`}
+            ${hasModule("fleet") ? html`<a href="${link}" class="fw-semibold">${vehicle.plate}</a>` : html`<strong>${vehicle.plate}</strong>`}
             ${progress(ratio, `Volum ${vehicle.plate}`)}
             <span class="fleet-metrics text-body-secondary">${num(ratio * 100)}% volum · ${count(vehicle.orders.length, "oprire", "opriri")} · ${km(vehicle.km)}</span>
           </div>`;
-      }).join("")
-      : '<p class="dash-empty">Flota nu are vehicule.</p>';
+      })}`
+      : html`<p class="dash-empty">Flota nu are vehicule.</p>`);
 
     const short = { flota: "Flotă", neplanificat: "Nepl." };
-    els.zones.innerHTML = `
+    setHtml(els.zones, html`
       <table class="table app-table">
         <thead>
           <tr>
             <th scope="col">Zonă</th><th scope="col" class="num">Total</th>
-            ${methods.map((method) => `<th scope="col" class="num d-none d-sm-table-cell" title="${esc(methodOf(method).label)}"><span class="d-inline-flex align-items-center gap-1">${methodDot(method)} ${esc(short[method] ?? methodOf(method).label)}</span></th>`).join("")}
+            ${methods.map((method) => html`<th scope="col" class="num d-none d-sm-table-cell" title="${methodOf(method).label}"><span class="d-inline-flex align-items-center gap-1">${methodDot(method)} ${short[method] ?? methodOf(method).label}</span></th>`)}
           </tr>
         </thead>
         <tbody>
-          ${plan.byZone.map((zone) => `
+          ${plan.byZone.map((zone) => html`
             <tr>
               <td>
-                ${esc(zone.name)}
-                ${zone.total ? `<div class="dash-zone-methods d-sm-none">${methods.filter((method) => zone[method]).map((method) =>
-                  `<span>${methodDot(method)} ${esc(methodOf(method).label)} <strong>${num(zone[method])}</strong></span>`).join("")}</div>` : ""}
+                ${zone.name}
+                ${zone.total ? html`<div class="dash-zone-methods d-sm-none">${methods.filter((method) => zone[method]).map((method) =>
+                  html`<span>${methodDot(method)} ${methodOf(method).label} <strong>${num(zone[method])}</strong></span>`)}</div>` : ""}
               </td>
               <td class="num fw-semibold">${zone.total ? num(zone.total) : "—"}</td>
-              ${methods.map((method) => `<td class="num d-none d-sm-table-cell${zone[method] ? "" : " cell-muted"}">${zone[method] ? num(zone[method]) : "—"}</td>`).join("")}
-            </tr>`).join("")}
+              ${methods.map((method) => html`<td class="num d-none d-sm-table-cell${zone[method] ? "" : " cell-muted"}">${zone[method] ? num(zone[method]) : "—"}</td>`)}
+            </tr>`)}
         </tbody>
-      </table>`;
+      </table>`);
   }
 
   if (els.arrange) arranging(root, page, els);
@@ -148,7 +147,8 @@ export async function mount(root, page) {
 // ---------- Aranjarea (doar administratorul) ----------
 
 function arranging(root, page, els) {
-  const start = root.querySelector('[data-action="arrange"]');
+  const buttons = refs(root, "data-action");
+  const start = buttons.arrange;
   const widgets = () => [...els.widgets.querySelectorAll(":scope > .dash-widget")];
   const widgetOf = (id) => els.widgets.querySelector(`:scope > [data-widget="${CSS.escape(id)}"]`);
   const defaults = JSON.parse(els.widgets.dataset.default);
@@ -194,8 +194,8 @@ function arranging(root, page, els) {
   function renderAddMenu() {
     const hidden = widgets().filter((el) => el.hidden);
     els.add.disabled = !hidden.length;
-    els.addMenu.innerHTML = hidden.map((el) =>
-      `<li><button type="button" class="dropdown-item" data-show="${esc(el.dataset.widget)}">${esc(el.dataset.title)}</button></li>`).join("");
+    setHtml(els.addMenu, html`${hidden.map((el) =>
+      html`<li><button type="button" class="dropdown-item" data-show="${el.dataset.widget}">${el.dataset.title}</button></li>`)}`);
   }
 
   function changed() {
@@ -220,8 +220,8 @@ function arranging(root, page, els) {
 
     for (const el of widgets()) {
       const head = el.querySelector(".app-card-head");
-      head.insertAdjacentHTML("beforeend",
-        `<button type="button" class="btn btn-sm btn-outline-secondary dash-widget-hide" data-hide="${esc(el.dataset.widget)}" aria-label="Ascunde ${esc(el.dataset.title)}">${icon("x")} Ascunde</button>`);
+      appendHtml(head,
+        html`<button type="button" class="btn btn-sm btn-outline-secondary dash-widget-hide" data-hide="${el.dataset.widget}" aria-label="Ascunde ${el.dataset.title}">${icon("x")} Ascunde</button>`);
     }
     els.widgets.classList.add("grid-stack", "is-arranging");
     grid = GridStack.init({
@@ -238,7 +238,7 @@ function arranging(root, page, els) {
     start.hidden = true;
     els.arrange.hidden = false;
     renderAddMenu();
-    els.arrange.querySelector('[data-action="arrange-save"]').focus();
+    buttons.arrangeSave.focus();
   }
 
   /** Înapoi la panoul obișnuit, cu aranjarea dată. */
@@ -286,7 +286,7 @@ function arranging(root, page, els) {
   async function save() {
     if (saving) return;
     saving = true;
-    const button = els.arrange.querySelector('[data-action="arrange-save"]');
+    const button = buttons.arrangeSave;
     button.disabled = true;
     try {
       const saved = await api("PUT", "api/dashboard", { widgets: current() });
@@ -310,20 +310,21 @@ function arranging(root, page, els) {
     dirty = true;
   }
 
-  root.addEventListener("click", (event) => {
-    const target = event.target.closest("[data-action], [data-hide], [data-show]");
-    if (!target || !root.contains(target)) return;
-    if (target.dataset.hide) hide(target.dataset.hide);
-    else if (target.dataset.show) show(target.dataset.show);
-    else if (target.dataset.action === "arrange") open();
-    else if (!grid) return; // GridStack încă se încarcă
-    else if (target.dataset.action === "arrange-save") save();
-    else if (target.dataset.action === "arrange-default") resetToDefaults();
-    else if (target.dataset.action === "arrange-cancel") {
+  // butoanele insulei de aranjare: doar după ce GridStack s-a încărcat
+  const arranged = (fn) => () => {
+    if (grid) fn();
+  };
+  root.addEventListener("click", delegate({
+    "[data-hide]": (button) => hide(button.dataset.hide),
+    "[data-show]": (button) => show(button.dataset.show),
+    '[data-action="arrange"]': () => open(),
+    '[data-action="arrange-save"]': arranged(save),
+    '[data-action="arrange-default"]': arranged(resetToDefaults),
+    '[data-action="arrange-cancel"]': arranged(() => {
       close(before);
       start.focus();
-    }
-  });
+    }),
+  }));
   page.guard(() => (grid && dirty ? "Aranjarea panoului nu e salvată. Pleci fără să o salvezi?" : null));
   page.cleanup(() => grid?.destroy(false));
 }
