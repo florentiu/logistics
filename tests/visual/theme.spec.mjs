@@ -17,8 +17,8 @@ async function showKeyboard(page, height = 570) {
   }, height);
 }
 
-test.beforeAll(async ({ playwright, baseURL }) => {
-  cookies = await signInCookies(playwright, baseURL);
+test.beforeAll(async ({ browser, baseURL }) => {
+  cookies = await signInCookies(browser, baseURL);
 });
 
 test.beforeEach(async ({ page }) => {

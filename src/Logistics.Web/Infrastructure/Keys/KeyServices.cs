@@ -21,8 +21,8 @@ public static class KeyServices
         /// <param name="configuration">Unde e certificatul.</param>
         /// <param name="environment">Fără certificat pornește doar Development.</param>
         /// <param name="command">
-        /// O comandă din terminal: pornește și fără certificat (<c>migrate</c>, <c>users create</c>
-        /// nu folosesc cheile), dar folosirea cheilor e refuzată cu același motiv, fără să se scrie
+        /// O comandă din terminal pornește și fără certificat (<c>migrate</c> nu folosește
+        /// cheile), dar folosirea cheilor e refuzată cu același motiv, fără să se scrie
         /// vreo cheie necriptată. Aplicația web nu pornește fără el.
         /// </param>
         /// <exception cref="InvalidOperationException">Aplicația web, fără certificat (în afara Development).</exception>

@@ -13,9 +13,6 @@ public enum SsoOutcome
     /// <summary>Emailul e al altui cont, legat de altă identitate de la același furnizor (sau emailul nu e verificat).</summary>
     Taken,
 
-    /// <summary>Contul e blocat după prea multe parole greșite (Identity).</summary>
-    Locked,
-
     Failed,
 }
 
@@ -30,16 +27,16 @@ public enum SsoOutcome
 /// <item>Contul legat de identitate (emitent + subiect, <c>user_logins</c>): numele, emailul și rolul
 /// se aduc la zi, apoi intră.</item>
 /// <item>Fără legătură, dar cu un cont pe același email, fără identitate de la acest emitent (o
-/// instalare trecută de la parole la SSO, o firmă mutată pe alt furnizor): se leagă, dacă
-/// furnizorul nu spune că emailul e neverificat.</item>
-/// <item>Altfel: cont nou, fără parolă, legat de identitate.</item>
+/// firmă mutată pe alt furnizor sau un cont de dinainte de intrarea prin furnizor): se leagă,
+/// dacă furnizorul nu spune că emailul e neverificat.</item>
+/// <item>Altfel: cont nou, legat de identitate.</item>
 /// </list>
 /// </remarks>
 public sealed partial class SsoSignIn(UserManager<User> users, SignInManager<User> signIn, TimeProvider clock, ILogger<SsoSignIn> logger)
 {
     public const string ProviderDisplayName = "Contul firmei";
 
-    /// <summary>Contul pentru identitate (făcut, legat sau adus la zi) și sesiunea lui (<see cref="SessionCookie.SsoProperties"/>).</summary>
+    /// <summary>Contul pentru identitate (făcut, legat sau adus la zi) și sesiunea lui (<see cref="SessionCookie.Properties"/>).</summary>
     /// <param name="identity">Cine e omul, după furnizor.</param>
     /// <param name="idToken">ID token-ul de la furnizor, păstrat în sesiune pentru ieșire.</param>
     public async Task<SsoOutcome> SignInAsync(SsoIdentity identity, string? idToken)
@@ -62,10 +59,6 @@ public sealed partial class SsoSignIn(UserManager<User> users, SignInManager<Use
             user = linked;
         }
 
-        if (await users.IsLockedOutAsync(user).ConfigureAwait(false))
-        {
-            return SsoOutcome.Locked;
-        }
         if (user.Name != identity.Name || user.Email != identity.Email || user.Role != role)
         {
             user.Name = identity.Name;
@@ -77,12 +70,7 @@ public sealed partial class SsoSignIn(UserManager<User> users, SignInManager<Use
                 return Refused(updated, identity);
             }
         }
-        if (!await signIn.CanSignInAsync(user).ConfigureAwait(false))
-        {
-            return SsoOutcome.Failed;
-        }
-
-        await signIn.SignInAsync(user, SessionCookie.SsoProperties(clock.GetUtcNow(), idToken)).ConfigureAwait(false);
+        await signIn.SignInAsync(user, SessionCookie.Properties(clock.GetUtcNow(), idToken)).ConfigureAwait(false);
 
         return SsoOutcome.SignedIn;
     }

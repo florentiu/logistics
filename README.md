@@ -9,19 +9,27 @@ transportatori.
 - **Nucleul** e în [`src/Logistics.Core`](src/Logistics.Core/README.md) (namespace `Logistics.`): C# simplu,
   fără framework.
 - **Aplicația** e ASP.NET Core (.NET 10) în `src/Logistics.Web`: pagini Razor, API JSON, conturi cu
-  ASP.NET Identity (cu parolă sau prin contul firmei, OpenID Connect), baza prin Dapper și Npgsql.
+  ASP.NET Identity, intrarea doar prin contul firmei (OpenID Connect), baza prin Dapper și Npgsql.
 - **Interfața** e în `src/Logistics.Web/Assets` (Vite, Bootstrap, Leaflet, three.js).
 
 ## Pornire locală
 
 ```sh
-docker compose up -d postgres                     # PostgreSQL 17 pe 127.0.0.1:5434, cu baza logistics (parola: logistics-local)
+docker compose up -d postgres keycloak            # PostgreSQL 17 pe 127.0.0.1:5434 (baza logistics), Keycloak pe localhost:8180
 npm install && npm run build                      # interfața
 export ASPNETCORE_ENVIRONMENT=Development         # setările din appsettings.Development.json
 dotnet run --project src/Logistics.Web -- migrate
-dotnet run --project src/Logistics.Web -- users create email@firma.ro --name "Nume Prenume" --role admin   # cere parola
 dotnet run --project src/Logistics.Web            # http://localhost:5000
 ```
+
+- Se intră doar prin contul firmei, iar local furnizorul e Keycloak (realm-ul `logistics` din
+  `docker/keycloak`, consola: `admin` / `logistics-local`). Conturile de încercare (parola
+  `logistics-local`, în Keycloak): `admin@example.com` (admin), `dispecer@example.com` (dispecer),
+  `fara-rol@example.com` (fără rol: nu intră) și `vizual@example.test` (admin, pentru capturi).
+  Contul din Logistics se face la prima intrare. Keycloak trimite înapoi doar la
+  `http://localhost:5000` și `http://localhost:5319`; pentru alt port, adaugă-l în clientul
+  `logistics`. Realm-ul se încarcă la pornirea unui container nou: după o schimbare a lui,
+  `docker compose up -d --force-recreate keycloak`.
 
 - Instalarea pornește fără comenzi și fără flotă: ele vin din ERP. Nu există date demo.
 - Distanțele reale vin de la serverul de rutare: `npm run routing:setup`, apoi
@@ -32,19 +40,8 @@ dotnet run --project src/Logistics.Web            # http://localhost:5000
   `Vite__DevServer=http://localhost:5173 dotnet run --project src/Logistics.Web`. Pentru view-urile
   Razor și codul C#: `dotnet watch --project src/Logistics.Web`.
 - În Development, cheile Data Protection pot sta necriptate în bază (fără certificat); oriunde
-  altundeva aplicația nu pornește fără certificat (vezi Instalare). Comenzile care nu folosesc
-  cheile (`migrate`, `users create`) merg și fără el.
-- Intrarea prin contul firmei, local, cu Keycloak (realm-ul `logistics` din `docker/keycloak`):
-
-  ```sh
-  docker compose up -d keycloak                     # http://localhost:8180, consola: admin / logistics-local
-  Logistics__Sso__Authority=http://localhost:8180/realms/logistics Logistics__Sso__ClientId=logistics \
-    Logistics__Sso__ClientSecret=logistics-local-secret dotnet run --project src/Logistics.Web
-  ```
-
-  Conturile de încercare (parola `logistics-local`): `admin@example.com` (admin),
-  `dispecer@example.com` (dispecer) și `fara-rol@example.com` (fără rol: nu intră). Keycloak
-  trimite înapoi doar la `http://localhost:5000`; pentru alt port, adaugă-l în clientul `logistics`.
+  altundeva aplicația nu pornește fără certificat (vezi Instalare). Comanda `migrate` merge
+  fără certificat și fără configurarea furnizorului de identitate.
 
 ## Configurare
 
@@ -52,9 +49,8 @@ dotnet run --project src/Logistics.Web            # http://localhost:5000
 |---|---|
 | `ConnectionStrings__Logistics` | baza PostgreSQL (obligatoriu) |
 | `Logistics__DataProtection__CertificatePath`, `Logistics__DataProtection__CertificatePassword` | certificatul instalării (`.pfx` cu cheie RSA; obligatoriu în afara Development). Criptează cheile Data Protection din bază, cu care se protejează cookie-urile și cheile API; cu alt certificat toată lumea iese din cont, iar cheile API se pun din nou în Setări |
-| `Logistics__Sso__Authority`, `Logistics__Sso__ClientId`, `Logistics__Sso__ClientSecret` | intrarea prin contul firmei (vezi „Intrarea prin contul firmei”): emitentul OpenID Connect (`https`; `http` doar în Development), aplicația înregistrată la furnizor și secretul ei. Toate trei sau niciuna: pe jumătate, aplicația nu pornește |
+| `Logistics__Sso__Authority`, `Logistics__Sso__ClientId`, `Logistics__Sso__ClientSecret` | furnizorul de identitate al firmei (obligatoriu; vezi „Intrarea prin contul firmei”): emitentul OpenID Connect (`https`; `http` doar în Development), aplicația înregistrată la furnizor și secretul ei. Fără vreuna, aplicația web nu pornește |
 | `Logistics__Sso__RoleClaim` | claim-ul cu rolurile din ID token (implicit `roles`, ca la Entra ID) |
-| `Logistics__Sso__PasswordLogin` | `true` doar în caz de urgență: lângă contul firmei, și intrarea cu emailul și parola |
 | `ASPNETCORE_ENVIRONMENT` | `Development` local: excepțiile întregi în pagină și interfața de la serverul Vite; altfel (implicit `Production`) pagina „Ceva n-a mers” |
 | `Vite__DevServer` | adresa serverului Vite (`npm run dev`), doar cât lucrezi la interfață; fără ea: interfața din `npm run build` |
 | `Logistics__Routing__OsrmUrl` | serverul de rutare (implicit `http://localhost:5050`) |
@@ -132,15 +128,9 @@ paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de re
 
 ## Utilizatori
 
-- Conturile (ASP.NET Core Identity) se fac în două feluri, după configurarea instalării:
-  - **cu parolă** (fără `Logistics__Sso__*`): le face un administrator, din consolă,
-    `dotnet Logistics.Web.dll users create <email> --name "…" --role admin|dispecer` (cere parola de
-    două ori; cel puțin 12 caractere);
-  - **prin contul firmei** (cu `Logistics__Sso__*`): cine intră și cu ce rol hotărăște IT-ul firmei,
-    la furnizorul de identitate; contul din Logistics se face singur la prima intrare (vezi
-    „Intrarea prin contul firmei”).
-
-  Nu există înregistrare publică.
+- Se intră doar prin contul firmei (vezi „Intrarea prin contul firmei”): cine intră și cu ce rol
+  hotărăște IT-ul firmei, la furnizorul de identitate. Contul din Logistics (ASP.NET Core
+  Identity, fără parolă) se face singur la prima intrare. Nu există înregistrare publică.
 - **dispecer:** sosiri, depozit, planificare, curse, vehicule, foi pentru colete, expedieri,
   istoric. Setările le vede, dar nu le poate schimba.
 - **admin:** tot ce face dispecerul, plus Setările (permisiunea `setari.schimba`, din
@@ -149,48 +139,41 @@ paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de re
   înapoi la pagina cerută. API-ul (`/api/*`) răspunde cu 401/403, fără redirecționare.
 - Erorile API-ului sunt ProblemDetails (`application/problem+json`, RFC 9457): mesajul pentru om
   în `detail`, erorile pe câmpuri în `errors`. `api()` din `Assets/app/store.js` le citește.
-- La email greșit, la parolă greșită și la contul blocat apare același mesaj: nu se află cine
-  are cont. După 5 parole greșite contul se blochează 5 minute; pentru același email de la
-  aceeași adresă sunt cel mult 10 încercări pe minut (429). Limita nu e doar pe adresă: un
-  depozit întreg (sau tot traficul printr-un proxy) poate avea aceeași adresă.
-- Sesiunea ține 2 ore de la ultima cerere și se închide odată cu browserul; „Ține-mă minte”
-  o păstrează și după, 14 zile de la ultima cerere. O parolă schimbată închide toate sesiunile.
 - Orice formular sau cerere care modifică are nevoie de tokenul antiforgery:
   `@Html.AntiForgeryToken()` în formulare, antetul `RequestVerificationToken` în `fetch`, prin
   `http()` din `Assets/app/format.js`. Fără el: 400.
 
 ## Intrarea prin contul firmei
 
-Cu `Logistics__Sso__Authority`, `Logistics__Sso__ClientId` și `Logistics__Sso__ClientSecret`,
-în Logistics se intră doar prin furnizorul de identitate al firmei (OpenID Connect: Entra ID, ADFS, Okta, Keycloak).
-Pagina de login are un singur buton, „Intră cu contul firmei”; formularul cu parolă dispare, iar
-`POST /login` răspunde 404.
+În Logistics se intră doar prin furnizorul de identitate al firmei (OpenID Connect: Entra ID,
+ADFS, Okta, Keycloak), configurat cu `Logistics__Sso__Authority`, `Logistics__Sso__ClientId` și
+`Logistics__Sso__ClientSecret`. Fără ele, aplicația web nu pornește. Pagina de login are un singur
+buton, „Intră cu contul firmei”.
 
 - **Cine intră și cu ce rol** hotărăște furnizorul: rolul vine în ID token, în claim-ul
   `Logistics__Sso__RoleClaim` (implicit `roles`), cu valoarea `admin` sau `dispecer`. Cu ambele,
   contează `admin`. Fără niciunul, omul nu intră și contul nu se face („Contul tău de la firmă
   nu are acces la Logistics”).
-- **Contul din Logistics** se face singur la prima intrare, fără parolă. La fiecare intrare se aduc
-  la zi numele (`name`), emailul (`email` sau, dacă lipsește, `preferred_username`, adică
-  UPN-ul celor fără căsuță de mail) și rolul. Omul e emitentul (`iss`) și subiectul (`sub`),
-  păstrați în `user_logins` (`SsoSignIn`).
-- **Un cont mai vechi, cu parolă, pe același email** se leagă de omul de la furnizor și își
-  păstrează istoricul. La fel la o firmă mutată pe alt furnizor (de la ADFS la Entra ID: alt
-  emitent). Nu se leagă dacă furnizorul spune că emailul e neverificat (`email_verified=false`)
-  sau dacă emailul e deja al altui om de la același furnizor („taken”).
-- **Un om refăcut la furnizor** (șters și făcut din nou în Entra ID: alt `sub`, același email)
-  e refuzat („taken”) până când administratorul aplicației scoate legătura veche:
-  `dotnet Logistics.Web.dll users unlink <email>`. Sesiunile lui deschise se închid, iar la următoarea
-  intrare contul se leagă din nou, după email, cu istoricul lui.
-- **Sesiunea** se închide odată cu browserul (fără „Ține-mă minte”), după 2 ore fără cereri și
-  oricum după 12 ore de la intrare (`SessionCookie.SsoMaxAge`). Atunci omul trece din nou pe la
-  furnizor, deci cine a fost scos de acolo, sau și-a pierdut rolul, iese cel târziu după o tură.
+- **Contul din Logistics** se face singur la prima intrare. La fiecare intrare se aduc la zi
+  numele (`name`), emailul (`email` sau, dacă lipsește, `preferred_username`, adică UPN-ul celor
+  fără căsuță de mail) și rolul. Omul e emitentul (`iss`) și subiectul (`sub`), păstrați în
+  `user_logins` (`SsoSignIn`).
+- **Un cont fără legătură cu furnizorul, pe același email** (unul de dinainte de intrarea prin
+  furnizor, sau al unei firme mutate pe alt furnizor, de la ADFS la Entra ID: alt emitent) se leagă
+  de omul de la furnizor și își păstrează istoricul. Nu se leagă dacă furnizorul spune că emailul
+  e neverificat (`email_verified=false`) sau dacă emailul e deja al altui om de la același
+  furnizor („taken”). Aceeași regulă se aplică unui cont recreat în Entra ID cu același email
+  și un `sub` nou.
+- **Sesiunea** se închide odată cu browserul, după 2 ore fără cereri și oricum după 12 ore de la
+  intrare (`SessionCookie.MaxAge`). Atunci omul trece din nou pe la furnizor, deci cine a fost
+  scos de acolo, sau și-a pierdut rolul, iese cel târziu după o tură. Un cookie de sesiune pus
+  altfel decât la intrarea prin furnizor nu e primit.
 - **Ieșirea** închide și sesiunea de la furnizor, apoi duce la login. Pe un calculator folosit de
   mai mulți oameni, următorul nu intră pe contul celui dinainte (cât timp furnizorul nu ține
   minte contul, de pildă „Stay signed in” din Entra ID).
-- **În caz de urgență** (furnizorul nu merge): `Logistics__Sso__PasswordLogin=true` și o repornire
-  aduc înapoi, sub buton, formularul cu parolă, pentru conturile făcute cu `users create`.
-  Altfel, acele conturi nu pot intra.
+- **Când furnizorul nu merge,** nu intră nimeni: aplicația nu are parole proprii. Accesul de
+  urgență se ține la furnizor (în Entra ID, conturile „emergency access”, excluse din regulile
+  care pot bloca intrarea), cu rolul `admin` în Logistics.
 
 ### Entra ID (Microsoft 365)
 
@@ -506,7 +489,7 @@ pagină, pe `document` vine evenimentul `app:navigated`.
 npm ci && npm run build                          # interfața, în src/Logistics.Web/wwwroot/build
 dotnet publish src/Logistics.Web -c Release -o out
 dotnet out/Logistics.Web.dll migrate             # după fiecare actualizare
-dotnet out/Logistics.Web.dll                     # cu ConnectionStrings__Logistics și certificatul
+dotnet out/Logistics.Web.dll                     # cu ConnectionStrings__Logistics, certificatul și Logistics__Sso__*
 ```
 
 - Certificatul instalării, o dată, apoi păstrat (cu el se citesc cheile din bază):
@@ -520,8 +503,9 @@ dotnet out/Logistics.Web.dll                     # cu ConnectionStrings__Logisti
   `Logistics__DataProtection__CertificatePath` e calea la `dataprotection.pfx`, iar
   `Logistics__DataProtection__CertificatePassword` parola dată la export.
 - Aplicația ascultă HTTP (Kestrel); HTTPS-ul îl face un proxy în față.
-- Pentru firmele cu Entra ID, ADFS sau Okta: intrarea doar prin contul firmei, cu
-  `Logistics__Sso__*` (vezi „Intrarea prin contul firmei”). Fără ele, conturile sunt cu parolă.
+- Aplicația se înregistrează întâi la furnizorul de identitate al firmei (Entra ID, ADFS, Okta),
+  apoi primește `Logistics__Sso__*` (vezi „Intrarea prin contul firmei”). Primul administrator e
+  primul om căruia IT-ul îi dă rolul `admin`.
 - Baza trebuie să existe; `migrate` face tabelele (o dată) și ce s-a adăugat de la ultima
   versiune. O bază făcută de o schemă mai veche, înlocuită (scripturi pe care aplicația nu le
   mai are), e refuzată fără să se atingă ceva în ea: aplicația se pune pe o bază nouă.
@@ -539,20 +523,20 @@ dotnet out/Logistics.Web.dll                     # cu ConnectionStrings__Logisti
    (secretul `DOKPLOY_DEPLOY_URL` din GitHub);
 3. Dokploy face imaginea din `Dockerfile`, iar containerul nou rulează `migrate` și pornește;
 4. versiunea veche se oprește doar după ce cea nouă răspunde la `/health/live`. Dacă nu
-   pornește (migrate pică, aplicația crapă, lipsește certificatul), rămâne cea veche.
+   pornește (migrate pică, aplicația crapă, lipsește certificatul sau furnizorul de identitate),
+   rămâne cea veche.
 
 Un `main` roșu nu ajunge în producție. Dokploy nu mai pornește singur la push (are declanșatorul pe
 „tag”), ca să nu ocolească testele; „Deploy” din Dokploy merge oricând, de mână, pe ultimul `main`.
 
 - Imaginea: `Dockerfile` (Vite, `dotnet publish`, `aspnet:10.0`, portul 8080). Fără argumente
-  pornește aplicația, cu argumente rulează doar comanda: `docker run -it --rm <imagine> users create …`.
+  pornește aplicația, cu argumente rulează doar comanda: `docker run -it --rm <imagine> migrate`.
 - Baza: PostgreSQL 17 din Dokploy. Fișierele (logo-ul) stau în volumul montat la `/app/storage`.
 - Setările (`ConnectionStrings__Logistics`, `Logistics__DataProtection__CertificatePath`,
-  `Logistics__DataProtection__CertificatePassword`, `Logistics__Url`, `Logistics__Routing__OsrmUrl`) sunt în
+  `Logistics__DataProtection__CertificatePassword`, `Logistics__Sso__Authority`, `Logistics__Sso__ClientId`,
+  `Logistics__Sso__ClientSecret`, `Logistics__Url`, `Logistics__Routing__OsrmUrl`) sunt în
   Environment-ul aplicației din Dokploy; fișierul `.pfx` e montat în container. Serverul de
   rutare e compose-ul `osrm` din Dokploy, cu adresa în `Logistics__Routing__OsrmUrl`.
-- Comenzile, în containerul care rulează:
-  `docker exec -it <container> dotnet Logistics.Web.dll users create email@firma.ro --name "…" --role admin`.
 
 ## Structura
 
@@ -605,11 +589,12 @@ npm run build         # interfața
 - `tests/Logistics.Testing`: ce folosesc amândouă (datele fixe, ceasul, nucleul în memorie,
   instantaneele).
 
-Testul în browser al navigării are nevoie de aplicația pornită, de Chrome și de un
-administrator, pe o bază cu comenzile și planul de azi (de exemplu o copie a unei baze reale):
+Testul în browser al navigării are nevoie de aplicația pornită, de Chrome și de Keycloak-ul
+local, pe o bază cu comenzile și planul de azi (de exemplu o copie a unei baze reale). Intră prin
+contul firmei, cu un administrator din Keycloak:
 
 ```sh
-LOGISTICS_URL=http://localhost:5000 LOGISTICS_EMAIL=… LOGISTICS_PASSWORD=… npm run test:e2e
+LOGISTICS_URL=http://localhost:5000 LOGISTICS_EMAIL=admin@example.com LOGISTICS_PASSWORD=logistics-local npm run test:e2e
 ```
 
 ### Regresii vizuale și fluxul de depozit
@@ -622,18 +607,21 @@ recepția cu diferențe, depozitarea pe raft, culegerea parțială și ieșirea 
 încărcarea comenzii. Testele rulează doar local, nu în CI. La eșec, trasarea Playwright și
 diferențele de imagine rămân în `TestResults/visual/` și `TestResults/warehouse-flow/`.
 
-Pornește aplicația pe o bază nouă, migrată, cu un cont de administrator de test. Încarcă
-`tests/visual/seed.sql` pentru capturi. Folosește imaginea Chromium de mai jos, cu care s-au
-făcut referințele, ca să compari sau să actualizezi capturile. Pe Docker Desktop poți
-folosi adresa `http://host.docker.internal:5319`, iar pe Linux `--network host` cu
-`http://127.0.0.1:5319`.
+Pornește Keycloak-ul local și aplicația pe o bază nouă, migrată, la `http://localhost:5319`
+(adresa la care Keycloak trimite înapoi). Încarcă `tests/visual/seed.sql` pentru capturi. Testele
+intră prin contul firmei cu `vizual@example.test` din Keycloak (Ana Popescu, admin), al cărui cont
+din Logistics se face la prima intrare. Folosește imaginea Chromium de mai jos, cu care s-au făcut
+referințele, ca să compari sau să actualizezi capturile. Pe Docker Desktop,
+`LOGISTICS_VISUAL_HOST=host.docker.internal` duce porturile aplicației și ale Keycloak din container
+la gazdă, ca browserul să le vadă tot pe `localhost` (`tests/visual/forward-to-host.mjs`); pe Linux
+folosești `--network host`, fără variabilă.
 
 ```sh
-export LOGISTICS_VISUAL_URL=http://host.docker.internal:5319
-export LOGISTICS_VISUAL_EMAIL=vizual@example.test LOGISTICS_VISUAL_PASSWORD=…
+export LOGISTICS_VISUAL_HOST=host.docker.internal
+export LOGISTICS_VISUAL_EMAIL=vizual@example.test LOGISTICS_VISUAL_PASSWORD=logistics-local
 docker run --rm --init --ipc=host --platform linux/amd64 \
   --user "$(id -u):$(id -g)" --env HOME=/tmp \
-  --env LOGISTICS_VISUAL_URL --env LOGISTICS_VISUAL_EMAIL --env LOGISTICS_VISUAL_PASSWORD \
+  --env LOGISTICS_VISUAL_HOST --env LOGISTICS_VISUAL_EMAIL --env LOGISTICS_VISUAL_PASSWORD \
   --volume "$PWD:/work" --workdir /work \
   mcr.microsoft.com/playwright:v1.49.1-noble npm run test:visual
 ```

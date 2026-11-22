@@ -29,10 +29,10 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "frontchannelLogout": false,
-      "redirectUris": ["http://localhost:5000/signin-oidc"],
+      "redirectUris": ["http://localhost:5000/signin-oidc", "http://localhost:5319/signin-oidc"],
       "webOrigins": [],
       "attributes": {
-        "post.logout.redirect.uris": "http://localhost:5000/signout-callback-oidc",
+        "post.logout.redirect.uris": "http://localhost:5000/signout-callback-oidc##http://localhost:5319/signout-callback-oidc",
         "pkce.code.challenge.method": "S256"
       },
       "protocolMappers": [
@@ -84,6 +84,16 @@
       "enabled": true,
       "credentials": [{ "type": "password", "value": "logistics-local", "temporary": false }],
       "realmRoles": ["default-roles-logistics"]
+    },
+    {
+      "username": "vizual@example.test",
+      "email": "vizual@example.test",
+      "emailVerified": true,
+      "firstName": "Ana",
+      "lastName": "Popescu",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "logistics-local", "temporary": false }],
+      "realmRoles": ["default-roles-logistics", "admin"]
     }
   ]
 }

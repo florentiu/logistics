@@ -1,9 +1,10 @@
 // Test în browser pentru navigarea fără reîncărcare (src/Logistics.Web/Assets/navigator.js).
 //
-//   LOGISTICS_URL=http://localhost:5000 LOGISTICS_EMAIL=admin@firma.ro LOGISTICS_PASSWORD=… npm run test:e2e
+//   LOGISTICS_URL=http://localhost:5000 LOGISTICS_EMAIL=admin@example.com LOGISTICS_PASSWORD=logistics-local npm run test:e2e
 //
-// Rulează pe aplicația pornită (după npm run build: dotnet run --project src/Logistics.Web), cu un
-// administrator, pe o bază cu comenzi de azi și flotă. Nu salvează nimic.
+// Rulează pe aplicația pornită (după npm run build: dotnet run --project src/Logistics.Web), pe o
+// bază cu comenzi de azi și flotă. Intră prin contul firmei, cu un administrator din Keycloak-ul
+// local (docker compose up -d keycloak): emailul și parola lui de acolo. Nu salvează nimic.
 // Folosește Chrome-ul instalat (CHROME_PATH, implicit cel de pe macOS).
 
 import { chromium } from "playwright-core";
@@ -13,7 +14,7 @@ const email = process.env.LOGISTICS_EMAIL;
 const password = process.env.LOGISTICS_PASSWORD;
 const chrome = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 if (!email || !password) {
-  console.error("Lipsesc LOGISTICS_EMAIL și LOGISTICS_PASSWORD (un administrator).");
+  console.error("Lipsesc LOGISTICS_EMAIL și LOGISTICS_PASSWORD (un administrator din Keycloak).");
   process.exit(2);
 }
 
@@ -51,10 +52,12 @@ const path = () => page.evaluate(() => location.pathname);
 const samePage = () => page.evaluate(() => window.__faraReincarcare === true);
 
 try {
+  // prin contul firmei: butonul din pagina de login, formularul Keycloak, înapoi în aplicație
   await page.goto(`${base}/login`);
-  await page.fill("#email", email);
+  await page.click('button[type="submit"]');
+  await page.fill("#username", email);
   await page.fill("#password", password);
-  await Promise.all([page.waitForNavigation(), page.click('button[type="submit"]')]);
+  await Promise.all([page.waitForURL(`${base}/`), page.click("#kc-login")]);
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => (window.__faraReincarcare = true));
 

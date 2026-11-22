@@ -126,7 +126,7 @@ public sealed class KeysTest(TestDatabase database) : IAsyncLifetime
         var production = new HostingEnvironment { EnvironmentName = Environments.Production };
         Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddKeys(configuration, production)); // aplicația web: nu
 
-        // o comandă (migrate, users create): pornește; doar o cheie nouă ar trebui criptată, și asta e refuzată
+        // migrate pornește fără certificat, dar o comandă care are nevoie de chei nu le poate folosi
         var services = new ServiceCollection().AddLogging();
         services.AddSingleton(NpgsqlDataSource.Create(TestDatabase.ConnectionString));
         services.AddKeys(configuration, production, command: true);

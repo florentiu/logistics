@@ -5,12 +5,11 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 namespace Logistics.Web.Accounts;
 
 /// <summary>
-/// Intrarea prin contul firmei (OpenID Connect: Entra ID, ADFS, Okta, Keycloak), din
-/// configurarea instalării: <c>Logistics:Sso:Authority</c>, <c>Logistics:Sso:ClientId</c>,
-/// <c>Logistics:Sso:ClientSecret</c>, opțional <c>Logistics:Sso:RoleClaim</c> și <c>Logistics:Sso:PasswordLogin</c>
-/// (sau <c>Logistics__Sso__...</c>). Fără ele, intrarea e cu emailul și parola. Cu ele, cine intră și
-/// cu ce rol hotărăște furnizorul de identitate al firmei (<see cref="SsoSignIn"/>), iar parola
-/// merge doar cu <see cref="PasswordLogin"/>, în caz de urgență.
+/// Furnizorul de identitate al firmei (OpenID Connect: Entra ID, ADFS, Okta, Keycloak), singurul
+/// drum în aplicație, din configurarea instalării: <c>Logistics:Sso:Authority</c>,
+/// <c>Logistics:Sso:ClientId</c>, <c>Logistics:Sso:ClientSecret</c> și, opțional,
+/// <c>Logistics:Sso:RoleClaim</c> (sau <c>Logistics__Sso__...</c>). Cine intră și cu ce rol
+/// hotărăște furnizorul (<see cref="SsoSignIn"/>). Fără ele, aplicația web nu pornește.
 /// </summary>
 public sealed record SsoOptions
 {
@@ -22,50 +21,39 @@ public sealed record SsoOptions
 
     public const string RoleClaimSetting = "Logistics:Sso:RoleClaim";
 
-    public const string PasswordLoginSetting = "Logistics:Sso:PasswordLogin";
-
     /// <summary>Schema de autentificare a furnizorului (handler-ul OpenID Connect).</summary>
     public const string Scheme = "sso";
 
     /// <summary>Claim-ul cu rolurile, dacă nu se dă altul: cel al rolurilor de aplicație din Entra ID.</summary>
     public const string DefaultRoleClaim = "roles";
 
-    /// <summary>Intrarea doar cu emailul și parola.</summary>
-    public static SsoOptions Disabled { get; } = new();
+    private SsoOptions(string authority, string clientId, string clientSecret, string roleClaim)
+    {
+        Authority = authority;
+        ClientId = clientId;
+        ClientSecret = clientSecret;
+        RoleClaim = roleClaim;
+    }
 
-    /// <summary>Emitentul OpenID Connect (de unde se citește <c>.well-known/openid-configuration</c>); gol: fără SSO.</summary>
-    public string Authority { get; private init; } = "";
+    /// <summary>Emitentul OpenID Connect (de unde se citește <c>.well-known/openid-configuration</c>).</summary>
+    public string Authority { get; }
 
-    public string ClientId { get; private init; } = "";
+    public string ClientId { get; }
 
-    public string ClientSecret { get; private init; } = "";
+    public string ClientSecret { get; }
 
     /// <summary>Claim-ul din ID token cu rolurile din aplicație (<see cref="User.Roles"/>).</summary>
-    public string RoleClaim { get; private init; } = DefaultRoleClaim;
+    public string RoleClaim { get; }
 
-    /// <summary>Și formularul cu parolă, lângă intrarea prin contul firmei (doar în caz de urgență).</summary>
-    public bool PasswordLogin { get; private init; }
-
-    public bool IsEnabled => Authority.Length > 0;
-
-    /// <summary>Se intră cu emailul și parola: fără SSO, sau cu SSO și <see cref="PasswordLogin"/>.</summary>
-    public bool AllowsPassword => !IsEnabled || PasswordLogin;
-
-    /// <summary>Setările din configurare; <see cref="Disabled"/> dacă nu e niciuna.</summary>
-    /// <exception cref="InvalidOperationException">Setări începute, dar incomplete sau greșite.</exception>
+    /// <summary>Setările din configurare.</summary>
+    /// <exception cref="InvalidOperationException">Setările lipsesc, sunt incomplete sau greșite.</exception>
     public static SsoOptions Load(IConfiguration configuration, IHostEnvironment environment)
     {
         var authority = configuration[AuthoritySetting]?.Trim() ?? "";
         var clientId = configuration[ClientIdSetting]?.Trim() ?? "";
         var clientSecret = configuration[ClientSecretSetting] ?? "";
         var roleClaim = configuration[RoleClaimSetting]?.Trim();
-        var passwordLogin = configuration[PasswordLoginSetting]?.Trim();
-        if (authority.Length == 0 && clientId.Length == 0 && clientSecret.Length == 0 && string.IsNullOrEmpty(roleClaim) && string.IsNullOrEmpty(passwordLogin))
-        {
-            return Disabled;
-        }
 
-        // o setare SSO fără restul ar lăsa intrarea cu parolă deschisă, deși cine instalează crede că nu e
         var missing = new[] { (Name: AuthoritySetting, Value: authority), (Name: ClientIdSetting, Value: clientId), (Name: ClientSecretSetting, Value: clientSecret) }
             .Where(setting => setting.Value.Length == 0)
             .Select(setting => setting.Name)
@@ -73,7 +61,7 @@ public sealed record SsoOptions
         if (missing.Count > 0)
         {
             throw new InvalidOperationException(
-                $"Intrarea prin contul firmei e configurată doar pe jumătate: lipsește {string.Join(", ", missing)}. Vezi README, „Intrarea prin contul firmei”.");
+                $"Se intră doar prin contul firmei, iar furnizorul de identitate nu e configurat: lipsește {string.Join(", ", missing)}. Vezi README, „Intrarea prin contul firmei”.");
         }
         if (!Uri.TryCreate(authority, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps && !(uri.Scheme == Uri.UriSchemeHttp && environment.IsDevelopment()))
         {
@@ -83,19 +71,8 @@ public sealed record SsoOptions
         {
             throw new InvalidOperationException($"{RoleClaimSetting} e gol: lasă-l nesetat pentru „{DefaultRoleClaim}”.");
         }
-        if (!string.IsNullOrEmpty(passwordLogin) && !bool.TryParse(passwordLogin, out _))
-        {
-            throw new InvalidOperationException($"{PasswordLoginSetting} e true sau false (acum: „{passwordLogin}”).");
-        }
 
-        return new SsoOptions
-        {
-            Authority = authority,
-            ClientId = clientId,
-            ClientSecret = clientSecret,
-            RoleClaim = roleClaim ?? DefaultRoleClaim,
-            PasswordLogin = passwordLogin is { Length: > 0 } && bool.Parse(passwordLogin),
-        };
+        return new SsoOptions(authority, clientId, clientSecret, roleClaim ?? DefaultRoleClaim);
     }
 
     /// <summary>
@@ -115,7 +92,7 @@ public sealed record SsoOptions
         options.Scope.Add(OpenIdConnectScope.OpenIdProfile);
         options.Scope.Add(OpenIdConnectScope.Email);
         options.SignInScheme = IdentityConstants.ExternalScheme;
-        // ID token-ul ajunge în sesiune (SessionCookie.SsoProperties): la ieșire e id_token_hint,
+        // ID token-ul ajunge în sesiune (SessionCookie.Properties): la ieșire e id_token_hint,
         // ca furnizorul să închidă sesiunea fără să mai întrebe ce cont (Entra ID) sau dacă sigur (Keycloak)
         options.SaveTokens = true;
         options.SignOutScheme = IdentityConstants.ApplicationScheme;
@@ -155,7 +132,7 @@ public sealed record SsoOptions
     }
 
     /// <summary>Fără secret în loguri sau în excepții.</summary>
-    public override string ToString() => IsEnabled ? $"SSO {Authority} ({ClientId})" : "fără SSO";
+    public override string ToString() => $"SSO {Authority} ({ClientId})";
 }
 
 internal static partial class SsoLog

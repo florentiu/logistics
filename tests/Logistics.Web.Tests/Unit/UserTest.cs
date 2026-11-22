@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace Logistics.Web.Tests.Unit;
 
-/// <summary>Cum apare un utilizator în aplicație (din <c>App\Models\User</c>) și cine face acțiunile.</summary>
+/// <summary>Cum apare un utilizator în aplicație și cine face acțiunile.</summary>
 public sealed class UserTest
 {
     [Theory]
@@ -19,9 +19,10 @@ public sealed class UserTest
     [Fact]
     public void DisplayNameAndRole()
     {
-        Assert.Equal(("Ana Pop", "Administrator", true), (Make("Ana Pop", "ana@firma.ro").DisplayName, Make("Ana Pop", "ana@firma.ro").RoleTitle, Make("Ana Pop", "ana@firma.ro").IsAdmin));
+        var admin = Make("Ana Pop", "ana@firma.ro");
+        Assert.Equal(("Ana Pop", "Administrator"), (admin.DisplayName, admin.RoleTitle));
         var dispatcher = Make("", "ion@firma.ro", User.Dispatcher);
-        Assert.Equal(("ion@firma.ro", "Dispecer", false), (dispatcher.DisplayName, dispatcher.RoleTitle, dispatcher.IsAdmin));
+        Assert.Equal(("ion@firma.ro", "Dispecer"), (dispatcher.DisplayName, dispatcher.RoleTitle));
         Assert.Equal("sef", Make("X", "x@firma.ro", "sef").RoleTitle); // un rol necunoscut: cum e scris
     }
 

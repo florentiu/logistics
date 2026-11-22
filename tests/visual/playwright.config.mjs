@@ -3,12 +3,14 @@ import { fileURLToPath } from "node:url";
 
 export default defineConfig({
   testDir: ".",
+  globalSetup: fileURLToPath(new URL("./forward-to-host.mjs", import.meta.url)),
   outputDir: "../../TestResults/visual",
   snapshotPathTemplate: "{testDir}/reference/{arg}{ext}",
   forbidOnly: !!process.env.CI,
   updateSnapshots: "none",
   use: {
-    baseURL: process.env.LOGISTICS_VISUAL_URL ?? "http://127.0.0.1:5319",
+    // localhost: adresa la care Keycloak trimite înapoi după intrare (docker/keycloak/logistics-realm.json)
+    baseURL: process.env.LOGISTICS_VISUAL_URL ?? "http://localhost:5319",
     browserName: "chromium",
     trace: "retain-on-failure",
     viewport: { width: 1200, height: 720 },

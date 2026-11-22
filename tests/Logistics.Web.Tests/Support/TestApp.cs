@@ -18,12 +18,12 @@ namespace Logistics.Web.Tests.Support;
 
 /// <summary>
 /// Aplicația pornită în memorie, pe baza de test, în mediul <c>Testing</c> (paginile de eroare
-/// ale unei instalări), cu ceasul oprit la 18.11.2026, 17:00 (<see cref="Clock"/>). Câte una
-/// pentru fiecare test: limita de încercări la login nu trece de la un test la altul. Cheile
+/// ale unei instalări), cu ceasul oprit la 18.11.2026, 17:00 (<see cref="Clock"/>). Cheile
 /// Data Protection sunt criptate cu <see cref="TestCertificate.Path"/>, dacă testul nu dă alt
-/// certificat (null: fără certificat). Are în plus <see cref="ProbeController"/>, doar pentru
-/// teste. Alt mediu: <c>environment</c>; alte setări ale instalării: <c>settings</c>. Cu
-/// <c>identityProvider</c>, se intră prin contul firmei, la furnizorul simulat (<see cref="FakeIdentityProvider"/>).
+/// certificat (null: fără certificat). Se intră prin contul firmei, la furnizorul simulat
+/// <see cref="IdentityProvider"/> (altul: <c>identityProvider</c>). Are în plus
+/// <see cref="ProbeController"/>, doar pentru teste. Alt mediu: <c>environment</c>; alte setări
+/// ale instalării: <c>settings</c>.
 /// </summary>
 public sealed class TestApp(
     string? certificate = "",
@@ -34,6 +34,11 @@ public sealed class TestApp(
     IReadOnlyDictionary<string, string>? settings = null,
     FakeIdentityProvider? identityProvider = null) : WebApplicationFactory<Program>
 {
+    // furnizorul făcut aici (nu dat de test) se închide odată cu aplicația
+    private readonly FakeIdentityProvider? ownProvider = identityProvider is null ? new FakeIdentityProvider() : null;
+
+    /// <summary>Furnizorul de identitate al firmei, simulat: singurul drum în aplicație.</summary>
+    public FakeIdentityProvider IdentityProvider => identityProvider ?? ownProvider!;
 
     /// <summary>Scriptul și stilul interfeței din <see cref="WebRoot"/>, ca după <c>npm run build</c>.</summary>
     public const string MainScript = "assets/main-test.js";
@@ -52,21 +57,24 @@ public sealed class TestApp(
     /// <remarks>Pornește la 18.11.2026, 17:00, sau la ora dată (<c>start</c>, ora României); merge doar înainte.</remarks>
     public FakeTimeProvider Clock { get; } = TestClock.At(start ?? TestData.Now);
 
-    /// <summary>Parola conturilor de test.</summary>
-    public const string Password = "o-parola-de-test-lunga";
-
-    /// <summary>Un administrator („Șef Test”) și un dispecer („Ana Test”).</summary>
+    /// <summary>
+    /// Conturile oamenilor din <see cref="TestPeople"/>, ca la o instalare care îi are deja: administratorul
+    /// (id 1) și dispecerul (id 2). La prima intrare se leagă de omul de la furnizor, după email.
+    /// </summary>
     public async Task AddUsersAsync()
     {
-        await AddUserAsync("admin@example.com", "Șef Test", User.Admin);
-        await AddUserAsync("dispecer@example.com", "Ana Test", User.Dispatcher);
+        foreach (var person in new[] { TestPeople.Admin, TestPeople.Dispatcher })
+        {
+            await AddUserAsync(person.Email!, person.Name!, person.Roles[0]);
+        }
     }
 
-    public async Task<User> AddUserAsync(string email, string name, string role, string password = Password)
+    /// <summary>Un cont, fără legătură cu vreun om de la furnizor.</summary>
+    public async Task<User> AddUserAsync(string email, string name, string role)
     {
         await using var scope = Services.CreateAsyncScope();
         var user = new User(name, email, role);
-        var created = await scope.ServiceProvider.GetRequiredService<UserManager<User>>().CreateAsync(user, password);
+        var created = await scope.ServiceProvider.GetRequiredService<UserManager<User>>().CreateAsync(user);
         Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(e => e.Description)));
 
         return user;
@@ -77,6 +85,7 @@ public sealed class TestApp(
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
+        ownProvider?.Dispose();
         foreach (var folder in new[] { Storage, WebRoot })
         {
             if (Directory.Exists(folder))
@@ -119,12 +128,9 @@ public sealed class TestApp(
             builder.UseSetting(KeyCertificate.PathSetting, certificate.Length > 0 ? certificate : TestCertificate.Path);
             builder.UseSetting(KeyCertificate.PasswordSetting, TestCertificate.Password);
         }
-        if (identityProvider is not null)
-        {
-            builder.UseSetting(SsoOptions.AuthoritySetting, identityProvider.Issuer);
-            builder.UseSetting(SsoOptions.ClientIdSetting, FakeIdentityProvider.ClientId);
-            builder.UseSetting(SsoOptions.ClientSecretSetting, FakeIdentityProvider.ClientSecret);
-        }
+        builder.UseSetting(SsoOptions.AuthoritySetting, IdentityProvider.Issuer);
+        builder.UseSetting(SsoOptions.ClientIdSetting, FakeIdentityProvider.ClientId);
+        builder.UseSetting(SsoOptions.ClientSecretSetting, FakeIdentityProvider.ClientSecret);
         foreach (var (name, value) in settings ?? new Dictionary<string, string>())
         {
             builder.UseSetting(name, value);
@@ -138,11 +144,8 @@ public sealed class TestApp(
             {
                 services.Replace(ServiceDescriptor.Singleton<IHttpTransport>(http)); // integrările (Innoship), simulate
             }
-            if (identityProvider is not null)
-            {
-                // furnizorul răspunde pe canalul din spate (descoperirea, cheile, tokenul), fără rețea
-                services.Configure<OpenIdConnectOptions>(SsoOptions.Scheme, options => options.BackchannelHttpHandler = identityProvider);
-            }
+            // furnizorul răspunde pe canalul din spate (descoperirea, cheile, tokenul), fără rețea
+            services.Configure<OpenIdConnectOptions>(SsoOptions.Scheme, options => options.BackchannelHttpHandler = IdentityProvider);
             services.AddControllers().AddApplicationPart(typeof(ProbeController).Assembly);
         });
     }

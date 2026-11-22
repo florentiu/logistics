@@ -39,32 +39,26 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
 
         var login = await TextAsync(browser, "/login");
         Assert.Contains("<title>Autentificare · Logistics</title>", login, StringComparison.Ordinal);
-        Assert.Contains("Intră în cont", login, StringComparison.Ordinal);
-        Assert.Contains("<form action=\"/login\" method=\"post\">", login, StringComparison.Ordinal);
+        Assert.Contains("Intră cu contul firmei", login, StringComparison.Ordinal);
+        Assert.Contains("<form action=\"/login/sso\" method=\"post\">", login, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(login, "name=\"__RequestVerificationToken\""));
         Assert.DoesNotContain("id=\"shell\"", login, StringComparison.Ordinal); // fără fereastra aplicației
     }
 
     [Fact]
-    public async Task TheLoginPageShowsTheMistakeOnceAndKeepsWhatWasTyped()
+    public async Task TheLoginPageShowsTheMistakeOnceAndKeepsThePageAskedFor()
     {
         using var browser = app.Browser();
-        var answer = await browser.LoginAsync("admin@example.com", "gresita-gresita", remember: true, path: "/login?ReturnUrl=%2Fsettings");
+        var refused = await TextAsync(browser, "/login?error=no-role&ReturnUrl=%2Fsettings");
 
-        Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
-        var refused = await answer.Content.ReadAsStringAsync();
-        Assert.Contains($"<div>{Logistics.Web.Accounts.LoginController.Failed}</div>", refused, StringComparison.Ordinal);
-        Assert.Contains("value=\"admin@example.com\"", refused, StringComparison.Ordinal);
-        Assert.Contains("name=\"Remember\" value=\"true\" checked=\"checked\"", refused, StringComparison.Ordinal);
-        Assert.Contains("<form action=\"/login?ReturnUrl=%2Fsettings\" method=\"post\">", refused, StringComparison.Ordinal); // tot spre pagina cerută
+        Assert.Contains($"<div class=\"alert alert-danger small\" role=\"alert\">{Logistics.Web.Accounts.LoginController.SsoErrors["no-role"]}</div>", refused, StringComparison.Ordinal);
+        Assert.Contains("<form action=\"/login/sso?ReturnUrl=%2Fsettings\" method=\"post\">", refused, StringComparison.Ordinal); // tot spre pagina cerută
 
-        var again = await TextAsync(browser, "/login");
-        Assert.DoesNotContain("alert-danger", again, StringComparison.Ordinal); // doar în răspunsul la încercarea greșită
-        Assert.Contains("name=\"Email\" inputmode=\"email\" autocomplete=\"email\" required", again, StringComparison.Ordinal);
-        Assert.DoesNotContain("checked", again, StringComparison.Ordinal);
+        Assert.DoesNotContain("alert-danger", await TextAsync(browser, "/login"), StringComparison.Ordinal); // doar după încercarea care n-a mers
+        Assert.DoesNotContain("alert-danger", await TextAsync(browser, "/login?error=altceva"), StringComparison.Ordinal);
 
         // doar adrese din aplicație
-        Assert.Contains("<form action=\"/login\" method=\"post\">", await TextAsync(browser, "/login?ReturnUrl=https%3A%2F%2Fexample.com%2F"), StringComparison.Ordinal);
+        Assert.Contains("<form action=\"/login/sso\" method=\"post\">", await TextAsync(browser, "/login?ReturnUrl=https%3A%2F%2Fexample.com%2F"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -371,23 +365,6 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal((HttpStatusCode.NotFound, 404), (api.Status, api.Body!["status"]!.GetValue<int>()));
         var denied = await browser.JsonAsync(HttpMethod.Delete, "/api/settings");
         Assert.Equal((HttpStatusCode.Forbidden, 403), (denied.Status, denied.Body!["status"]!.GetValue<int>()));
-    }
-
-    [Fact]
-    public async Task TooManyLoginsHaveTheirPage()
-    {
-        using var browser = app.Browser();
-        for (var attempt = 1; attempt <= Logistics.Web.Accounts.LoginLimiter.AttemptsPerMinute; attempt++)
-        {
-            await browser.LoginAsync("nimeni@example.com", "gresita-gresita");
-        }
-
-        var blocked = await browser.LoginAsync("nimeni@example.com");
-        Assert.Equal(HttpStatusCode.TooManyRequests, blocked.StatusCode);
-        Assert.InRange(blocked.RetryAfterSeconds ?? 0, 1, 60);
-        var page = await blocked.Content.ReadAsStringAsync();
-        Assert.Contains("<title>Prea multe încercări · Logistics</title>", page);
-        Assert.Contains("Eroare 429", page);
     }
 
     [Fact]

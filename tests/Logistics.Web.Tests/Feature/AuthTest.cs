@@ -1,15 +1,18 @@
 using System.Net;
 using Logistics.Web.Accounts;
 using Logistics.Web.Tests.Support;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Logistics.Web.Tests.Feature;
 
 /// <summary>
-/// Intrarea în cont și ieșirea (ASP.NET Core Identity), cu cereri HTTP pe aplicația pornită.
-/// Pagina de login și cine vede paginile sunt în <see cref="PagesTest"/>, cine schimbă setările
-/// în <see cref="SettingsApiTest"/>.
+/// Sesiunea (cookie-ul pus la intrarea prin contul firmei) și accesul, cu cereri HTTP pe aplicația
+/// pornită. Intrarea prin furnizor și conturile sunt în <see cref="SsoTest"/>, pagina de login și cine
+/// vede paginile în <see cref="PagesTest"/>, cine schimbă setările în <see cref="SettingsApiTest"/>.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class AuthTest(TestDatabase database) : IAsyncLifetime
@@ -25,25 +28,6 @@ public sealed class AuthTest(TestDatabase database) : IAsyncLifetime
     public async ValueTask DisposeAsync() => await app.DisposeAsync();
 
     [Fact]
-    public async Task LoginWithEmailAndPassword()
-    {
-        using var browser = app.Browser();
-        foreach (var (email, password) in new[] { ("admin@example.com", "gresita-gresita"), ("nimeni@example.com", TestApp.Password) })
-        {
-            var refused = await browser.LoginAsync(email, password);
-            Assert.Equal(HttpStatusCode.OK, refused.StatusCode); // pagina de login, din nou
-            Assert.Contains(LoginController.Failed, await refused.Content.ReadAsStringAsync(), StringComparison.Ordinal);
-            Assert.False(browser.IsSignedIn);
-        }
-
-        Assert.Equal("/", (await browser.LoginAsync("admin@example.com")).RedirectsTo);
-        Assert.Equal("admin@example.com", browser.SignedInAs);
-
-        Assert.Equal("/", (await browser.PostAsync("/logout")).RedirectsTo);
-        Assert.False(browser.IsSignedIn);
-    }
-
-    [Fact]
     public async Task AGuestIsSentToLoginAndTheApiAnswers401()
     {
         using var browser = app.Browser();
@@ -53,44 +37,13 @@ public sealed class AuthTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task MissingFieldsComeBackWithTheirMessagesAndTheEmailTyped()
+    public async Task TheSessionEndsWithTheBrowser()
     {
         using var browser = app.Browser();
+        await browser.LoginAsync("admin@example.com");
 
-        var empty = await (await browser.LoginAsync("  ", "  ", remember: true)).Content.ReadAsStringAsync();
-        Assert.Contains("Scrie emailul.", empty, StringComparison.Ordinal);
-        Assert.Contains("Scrie parola.", empty, StringComparison.Ordinal);
-        Assert.Contains("name=\"Remember\" value=\"true\" checked=\"checked\"", empty, StringComparison.Ordinal);
-
-        var wrong = await (await browser.LoginAsync("Ana@Example.com", "gresita-gresita")).Content.ReadAsStringAsync();
-        Assert.Contains("value=\"Ana@Example.com\"", wrong, StringComparison.Ordinal);
-        Assert.DoesNotContain("gresita-gresita", wrong, StringComparison.Ordinal); // parola nu se întoarce în pagină
-    }
-
-    [Fact]
-    public async Task EmailIsFoundWhateverTheCaseAndSpaces()
-    {
-        using var browser = app.Browser();
-
-        Assert.Equal("/", (await browser.LoginAsync("  ADMIN@Example.COM ")).RedirectsTo);
-        Assert.Equal("admin@example.com", browser.SignedInAs);
-    }
-
-    [Fact]
-    public async Task RememberMeKeepsTheCookieAfterTheBrowserCloses()
-    {
-        using var laptop = app.Browser();
-        using var office = app.Browser();
-        var start = app.Clock.GetUtcNow();
-
-        await laptop.LoginAsync("admin@example.com", remember: true);
-        await office.LoginAsync("admin@example.com"); // fără „Ține-mă minte”
-
-        Assert.Equal(start + SessionCookie.RememberFor, laptop.SessionExpires);
-        Assert.Null(office.SessionExpires); // cookie-ul browserului deschis
-
-        Assert.Equal("/", (await laptop.PostAsync("/logout")).RedirectsTo);
-        Assert.Equal("/", (await office.PostAsync("/logout")).RedirectsTo); // ieșirea e doar a browserului de pe care s-a ieșit
+        Assert.True(browser.IsSignedIn);
+        Assert.Null(browser.SessionExpires); // cookie-ul browserului deschis, fără dată de expirare
     }
 
     [Fact]
@@ -101,46 +54,53 @@ public sealed class AuthTest(TestDatabase database) : IAsyncLifetime
 
         // după jumătate din timp, o cerere mută expirarea cu încă două ore de acum
         app.Clock.Advance(TimeSpan.FromMinutes(70));
-        Assert.Equal("dispecer@example.com dispecer", await (await browser.GetAsync("/test/whoami")).Content.ReadAsStringAsync());
+        Assert.Equal("dispecer@example.com dispecer", await WhoAmIAsync(browser));
         app.Clock.Advance(TimeSpan.FromMinutes(110)); // 180 de minute de la intrare, 110 de la ultima cerere
-        Assert.Equal("dispecer@example.com dispecer", await (await browser.GetAsync("/test/whoami")).Content.ReadAsStringAsync());
+        Assert.Equal("dispecer@example.com dispecer", await WhoAmIAsync(browser));
 
         app.Clock.Advance(SessionCookie.IdleTimeout + TimeSpan.FromMinutes(1)); // două ore fără nicio cerere
         Assert.Equal("/login?ReturnUrl=%2Ftest%2Fwhoami", (await browser.GetAsync("/test/whoami")).RedirectsTo);
     }
 
     [Fact]
-    public async Task RememberMeEndsAfterTwoWeeksWithoutRequests()
+    public async Task TheSessionEndsAfterAShiftEvenWithRequests()
     {
         using var browser = app.Browser();
-        await browser.LoginAsync("dispecer@example.com", remember: true);
+        await browser.LoginAsync("dispecer@example.com");
 
-        app.Clock.Advance(TimeSpan.FromDays(10));
-        Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/test/whoami")).StatusCode); // și mută expirarea
-        app.Clock.Advance(TimeSpan.FromDays(13));
-        Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/test/whoami")).StatusCode);
-        app.Clock.Advance(SessionCookie.RememberFor + TimeSpan.FromDays(1));
-        Assert.StartsWith("/login", (await browser.GetAsync("/test/whoami")).RedirectsTo, StringComparison.Ordinal);
+        // o cerere la fiecare oră și jumătate: expirarea de două ore se tot mută mai departe
+        var worked = TimeSpan.Zero;
+        while (worked + TimeSpan.FromMinutes(90) < SessionCookie.MaxAge)
+        {
+            app.Clock.Advance(TimeSpan.FromMinutes(90));
+            worked += TimeSpan.FromMinutes(90);
+            Assert.Equal("dispecer@example.com dispecer", await WhoAmIAsync(browser));
+        }
+
+        app.Clock.Advance(SessionCookie.MaxAge - worked);
+        Assert.Equal("/login?ReturnUrl=%2Ftest%2Fwhoami", (await browser.GetAsync("/test/whoami")).RedirectsTo);
+
+        // înapoi prin furnizor: o tură nouă
+        await browser.LoginAsync("dispecer@example.com");
+        Assert.Equal("dispecer@example.com dispecer", await WhoAmIAsync(browser));
     }
 
     [Fact]
-    public async Task AChangedPasswordEndsEverySession()
+    public async Task ASessionNotOpenedThroughTheProviderIsClosed()
     {
-        using var laptop = app.Browser();
-        using var phone = app.Browser();
-        await laptop.LoginAsync("admin@example.com", remember: true);
-        await phone.LoginAsync("admin@example.com");
+        // un cookie valid, cu amprenta contului, dar fără ora intrării prin furnizor (de pildă unul
+        // de dinainte, cu „Ține-mă minte”, valabil încă două săptămâni)
+        var now = app.Clock.GetUtcNow();
+        await using var scope = app.Services.CreateAsyncScope();
+        var admin = (await scope.ServiceProvider.GetRequiredService<UserManager<User>>().FindByEmailAsync("admin@example.com"))!;
+        var principal = await scope.ServiceProvider.GetRequiredService<SignInManager<User>>().CreateUserPrincipalAsync(admin);
+        var ticket = new AuthenticationTicket(principal, new AuthenticationProperties { IsPersistent = true, IssuedUtc = now, ExpiresUtc = now.AddDays(14) }, IdentityConstants.ApplicationScheme);
+        var cookie = app.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(IdentityConstants.ApplicationScheme).TicketDataFormat.Protect(ticket);
+        using var browser = app.Browser();
+        browser.SetCookie(SessionCookie.Name, cookie);
 
-        await using (var scope = app.Services.CreateAsyncScope())
-        {
-            var users = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
-            var admin = await users.FindByEmailAsync("admin@example.com");
-            Assert.True((await users.ChangePasswordAsync(admin!, TestApp.Password, "alta-parola-lunga")).Succeeded);
-        }
-
-        Assert.StartsWith("/login", (await laptop.GetAsync("/test/whoami")).RedirectsTo, StringComparison.Ordinal);
-        Assert.StartsWith("/login", (await phone.GetAsync("/test/whoami")).RedirectsTo, StringComparison.Ordinal);
-        Assert.Equal("/", (await laptop.LoginAsync("admin@example.com", "alta-parola-lunga")).RedirectsTo);
+        Assert.Equal("/login?ReturnUrl=%2Ftest%2Fwhoami", (await browser.GetAsync("/test/whoami")).RedirectsTo);
+        Assert.False(browser.IsSignedIn); // și cookie-ul se șterge
     }
 
     [Fact]
@@ -148,11 +108,11 @@ public sealed class AuthTest(TestDatabase database) : IAsyncLifetime
     {
         using var browser = app.Browser();
         await browser.LoginAsync("dispecer@example.com");
-        Assert.Equal("dispecer@example.com dispecer", await (await browser.GetAsync("/test/whoami")).Content.ReadAsStringAsync());
+        Assert.Equal("dispecer@example.com dispecer", await WhoAmIAsync(browser));
 
         await database.ExecuteAsync("UPDATE users SET role = 'admin' WHERE email = 'dispecer@example.com'");
 
-        Assert.Equal("dispecer@example.com admin", await (await browser.GetAsync("/test/whoami")).Content.ReadAsStringAsync());
+        Assert.Equal("dispecer@example.com admin", await WhoAmIAsync(browser));
     }
 
     [Fact]
@@ -167,70 +127,25 @@ public sealed class AuthTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task FiveWrongPasswordsLockTheAccountForAFewMinutes()
-    {
-        using var browser = app.Browser();
-        for (var attempt = 1; attempt <= 5; attempt++)
-        {
-            await browser.LoginAsync("admin@example.com", "gresita-gresita");
-        }
-        Assert.True(await database.ValueAsync<bool>("SELECT lockout_end IS NOT NULL FROM users WHERE email = 'admin@example.com'"));
-
-        var locked = await browser.LoginAsync("Admin@Example.com"); // și cu parola bună
-        Assert.Contains(LoginController.Failed, await locked.Content.ReadAsStringAsync(), StringComparison.Ordinal); // același mesaj: nu spune că e un cont
-        Assert.False(browser.IsSignedIn);
-
-        Assert.Equal("/", (await browser.LoginAsync("dispecer@example.com")).RedirectsTo); // alt cont: nu e blocat
-    }
-
-    [Fact]
-    public async Task TheSameEmailFromTheSameAddressGetsALimitedNumberOfAttemptsAMinute()
-    {
-        using var browser = app.Browser();
-        for (var attempt = 1; attempt <= LoginLimiter.AttemptsPerMinute; attempt++)
-        {
-            var refused = await browser.LoginAsync("nimeni@example.com", "gresita-gresita");
-            Assert.Equal(HttpStatusCode.OK, refused.StatusCode);
-            Assert.Contains(LoginController.Failed, await refused.Content.ReadAsStringAsync(), StringComparison.Ordinal); // ca la un cont
-        }
-
-        var blocked = await browser.LoginAsync("Nimeni@Example.com");
-        Assert.Equal(HttpStatusCode.TooManyRequests, blocked.StatusCode);
-        Assert.InRange(blocked.RetryAfterSeconds ?? 0, 1, 60);
-
-        // alt email de la aceeași adresă (alt om din același depozit) intră
-        Assert.Equal("/", (await browser.LoginAsync("admin@example.com")).RedirectsTo);
-    }
-
-    [Fact]
     public async Task RequestsWithoutTheAntiforgeryTokenGet400()
     {
         using var browser = app.Browser();
-        var form = new Dictionary<string, string> { ["Email"] = "admin@example.com", ["Password"] = TestApp.Password };
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.PostAsync("/login/sso", withToken: false)).StatusCode);
 
-        Assert.Equal(HttpStatusCode.BadRequest, (await browser.PostAsync("/login", form, withToken: false)).StatusCode);
-        Assert.False(browser.IsSignedIn);
+        await browser.LoginAsync("admin@example.com");
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.PostAsync("/logout", withToken: false)).StatusCode);
+        Assert.True(browser.IsSignedIn);
     }
 
     [Fact]
-    public async Task AfterLoginGoesBackToThePageAskedFor()
+    public async Task AfterLoginGoesBackToThePageAskedForOnlyInsideTheApp()
     {
         using var browser = app.Browser();
-        var refused = await (await browser.LoginAsync("admin@example.com", "gresita-gresita", path: "/login?ReturnUrl=%2Fplanning")).Content.ReadAsStringAsync();
-        Assert.Contains("action=\"/login?ReturnUrl=%2Fplanning\"", refused, StringComparison.Ordinal); // tot spre pagina cerută
-        Assert.Equal("/planning", (await browser.LoginAsync("admin@example.com", path: "/login?ReturnUrl=%2Fplanning")).RedirectsTo);
+        Assert.Equal("/planning", (await app.IdentityProvider.SignInAsync(browser, TestPeople.Admin, "/login/sso?ReturnUrl=%2Fplanning")).RedirectsTo);
 
         using var other = app.Browser();
-        Assert.Equal("/", (await other.LoginAsync("admin@example.com", path: "/login?ReturnUrl=https%3A%2F%2Fexample.com%2F")).RedirectsTo); // doar adrese din aplicație
+        Assert.Equal("/", (await app.IdentityProvider.SignInAsync(other, TestPeople.Admin, "/login/sso?ReturnUrl=https%3A%2F%2Fexample.com%2F")).RedirectsTo);
     }
 
-    [Fact]
-    public async Task SomeoneLoggedInIsSentHomeFromLogin()
-    {
-        using var browser = app.Browser();
-        await browser.LoginAsync("admin@example.com");
-
-        Assert.Equal("/", (await browser.LoginAsync("dispecer@example.com")).RedirectsTo);
-        Assert.Equal("admin@example.com", browser.SignedInAs); // nu s-a schimbat contul
-    }
+    private static async Task<string> WhoAmIAsync(TestBrowser browser) => await (await browser.GetAsync("/test/whoami")).Content.ReadAsStringAsync();
 }

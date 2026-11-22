@@ -10,9 +10,9 @@ namespace Logistics.Web.Accounts;
 /// cu care intră în cont; se caută după forma lui normalizată (<see cref="NormalizedEmail"/>).
 /// </summary>
 /// <remarks>
-/// Parola, amprenta de securitate și blocarea după parole greșite le schimbă doar ASP.NET Core
-/// Identity, prin <see cref="DbUserStore"/>. La intrarea prin contul firmei, numele, emailul și
-/// rolul vin de la furnizorul de identitate și se aduc la zi la fiecare intrare (<see cref="SsoSignIn"/>).
+/// Numele, emailul și rolul vin de la furnizorul de identitate al firmei și se aduc la zi la
+/// fiecare intrare (<see cref="SsoSignIn"/>). Amprenta de securitate o schimbă doar ASP.NET Core
+/// Identity, prin <see cref="DbUserStore"/>.
 /// </remarks>
 public sealed partial class User(string name, string email, string role)
 {
@@ -35,19 +35,10 @@ public sealed partial class User(string name, string email, string role)
 
     public string Role { get; internal set; } = role;
 
-    public string PasswordHash { get; internal set; } = "";
-
-    /// <summary>Se schimbă la schimbarea parolei: sesiunile deschise cu amprenta veche se închid.</summary>
+    /// <summary>
+    /// O schimbare a amprentei invalidează sesiunile cu amprenta veche (<see cref="SessionCookie"/>).
+    /// </summary>
     public string SecurityStamp { get; internal set; } = "";
-
-    /// <summary>Parolele greșite la rând; la prea multe, contul se blochează până la <see cref="LockoutEnd"/>.</summary>
-    public int AccessFailedCount { get; internal set; }
-
-    public DateTimeOffset? LockoutEnd { get; internal set; }
-
-    public bool LockoutEnabled { get; internal set; } = true;
-
-    public bool IsAdmin => Role == Admin;
 
     public string RoleTitle => Roles.TryGetValue(Role, out var title) ? title : Role;
 

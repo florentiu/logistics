@@ -1,32 +1,30 @@
+// Intrarea prin contul firmei, la furnizorul de identitate local (Keycloak, docker compose up -d
+// keycloak): butonul din pagina de login, formularul Keycloak, apoi înapoi la pagina cerută.
+
 function credentials() {
   const email = process.env.LOGISTICS_VISUAL_EMAIL;
   const password = process.env.LOGISTICS_VISUAL_PASSWORD;
-  if (!email || !password) throw new Error("Setează LOGISTICS_VISUAL_EMAIL și LOGISTICS_VISUAL_PASSWORD pentru contul de test.");
-  return { Email: email, Password: password };
+  if (!email || !password) throw new Error("Setează LOGISTICS_VISUAL_EMAIL și LOGISTICS_VISUAL_PASSWORD pentru contul de test din Keycloak.");
+  return { email, password };
 }
 
 export async function signIn(page, path) {
-  const { Email, Password } = credentials();
+  const { email, password } = credentials();
   await page.goto(path);
-  await page.getByLabel("Email").fill(Email);
-  await page.getByLabel("Parolă").fill(Password);
-  await page.getByRole("button", { name: "Intră în cont" }).click();
+  await page.getByRole("button", { name: "Intră cu contul firmei" }).click();
+  await page.locator("#username").fill(email);
+  await page.locator("#password").fill(password);
+  await page.locator("#kc-login").click();
+  await page.waitForURL((url) => url.pathname + url.search === path);
 }
 
-export async function signInCookies(playwright, baseURL) {
-  const context = await playwright.request.newContext({ baseURL });
+// cookie-urile unei sesiuni, pentru capturile care pornesc fiecare din pagina lor
+export async function signInCookies(browser, baseURL) {
+  const context = await browser.newContext({ baseURL });
   try {
-    const login = await context.get("/login");
-    if (!login.ok()) throw new Error(`Pagina de autentificare a răspuns cu HTTP ${login.status()}.`);
-    const token = /name="__RequestVerificationToken"[^>]*value="([^"]+)"/.exec(await login.text())?.[1];
-    if (!token) throw new Error("Lipsește tokenul formularului de autentificare.");
-    const result = await context.post("/login", {
-      form: { ...credentials(), __RequestVerificationToken: token },
-      maxRedirects: 0,
-    });
-    if (result.status() !== 302) throw new Error(`Autentificarea pentru capturi a răspuns cu HTTP ${result.status()}.`);
+    await signIn(await context.newPage(), "/");
     return (await context.storageState()).cookies;
   } finally {
-    await context.dispose();
+    await context.close();
   }
 }

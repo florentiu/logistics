@@ -7,7 +7,7 @@ namespace Logistics.Web.Http.Controllers;
 
 /// <summary>
 /// Paginile de eroare. Un răspuns de eroare fără conținut (o adresă necunoscută, un modul oprit,
-/// tokenul antiforgery lipsă, prea multe încercări de login) se face din nou aici
+/// tokenul antiforgery lipsă) se face din nou aici
 /// (<c>UseStatusCodePagesWithReExecute</c>), la fel o excepție în afara mediului Development
 /// (<c>UseExceptionHandler</c>). Pentru API, răspunsul e ProblemDetails, nu o pagină.
 /// </summary>
@@ -42,7 +42,6 @@ public sealed record ErrorPage(int Code, string Title, string Message)
         400 => new(code, "Cererea nu a mers", "Reîncarcă pagina și încearcă din nou."),
         403 => new(code, "Nu ai acces", "Pagina asta e doar pentru administrator."),
         404 => new(code, "Nu am găsit pagina", "Adresa nu există sau a fost mutată."),
-        429 => new(code, "Prea multe încercări", "Așteaptă un minut și încearcă din nou."),
         < 500 => new(code, "Cererea nu a mers", "Încearcă din nou."),
         _ => new(code, "Ceva n-a mers", "A apărut o eroare pe server. Încearcă din nou peste câteva momente."),
     };

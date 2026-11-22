@@ -32,11 +32,11 @@ public sealed class TestBrowser(TestApp app) : IDisposable
 
     public bool IsSignedIn => cookies.ContainsKey(Session);
 
-    /// <summary>Emailul din cookie-ul sesiunii (cine e autentificat), sau null.</summary>
-    public string? SignedInAs => Principal()?.FindFirstValue(ClaimTypes.Email);
-
     /// <summary>Când expiră cookie-ul sesiunii; null dacă ține cât browserul.</summary>
     public DateTimeOffset? SessionExpires => cookies.TryGetValue(Session, out var cookie) ? cookie.Expires : null;
+
+    /// <summary>Un cookie pus de test, de pildă o sesiune făcută altfel decât la intrare.</summary>
+    public void SetCookie(string name, string value) => cookies[name] = (value, null);
 
     /// <summary>Același browser (cu cookie-urile lui), la altă instanță a aplicației.</summary>
     public TestBrowser MovedTo(TestApp other)
@@ -109,17 +109,11 @@ public sealed class TestBrowser(TestApp app) : IDisposable
         return new JsonAnswer(response.StatusCode, text, text.Length > 0 && json ? JsonNode.Parse(text) : null);
     }
 
-    /// <summary>Intrarea în cont, ca din pagina de login.</summary>
-    public Task<HttpResponseMessage> LoginAsync(string email, string password = TestApp.Password, bool remember = false, string path = "/login")
-    {
-        var form = new Dictionary<string, string> { ["Email"] = email, ["Password"] = password };
-        if (remember)
-        {
-            form["Remember"] = "true";
-        }
-
-        return PostAsync(path, form);
-    }
+    /// <summary>
+    /// Intrarea prin contul firmei, ca omul din <see cref="TestPeople"/> cu emailul dat: butonul din
+    /// pagina de login, furnizorul aplicației (<see cref="TestApp.IdentityProvider"/>) și întoarcerea.
+    /// </summary>
+    public Task<HttpResponseMessage> LoginAsync(string email) => app.IdentityProvider.SignInAsync(this, TestPeople.Of(email));
 
     public void Dispose() => client.Dispose();
 
@@ -133,6 +127,7 @@ public sealed class TestBrowser(TestApp app) : IDisposable
         return tokens.RequestToken!;
     }
 
+    // cine e în cont, cum îl vede aplicația: o sesiune expirată (cookie-ul browserului rămâne) e a nimănui
     private ClaimsPrincipal? Principal()
     {
         if (!cookies.TryGetValue(Session, out var session))
@@ -140,8 +135,9 @@ public sealed class TestBrowser(TestApp app) : IDisposable
             return null;
         }
         var options = app.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(IdentityConstants.ApplicationScheme);
+        var ticket = options.TicketDataFormat.Unprotect(Uri.UnescapeDataString(session.Value));
 
-        return options.TicketDataFormat.Unprotect(Uri.UnescapeDataString(session.Value))?.Principal;
+        return ticket?.Properties.ExpiresUtc <= app.Clock.GetUtcNow() ? null : ticket?.Principal;
     }
 
     private void AddCookies(HttpRequestMessage request)
@@ -193,7 +189,5 @@ public static class Responses
         public string? RedirectsTo => response.Headers.Location is { } location
             ? location.IsAbsoluteUri && location.Host == "localhost" ? location.PathAndQuery : location.OriginalString
             : null;
-
-        public int? RetryAfterSeconds => response.Headers.RetryAfter?.Delta is { } delta ? (int)delta.TotalSeconds : null;
     }
 }

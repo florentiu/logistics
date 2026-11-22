@@ -6,11 +6,10 @@ using Microsoft.AspNetCore.Identity;
 namespace Logistics.Web.Accounts;
 
 /// <summary>
-/// Sesiunea: cookie-ul de autentificare al ASP.NET Core Identity. Expiră după
-/// <see cref="IdleTimeout"/> fără cereri și se închide odată cu browserul; cu „Ține-mă minte”
-/// rămâne și după închiderea browserului și expiră după <see cref="RememberFor"/> fără cereri.
-/// Expirarea se mută mai departe când a trecut jumătate din ea (sliding expiration). Intrarea
-/// prin contul firmei ține cel mult <see cref="SsoMaxAge"/>, oricâte cereri ar fi.
+/// Sesiunea: cookie-ul de autentificare al ASP.NET Core Identity, pus la intrarea prin contul
+/// firmei (<see cref="SsoSignIn"/>). Se închide odată cu browserul, după <see cref="IdleTimeout"/>
+/// fără cereri (expirarea se mută mai departe când a trecut jumătate din ea, sliding expiration)
+/// și oricum după <see cref="MaxAge"/> de la intrare, oricâte cereri ar fi.
 /// </summary>
 public static class SessionCookie
 {
@@ -18,16 +17,14 @@ public static class SessionCookie
 
     public static readonly TimeSpan IdleTimeout = TimeSpan.FromHours(2);
 
-    public static readonly TimeSpan RememberFor = TimeSpan.FromDays(14);
-
     /// <summary>
-    /// Cât ține cel mult o sesiune deschisă prin contul firmei (o tură): apoi omul trece din nou
-    /// pe la furnizor, deci cine a fost scos de acolo (sau a pierdut rolul) iese cel târziu atunci.
+    /// Cât ține cel mult o sesiune (o tură): apoi omul trece din nou pe la furnizor, deci cine a
+    /// fost scos de acolo (sau a pierdut rolul) iese cel târziu atunci.
     /// </summary>
-    public static readonly TimeSpan SsoMaxAge = TimeSpan.FromHours(12);
+    public static readonly TimeSpan MaxAge = TimeSpan.FromHours(12);
 
-    // când s-a intrat prin contul firmei (în cookie, păstrat și când expirarea se mută mai departe)
-    private const string SsoSignedInAt = "logistics.sso.signed-in-at";
+    // când s-a intrat (în cookie, păstrat și când expirarea se mută mai departe)
+    private const string SignedInAt = "logistics.signed-in-at";
 
     public static void Configure(CookieAuthenticationOptions options)
     {
@@ -50,20 +47,15 @@ public static class SessionCookie
         };
     }
 
-    /// <summary>Cookie-ul la intrare: al browserului deschis, sau ținut minte <see cref="RememberFor"/>.</summary>
-    public static AuthenticationProperties Properties(bool remember, DateTimeOffset now) => remember
-        ? new AuthenticationProperties { IsPersistent = true, IssuedUtc = now, ExpiresUtc = now + RememberFor }
-        : new AuthenticationProperties { IsPersistent = false };
-
     /// <summary>
-    /// Cookie-ul la intrarea prin contul firmei: al browserului deschis, cel mult <see cref="SsoMaxAge"/>,
-    /// cu ID token-ul de la furnizor (pentru ieșire, <c>id_token_hint</c>).
+    /// Cookie-ul la intrare: al browserului deschis, cel mult <see cref="MaxAge"/>, cu ID token-ul
+    /// de la furnizor (pentru ieșire, <c>id_token_hint</c>).
     /// </summary>
-    public static AuthenticationProperties SsoProperties(DateTimeOffset now, string? idToken)
+    public static AuthenticationProperties Properties(DateTimeOffset now, string? idToken)
     {
         var properties = new AuthenticationProperties(new Dictionary<string, string?>
         {
-            [SsoSignedInAt] = now.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture),
+            [SignedInAt] = now.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture),
         })
         {
             IsPersistent = false,
@@ -79,8 +71,8 @@ public static class SessionCookie
     /// <summary>
     /// La fiecare cerere: utilizatorul se citește din bază și amprenta lui de securitate trebuie
     /// să fie cea din cookie (<see cref="SignInManager{TUser}.ValidateSecurityStampAsync(System.Security.Claims.ClaimsPrincipal)"/>).
-    /// Un cont șters sau cu parola schimbată iese din aplicație; un rol schimbat se vede imediat.
-    /// O sesiune deschisă prin contul firmei se închide după <see cref="SsoMaxAge"/>.
+    /// Ștergerea contului din bază închide sesiunea, iar schimbarea rolului în bază se vede la
+    /// următoarea cerere. Sesiunea se închide după <see cref="MaxAge"/> de la intrare.
     /// </summary>
     private static async Task ValidateAsync(CookieValidatePrincipalContext context)
     {
@@ -98,8 +90,9 @@ public static class SessionCookie
         CurrentUser.Set(context.HttpContext, user);
     }
 
+    // fără ora intrării (un cookie pus altfel decât prin Properties): închisă
     private static bool Expired(CookieValidatePrincipalContext context) =>
-        context.Properties.Items.TryGetValue(SsoSignedInAt, out var value)
-        && long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)
-        && context.Options.TimeProvider!.GetUtcNow() - DateTimeOffset.FromUnixTimeSeconds(seconds) >= SsoMaxAge;
+        !context.Properties.Items.TryGetValue(SignedInAt, out var value)
+        || !long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)
+        || context.Options.TimeProvider!.GetUtcNow() - DateTimeOffset.FromUnixTimeSeconds(seconds) >= MaxAge;
 }

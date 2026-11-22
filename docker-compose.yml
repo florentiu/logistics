@@ -28,9 +28,10 @@ services:
       - "127.0.0.1:5434:5432"
     restart: unless-stopped
 
-  # Furnizor de identitate local (OpenID Connect), pentru intrarea prin contul firmei în
-  # dezvoltare: realm-ul logistics din docker/keycloak/logistics-realm.json (clientul
-  # logistics, rolurile admin și dispecer, trei conturi de încercare).
+  # Furnizor de identitate local (OpenID Connect): singurul drum în aplicație, în dezvoltare.
+  # Realm-ul logistics din docker/keycloak/logistics-realm.json (clientul logistics, rolurile
+  # admin și dispecer, conturile de încercare), încărcat la pornirea unui container nou: după o
+  # schimbare a lui, docker compose up -d --force-recreate keycloak.
   # Consola: http://localhost:8180/admin (admin / logistics-local). Doar local, nu în rețea.
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.1

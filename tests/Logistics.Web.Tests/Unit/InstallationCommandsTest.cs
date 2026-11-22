@@ -7,7 +7,9 @@ public sealed class InstallationCommandsTest
 {
     [Theory]
     [InlineData(new[] { "migrate" }, true)]
-    [InlineData(new[] { "users", "create", "ana@firma.ro" }, true)]
+    [InlineData(new[] { "modules" }, true)]
+    [InlineData(new[] { "shipments", "track" }, true)]
+    [InlineData(new[] { "users", "unlink", "ana@firma.ro" }, false)]
     [InlineData(new[] { "--help" }, true)] // lista comenzilor, nu serverul
     [InlineData(new[] { "-h" }, true)]
     [InlineData(new[] { "--version" }, true)]

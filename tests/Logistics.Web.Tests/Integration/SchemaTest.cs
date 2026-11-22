@@ -15,8 +15,7 @@ public sealed class SchemaTest(TestDatabase database)
 {
     private static readonly string[] UserColumns =
     [
-        "id", "name", "email", "normalized_email", "password_hash", "role", "security_stamp",
-        "access_failed_count", "lockout_end", "lockout_enabled", "created_at", "updated_at",
+        "id", "name", "email", "normalized_email", "role", "security_stamp", "created_at", "updated_at",
     ];
 
     [Fact]
