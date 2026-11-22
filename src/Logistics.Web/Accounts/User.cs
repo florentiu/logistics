@@ -6,8 +6,8 @@ using Logistics.Shared;
 namespace Logistics.Web.Accounts;
 
 /// <summary>
-/// Un utilizator (tabela users). Rolul: admin (inclusiv Setări) sau dispecer. Emailul e numele
-/// cu care intră în cont; se caută după forma lui normalizată (<see cref="NormalizedEmail"/>).
+/// Un utilizator (tabela users). Rolul poate fi admin (inclusiv Setări) sau dispecer.
+/// Emailul de profil este unic în forma lui normalizată (<see cref="NormalizedEmail"/>).
 /// </summary>
 /// <remarks>
 /// Numele, emailul și rolul vin de la furnizorul de identitate al firmei și se aduc la zi la
@@ -30,7 +30,7 @@ public sealed partial class User(string name, string email, string role)
 
     public string Email { get; internal set; } = email;
 
-    /// <summary>Emailul în forma după care se caută (litere mari, <see cref="Microsoft.AspNetCore.Identity.ILookupNormalizer"/>).</summary>
+    /// <summary>Forma emailului pe care ASP.NET Core Identity verifică unicitatea.</summary>
     public string NormalizedEmail { get; internal set; } = "";
 
     public string Role { get; internal set; } = role;

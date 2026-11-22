@@ -58,24 +58,31 @@ public sealed class TestApp(
     public FakeTimeProvider Clock { get; } = TestClock.At(start ?? TestData.Now);
 
     /// <summary>
-    /// Conturile oamenilor din <see cref="TestPeople"/>, ca la o instalare care îi are deja: administratorul
-    /// (id 1) și dispecerul (id 2). La prima intrare se leagă de omul de la furnizor, după email.
+    /// Conturile oamenilor din <see cref="TestPeople"/>, cu identitățile lor la furnizor.
+    /// Administratorul are id 1, iar dispecerul id 2.
     /// </summary>
     public async Task AddUsersAsync()
     {
         foreach (var person in new[] { TestPeople.Admin, TestPeople.Dispatcher })
         {
-            await AddUserAsync(person.Email!, person.Name!, person.Roles[0]);
+            await AddUserAsync(person.Email!, person.Name!, person.Roles[0], person.Subject);
         }
     }
 
-    /// <summary>Un cont, fără legătură cu vreun om de la furnizor.</summary>
-    public async Task<User> AddUserAsync(string email, string name, string role)
+    /// <summary>Un cont de test, cu legătură la furnizor când se dă subiectul.</summary>
+    public async Task<User> AddUserAsync(string email, string name, string role, string? subject = null)
     {
         await using var scope = Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
         var user = new User(name, email, role);
-        var created = await scope.ServiceProvider.GetRequiredService<UserManager<User>>().CreateAsync(user);
+        var created = await users.CreateAsync(user);
         Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(e => e.Description)));
+        if (subject is not null)
+        {
+            var login = new UserLoginInfo(IdentityProvider.Issuer, subject, SsoSignIn.ProviderDisplayName);
+            var linked = await users.AddLoginAsync(user, login);
+            Assert.True(linked.Succeeded, string.Join(" ", linked.Errors.Select(e => e.Description)));
+        }
 
         return user;
     }

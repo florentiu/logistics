@@ -30,7 +30,7 @@ public static class AccountServices
 
             services.AddIdentityCore<User>(options =>
                 {
-                    // numele de cont e emailul: îl verifică Identity ca email, nu ca listă de caractere
+                    // Identity folosește emailul ca nume de cont pentru validarea formatului și a unicității.
                     options.User.AllowedUserNameCharacters = "";
                     options.User.RequireUniqueEmail = true;
                 })

@@ -12,8 +12,7 @@ namespace Logistics.Web.Accounts;
 /// <param name="Email"><c>email</c> sau, dacă lipsește, <c>preferred_username</c> (UPN-ul din Entra ID, pe care îl au și cei fără căsuță de mail).</param>
 /// <param name="Name"><c>name</c> sau, dacă lipsește, partea dinaintea @ a emailului.</param>
 /// <param name="Role">Primul rol din <see cref="User.Roles"/> (adminul înaintea dispecerului) găsit printre rolurile din token; null: fără acces.</param>
-/// <param name="EmailVerified"><c>email_verified</c>; null dacă furnizorul nu-l trimite (Entra ID, ADFS: emailul îl pune IT-ul).</param>
-public sealed record SsoIdentity(string Issuer, string Subject, string Email, string Name, string? Role, bool? EmailVerified)
+public sealed record SsoIdentity(string Issuer, string Subject, string Email, string Name, string? Role)
 {
     /// <summary>Identitatea din claim-uri; null dacă lipsește emitentul, subiectul sau emailul.</summary>
     /// <param name="principal">Ce a pus handler-ul OpenID Connect în cookie-ul extern.</param>
@@ -30,9 +29,8 @@ public sealed record SsoIdentity(string Issuer, string Subject, string Email, st
 
         var roles = principal.FindAll(roleClaim).Select(claim => claim.Value.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var role = User.Roles.Keys.FirstOrDefault(roles.Contains);
-        bool? verified = Value(principal, "email_verified") is { } text && bool.TryParse(text, out var value) ? value : null;
 
-        return new SsoIdentity(issuer, subject, email, Value(principal, "name") ?? email.Split('@')[0], role, verified);
+        return new SsoIdentity(issuer, subject, email, Value(principal, "name") ?? email.Split('@')[0], role);
     }
 
     private static string? Value(ClaimsPrincipal principal, string type) =>

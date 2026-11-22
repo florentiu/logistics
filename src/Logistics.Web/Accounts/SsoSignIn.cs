@@ -1,4 +1,6 @@
+using Logistics.Shared;
 using Microsoft.AspNetCore.Identity;
+using Npgsql;
 
 namespace Logistics.Web.Accounts;
 
@@ -10,7 +12,7 @@ public enum SsoOutcome
     /// <summary>Furnizorul nu-i dă niciun rol din aplicație: nu intră, iar contul nu se face.</summary>
     NoRole,
 
-    /// <summary>Emailul e al altui cont, legat de altă identitate de la același furnizor (sau emailul nu e verificat).</summary>
+    /// <summary>Conflict de unicitate la salvarea contului sau a identității.</summary>
     Taken,
 
     Failed,
@@ -18,23 +20,30 @@ public enum SsoOutcome
 
 /// <summary>
 /// Intrarea prin contul firmei, după ce furnizorul a confirmat cine e omul (<see cref="SsoIdentity"/>).
-/// Furnizorul hotărăște cine intră și cu ce rol; aplicația face contul la prima intrare și îl aduce la
-/// zi la fiecare intrare.
+/// Furnizorul hotărăște cine intră și cu ce rol. Logistics caută contul după emitent și subiect
+/// în <c>user_logins</c> și actualizează profilul la fiecare intrare.
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
 /// <item>Fără rol din aplicație: nu intră (<see cref="SsoOutcome.NoRole"/>).</item>
-/// <item>Contul legat de identitate (emitent + subiect, <c>user_logins</c>): numele, emailul și rolul
-/// se aduc la zi, apoi intră.</item>
-/// <item>Fără legătură, dar cu un cont pe același email, fără identitate de la acest emitent (o
-/// firmă mutată pe alt furnizor sau un cont de dinainte de intrarea prin furnizor): se leagă,
-/// dacă furnizorul nu spune că emailul e neverificat.</item>
-/// <item>Altfel: cont nou, legat de identitate.</item>
+/// <item>Prima intrare pentru o identitate creează contul și legătura în aceeași tranzacție.</item>
+/// <item>Emailul de profil este unic. Un email folosit de alt cont oprește autentificarea.</item>
 /// </list>
 /// </remarks>
-public sealed partial class SsoSignIn(UserManager<User> users, SignInManager<User> signIn, TimeProvider clock, ILogger<SsoSignIn> logger)
+public sealed partial class SsoSignIn(
+    UserManager<User> users,
+    SignInManager<User> signIn,
+    IUnitOfWork unitOfWork,
+    TimeProvider clock,
+    ILogger<SsoSignIn> logger)
 {
     public const string ProviderDisplayName = "Contul firmei";
+
+    // Păstrează identificatorul de eveniment folosit de loggerul generat anterior.
+    private static readonly Action<ILogger, string, string, Exception?> LogTaken = LoggerMessage.Define<string, string>(
+        LogLevel.Warning,
+        new EventId(703255096, nameof(Taken)),
+        "{Email} ({Issuer}): conflict de unicitate la salvarea contului sau a identității.");
 
     /// <summary>Contul pentru identitate (făcut, legat sau adus la zi) și sesiunea lui (<see cref="SessionCookie.Properties"/>).</summary>
     /// <param name="identity">Cine e omul, după furnizor.</param>
@@ -48,68 +57,77 @@ public sealed partial class SsoSignIn(UserManager<User> users, SignInManager<Use
             return SsoOutcome.NoRole;
         }
 
-        var user = await users.FindByLoginAsync(identity.Issuer, identity.Subject).ConfigureAwait(false);
-        if (user is null)
+        User user;
+        try
         {
-            var (linked, outcome) = await LinkAsync(identity, role).ConfigureAwait(false);
-            if (linked is null)
-            {
-                return outcome;
-            }
-            user = linked;
+            user = await SaveWithRetryAsync(identity, role).ConfigureAwait(false);
+        }
+        catch (AccountSaveRejected rejected)
+        {
+            return Refused(rejected.Result, identity);
+        }
+        catch (PostgresException conflict) when (IsAccountConflict(conflict))
+        {
+            Taken(logger, identity.Email, identity.Issuer);
+
+            return SsoOutcome.Taken;
         }
 
-        if (user.Name != identity.Name || user.Email != identity.Email || user.Role != role)
-        {
-            user.Name = identity.Name;
-            user.Email = identity.Email;
-            user.Role = role;
-            var updated = await users.UpdateAsync(user).ConfigureAwait(false);
-            if (!updated.Succeeded)
-            {
-                return Refused(updated, identity);
-            }
-        }
         await signIn.SignInAsync(user, SessionCookie.Properties(clock.GetUtcNow(), idToken)).ConfigureAwait(false);
 
         return SsoOutcome.SignedIn;
     }
 
-    // contul pentru o identitate fără legătură: cel cu același email (dacă se poate lega) sau unul nou
-    private async Task<(User? User, SsoOutcome Outcome)> LinkAsync(SsoIdentity identity, string role)
+    private async Task<User> SaveWithRetryAsync(SsoIdentity identity, string role)
     {
-        var user = await users.FindByEmailAsync(identity.Email).ConfigureAwait(false);
-        if (user is not null)
+        try
         {
-            var logins = await users.GetLoginsAsync(user).ConfigureAwait(false);
-            if (logins.Any(login => login.LoginProvider == identity.Issuer) || identity.EmailVerified == false)
-            {
-                Taken(logger, identity.Email, identity.Issuer, identity.EmailVerified == false);
-
-                return (null, SsoOutcome.Taken);
-            }
+            return await unitOfWork.RunAsync(() => SaveAccountAsync(identity, role)).ConfigureAwait(false);
         }
-        else
+        catch (Exception conflict) when (
+            conflict is AccountSaveRejected rejected && IsAccountConflict(rejected.Result)
+            || conflict is PostgresException postgres && IsAccountConflict(postgres))
+        {
+            // După rollback, recitim contul și legăturile salvate de cererea concurentă.
+            return await unitOfWork.RunAsync(() => SaveAccountAsync(identity, role)).ConfigureAwait(false);
+        }
+    }
+
+    private async Task<User> SaveAccountAsync(SsoIdentity identity, string role)
+    {
+        var user = await users.FindByLoginAsync(identity.Issuer, identity.Subject).ConfigureAwait(false);
+        if (user is null)
         {
             user = new User(identity.Name, identity.Email, role);
-            var created = await users.CreateAsync(user).ConfigureAwait(false);
-            if (!created.Succeeded)
-            {
-                return (null, Refused(created, identity));
-            }
+            RequireSaved(await users.CreateAsync(user).ConfigureAwait(false));
+            var login = new UserLoginInfo(identity.Issuer, identity.Subject, ProviderDisplayName);
+            RequireSaved(await users.AddLoginAsync(user, login).ConfigureAwait(false));
+        }
+        else if (user.Name != identity.Name || user.Email != identity.Email || user.Role != role)
+        {
+            user.Name = identity.Name;
+            user.Email = identity.Email;
+            user.Role = role;
+            RequireSaved(await users.UpdateAsync(user).ConfigureAwait(false));
         }
 
-        var linked = await users.AddLoginAsync(user, new UserLoginInfo(identity.Issuer, identity.Subject, ProviderDisplayName)).ConfigureAwait(false);
+        return user;
+    }
 
-        return linked.Succeeded ? (user, SsoOutcome.SignedIn) : (null, Refused(linked, identity));
+    private static void RequireSaved(IdentityResult result)
+    {
+        // Identity întoarce rezultatul și când store-ul a scris deja. Excepția anulează unitatea.
+        if (!result.Succeeded)
+        {
+            throw new AccountSaveRejected(result);
+        }
     }
 
     private SsoOutcome Refused(IdentityResult result, SsoIdentity identity)
     {
-        var codes = result.Errors.Select(error => error.Code).ToList();
-        if (codes.Contains(nameof(IdentityErrorDescriber.DuplicateEmail)) || codes.Contains(nameof(IdentityErrorDescriber.DuplicateUserName)))
+        if (IsAccountConflict(result))
         {
-            Taken(logger, identity.Email, identity.Issuer, false);
+            Taken(logger, identity.Email, identity.Issuer);
 
             return SsoOutcome.Taken;
         }
@@ -118,11 +136,25 @@ public sealed partial class SsoSignIn(UserManager<User> users, SignInManager<Use
         return SsoOutcome.Failed;
     }
 
+    private static bool IsAccountConflict(IdentityResult result) => result.Errors.Any(error => error.Code is
+        nameof(IdentityErrorDescriber.DuplicateEmail)
+        or nameof(IdentityErrorDescriber.DuplicateUserName)
+        or nameof(IdentityErrorDescriber.LoginAlreadyAssociated));
+
+    private static bool IsAccountConflict(PostgresException error) =>
+        error.SqlState == PostgresErrorCodes.UniqueViolation
+        && error.ConstraintName is "users_normalized_email_key" or "user_logins_pkey" or "user_logins_user_id_login_provider_key";
+
+    private sealed class AccountSaveRejected(IdentityResult result) : Exception
+    {
+        public IdentityResult Result { get; } = result;
+    }
+
     [LoggerMessage(Level = LogLevel.Information, Message = "{Email} ({Issuer}) n-are niciun rol din aplicație: nu intră.")]
     private static partial void NoRole(ILogger logger, string email, string issuer);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "{Email} ({Issuer}): emailul e al altui cont din aplicație, legat de altă identitate (emailul neverificat: {Unverified}).")]
-    private static partial void Taken(ILogger logger, string email, string issuer, bool unverified);
+    private static void Taken(ILogger logger, string email, string issuer) =>
+        LogTaken(logger, email, issuer, null);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Contul pentru {Email} nu s-a putut salva: {Errors}")]
     private static partial void NotSaved(ILogger logger, string email, string errors);

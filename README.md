@@ -156,14 +156,10 @@ buton, „Intră cu contul firmei”.
   nu are acces la Logistics”).
 - **Contul din Logistics** se face singur la prima intrare. La fiecare intrare se aduc la zi
   numele (`name`), emailul (`email` sau, dacă lipsește, `preferred_username`, adică UPN-ul celor
-  fără căsuță de mail) și rolul. Omul e emitentul (`iss`) și subiectul (`sub`), păstrați în
-  `user_logins` (`SsoSignIn`).
-- **Un cont fără legătură cu furnizorul, pe același email** (unul de dinainte de intrarea prin
-  furnizor, sau al unei firme mutate pe alt furnizor, de la ADFS la Entra ID: alt emitent) se leagă
-  de omul de la furnizor și își păstrează istoricul. Nu se leagă dacă furnizorul spune că emailul
-  e neverificat (`email_verified=false`) sau dacă emailul e deja al altui om de la același
-  furnizor („taken”). Aceeași regulă se aplică unui cont recreat în Entra ID cu același email
-  și un `sub` nou.
+  fără căsuță de mail) și rolul. Logistics regăsește contul exclusiv după emitent (`iss`) și
+  subiect (`sub`), păstrați în `user_logins` (`SsoSignIn`).
+- **Emailul de profil este unic.** Dacă adresa aparține deja unui alt cont Logistics,
+  autentificarea se oprește cu eroarea „taken”. Istoricul rămâne asociat contului inițial.
 - **Sesiunea** se închide odată cu browserul, după 2 ore fără cereri și oricum după 12 ore de la
   intrare (`SessionCookie.MaxAge`). Atunci omul trece din nou pe la furnizor, deci cine a fost
   scos de acolo, sau și-a pierdut rolul, iese cel târziu după o tură. Un cookie de sesiune pus

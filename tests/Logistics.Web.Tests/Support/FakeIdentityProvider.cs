@@ -154,10 +154,6 @@ public sealed class FakeIdentityProvider(string issuer = FakeIdentityProvider.De
         {
             claims["name"] = name;
         }
-        if (given.Person.EmailVerified is { } verified)
-        {
-            claims["email_verified"] = verified;
-        }
         if (given.Person.Roles.Count > 0)
         {
             claims["roles"] = given.Person.Roles.ToArray();
@@ -189,6 +185,5 @@ public sealed class FakeIdentityProvider(string issuer = FakeIdentityProvider.De
 /// <param name="Email">Claim-ul email (null: lipsește).</param>
 /// <param name="Name">Claim-ul name (null: lipsește).</param>
 /// <param name="Roles">Rolurile de aplicație (claim-ul roles).</param>
-/// <param name="EmailVerified">Claim-ul email_verified (null: lipsește, ca la Entra ID).</param>
 /// <param name="PreferredUsername">Claim-ul preferred_username (UPN-ul, la Entra ID).</param>
-public sealed record Person(string Subject, string? Email, string? Name, IReadOnlyList<string> Roles, bool? EmailVerified = null, string? PreferredUsername = null);
+public sealed record Person(string Subject, string? Email, string? Name, IReadOnlyList<string> Roles, string? PreferredUsername = null);

@@ -67,6 +67,60 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AFailedIdentityInsertRollsBackTheNewAccount()
+    {
+        using var browser = app.Browser();
+        await using (await database.RefuseInsertsAsync("user_logins", "TRUE"))
+        {
+            using var refused = await Provider.SignInAsync(browser, Admin);
+            Assert.Equal(HttpStatusCode.InternalServerError, refused.StatusCode);
+            Assert.False(browser.IsSignedIn);
+            Assert.Empty(await UsersAsync());
+        }
+
+        using var retried = await Provider.SignInAsync(browser, Admin);
+        Assert.Equal("/", retried.RedirectsTo);
+        Assert.Equal(Admin.Subject, Assert.Single(await UsersAsync())!["provider_key"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task TwoSimultaneousFirstSignInsUseTheSameAccount()
+    {
+        await using var other = new TestApp();
+        using var first = app.Browser();
+        using var second = other.Browser();
+
+        Task<HttpResponseMessage[]> signIns;
+        await using (var hold = await database.Database.BeginAsync(TestContext.Current.CancellationToken))
+        {
+            // Lasă ambele cereri să citească tabela goală și le oprește înainte de INSERT.
+            await hold.ExecuteAsync("LOCK TABLE users IN SHARE MODE");
+            signIns = Task.WhenAll(Provider.SignInAsync(first, Admin), other.IdentityProvider.SignInAsync(second, Admin));
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(10));
+            while (await database.ValueAsync<int>(
+                """
+                SELECT count(*)::int FROM pg_locks
+                WHERE relation = 'users'::regclass AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+                    AND mode = 'RowExclusiveLock' AND NOT granted
+                """) < 2)
+            {
+                await Task.Delay(20, timeout.Token);
+            }
+            await hold.CommitAsync();
+        }
+
+        var responses = await signIns;
+        using var firstResponse = responses[0];
+        using var secondResponse = responses[1];
+        Assert.Equal("/", firstResponse.RedirectsTo);
+        Assert.Equal("/", secondResponse.RedirectsTo);
+        Assert.Equal("ana.pop@example.com admin", await WhoAmIAsync(first));
+        Assert.Equal("ana.pop@example.com admin", await WhoAmIAsync(second));
+        Assert.Equal(Admin.Subject, Assert.Single(await UsersAsync())!["provider_key"]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task EachSignInBringsTheNameEmailAndRoleUpToDate()
     {
         using var before = app.Browser();
@@ -120,22 +174,19 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AnAccountFromBeforeIsLinkedByItsEmail()
+    public async Task AnUnlinkedAccountCannotBeClaimedByEmail()
     {
         var existing = await app.AddUserAsync("ana.pop@example.com", "Ana", User.Dispatcher); // fără legătură cu furnizorul
 
-        // un email pe care furnizorul spune că nu l-a verificat nu ia contul altcuiva
-        using var unverified = app.Browser();
-        Assert.Equal("/login?error=taken", (await Provider.SignInAsync(unverified, Admin with { EmailVerified = false })).RedirectsTo);
-
         using var browser = app.Browser();
-        await Provider.SignInAsync(browser, Admin with { Email = "Ana.Pop@Example.com", EmailVerified = true });
+        using var refused = await Provider.SignInAsync(browser, Admin with { Email = "Ana.Pop@Example.com" });
 
-        Assert.Equal("Ana.Pop@Example.com admin", await WhoAmIAsync(browser));
-        var users = await UsersAsync();
-        Assert.Single(users);
-        Assert.Equal(existing.Id, users[0]!["id"]!.GetValue<long>()); // același cont: istoricul lui rămâne al lui
-        Assert.Equal("ana-sub", users[0]!["provider_key"]!.GetValue<string>());
+        Assert.Equal("/login?error=taken", refused.RedirectsTo);
+        Assert.False(browser.IsSignedIn);
+        var user = Assert.Single(await UsersAsync())!;
+        Assert.Equal(existing.Id, user["id"]!.GetValue<long>());
+        Assert.Equal(User.Dispatcher, user["role"]!.GetValue<string>());
+        Assert.Null(user["provider_key"]);
     }
 
     [Fact]
@@ -173,23 +224,27 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AFirmMovedToAnotherProviderKeepsItsAccounts()
+    public async Task TheSameSubjectFromAnotherIssuerIsADifferentIdentity()
     {
         using (var browser = app.Browser())
         {
             await Provider.SignInAsync(browser, Admin);
         }
 
-        // alt furnizor (de pildă de la ADFS la Entra ID): alt emitent, alt sub, același email
         using var entra = new FakeIdentityProvider("https://login.example.com/firma-noua/v2.0");
         await using var moved = new TestApp(identityProvider: entra);
         using var again = moved.Browser();
-        await entra.SignInAsync(again, Admin with { Subject = "alt-sub" });
+        using var refused = await entra.SignInAsync(again, Admin);
+        Assert.Equal("/login?error=taken", refused.RedirectsTo);
+        Assert.False(again.IsSignedIn);
+        Assert.Single(await UsersAsync());
 
-        Assert.Equal("ana.pop@example.com admin", await WhoAmIAsync(again));
+        using var signedIn = await entra.SignInAsync(again, Admin with { Email = "ana.pop@firma-noua.example.com" });
+        Assert.Equal("/", signedIn.RedirectsTo);
+        Assert.Equal("ana.pop@firma-noua.example.com admin", await WhoAmIAsync(again));
         Assert.Equal(
-            """[{"login_provider":"https://login.example.com/firma-noua/v2.0","provider_key":"alt-sub","user_id":1},{"login_provider":"https://login.example.com/firma/v2.0","provider_key":"ana-sub","user_id":1}]""",
-            (await database.RowsAsync("SELECT login_provider, provider_key, user_id FROM user_logins ORDER BY login_provider")).ToJsonString());
+            """[{"login_provider":"https://login.example.com/firma/v2.0","provider_key":"ana-sub","user_id":1},{"login_provider":"https://login.example.com/firma-noua/v2.0","provider_key":"ana-sub","user_id":2}]""",
+            (await database.RowsAsync("SELECT login_provider, provider_key, user_id FROM user_logins ORDER BY user_id")).ToJsonString());
     }
 
     [Fact]

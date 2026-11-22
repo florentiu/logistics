@@ -11,9 +11,9 @@ public sealed class SsoIdentityTest
     [Fact]
     public void TheClaimsGiveThePersonAndTheRole()
     {
-        var identity = SsoIdentity.From(Principal(("sub", "ana-sub"), ("email", "ana.pop@example.com"), ("name", "Ana Pop"), ("roles", User.Dispatcher), ("email_verified", "true")), "roles");
+        var identity = SsoIdentity.From(Principal(("sub", "ana-sub"), ("email", "ana.pop@example.com"), ("name", "Ana Pop"), ("roles", User.Dispatcher)), "roles");
 
-        Assert.Equal(new SsoIdentity(Issuer, "ana-sub", "ana.pop@example.com", "Ana Pop", User.Dispatcher, true), identity);
+        Assert.Equal(new SsoIdentity(Issuer, "ana-sub", "ana.pop@example.com", "Ana Pop", User.Dispatcher), identity);
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public sealed class SsoIdentityTest
     {
         var identity = SsoIdentity.From(Principal(("sub", "x"), ("preferred_username", "lucrator.depozit@example.com")), "roles")!;
 
-        Assert.Equal(("lucrator.depozit@example.com", "lucrator.depozit", (bool?)null), (identity.Email, identity.Name, identity.EmailVerified));
+        Assert.Equal(("lucrator.depozit@example.com", "lucrator.depozit"), (identity.Email, identity.Name));
     }
 
     [Fact]
