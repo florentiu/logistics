@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Logistics.Geo;
 using Logistics.Planning;
@@ -33,13 +34,14 @@ public sealed class SettingsController(PlanService planning, ISecrets secrets, S
         {
             apiKeys[carrier.Id] = await secrets.GetAsync(carrier.SecretKey, cancellationToken) is not null; // doar dacă există, niciodată cheia
         }
+        var fleet = await planning.FleetAsync(cancellationToken);
 
         return Json(new JsonObject
         {
             ["settings"] = current.ToJson(),
             ["cities"] = new JsonArray([.. Locations.CityNames().Select(c => (JsonNode?)c)]),
             ["zones"] = new JsonObject(Locations.Zones.Select(z => KeyValuePair.Create(z.Key, (JsonNode?)z.Value))),
-            ["fleet"] = new JsonArray([.. (await planning.FleetAsync(cancellationToken)).Select(v => (JsonNode?)v.ToJson())]),
+            ["fleet"] = JsonSerializer.SerializeToNode(fleet.Select(VehicleResponse.From), JsonSerializerOptions.Web),
             ["carrier"] = new JsonObject
             {
                 ["integrations"] = new JsonObject(Carrier.Integrations.Select(i => KeyValuePair.Create(i.Key, (JsonNode?)i.Value))),

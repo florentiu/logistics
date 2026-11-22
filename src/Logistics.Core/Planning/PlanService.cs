@@ -187,7 +187,7 @@ public sealed class PlanService(
             To: to,
             Settings: current,
             Fleet: [.. vehicles],
-            Plan: planner.Compute(window, moves, now),
+            Plan: planner.Compute(window, moves),
             Tomorrow: [.. await orders.BetweenAsync(to, null, cancellationToken).ConfigureAwait(false)],
             ConfirmedAt: await plans.ConfirmedAtAsync(date, cancellationToken).ConfigureAwait(false),
             MovesCount: moves.Keys.Count(numbers.Contains),

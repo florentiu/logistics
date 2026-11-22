@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-using Logistics.Geo;
 using Logistics.Settings;
 using Logistics.Transport;
 
@@ -14,14 +12,12 @@ namespace Logistics.Planning;
 /// <param name="trips">Câte o cursă pe mașină, în ordinea din flotă.</param>
 /// <param name="realDistances">Distanțele vin de la serverul de rutare.</param>
 /// <param name="lanes">Coloanele: neplanificat, flota, apoi transportatorii.</param>
-/// <param name="now">Ora calculului (pentru „ieri 14:05”).</param>
 public sealed class Plan(
     Depot depot,
     IReadOnlyList<PlannedOrder> orders,
     IReadOnlyList<Trip> trips,
     bool realDistances,
-    IReadOnlyList<string> lanes,
-    DateTimeOffset now)
+    IReadOnlyList<string> lanes)
 {
     public Depot Depot { get; } = depot;
 
@@ -49,53 +45,12 @@ public sealed class Plan(
 
     public IReadOnlyList<string> Numbers(Method method) => [.. OrdersWith(method).Select(o => o.Order.Number)];
 
-    /// <summary>Forma din JSON-ul planului.</summary>
-    public JsonObject ToJson() => new()
+    /// <summary>Totalurile unei coloane de planificare.</summary>
+    public (int Count, double Kg, double M3, int Parcels, double Cost) TotalsFor(string lane)
     {
-        ["depot"] = new JsonObject { ["name"] = Depot.Name, ["lat"] = Depot.Point.Lat, ["lng"] = Depot.Point.Lng },
-        ["orders"] = new JsonArray([.. Orders.Select(o => (JsonNode?)o.ToJson(now))]),
-        ["vehicles"] = new JsonArray([.. Trips.Select(t => (JsonNode?)t.ToJson(now))]),
-        ["totals"] = Totals(),
-        ["byZone"] = ByZone(),
-        ["distances"] = RealDistances ? "reale" : "estimate",
-    };
+        var orders = OrdersIn(lane);
+        var cost = lane == Method.Flota.Value ? Trips.Sum(t => t.Cost) : orders.Sum(o => o.Cost);
 
-    /// <summary>Pe fiecare coloană (metodă sau transportator): câte comenzi, kg, m³, colete și cât costă.</summary>
-    private JsonObject Totals()
-    {
-        var totals = new JsonObject();
-        foreach (var lane in Lanes)
-        {
-            var list = OrdersIn(lane);
-            totals[lane] = new JsonObject
-            {
-                ["count"] = list.Count,
-                ["kg"] = list.Sum(o => o.Order.Kg),
-                ["m3"] = list.Sum(o => o.Order.M3),
-                ["parcels"] = list.Sum(o => o.Order.Parcels),
-                ["cost"] = lane == Method.Flota.Value ? Trips.Sum(t => t.Cost) : list.Sum(o => o.Cost),
-            };
-        }
-
-        return totals;
+        return (orders.Count, orders.Sum(o => o.Order.Kg), orders.Sum(o => o.Order.M3), orders.Sum(o => o.Order.Parcels), cost);
     }
-
-    /// <summary>Pe fiecare zonă: câte comenzi are și pe unde pleacă.</summary>
-    private JsonArray ByZone()
-    {
-        var rows = new JsonArray();
-        foreach (var (id, name) in Locations.Zones)
-        {
-            var list = Orders.Where(o => o.Order.Zone == id).ToList();
-            var row = new JsonObject { ["id"] = id, ["name"] = name, ["total"] = list.Count };
-            foreach (var lane in Lanes)
-            {
-                row[lane] = list.Count(o => o.Lane == lane);
-            }
-            rows.Add(row);
-        }
-
-        return rows;
-    }
-
 }

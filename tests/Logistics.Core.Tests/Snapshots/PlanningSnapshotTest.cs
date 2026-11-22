@@ -7,33 +7,10 @@ using Logistics.Tests.Support.InMemory;
 namespace Logistics.Tests.Snapshots;
 
 /// <summary>
-/// Planificarea, față de instantaneele ei (tests/Support/snapshots), în memorie, pe datele fixe
-/// și cu ceasul la 18.11.2026, 17:00. Ziua confirmată (zi-confirmata) citește tabelele, deci e
-/// în Logistics.Web.Tests.
+/// Destinațiile pentru mutări și localitățile, pe datele fixe din tests/Support/snapshots.
 /// </summary>
 public sealed class PlanningSnapshotTest
 {
-    [Fact]
-    public async Task PlanWithMoves()
-    {
-        var service = new InMemoryCore().Service();
-        var moves = await InMemoryCore.MoveLikeFixture(service);
-        var plan = await service.PlanAsync();
-
-        Assert.Equal(moves.Count, plan.MovesCount);
-        Snapshot.Matches("plan-cu-mutari", plan.ToJson());
-    }
-
-    [Fact]
-    public async Task PlanWithoutMoves()
-    {
-        var service = new InMemoryCore().Service();
-        await InMemoryCore.MoveLikeFixture(service);
-        await service.ClearMovesAsync();
-
-        Snapshot.Matches("plan-fara-mutari", (await service.PlanAsync()).ToJson());
-    }
-
     [Fact]
     public async Task MoveTargets()
     {

@@ -26,8 +26,7 @@ public sealed class Planner(PlanningRules rules, IReadOnlyList<Vehicle> fleet, D
 {
     /// <param name="orders">Comenzile planului, în ordinea primirii.</param>
     /// <param name="moves">Nr. comandă → unde a mutat-o dispecerul.</param>
-    /// <param name="now">Ora calculului.</param>
-    public Plan Compute(IReadOnlyList<Order> orders, IReadOnlyDictionary<string, MoveTarget> moves, DateTimeOffset now)
+    public Plan Compute(IReadOnlyList<Order> orders, IReadOnlyDictionary<string, MoveTarget> moves)
     {
         var assignments = orders.Select(order => Propose(order, moves.GetValueOrDefault(order.Number))).ToList();
         var routes = new FleetRoutes(EmptyRoutes(), rules).Build(assignments);
@@ -42,8 +41,7 @@ public sealed class Planner(PlanningRules rules, IReadOnlyList<Vehicle> fleet, D
             orders: [.. assignments.Select(a => results[a])],
             trips: [.. routes.Select(route => Trip.Of(route, rules, results))],
             realDistances: distances.IsReal,
-            lanes: rules.Carriers.Lanes,
-            now: now);
+            lanes: rules.Carriers.Lanes);
     }
 
     /// <summary>1. Propunerea de pornire pentru o comandă.</summary>

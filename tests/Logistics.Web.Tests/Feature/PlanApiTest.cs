@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using Logistics.Tests.Support;
+using Logistics.Tests.Support.InMemory;
 using Logistics.Web.Tests.Support;
 
 namespace Logistics.Web.Tests.Feature;
@@ -21,6 +23,31 @@ public sealed class PlanApiTest(TestDatabase database) : IAsyncLifetime
     }
 
     public async ValueTask DisposeAsync() => await app.DisposeAsync();
+
+    [Fact]
+    public async Task PlanWithMoves()
+    {
+        var moves = await InMemoryCore.MoveLikeFixture(new DbCore(database.Database).Service());
+        using var browser = await LoginAsync("admin@example.com");
+
+        var plan = await browser.JsonAsync(HttpMethod.Get, "/api/plan");
+
+        Assert.Equal(HttpStatusCode.OK, plan.Status);
+        Assert.Equal(moves.Count, plan.Body!["movesCount"]!.GetValue<int>());
+        Snapshot.Matches("plan-cu-mutari", plan.Body);
+    }
+
+    [Fact]
+    public async Task PlanWithoutMoves()
+    {
+        await InMemoryCore.MoveLikeFixture(new DbCore(database.Database).Service());
+        using var browser = await LoginAsync("admin@example.com");
+
+        var plan = await browser.JsonAsync(HttpMethod.Delete, "/api/plan/moves");
+
+        Assert.Equal(HttpStatusCode.OK, plan.Status);
+        Snapshot.Matches("plan-fara-mutari", plan.Body!);
+    }
 
     [Fact]
     public async Task PlanApi()

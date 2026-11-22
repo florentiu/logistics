@@ -6,8 +6,8 @@ using System.Text.Unicode;
 namespace Logistics.Tests.Support;
 
 /// <summary>
-/// Instantaneele rezultatelor: JSON-ul unui rezultat (indentat, cu diacriticele ca atare) se
-/// compară ca text, întocmai, cu <c>tests/Support/snapshots/{nume}.json</c>.
+/// Instantaneele rezultatelor: JSON-ul formatat se compară cu
+/// <c>tests/Support/snapshots/{nume}.json</c>, cu aceeași codare pentru șiruri.
 /// </summary>
 /// <remarks>
 /// La o diferență, rezultatul se scrie alături, în <c>{nume}.received.json</c> (ignorat de git),
@@ -30,7 +30,7 @@ public static class Snapshot
         var directory = Path.Combine(Repository.Root, "tests", "Support", "snapshots");
         var file = Path.Combine(directory, $"{name}.json");
         var received = Path.Combine(directory, $"{name}.received.json");
-        var actual = (result?.ToJsonString(Written) ?? "null") + "\n";
+        var actual = Format(result);
 
         if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
         {
@@ -40,6 +40,12 @@ public static class Snapshot
             return;
         }
         var expected = File.Exists(file) ? File.ReadAllText(file).ReplaceLineEndings("\n") : "";
+        if (expected.Length > 0 && expected != actual)
+        {
+            // DateTimeOffset scrie «+» literal, iar aceeași valoare citită din HTTP e un șir.
+            expected = Format(JsonNode.Parse(expected));
+            actual = Format(JsonNode.Parse(actual));
+        }
         if (expected == actual)
         {
             File.Delete(received);
@@ -50,6 +56,8 @@ public static class Snapshot
         File.WriteAllText(received, actual);
         Assert.Fail($"Rezultatul diferă de instantaneul {name}.json (rezultatul întreg: {name}.received.json). {FirstDifference(expected, actual)}");
     }
+
+    private static string Format(JsonNode? result) => (result?.ToJsonString(Written) ?? "null") + "\n";
 
     private static string FirstDifference(string expected, string actual)
     {

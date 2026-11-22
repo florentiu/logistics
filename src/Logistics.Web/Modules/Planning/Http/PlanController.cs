@@ -18,7 +18,7 @@ public sealed class PlanController(PlanService planning) : Controller
 {
     [HttpGet("api/plan")]
     public async Task<IActionResult> IndexAsync(CancellationToken cancellationToken) =>
-        Json((await planning.PlanAsync(cancellationToken)).ToJson());
+        Json(DayPlanResponse.From(await planning.PlanAsync(cancellationToken)));
 
     [HttpPost("api/plan/moves")]
     public async Task<IActionResult> MoveAsync([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] MoveRequest? request, CancellationToken cancellationToken)
@@ -31,7 +31,7 @@ public sealed class PlanController(PlanService planning) : Controller
         // IsTargetAsync a verificat deja: fără destinație înseamnă „înapoi la propunerea automată”
         await planning.MoveAsync(orders, string.IsNullOrEmpty(request?.Target) ? null : MoveTarget.Parse(request.Target), cancellationToken);
 
-        return Json((await planning.PlanAsync(cancellationToken)).ToJson());
+        return Json(DayPlanResponse.From(await planning.PlanAsync(cancellationToken)));
     }
 
     [HttpDelete("api/plan/moves")]
@@ -39,7 +39,7 @@ public sealed class PlanController(PlanService planning) : Controller
     {
         await planning.ClearMovesAsync(cancellationToken);
 
-        return Json((await planning.PlanAsync(cancellationToken)).ToJson());
+        return Json(DayPlanResponse.From(await planning.PlanAsync(cancellationToken)));
     }
 
     [HttpPost("api/plan/confirm")]
@@ -47,7 +47,7 @@ public sealed class PlanController(PlanService planning) : Controller
     {
         try
         {
-            return Json((await planning.ConfirmAsync(cancellationToken)).ToJson());
+            return Json(DayPlanResponse.From(await planning.ConfirmAsync(cancellationToken)));
         }
         catch (DomainException exception)
         {

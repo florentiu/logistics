@@ -3,7 +3,6 @@ using Logistics.Orders;
 using Logistics.Planning;
 using Logistics.Routing;
 using Logistics.Settings;
-using Logistics.Shared;
 using Logistics.Transport;
 using static Logistics.Tests.Support.TestOrders;
 
@@ -148,6 +147,6 @@ public sealed class PlannerTest
         var planner = new Planner(CompanySettings.From(settings ?? new SettingsDocument()).Rules, fleet, Logistics.Settings.Depot.Locate("București"), new DistanceMatrix(roads));
         var targets = (moves ?? []).Select(m => (m.Key, Target: MoveTarget.Parse(m.Value))).Where(m => m.Target is not null).ToDictionary(m => m.Key, m => m.Target!);
 
-        return planner.Compute(orders, targets, RomanianClock.At(new DateTime(2026, 11, 18, 17, 0, 0)));
+        return planner.Compute(orders, targets);
     }
 }

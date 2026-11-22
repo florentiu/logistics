@@ -8,7 +8,6 @@ namespace Logistics.Web.Tests.Snapshots;
 
 /// <summary>
 /// Ziua confirmată, din tabelele plans și plan_items, față de instantaneul zi-confirmata.
-/// Restul planificării se verifică în memorie, în testele nucleului.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class ConfirmedDaySnapshotTest(TestDatabase database) : IAsyncLifetime

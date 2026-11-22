@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Logistics.Fleet;
 using Logistics.Settings;
 
@@ -53,21 +52,4 @@ public sealed record Trip(
 
     /// <summary>Oprirea comenzii date, dacă e pe cursa asta.</summary>
     public PlannedOrder? StopFor(string orderNumber) => Stops.FirstOrDefault(stop => stop.Order.Number == orderNumber);
-
-    /// <summary>Forma din JSON-ul planului („vehicles”).</summary>
-    public JsonObject ToJson(DateTimeOffset now)
-    {
-        var json = Vehicle.ToJson();
-        json["orders"] = new JsonArray([.. Stops.Select(o => (JsonNode?)o.ToJson(now))]);
-        json["destination"] = Destination;
-        json["m3"] = M3;
-        json["capacityM3"] = CapacityM3;
-        json["km"] = Km;
-        json["minutes"] = Minutes;
-        json["cost"] = Cost;
-        json["overM3"] = Overloaded;
-        json["overKm"] = TooLong;
-
-        return json;
-    }
 }

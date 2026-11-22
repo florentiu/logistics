@@ -576,7 +576,7 @@ npm run build         # interfața
   `LOGISTICS_UPDATE_SNAPSHOTS=1 dotnet test`, apoi diferența se citește în git.
 - `tests/Logistics.Web.Tests`: aplicația pe PostgreSQL. `Integration` verifică repository-urile și
   unitatea de lucru (o cădere a bazei la ultimul pas nu lasă nimic pe jumătate), `Feature` face
-  cereri HTTP pe aplicația pornită în memorie: pagini, API, acces. `Snapshots` are instantaneele
-  citite din tabele (rutarea are același instantaneu ca în nucleu).
+  cereri HTTP pe aplicația pornită în memorie, inclusiv pentru instantaneele API-ului planului zilnic.
+  `Snapshots` are instantaneele citite din tabele (rutarea are același instantaneu ca în nucleu).
 - `tests/Logistics.Testing`: ce folosesc amândouă (datele fixe, ceasul, nucleul în memorie,
   instantaneele).

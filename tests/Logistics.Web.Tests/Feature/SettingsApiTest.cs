@@ -26,11 +26,16 @@ public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task SettingsApi()
     {
+        await database.ExecuteAsync("UPDATE vehicles SET driver = NULL WHERE id = 'v1'");
         using var browser = await LoginAsync("admin@example.com");
 
         var data = (await browser.JsonAsync(HttpMethod.Get, "/api/settings")).Body!.AsObject();
         Assert.Equal(["settings", "cities", "zones", "fleet", "carrier"], data.Select(p => p.Key));
         Assert.Equal(["name", "cui", "street", "number", "postalCode"], data["settings"]!["company"]!.AsObject().Select(p => p.Key));
+        var vehicle = data["fleet"]!.AsArray().Select(v => v!.AsObject()).Single(v => v["id"]!.GetValue<string>() == "v1");
+        Assert.Equal(["id", "plate", "type", "cargo", "driver"], vehicle.Select(p => p.Key));
+        Assert.Equal(["l", "w", "h"], vehicle["cargo"]!.AsObject().Select(p => p.Key));
+        Assert.Null(vehicle["driver"]);
 
         var invalid = await browser.JsonAsync(HttpMethod.Put, "/api/settings", new JsonObject { ["cutoff"] = "x" });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, invalid.Status);

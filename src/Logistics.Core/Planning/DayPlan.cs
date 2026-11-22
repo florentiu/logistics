@@ -1,10 +1,6 @@
-using System.Globalization;
-using System.Text.Json.Nodes;
 using Logistics.Fleet;
-using Logistics.Geo;
 using Logistics.Orders;
 using Logistics.Settings;
-using Logistics.Shared;
 
 namespace Logistics.Planning;
 
@@ -35,29 +31,4 @@ public sealed record DayPlan(
     DateTimeOffset Now)
 {
     public bool IsConfirmed => ConfirmedAt is not null;
-
-    /// <summary>Forma din API (GET /api/plan).</summary>
-    public JsonObject ToJson()
-    {
-        var json = new JsonObject
-        {
-            ["planDate"] = Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ["window"] = new JsonObject { ["from"] = RomanianClock.At(From), ["to"] = RomanianClock.At(To) },
-            ["settings"] = Settings.ToJson(),
-            ["fleet"] = new JsonArray([.. Fleet.Select(v => (JsonNode?)v.ToJson())]),
-            ["zones"] = new JsonObject(Locations.Zones.Select(z => KeyValuePair.Create(z.Key, (JsonNode?)z.Value))),
-            ["confirmedAt"] = ConfirmedAt is { } confirmed ? RomanianClock.Of(confirmed) : null,
-            ["movesCount"] = MovesCount,
-        };
-        var plan = Plan.ToJson();
-        foreach (var key in plan.Select(p => p.Key).ToList())
-        {
-            var value = plan[key];
-            plan.Remove(key); // un nod are un singur părinte: îl mutăm, nu îl copiem
-            json[key] = value;
-        }
-        json["tomorrow"] = new JsonArray([.. Tomorrow.Select(o => (JsonNode?)o.ToJson(Now))]);
-
-        return json;
-    }
 }

@@ -25,7 +25,7 @@ public sealed class CarriersTest
         }));
         var plan = (await service.PlanAsync()).Plan;
 
-        Assert.Equal(["neplanificat", "flota", "platforma", "curier", "rapid"], plan.ToJson()["totals"]!.AsObject().Select(t => t.Key));
+        Assert.Equal(["neplanificat", "flota", "platforma", "curier", "rapid"], plan.Lanes);
         var dobrogea = plan.Orders.Where(o => o.Order.Zone == "dobrogea" && o.Is(Method.Curierat)).ToList();
         Assert.NotEmpty(dobrogea);
         foreach (var order in dobrogea)
@@ -34,7 +34,7 @@ public sealed class CarriersTest
             Assert.Equal(11.0 * order.Order.Parcels, order.Cost);
             Assert.EndsWith("→ Curier Rapid", order.Reason, StringComparison.Ordinal);
         }
-        Assert.Equal(dobrogea.Count, plan.ToJson()["totals"]!["rapid"]!["count"]!.GetValue<int>());
+        Assert.Equal(dobrogea.Count, plan.TotalsFor("rapid").Count);
         Assert.Equal("Curier Rapid", OrderTransport.Filters((await service.SettingsAsync()).Rules.Carriers)["rapid"]);
     }
 
@@ -58,7 +58,7 @@ public sealed class CarriersTest
         }));
         moved = (await service.PlanAsync()).Plan.Order(number)!;
         Assert.Equal((Method.Neplanificat, "Transportatorul ales nu mai e în Setări"), (moved.Method, moved.Reason));
-        Assert.Equal(["neplanificat", "flota", "platforma"], (await service.PlanAsync()).Plan.ToJson()["totals"]!.AsObject().Select(t => t.Key));
+        Assert.Equal(["neplanificat", "flota", "platforma"], (await service.PlanAsync()).Plan.Lanes);
     }
 
     [Fact]

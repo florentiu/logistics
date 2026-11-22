@@ -94,9 +94,9 @@ Legăturile sunt în modulele care le folosesc: `Register` din
 - **În nucleu se lucrează cu obiecte.** Repository-urile primesc și dau obiecte (`Order`,
   `Vehicle`, `PlannedOrder`, `OrderTransport` ...), iar momentele ca `DateTimeOffset` cu ora
   României. Transformarea în rânduri și înapoi o fac implementările din aplicație.
-- **JSON există doar la margini:** documentele tipizate (`SettingsDocument`, `Package`, `OrderLine`, răspunsurile Innoship și OSRM; System.Text.Json, `DocumentJson`) și
-  `ToJson()` (forma din API). Rândurile din bază le citesc implementările din aplicație, în
-  record-uri, și dau mai departe obiectele domeniului.
+- **JSON există doar la margini.** Documentele tipizate (`SettingsDocument`, `Package`, `OrderLine`,
+  răspunsurile Innoship și OSRM) folosesc System.Text.Json. Forma din API a vehiculului și a
+  planului zilnic este definită în `Logistics.Web`, în `VehicleResponse` și `DayPlanResponse`.
 - **Planul, odată făcut, doar se citește.** Tot ce ajunge din `DayPlan` e imuabil (`record` cu
   `init`, liste copiate), iar `PlanIsReadOnlyTest` verifică asta. Doar `Assignment` și `Route`
   se schimbă, în `Planner`, cât se face planul, apoi devin `PlannedOrder` și `Trip`.
@@ -141,8 +141,8 @@ dotnet test --project tests/Logistics.Core.Tests
 
 - Datele testelor sunt fixe (`tests/Support/fixtures/`, citite prin `TestData`), iar ceasul e
   oprit la 18.11.2026, 17:00.
-- Testele cu instantanee (`tests/Logistics.Core.Tests/Snapshots`, și cele din `Logistics.Web.Tests` care
-  citesc tabelele) compară rezultatul întreg, ca JSON, cu `tests/Support/snapshots/{nume}.json`.
+- Testele cu instantanee compară rezultatul întreg, ca JSON, cu `tests/Support/snapshots/{nume}.json`.
+  Instantaneele planului zilnic se verifică prin HTTP în `Logistics.Web.Tests/Feature/PlanApiTest.cs`.
   La o diferență, testul spune primul rând diferit și scrie rezultatul în `{nume}.received.json`.
   Dacă schimbi **intenționat** comportamentul, rulezi testele cu `LOGISTICS_UPDATE_SNAPSHOTS=1` și
   verifici diferența în git.
