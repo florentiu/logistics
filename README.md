@@ -28,12 +28,12 @@ unset logistics_entra_secret
 ```
 
 ```sh
-docker compose up -d postgres                     # PostgreSQL 17 pe 127.0.0.1:5434 (baza logistics)
-npm install && npm run build                      # interfața
-export ASPNETCORE_ENVIRONMENT=Development         # setările din appsettings.Development.json
-dotnet run --project src/Logistics.Web -- migrate
-dotnet run --project src/Logistics.Web            # http://localhost:5000
+npm start
 ```
+
+Comanda așteaptă ca PostgreSQL să accepte conexiuni pe `127.0.0.1:5434`, creează baza `logistics`
+dacă lipsește, pregătește interfața și aplică migrările. Aplicația pornește în `Development` la
+`http://localhost:5000`, cu șirul de conexiune din `appsettings.Development.json`.
 
 - Se intră prin contul firmei din Microsoft Entra ID. Înregistrează în Entra ID adresele locale
   `/signin-oidc` și `/signout-callback-oidc` pentru instanța de dezvoltare. Profilul din Logistics
@@ -44,8 +44,8 @@ dotnet run --project src/Logistics.Web            # http://localhost:5000
 - Numele, CUI-ul și adresa firmei se completează în Setări: apar pe foile coletelor.
 - Paginile iau interfața din `npm run build`. Cât lucrezi la ea, cu reîncărcare la fiecare
   schimbare din `Assets/`: `npm run dev` (serverul Vite, pe portul 5173) și aplicația pornită cu
-  `Vite__DevServer=http://localhost:5173 dotnet run --project src/Logistics.Web`. Pentru view-urile
-  Razor și codul C#: `dotnet watch --project src/Logistics.Web`.
+  `Vite__DevServer=http://localhost:5173 npm start`. Pentru view-urile Razor și codul C# folosește
+  `ASPNETCORE_ENVIRONMENT=Development dotnet watch --project src/Logistics.Web` după pregătirea bazei.
 - În Development, cheile Data Protection pot sta necriptate în bază (fără certificat); oriunde
   altundeva aplicația nu pornește fără certificat (vezi Instalare). Comanda `migrate` merge
   fără certificat și fără configurarea furnizorului de identitate.
@@ -553,7 +553,6 @@ tests/Logistics.Testing/        ce folosesc toate testele: instantaneele, datele
 tests/Logistics.Core.Tests/     testele nucleului, în memorie
 tests/Logistics.Web.Tests/      testele aplicației, pe PostgreSQL
 tests/Support/            datele fixe (fixtures/) și instantaneele (snapshots/)
-tests/e2e/, tests/visual/ testele în browser (navigarea, regresiile vizuale, fluxul de depozit)
 ```
 
 ## Teste
@@ -566,8 +565,7 @@ npm run build         # interfața
 ```
 
 - **CI** (`.github/workflows/ci.yml`) compilează aplicația și interfața și rulează testele .NET
-  pe PostgreSQL 17 la fiecare push și pull request. Testele Playwright nu rulează în CI, ci
-  local, înainte de push (mai jos).
+  pe PostgreSQL 17 la fiecare push și pull request.
 - Testele .NET folosesc date fixe: 3 dube și comenzile din 12–18.11.2026, în
   `tests/Support/fixtures/`, cu ceasul oprit la 18.11.2026, 17:00. Sunt doar pentru teste,
   aplicația nu le încarcă niciodată.
@@ -582,50 +580,3 @@ npm run build         # interfața
   citite din tabele (rutarea are același instantaneu ca în nucleu).
 - `tests/Logistics.Testing`: ce folosesc amândouă (datele fixe, ceasul, nucleul în memorie,
   instantaneele).
-
-Pentru testele în browser, pornește aplicația pe o bază de test. Deschide instanța cu Playwright,
-autentifică un cont de test cu rolul `admin` prin contul firmei și închide fereastra după ce ai
-intrat în Logistics. Playwright salvează sesiunea în `TestResults/browser-auth.json`. Poți folosi
-alt fișier prin `LOGISTICS_TEST_STORAGE_STATE`. Păstrează fișierul local, fiindcă include cookie-uri
-de sesiune. Dacă expiră, salvează o sesiune nouă.
-
-```sh
-npx playwright codegen --channel=chrome --save-storage=TestResults/browser-auth.json http://localhost:5000
-LOGISTICS_URL=http://localhost:5000 npm run test:e2e
-```
-
-Testul de navigare folosește Chrome și o bază de test cu comenzi pentru ziua curentă și flotă.
-
-### Regresii vizuale și fluxul de depozit
-
-Playwright compară listele Sosiri și Expedieri, dialogul de alocare a rampei și meniul pe mobil
-cu imaginile din `tests/visual/reference/`. Încărcarea și Locațiile au capturi pe tabletă și telefon.
-Testele pentru Recepție, Depozitare și Culegere verifică și
-editarea pe tabletă, derularea și confirmarea cu zona vizibilă redusă. Testul de flux verifică
-recepția cu diferențe, depozitarea pe raft, culegerea parțială și ieșirea mărfii din stoc la
-încărcarea comenzii. Testele rulează doar local, nu în CI. La eșec, trasarea Playwright și
-diferențele de imagine rămân în `TestResults/visual/` și `TestResults/warehouse-flow/`.
-
-Pornește aplicația pe o bază nouă, migrată, la `http://localhost:5319` și încarcă
-`tests/visual/seed.sql` pentru capturi. Salvează sesiunea pentru această adresă cu aceeași comandă
-Playwright, folosind un cont de test cu rolul `admin` și numele afișat „Ana Popescu” pentru
-capturile de referință. Folosește imaginea Chromium de mai jos, cu care s-au făcut
-referințele, ca să compari sau să actualizezi capturile. Pe Docker Desktop,
-`LOGISTICS_VISUAL_HOST=host.docker.internal` leagă portul aplicației din container de cel al
-gazdei, astfel încât browserul să deschidă aceeași adresă `localhost` ca sesiunea salvată
-(`tests/visual/forward-to-host.mjs`). Pe Linux folosești `--network host`.
-
-```sh
-export LOGISTICS_VISUAL_HOST=host.docker.internal
-docker run --rm --init --ipc=host --platform linux/amd64 \
-  --user "$(id -u):$(id -g)" --env HOME=/tmp --env LOGISTICS_VISUAL_HOST \
-  --volume "$PWD:/work" --workdir /work \
-  mcr.microsoft.com/playwright:v1.49.1-noble npm run test:visual
-```
-
-După capturi, încarcă `tests/visual/warehouse-flow.sql` și folosește `npm run test:warehouse`
-în aceeași comandă Docker. Încarcă din nou scriptul SQL înainte de fiecare rulare a fluxului.
-Scriptul reface avizul, comanda și stocul fictiv folosite de test.
-
-Adaugă `-- --update-snapshots` după `npm run test:visual` când o modificare de design schimbă
-intenționat referințele. Verifică imaginile actualizate înainte de commit.

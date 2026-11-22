@@ -26,4 +26,9 @@ services:
       - ./docker/postgres/data:/var/lib/postgresql/data
     ports:
       - "127.0.0.1:5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d postgres"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
     restart: unless-stopped

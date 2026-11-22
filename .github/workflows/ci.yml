@@ -2,8 +2,6 @@
 #  - aplicația .NET: compilarea cu analizoarele (avertismentele sunt erori) și toate testele,
 #    pe PostgreSQL 17
 #  - interfața: build-ul Vite
-# Testele Playwright (capturile, fluxul de depozit) și testul de navigare (tests/e2e) se rulează
-# local, nu în CI: pașii sunt în README, la „Regresii vizuale și fluxul de depozit”.
 # Pe main, dacă au trecut amândouă: deploy în producție (jobul deploy, la sfârșit).
 name: CI
 

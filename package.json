@@ -2,13 +2,11 @@
   "name": "logistics",
   "version": "0.1.0",
   "scripts": {
+    "start": "sh scripts/start-local.sh",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "routing:setup": "sh docker/osrm/setup.sh",
-    "test:e2e": "node tests/e2e/navigare.mjs",
-    "test:visual": "playwright test --config tests/visual/playwright.config.mjs theme.spec.mjs",
-    "test:warehouse": "playwright test --config tests/visual/playwright.config.mjs warehouse-flow.spec.mjs --output TestResults/warehouse-flow"
+    "routing:setup": "sh docker/osrm/setup.sh"
   },
   "repository": {
     "type": "git",
@@ -26,8 +24,6 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
-    "@playwright/test": "1.49.1",
-    "playwright-core": "^1.49.1",
     "sass": "^1.108.2",
     "vite": "^8.3.8"
   }
