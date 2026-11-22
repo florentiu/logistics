@@ -73,9 +73,8 @@ public static class SessionCookie
 
     /// <summary>
     /// La fiecare cerere, aplicația citește utilizatorul din bază și compară amprenta lui
-    /// de securitate cu cea din cookie.
-    /// Ștergerea contului din bază închide sesiunea, iar schimbarea rolului în bază se vede la
-    /// următoarea cerere. Sesiunea se închide după <see cref="MaxAge"/> de la intrare.
+    /// de securitate și rolul cu cele din cookie. Ștergerea contului sau o diferență închide
+    /// sesiunea. Sesiunea se închide și după <see cref="MaxAge"/> de la intrare.
     /// </summary>
     private static async Task ValidateAsync(CookieValidatePrincipalContext context)
     {
@@ -89,7 +88,9 @@ public static class SessionCookie
                 .SingleOrDefaultAsync(account => account.Id == id, context.HttpContext.RequestAborted).ConfigureAwait(false);
         }
 
-        if (user is null || !string.Equals(user.SecurityStamp, principal?.FindFirstValue(UserClaims.SecurityStamp), StringComparison.Ordinal))
+        if (user is null
+            || !string.Equals(user.SecurityStamp, principal?.FindFirstValue(UserClaims.SecurityStamp), StringComparison.Ordinal)
+            || !string.Equals(user.Role, principal?.FindFirstValue(ClaimTypes.Role), StringComparison.Ordinal))
         {
             context.RejectPrincipal();
             await context.HttpContext.SignOutAsync(Scheme).ConfigureAwait(false);

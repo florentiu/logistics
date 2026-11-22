@@ -70,19 +70,26 @@ public sealed partial class User(string name, string email, string role)
     internal static User Create(string name, string email, string role, DateTimeOffset now) => new(name, email, role)
     {
         NormalizedEmail = NormalizeEmail(email),
-        SecurityStamp = Convert.ToHexString(RandomNumberGenerator.GetBytes(20)),
+        SecurityStamp = NewSecurityStamp(),
         CreatedAt = now,
         UpdatedAt = now,
     };
 
     internal void UpdateProfile(string name, string email, string role, DateTimeOffset now)
     {
+        if (Role != role)
+        {
+            Role = role;
+            SecurityStamp = NewSecurityStamp();
+        }
+
         Name = name;
         Email = email;
         NormalizedEmail = NormalizeEmail(email);
-        Role = role;
         UpdatedAt = now;
     }
+
+    private static string NewSecurityStamp() => Convert.ToHexString(RandomNumberGenerator.GetBytes(20));
 
     private static string NormalizeEmail(string email) => email.Normalize().ToUpperInvariant();
 

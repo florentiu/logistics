@@ -121,7 +121,7 @@ public sealed class AuthTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ARoleChangeIsSeenAtTheNextRequest()
+    public async Task AStoredRoleDifferentFromTheCookieInvalidatesTheSession()
     {
         using var browser = app.Browser();
         await browser.LoginAsync("dispecer@example.com");
@@ -129,7 +129,9 @@ public sealed class AuthTest(TestDatabase database) : IAsyncLifetime
 
         await database.ExecuteAsync("UPDATE users SET role = 'admin' WHERE email = 'dispecer@example.com'");
 
-        Assert.Equal("dispecer@example.com admin", await WhoAmIAsync(browser));
+        using var response = await browser.GetAsync("/test/whoami");
+        Assert.Equal("/login?ReturnUrl=%2Ftest%2Fwhoami", response.RedirectsTo);
+        Assert.False(browser.IsSignedIn);
     }
 
     [Fact]

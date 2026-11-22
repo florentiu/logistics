@@ -121,7 +121,7 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task EachSignInBringsTheNameEmailAndRoleUpToDate()
+    public async Task ASignInWithAPromotionUpdatesTheProfileAndInvalidatesTheOldSession()
     {
         using var before = app.Browser();
         await Provider.SignInAsync(before, Dispatcher);
@@ -134,7 +134,27 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         var users = await UsersAsync();
         Assert.Single(users);
         Assert.Equal((1L, "Ion Ionescu-Pop", "admin"), (users[0]!["id"]!.GetValue<long>(), users[0]!["name"]!.GetValue<string>(), users[0]!["role"]!.GetValue<string>()));
-        Assert.Equal("ion.ionescu@firma.example.com admin", await WhoAmIAsync(before)); // și în sesiunea deschisă dinainte
+        using var expired = await before.GetAsync("/test/whoami");
+        Assert.Equal("/login?ReturnUrl=%2Ftest%2Fwhoami", expired.RedirectsTo);
+        Assert.False(before.IsSignedIn);
+    }
+
+    [Fact]
+    public async Task ASignInWithADemotionInvalidatesTheOldAdminSession()
+    {
+        using var before = app.Browser();
+        await Provider.SignInAsync(before, Admin);
+        Assert.Equal("ana.pop@example.com admin", await WhoAmIAsync(before));
+        var oldStamp = await database.ValueAsync<string>("SELECT security_stamp FROM users");
+
+        using var after = app.Browser();
+        await Provider.SignInAsync(after, Admin with { Roles = [User.Dispatcher] });
+
+        Assert.Equal("ana.pop@example.com dispecer", await WhoAmIAsync(after));
+        Assert.NotEqual(oldStamp, await database.ValueAsync<string>("SELECT security_stamp FROM users"));
+        using var expired = await before.GetAsync("/test/whoami");
+        Assert.Equal("/login?ReturnUrl=%2Ftest%2Fwhoami", expired.RedirectsTo);
+        Assert.False(before.IsSignedIn);
     }
 
     [Fact]
