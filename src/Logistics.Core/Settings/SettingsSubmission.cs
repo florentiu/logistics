@@ -5,7 +5,7 @@ namespace Logistics.Settings;
 
 /// <summary>
 /// Ce trimite pagina Setări, pregătit pentru verificare și salvare: textele fără spații la
-/// capete, CUI-ul fără „RO”, logo-ul de acum (nu vine din formular) și cheile transportatorilor.
+/// capete, CUI-ul fără „RO” și cheile transportatorilor.
 /// Un transportator își păstrează cheia (e în plan și în datele salvate); unul nou o primește
 /// din nume („Curier Rapid” → „curier-rapid”), iar zonele care trimiteau la cheia lui de pagină
 /// („nou:1”) trimit la cea nouă.
@@ -13,7 +13,7 @@ namespace Logistics.Settings;
 public static partial class SettingsSubmission
 {
     /// <summary>Documentul de verificat și cheile API trimise (câte una pentru fiecare transportator, în ordine; goală = neschimbată).</summary>
-    public static (SettingsDocument Settings, IReadOnlyList<string> ApiKeys) Prepare(SettingsDocument sent, CompanySettings current)
+    public static (SettingsDocument Settings, IReadOnlyList<string> ApiKeys) Prepare(SettingsDocument sent)
     {
         List<CarrierDocument> carriers = [];
         List<string> ids = [];
@@ -57,9 +57,7 @@ public static partial class SettingsSubmission
                 Cui: cui.StartsWith("RO", StringComparison.OrdinalIgnoreCase) ? cui[2..].TrimStart() : cui,
                 Street: sent.Company.Street.Trim(),
                 Number: sent.Company.Number.Trim(),
-                PostalCode: sent.Company.PostalCode.Trim(),
-                LogoFile: current.Company.LogoFile,
-                LogoVersion: current.Company.LogoVersion),
+                PostalCode: sent.Company.PostalCode.Trim()),
             SmallByZone = sent.SmallByZone.ToDictionary(z => z.Key, z => renamed.GetValueOrDefault(z.Value, z.Value)),
         };
 

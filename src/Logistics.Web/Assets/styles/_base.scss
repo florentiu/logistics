@@ -25,23 +25,6 @@ svg.icon {
   @include label;
 }
 
-// Semnul aplicației (bara de sus, autentificarea), când firma nu are logo
-.brand-mark {
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-  height: 20px;
-  padding: 0 5px;
-  font-family: $font-mono;
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.04em;
-  color: $accent-ink;
-  background: $accent;
-  border-radius: $radius;
-}
-
 // O tastă sau o scurtătură („Ctrl K”, „G C”): pe suprafață, nu pe fond închis ca <kbd> din Bootstrap
 .kbd {
   display: inline-block;

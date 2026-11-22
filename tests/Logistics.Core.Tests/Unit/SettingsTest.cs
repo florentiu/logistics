@@ -2,11 +2,10 @@ using System.Text.Json;
 using Logistics.Settings;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
-using Microsoft.Extensions.Time.Testing;
 
 namespace Logistics.Tests.Unit;
 
-/// <summary>Setările firmei: documentul și valorile lui implicite, fereastra zilei, verificarea formularului și logo-ul.</summary>
+/// <summary>Setările firmei: documentul și valorile lui implicite, fereastra zilei și verificarea formularului.</summary>
 public sealed class SettingsTest
 {
     [Fact]
@@ -89,36 +88,19 @@ public sealed class SettingsTest
     }
 
     [Fact]
-    public void TheSubmissionIsTrimmedAndKeepsTheUploadedLogo()
+    public void TheSubmissionTrimsTextAndNormalizesTheCui()
     {
-        var current = CompanySettings.Defaults().WithCompany(new Company(Name: "Firma", LogoFile: "logo-firma.png", LogoVersion: 7));
-
-        var (prepared, _) = SettingsSubmission.Prepare(Valid() with { Depot = " Brașov ", Company = new Company(Name: "  Firma Nouă ", Cui: "RO12345678") }, current);
+        var (prepared, _) = SettingsSubmission.Prepare(Valid() with { Depot = " Brașov ", Company = new Company(Name: "  Firma Nouă ", Cui: "RO12345678") });
 
         Assert.Equal("Brașov", prepared.Depot);
-        Assert.Equal(new Company(Name: "Firma Nouă", Cui: "12345678", LogoFile: "logo-firma.png", LogoVersion: 7), prepared.Company);
+        Assert.Equal(new Company(Name: "Firma Nouă", Cui: "12345678"), prepared.Company);
         Assert.Empty(Validate(prepared));
-    }
-
-    [Fact]
-    public async Task LogoChangesOnlyTheLogo()
-    {
-        var store = new SettingsStore(new InMemorySettings(), new FakeTimeProvider(DateTimeOffset.FromUnixTimeSeconds(1763478000)));
-        await store.SaveAsync(CompanySettings.Defaults().WithCompany(new Company(Name: "Firma")));
-
-        await store.SetLogoAsync("logo-firma.png");
-        var company = (await store.LoadAsync()).Company;
-        Assert.Equal(("Firma", "logo-firma.png", 1763478000L), (company.Name, company.LogoFile, company.LogoVersion));
-
-        await store.SetLogoAsync("");
-        Assert.False((await store.LoadAsync()).Company.HasLogo);
-        Assert.Equal(0, (await store.LoadAsync()).Company.LogoVersion);
     }
 
     [Fact]
     public async Task WhatIsSavedIsReadBackAndAResetGoesBackToTheDefaults()
     {
-        var store = new SettingsStore(new InMemorySettings(), new FakeTimeProvider());
+        var store = new SettingsStore(new InMemorySettings());
         var saved = CompanySettings.From(Valid() with { Depot = "Brașov", MaxDetourKm = 20 });
 
         await store.SaveAsync(saved);

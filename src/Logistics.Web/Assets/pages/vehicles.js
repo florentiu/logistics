@@ -127,12 +127,8 @@ export async function mount(root, page) {
       .sort((a, b) => b.l * b.w * b.h - a.l * a.w * a.h)
       .map((parcel) => ({ ...parcel, id: order.id, stop: order.stop })));
     const loadKey = JSON.stringify([vehicle.cargo, packages.map(({ id, stop, l, w, h }) => [id, stop, l, w, h])]);
-    const company = plan.settings.company;
-    const branding = {
-      name: company.name,
-      logoUrl: company.logoFile ? url(`company-logo?v=${company.logoVersion}`) : null,
-    };
-    const vehicleKey = JSON.stringify([vehicle.id, vehicle.plate, vehicle.cargo, branding]);
+    const companyName = plan.settings.company.name;
+    const vehicleKey = JSON.stringify([vehicle.id, vehicle.plate, vehicle.cargo, companyName]);
 
     if (!view && !unavailable) {
       try {
@@ -142,7 +138,7 @@ export async function mount(root, page) {
       }
     }
     if (view && shownVehicle !== vehicleKey) {
-      view.setVehicle(vehicle, branding, camera);
+      view.setVehicle(vehicle, companyName, camera);
       shownVehicle = vehicleKey;
     }
     if (shownLoad !== loadKey) {

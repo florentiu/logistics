@@ -49,7 +49,7 @@ lui sau de mai sus, sau dacă apare un namespace nou fără strat.
 | Namespace | Ce face |
 |---|---|
 | `Logistics.Planning` | `PlanService` (planul de azi: calcul, mutări, confirmare) → `DayPlan` (ziua: fereastra, setările, confirmarea, mâine) → `Plan` (ce a hotărât planificarea) → `PlannedOrder` (comanda gata hotărâtă) și `Trip` (cursa gata făcută). `Planner` (propunerea și costurile), `FleetRoutes` (cursele flotei, regulă cu regulă), `Assignment` (comanda în lucru), `Route` (cursa în lucru, 2-opt), `TransportLookup` (transportul oricărei comenzi și filtrul din pagina Comenzi), `MoveTarget` (mutarea dispecerului), `PlanItem` (un rând al planului confirmat), `IPlanObserver` (cine află de un plan confirmat) |
-| `Logistics.Settings` | `CompanySettings` (programul zilei, depozitul, regulile, firma; `WindowFor(zi)`), `PlanningRules` (pragurile din Setări), `Depot`, `Company` (datele firmei, logo-ul, regula CUI-ului), `SettingsDocument` (forma din API și din bază, cu valorile implicite), `SettingsSubmission` (ce trimite pagina Setări, pregătit) și `SettingsValidator` (regulile, FluentValidation), `SettingsStore` (citește, salvează, resetează, pune logo-ul), `ISettingsRepository` |
+| `Logistics.Settings` | `CompanySettings` (programul zilei, depozitul, regulile, firma; `WindowFor(zi)`), `PlanningRules` (pragurile din Setări), `Depot`, `Company` (datele firmei și regula CUI-ului), `SettingsDocument` (forma din API și din bază, cu valorile implicite), `SettingsSubmission` (ce trimite pagina Setări, pregătit) și `SettingsValidator` (regulile, FluentValidation), `SettingsStore` (citește, salvează, resetează), `ISettingsRepository` |
 | `Logistics.Transport` | `Method` (neplanificat, flota, curierat), `Carrier` și `Carriers` (transportatorii firmei, din Setări; tot de aici vin coloanele planului), `InnoshipOptions` (ce cere integrarea Innoship, fără cheia API), `OrderTransport` (ce știm despre transportul unei comenzi) |
 | `Logistics.History` | `HistoryLog` (cine a făcut o acțiune și când; o citește pe zile), `Entry` (o acțiune, cu valorile de atunci și textul ei), `HistoryAction`, `IHistoryRepository`. Scriu în el planificarea, foile, expedierile, sosirile, depozitul și încărcarea |
 | `Logistics.Labels` | `ParcelLabels` (foile unei comenzi sau curse), `ParcelLabel` (foaia unui colet), `Recipient`, `Sender`, `TransportBlock`, `Content` (blocurile ei), `LabelFactory`, `LabelTransport`, `UitRequirement` (căsuța „UIT necesar”), `QrSvg` (codul QR, cu QRCoder), `LabelCorrections` și `CorrectionForm` (corecturile de mână, verificate și citite în tipul câmpului), `LabelField`, `ParcelList` (coletele zilei pe transport), `ParcelCode` (CMD-30337-03) |
@@ -131,7 +131,7 @@ Legăturile sunt în modulele care le folosesc: `Register` din
   Controllerul le transformă în coduri HTTP.
 - **Adresele sunt în engleză** (`/orders?method=…&date=…`, `/labels/parcel/{nr}/{n}`,
   `/api/plan/moves`). Textele pentru utilizator sunt în română. Nu apar nume de clienți sau
-  furnizori; tot ce ține de firmă (nume, logo, depozit) vine din Setări.
+  furnizori; numele firmei și depozitul vin din Setări.
 
 ## Testele
 

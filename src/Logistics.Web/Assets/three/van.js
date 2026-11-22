@@ -91,14 +91,6 @@ function brandMesh(text, width) {
   );
 }
 
-// Plan pentru logo: textura vine după încărcare (până atunci e invizibil)
-function logoMesh() {
-  return new THREE.Mesh(
-    new THREE.PlaneGeometry(1, 1),
-    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
-  );
-}
-
 function wheel(x, z, side, half) {
   const group = new THREE.Group();
   const tire = shadows(new THREE.Mesh(new THREE.CylinderGeometry(WHEEL_R, WHEEL_R, 0.23, 36), new THREE.MeshStandardMaterial({ color: 0x15181d, roughness: 0.95 })));
@@ -115,10 +107,10 @@ function wheel(x, z, side, half) {
 }
 
 /**
- * @param {{ L: number, W: number, H: number, plate: string, brand?: string, logoUrl?: string|null }} options
- *        dimensiunile spațiului de încărcare (m), numărul, numele firmei și logo-ul (din Setări)
+ * @param {{ L: number, W: number, H: number, plate: string, brand?: string }} options
+ *        dimensiunile spațiului de încărcare (m), numărul de înmatriculare și numele firmei
  */
-export function createVan({ L, W, H, plate, brand = "", logoUrl = null }) {
+export function createVan({ L, W, H, plate, brand = "" }) {
   const group = new THREE.Group();
 
   const Wb = W + 0.14 - 2 * BEVEL; // lățimea caroseriei (fără rotunjire)
@@ -241,37 +233,15 @@ export function createVan({ L, W, H, plate, brand = "", logoUrl = null }) {
   ].map(([x, y]) => new THREE.Vector3(x, y, half + 0.006));
   group.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(door), new THREE.LineBasicMaterial({ color: 0x8a93a6 })));
 
-  // ---------- Logo-ul firmei (sau numele ei) pe laterale ----------
-  const maxW = Math.min(2.4, L * 0.55);
-  const maxH = H * 0.55;
-  const marks = [-1, 1].map((side) => {
-    const mark = logoUrl ? logoMesh() : brandMesh(brand.toUpperCase(), maxW);
+  // ---------- Numele firmei pe laterale ----------
+  const brandWidth = Math.min(2.4, L * 0.55);
+  const brandText = brand.toUpperCase();
+  for (const side of [-1, 1]) {
+    const mark = brandMesh(brandText, brandWidth);
     mark.position.set(-0.35, FLOOR + H * 0.6, side * (half + 0.008));
     if (side < 0) mark.rotation.y = Math.PI;
     mark.renderOrder = 3;
     group.add(mark);
-    return mark;
-  });
-
-  // logo-ul se încarcă o dată și se pune pe ambele laterale, la proporția lui
-  if (logoUrl) {
-    new THREE.TextureLoader().load(logoUrl, (texture) => {
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = 4;
-      const aspect = texture.image.width / texture.image.height;
-      let w = maxW;
-      let h = w / aspect;
-      if (h > maxH) {
-        h = maxH;
-        w = h * aspect;
-      }
-      for (const mark of marks) {
-        mark.scale.set(w, h, 1);
-        mark.material.map = texture;
-        mark.material.opacity = 1;
-        mark.material.needsUpdate = true;
-      }
-    });
   }
 
   // ---------- Roți ----------

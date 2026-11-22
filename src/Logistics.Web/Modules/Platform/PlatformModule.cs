@@ -7,11 +7,11 @@ namespace Logistics.Web.Modules.Platform;
 
 /// <summary>
 /// Platforma: ce are orice firmă, oricare i-ar fi modulele. Căutarea și excepțiile din bara de
-/// sus, Setările, logo-ul firmei și adaptoarele comune (setările, HTTP). Nu poate fi oprită.
+/// sus, Setările și adaptoarele comune (setările, HTTP). Nu poate fi oprită.
 /// </summary>
 public sealed class PlatformModule : Module
 {
-    /// <summary>Setări, logo: doar administratorul.</summary>
+    /// <summary>Schimbarea setărilor este rezervată administratorului.</summary>
     public const string ChangeSettings = "setari.schimba";
 
     public override string Id => "platform";
@@ -27,7 +27,6 @@ public sealed class PlatformModule : Module
     {
         services.AddScoped<SettingsStore>();
         services.AddSingleton<SettingsValidator>();
-        services.AddSingleton<LogoFiles>();
         services.AddHttpClient(IntegrationsClient, client => client.Timeout = TimeSpan.FromSeconds(30))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(5) });
         services.AddScoped<IUrlGenerator, AppUrls>();

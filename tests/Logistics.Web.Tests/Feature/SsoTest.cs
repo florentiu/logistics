@@ -38,7 +38,7 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         var page = await (await browser.GetAsync("/login?ReturnUrl=%2Fhistory")).Content.ReadAsStringAsync();
         Assert.Contains("<form action=\"/login/sso?ReturnUrl=%2Fhistory\" method=\"post\">", page, StringComparison.Ordinal);
         Assert.Contains("Intră cu contul firmei", page, StringComparison.Ordinal);
-        Assert.Contains("Accesul ți-l dă IT-ul firmei.", page, StringComparison.Ordinal);
+        Assert.Contains("Pentru acces, contactează echipa IT a companiei.", page, StringComparison.Ordinal);
         Assert.DoesNotContain("type=\"password\"", page, StringComparison.Ordinal);
 
         // nu există intrare cu emailul și parola: o adresă necunoscută, deci tot la login

@@ -46,7 +46,7 @@ public sealed class InMemoryCore
         return new PlanService(
             Orders,
             new InMemoryFleet(TestData.Fleet()),
-            new SettingsStore(Settings, clock),
+            new SettingsStore(Settings),
             Plans,
             new EstimatedRoads(),
             clock,
@@ -56,7 +56,7 @@ public sealed class InMemoryCore
 
     /// <summary>Expedierile, în <see cref="Shipments"/> (aceleași pentru toată durata testului).</summary>
     public ShippingService Shipping(TimeProvider clock) =>
-        new(Shipments, new InMemoryUnitOfWork(), HistoryOn(clock), clock, new FixedUser(User), Gateways, Orders, new SettingsStore(Settings, clock));
+        new(Shipments, new InMemoryUnitOfWork(), HistoryOn(clock), clock, new FixedUser(User), Gateways, Orders, new SettingsStore(Settings));
 
     /// <summary>Foile coletelor, pe planul serviciului dat, cu corecturile din <see cref="Overrides"/>.</summary>
     public ParcelLabels Labels(PlanService planning) =>

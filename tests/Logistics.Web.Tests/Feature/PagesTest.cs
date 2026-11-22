@@ -32,7 +32,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
     public async Task GuestSeesOnlyTheLoginPage()
     {
         using var browser = app.Browser();
-        foreach (var page in new[] { "/", "/settings" }) // logo-ul se vede și fără cont (SettingsApiTest)
+        foreach (var page in new[] { "/", "/settings" })
         {
             Assert.Equal("/login?ReturnUrl=" + Uri.EscapeDataString(page), (await browser.GetAsync(page)).RedirectsTo);
         }
@@ -65,15 +65,10 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
     public async Task TheLoginPageShowsTheCompany()
     {
         using var browser = app.Browser();
-        Assert.Matches("<span class=\"brand-mark\">Logistics</span>\\s*</div>", await TextAsync(browser, "/login")); // fără nume
+        Assert.DoesNotContain("auth-brand", await TextAsync(browser, "/login"), StringComparison.Ordinal);
 
         await CompanyAsync(new Company(Name: "Firma Test SRL"));
-        Assert.Contains("<span class=\"brand-mark\">Logistics</span>Firma Test SRL", await TextAsync(browser, "/login"), StringComparison.Ordinal);
-
-        await CompanyAsync(new Company(Name: "Firma Test SRL", LogoFile: "logo-firma.png", LogoVersion: 7));
-        Assert.Contains("<img src=\"/company-logo?v=7\" alt=\"Firma Test SRL\">", await TextAsync(browser, "/login"), StringComparison.Ordinal);
-        await CompanyAsync(new Company(LogoFile: "logo-firma.png", LogoVersion: 7));
-        Assert.Contains("<img src=\"/company-logo?v=7\" alt=\"Logo\">", await TextAsync(browser, "/login"), StringComparison.Ordinal);
+        Assert.Contains("<div class=\"auth-brand\">Firma Test SRL</div>", await TextAsync(browser, "/login"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -221,15 +216,10 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
             Assert.DoesNotContain("data-ref=\"phase\"", html); // etapa zilei nu mai e dublată în pagini
         }
 
-        // Antetul afișează numele firmei, inclusiv când are o siglă configurată.
         var shell = Between(await TextAsync(browser, "/settings"), "id=\"shell\"", "class=\"shell-sections\"");
         Assert.Contains("aria-label=\"Panou principal · Firma Test SRL\" title=\"Panou principal · G A\"", shell);
         Assert.Contains("<span class=\"shell-company\" aria-hidden=\"true\">Firma Test SRL</span>", shell);
         Assert.DoesNotContain("brand-mark", shell, StringComparison.Ordinal);
-        await CompanyAsync(new Company(Name: "Firma Test SRL", LogoFile: "logo-firma.png", LogoVersion: 3));
-        var shellWithLogoConfigured = Between(await TextAsync(browser, "/settings"), "id=\"shell\"", "class=\"shell-sections\"");
-        Assert.Contains("<span class=\"shell-company\" aria-hidden=\"true\">Firma Test SRL</span>", shellWithLogoConfigured);
-        Assert.DoesNotContain("company-logo", shellWithLogoConfigured, StringComparison.Ordinal);
     }
 
     [Fact]

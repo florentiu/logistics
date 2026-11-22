@@ -40,7 +40,7 @@ public sealed class LoadingServiceTest : IAsyncLifetime
         OrderRow("CMD-5", [("SKU-1", 1)]),
     ]);
 
-    public LoadingServiceTest() => settings = new SettingsStore(new InMemorySettings(), clock);
+    public LoadingServiceTest() => settings = new SettingsStore(new InMemorySettings());
 
     public async ValueTask InitializeAsync()
     {

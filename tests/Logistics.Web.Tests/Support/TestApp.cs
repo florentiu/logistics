@@ -46,9 +46,6 @@ public sealed class TestApp(
 
     public const string ThemeStyle = "assets/theme-test.css";
 
-    /// <summary>Fișierele aplicației (logo-ul), într-un folder doar al testului.</summary>
-    public string Storage { get; } = Directory.CreateTempSubdirectory("logistics-test-").FullName;
-
     /// <summary><c>wwwroot</c>-ul aplicației, într-un folder doar al testului: interfața făcută de Vite (<see cref="Vite"/>), doar manifestul și stilul.</summary>
     public string WebRoot { get; } = ViteBuild();
 
@@ -94,12 +91,9 @@ public sealed class TestApp(
     {
         await base.DisposeAsync();
         ownProvider?.Dispose();
-        foreach (var folder in new[] { Storage, WebRoot })
+        if (Directory.Exists(WebRoot))
         {
-            if (Directory.Exists(folder))
-            {
-                Directory.Delete(folder, recursive: true);
-            }
+            Directory.Delete(WebRoot, recursive: true);
         }
     }
 
@@ -127,7 +121,6 @@ public sealed class TestApp(
         builder.UseSetting($"ConnectionStrings:{DatabaseServices.ConnectionName}", TestDatabase.ConnectionString);
         // serverul de rutare nu răspunde în teste: planul folosește distanțele estimate
         builder.UseSetting(PlanningModule.OsrmSetting, "http://127.0.0.1:9");
-        builder.UseSetting(LogoFiles.StorageSetting, Storage);
         builder.UseWebRoot(WebRoot);
         // fără serverul Vite, chiar dacă mediul îl cere: interfața din manifest
         builder.UseSetting(Vite.DevServerSetting, "");

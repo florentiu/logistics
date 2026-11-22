@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
 using Logistics.Settings;
 using Logistics.Web.Tests.Support;
@@ -7,13 +6,12 @@ using Logistics.Web.Tests.Support;
 namespace Logistics.Web.Tests.Feature;
 
 /// <summary>
-/// API-ul Setărilor și logo-ul firmei, prin HTTP: forma documentului, verificarea câmpurilor,
-/// cine vede (dispecerul) și cine schimbă (administratorul), cheia API a integrării, logo-ul.
+/// API-ul Setărilor, prin HTTP: forma documentului, verificarea câmpurilor, cine vede
+/// (dispecerul) și cine schimbă (administratorul), cheia API a integrării.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
 {
-
     private readonly TestApp app = new();
 
     public async ValueTask InitializeAsync()
@@ -32,6 +30,7 @@ public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
 
         var data = (await browser.JsonAsync(HttpMethod.Get, "/api/settings")).Body!.AsObject();
         Assert.Equal(["settings", "cities", "zones", "fleet", "carrier"], data.Select(p => p.Key));
+        Assert.Equal(["name", "cui", "street", "number", "postalCode"], data["settings"]!["company"]!.AsObject().Select(p => p.Key));
 
         var invalid = await browser.JsonAsync(HttpMethod.Put, "/api/settings", new JsonObject { ["cutoff"] = "x" });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, invalid.Status);
@@ -58,14 +57,12 @@ public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
         using var browser = await LoginAsync("dispecer@example.com");
 
         Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Get, "/api/settings")).Status);
-        foreach (var (method, path) in new[] { (HttpMethod.Put, "/api/settings"), (HttpMethod.Delete, "/api/settings"), (HttpMethod.Delete, "/api/settings/logo") })
+        foreach (var method in new[] { HttpMethod.Put, HttpMethod.Delete })
         {
-            var refused = await browser.JsonAsync(method, path, ValidSettings());
+            var refused = await browser.JsonAsync(method, "/api/settings", ValidSettings());
             Assert.Equal(HttpStatusCode.Forbidden, refused.Status);
             Assert.Equal(403, refused.Body!["status"]!.GetValue<int>()); // ProblemDetails
         }
-        using var logo = new MultipartFormDataContent { { new ByteArrayContent([0x89, 0x50, 0x4E, 0x47]), "logo", "logo.png" } };
-        Assert.Equal(HttpStatusCode.Forbidden, (await browser.SendAsync(HttpMethod.Post, "/api/settings/logo", logo)).Status);
     }
 
     [Fact]
@@ -113,56 +110,6 @@ public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Put, "/api/settings", again)).Status);
     }
 
-    [Fact]
-    public async Task TheLogoIsCheckedStoredAndServed()
-    {
-        using var browser = await LoginAsync("admin@example.com");
-
-        var uploaded = await UploadAsync(browser, Png(120, 40), "logo.png");
-        Assert.Equal(HttpStatusCode.OK, uploaded.Status);
-        var company = uploaded.Body!["settings"]!["company"]!;
-        Assert.Equal("logo-firma.png", company["logoFile"]!.GetValue<string>());
-        Assert.True(company["logoVersion"]!.GetValue<long>() > 0);
-
-        var served = await browser.GetAsync("/company-logo?v=" + company["logoVersion"]);
-        Assert.Equal(HttpStatusCode.OK, served.StatusCode);
-        Assert.Equal("image/png", served.Content.Headers.ContentType?.MediaType);
-        Assert.Equal("nosniff", served.Headers.GetValues("X-Content-Type-Options").Single());
-        Assert.Equal(Png(120, 40), await served.Content.ReadAsByteArrayAsync());
-
-        Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Delete, "/api/settings/logo")).Status);
-        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/company-logo")).StatusCode);
-        Assert.Empty(Directory.EnumerateFiles(app.Storage, "*", SearchOption.AllDirectories));
-    }
-
-    [Fact]
-    public async Task AWrongLogoIsRefusedWithTheReason()
-    {
-        using var browser = await LoginAsync("admin@example.com");
-
-        Assert.Equal("Logo-ul trebuie să fie PNG, JPG sau WebP.", await ErrorAsync(browser, "GIF89a fals"u8.ToArray(), "logo.png"));
-        Assert.Equal("Imaginea e prea mare (cel mult 4000 × 4000 px).", await ErrorAsync(browser, Png(4001, 10), "logo.png"));
-        Assert.Equal("Imaginea e prea mare (cel mult 2 MB).", await ErrorAsync(browser, [.. Png(10, 10), .. new byte[2 * 1024 * 1024]], "logo.png"));
-        Assert.Equal("Alege o imagine.", await ErrorAsync(browser, [], "logo.png"));
-        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/company-logo")).StatusCode);
-    }
-
-    [Fact]
-    public async Task TheLogoIsServedWithoutAnAccountForTheLoginPage()
-    {
-        using var guest = app.Browser();
-        Assert.Equal(HttpStatusCode.NotFound, (await guest.GetAsync("/company-logo")).StatusCode); // fără logo: 404, nu login
-
-        using var admin = await LoginAsync("admin@example.com");
-        var version = (await UploadAsync(admin, Png(120, 40), "logo.png")).Body!["settings"]!["company"]!["logoVersion"];
-
-        Assert.Contains($"<img src=\"/company-logo?v={version}\"", await (await guest.GetAsync("/login")).Content.ReadAsStringAsync(), StringComparison.Ordinal);
-        var served = await guest.GetAsync("/company-logo?v=" + version);
-        Assert.Equal(HttpStatusCode.OK, served.StatusCode);
-        Assert.Equal("image/png", served.Content.Headers.ContentType?.MediaType);
-        Assert.Equal(Png(120, 40), await served.Content.ReadAsByteArrayAsync());
-    }
-
     private async Task<TestBrowser> LoginAsync(string email)
     {
         var browser = app.Browser();
@@ -184,33 +131,5 @@ public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
         curier["options"] = new JsonObject { ["location"] = "DEP-1", ["courierId"] = null, ["serviceId"] = 1 };
 
         return settings;
-    }
-
-    private static Task<JsonAnswer> UploadAsync(TestBrowser browser, byte[] image, string name)
-    {
-        var form = new MultipartFormDataContent();
-        var file = new ByteArrayContent(image);
-        file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
-        form.Add(file, "logo", name);
-
-        return browser.SendAsync(HttpMethod.Post, "/api/settings/logo", form);
-    }
-
-    private static async Task<string> ErrorAsync(TestBrowser browser, byte[] image, string name)
-    {
-        var answer = await UploadAsync(browser, image, name);
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, answer.Status);
-
-        return answer.Body!["detail"]!.GetValue<string>();
-    }
-
-    // un PNG minim: semnătura și antetul IHDR cu lățimea și înălțimea
-    private static byte[] Png(int width, int height)
-    {
-        byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, (byte)'I', (byte)'H', (byte)'D', (byte)'R', 0, 0, 0, 0, 0, 0, 0, 0, 8, 6, 0, 0, 0];
-        System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(png.AsSpan(16), width);
-        System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(png.AsSpan(20), height);
-
-        return png;
     }
 }

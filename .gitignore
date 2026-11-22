@@ -11,8 +11,7 @@ TestResults/
 # rezultatul unui test care diferă de instantaneul lui (tests/Support/snapshots)
 *.received.json
 
-# Date locale: fișierele aplicației (logo-ul), rutarea, baza
-/src/Logistics.Web/storage/
+# Date locale: rutarea și baza de date
 /docker/osrm/data/
 /docker/postgres/data/
 

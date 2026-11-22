@@ -29,7 +29,7 @@ public sealed class DbCore(Database database)
         return new PlanService(
             new DbOrderRepository(database, NullLogger<DbOrderRepository>.Instance),
             new DbFleetRepository(database),
-            Settings(clock),
+            Settings(),
             Plans,
             new EstimatedRoads(),
             clock,
@@ -42,9 +42,9 @@ public sealed class DbCore(Database database)
     public TransportLookup Lookup => new(Plans);
 
     public ShippingService Shipping(TimeProvider clock) =>
-        new(new DbShipmentRepository(database), database, HistoryOn(clock), clock, new FixedUser(InMemoryCore.User), new Gateways(), new DbOrderRepository(database, NullLogger<DbOrderRepository>.Instance), Settings(clock));
+        new(new DbShipmentRepository(database), database, HistoryOn(clock), clock, new FixedUser(InMemoryCore.User), new Gateways(), new DbOrderRepository(database, NullLogger<DbOrderRepository>.Instance), Settings());
 
-    private SettingsStore Settings(TimeProvider clock) => new(new DbSettingsRepository(database), clock);
+    private SettingsStore Settings() => new(new DbSettingsRepository(database));
 
     private HistoryLog HistoryOn(TimeProvider clock) => new(new DbHistoryRepository(database), clock, new FixedUser(InMemoryCore.User));
 }

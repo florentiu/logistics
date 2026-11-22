@@ -21,7 +21,7 @@ const PAGES = import.meta.glob("./pages/*.js");
 const pageModule = (name) => PAGES[`./pages/${name}.js`];
 
 // Adrese care nu sunt pagini cu layout: API, foi de print, descărcări, autentificare
-const OUTSIDE = /^(api|labels\/(order|trip|parcel)|company-logo|login|logout)(\/|$)/;
+const OUTSIDE = /^(api|labels\/(order|trip|parcel)|login|logout)(\/|$)/;
 
 const SHOW_PROGRESS_AFTER_MS = 120;
 
@@ -120,8 +120,8 @@ function rememberScroll() {
 
 /**
  * Pune în pagină conținutul, titlul, bara de sus, taburile și tema din documentul primit.
- * Bara de sus și taburile vin întregi de la server: secțiunea și pagina curentă, firma
- * (logo-ul se poate schimba din Setări), panoul cu toate paginile (închis).
+ * Bara de sus și taburile vin întregi de la server: secțiunea și pagina curentă, numele firmei
+ * și panoul cu toate paginile (închis).
  */
 function swap(doc, scroll) {
   const content = document.getElementById("content");

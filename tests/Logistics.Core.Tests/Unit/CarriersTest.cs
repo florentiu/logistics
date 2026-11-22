@@ -79,7 +79,7 @@ public sealed class CarriersTest
             SmallByZone = Zones(("banat", "nou:1")), // zona trimite deja la cel nou
         };
 
-        var (prepared, _) = SettingsSubmission.Prepare(sent, current);
+        var (prepared, _) = SettingsSubmission.Prepare(sent);
 
         Assert.Empty(new SettingsValidator().Validate(prepared).Errors);
         Assert.Equal(["platforma", "curier", "curier-rapid", "curier-rapid-2", "t-flota"], prepared.Carriers.Select(c => c.Id));
@@ -87,7 +87,7 @@ public sealed class CarriersTest
         Assert.Equal("curier-rapid", prepared.SmallByZone["banat"]);
         Assert.Equal([3, 4, 5], prepared.Carriers.Skip(2).Select(c => c.Color)); // culoarea aleasă sau una după poziție
 
-        var none = SettingsSubmission.Prepare(sent with { Carriers = [] }, current).Settings;
+        var none = SettingsSubmission.Prepare(sent with { Carriers = [] }).Settings;
         Assert.Equal("Adaugă cel puțin un transportator.", new SettingsValidator().Validate(none).Errors.First(e => e.PropertyName == "Carriers").ErrorMessage);
     }
 
@@ -102,7 +102,7 @@ public sealed class CarriersTest
             SmallByZone = Geo.Locations.Zones.Keys.ToDictionary(zone => zone, _ => "platforma"),
         };
 
-        var (prepared, keys) = SettingsSubmission.Prepare(sent, current);
+        var (prepared, keys) = SettingsSubmission.Prepare(sent);
 
         Assert.Equal(["cheie"], keys);
         Assert.Null(prepared.Carriers[0].ApiKey);

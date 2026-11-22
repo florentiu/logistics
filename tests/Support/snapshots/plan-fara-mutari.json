@@ -35,9 +35,7 @@
             "cui": "",
             "street": "",
             "number": "",
-            "postalCode": "",
-            "logoFile": "",
-            "logoVersion": 0
+            "postalCode": ""
         },
         "smallByZone": {
             "bucuresti-ilfov": "curier",

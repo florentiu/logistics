@@ -9,7 +9,7 @@ namespace Logistics.Web.Shell;
 /// dată pe pagină, în layout.
 /// </summary>
 /// <param name="Navigation">Secțiunile și paginile modulelor pornite.</param>
-/// <param name="Company">Firma (din Setări): logo-ul și numele.</param>
+/// <param name="Company">Firma din Setări.</param>
 /// <param name="User">Cine e în cont.</param>
 /// <param name="Modules">Modulele pornite, pentru linkurile din JavaScript (<c>&lt;meta name="modules"&gt;</c>).</param>
 /// <param name="StatusProviders">Ce pun modulele pornite în bara de status (<c>Assets/status/&lt;nume&gt;.js</c>).</param>

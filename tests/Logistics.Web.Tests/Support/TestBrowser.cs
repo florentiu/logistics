@@ -85,14 +85,13 @@ public sealed class TestBrowser(TestApp app) : IDisposable
     /// O cerere către API, ca din JavaScript-ul paginilor (<c>http()</c> din Assets/app/format.js):
     /// cu tokenul antiforgery în antet și corpul JSON.
     /// </summary>
-    public Task<JsonAnswer> JsonAsync(HttpMethod method, string path, JsonNode? body = null) =>
-        SendAsync(method, path, body is null ? null : new StringContent(body.ToJsonString(), System.Text.Encoding.UTF8, "application/json"));
-
-    /// <summary>Ca <see cref="JsonAsync"/>, cu alt corp (de exemplu un fișier, multipart).</summary>
-    public async Task<JsonAnswer> SendAsync(HttpMethod method, string path, HttpContent? content)
+    public async Task<JsonAnswer> JsonAsync(HttpMethod method, string path, JsonNode? body = null)
     {
         Forget();
-        using var request = new HttpRequestMessage(method, path) { Content = content };
+        using var request = new HttpRequestMessage(method, path)
+        {
+            Content = body is null ? null : new StringContent(body.ToJsonString(), System.Text.Encoding.UTF8, "application/json"),
+        };
         request.Headers.Add(HeaderNames.Accept, "application/json");
         if (method != HttpMethod.Get)
         {

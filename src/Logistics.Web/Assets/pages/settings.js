@@ -1,7 +1,6 @@
-import { api, problem, refresh } from "../app/store.js";
+import { api, refresh } from "../app/store.js";
 import { fitEditorViewport } from "../app/editor-viewport.js";
-import { toast } from "../app/toast.js";
-import { count, hasModule, http, m3, num, setCarriers, url } from "../app/format.js";
+import { count, hasModule, m3, num, setCarriers } from "../app/format.js";
 import { delegate, refs } from "../app/dom.js";
 import { html, setHtml } from "../app/html.js";
 
@@ -31,19 +30,6 @@ const section = (id, title, content, action = "") => html`
     </header>
     ${content}
   </section>`;
-
-// Logo-ul se actualizează imediat, separat de celelalte câmpuri din secțiune.
-function logoBlock(company, canEdit) {
-  const hasLogo = Boolean(company.logoFile);
-  return html`
-    <div class="logo-preview">${hasLogo ? html`<img src="${url(`company-logo?v=${company.logoVersion}`)}" alt="Logo ${company.name}">` : html`<span class="text-body-secondary small">Niciun logo</span>`}</div>
-    ${canEdit ? html`<div class="logo-controls">
-      <label class="form-label" for="logo-file">Logo pentru autentificare și vehicule</label>
-      <input type="file" class="form-control form-control-sm" id="logo-file" accept="image/png,image/jpeg,image/webp" data-action="logo-upload">
-      <div class="form-text">PNG, JPG sau WebP, cel mult 2 MB. Logo-ul se salvează la încărcare.</div>
-      ${hasLogo ? html`<button type="button" class="btn btn-sm btn-outline-danger mt-2" data-action="logo-remove">Șterge logo-ul</button>` : ""}
-    </div>` : ""}`;
-}
 
 function carrierCard(carrier, index, options, canEdit) {
   const prefix = `carriers[${index}]`;
@@ -208,16 +194,13 @@ export async function mount(form, page) {
         ${field("depot", "Depozit (de unde pleacă mașinile)",
           html`<select class="form-select" id="f-depot" name="depot">${cities.map((city) => html`<option${city === s.depot ? html` selected` : ""}>${city}</option>`)}</select>`)}
       `))}
-      ${section("firma", "Firmă", html`
-        <div class="app-card-body border-bottom logo-field" data-ref="logo">${logoBlock(s.company, canEdit)}</div>
-        ${fields(html`
-          ${field("company.name", "Denumirea firmei", text("company.name", s.company.name, html`required`))}
-          ${field("company.cui", "CUI (fără RO)", text("company.cui", s.company.cui, html`inputmode="numeric"`), "Apare la expeditor, pe foile coletelor.")}
-          ${field("company.street", "Strada depozitului", text("company.street", s.company.street), `Locul de plecare este ${s.depot}.`)}
-          ${field("company.number", "Număr", text("company.number", s.company.number))}
-          ${field("company.postalCode", "Cod poștal", text("company.postalCode", s.company.postalCode, html`inputmode="numeric"`))}
-        `)}
-      `)}
+      ${section("firma", "Firmă", fields(html`
+        ${field("company.name", "Denumirea firmei", text("company.name", s.company.name, html`required`))}
+        ${field("company.cui", "CUI (fără RO)", text("company.cui", s.company.cui, html`inputmode="numeric"`), "Apare la expeditor, pe foile coletelor.")}
+        ${field("company.street", "Strada depozitului", text("company.street", s.company.street), `Locul de plecare este ${s.depot}.`)}
+        ${field("company.number", "Număr", text("company.number", s.company.number))}
+        ${field("company.postalCode", "Cod poștal", text("company.postalCode", s.company.postalCode, html`inputmode="numeric"`))}
+      `))}
       ${section("reguli", "Reguli de planificare", fields(html`
         ${field("bigParcels", "Comandă mare de la (cutii)", number("bigParcels", s.bigParcels), "Comenzile cu palet sunt mereu mari.")}
         ${field("bigM3", "Comandă mare de la (m³)", number("bigM3", s.bigM3, "0.1"))}
@@ -348,37 +331,6 @@ export async function mount(form, page) {
     }
   }
 
-  async function changeLogo(method, file) {
-    if (!canEdit || !data || pending) return;
-    pending = true;
-    actions();
-    try {
-      let result;
-      if (file) {
-        const body = new FormData();
-        body.append("logo", file);
-        const response = await http("api/settings/logo", { method, body, headers: { Accept: "application/json" } });
-        result = await response.json().catch(() => ({}));
-        if (!response.ok) throw problem(response.status, result);
-      } else {
-        result = await api(method, "api/settings/logo");
-      }
-      if (page.disposed) return;
-      const { logoFile, logoVersion } = result.settings.company;
-      Object.assign(data.settings.company, { logoFile, logoVersion });
-      setHtml(els.logo, logoBlock(data.settings.company, canEdit));
-      refresh();
-      toast(file ? "Logo-ul a fost încărcat." : "Logo-ul a fost șters.");
-    } catch (error) {
-      const input = els.logo.querySelector('[type="file"]');
-      if (input) input.value = "";
-      toast(error.message, "danger");
-    } finally {
-      pending = false;
-      if (!page.disposed) actions();
-    }
-  }
-
   function updateCarrierList(add, remove) {
     const carriers = carriersInForm();
     if (add) {
@@ -418,9 +370,6 @@ export async function mount(form, page) {
     '[data-action="defaults"]': editable(() => {
       if (window.confirm("Revii la valorile implicite pentru setările firmei?")) save("DELETE");
     }),
-    '[data-action="logo-remove"]': editable(() => {
-      if (window.confirm("Ștergi logo-ul firmei?")) changeLogo("DELETE");
-    }),
   }));
   form.addEventListener("input", (event) => {
     if (!canEdit || !data || !event.target.name) return;
@@ -443,9 +392,6 @@ export async function mount(form, page) {
     }),
     '[data-action="carrier-color"]': editable((select) => {
       refs(select.closest("[data-carrier]")).dot.className = `method-dot lane-carrier-${select.value}`;
-    }),
-    '[data-action="logo-upload"]': editable((input) => {
-      if (input.files.length) changeLogo("POST", input.files[0]);
     }),
   }));
 

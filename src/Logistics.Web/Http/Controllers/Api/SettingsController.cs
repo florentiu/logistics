@@ -16,19 +16,14 @@ namespace Logistics.Web.Http.Controllers.Api;
 /// GET    /api/settings        setările planificării + opțiunile pentru formular
 /// PUT    /api/settings        salvează (422, ProblemDetails cu erori pe câmp, dacă ceva nu e valid)
 /// DELETE /api/settings        revine la valorile implicite
-/// POST   /api/settings/logo   PNG, JPG sau WebP, cel mult 2 MB (câmpul „logo”)
-/// DELETE /api/settings/logo
 /// </code>
 /// Schimbările sunt doar ale administratorului. Salvarea trece prin planificare: planul de azi
 /// devine din nou neconfirmat.
 /// </summary>
 [Route("api/settings")]
 [ApiController]
-public sealed class SettingsController(PlanService planning, ISecrets secrets, SettingsStore settings, LogoFiles files, SettingsValidator validator) : Controller
+public sealed class SettingsController(PlanService planning, ISecrets secrets, SettingsValidator validator) : Controller
 {
-    private const int MaxLogoBytes = 2 * 1024 * 1024;
-    private const int MaxLogoSide = 4000;
-
     [HttpGet]
     public async Task<IActionResult> ShowAsync(CancellationToken cancellationToken)
     {
@@ -58,7 +53,7 @@ public sealed class SettingsController(PlanService planning, ISecrets secrets, S
     [Authorize(PlatformModule.ChangeSettings)]
     public async Task<IActionResult> UpdateAsync([FromBody] SettingsDocument sent, CancellationToken cancellationToken)
     {
-        var (prepared, apiKeys) = SettingsSubmission.Prepare(sent, await planning.SettingsAsync(cancellationToken));
+        var (prepared, apiKeys) = SettingsSubmission.Prepare(sent);
         var errors = new OrderedDictionary<string, string>(ApiProblems.Errors(await validator.ValidateAsync(prepared, cancellationToken)));
 
         // cheile API vin în același formular, dar se păstrează protejate, separat (rândul i → transportatorul i)
@@ -100,47 +95,4 @@ public sealed class SettingsController(PlanService planning, ISecrets secrets, S
 
         return await ShowAsync(cancellationToken);
     }
-
-    [HttpPost("logo")]
-    [Authorize(PlatformModule.ChangeSettings)]
-    [RequestSizeLimit(MaxLogoBytes + 64 * 1024)]
-    public async Task<IActionResult> UploadLogoAsync(IFormFile? logo, CancellationToken cancellationToken)
-    {
-        if (logo is null || logo.Length == 0)
-        {
-            return Refused("Alege o imagine.");
-        }
-        if (logo.Length > MaxLogoBytes)
-        {
-            return Refused("Imaginea e prea mare (cel mult 2 MB).");
-        }
-
-        using var content = new MemoryStream();
-        await logo.CopyToAsync(content, cancellationToken);
-        if (ImageProbe.Read(content.GetBuffer().AsSpan(0, (int)content.Length)) is not { } image)
-        {
-            return Refused("Logo-ul trebuie să fie PNG, JPG sau WebP.");
-        }
-        if (image.Width > MaxLogoSide || image.Height > MaxLogoSide)
-        {
-            return Refused("Imaginea e prea mare (cel mult 4000 × 4000 px).");
-        }
-
-        content.Position = 0;
-        await settings.SetLogoAsync(await files.StoreAsync(content, image.Extension, cancellationToken), cancellationToken);
-
-        return await ShowAsync(cancellationToken);
-    }
-
-    [HttpDelete("logo")]
-    [Authorize(PlatformModule.ChangeSettings)]
-    public async Task<IActionResult> DeleteLogoAsync(CancellationToken cancellationToken)
-    {
-        files.Delete();
-        await settings.SetLogoAsync("", cancellationToken);
-
-        return await ShowAsync(cancellationToken);
-    }
-
-    private ObjectResult Refused(string error) => Problem(detail: error, statusCode: StatusCodes.Status422UnprocessableEntity);
 }

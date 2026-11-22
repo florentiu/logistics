@@ -6,7 +6,7 @@ namespace Logistics.Web.Shell;
 /// Navigarea aplicației, din paginile modulelor pornite (<see cref="Module.Menu"/>): secțiunile
 /// (<see cref="Section"/>), în ordinea din <see cref="Area"/>, fiecare cu paginile ei. Din ea se
 /// fac bara de sus (secțiunile), taburile secțiunii curente, meniul contului (Administrare) și
-/// panoul cu toate paginile. Pagina principală (/) nu e în nicio secțiune: o deschide sigla din
+/// panoul cu toate paginile. Pagina principală (/) nu e în nicio secțiune: o deschide numele firmei din
 /// bara de sus.
 /// </summary>
 public sealed class Navigation

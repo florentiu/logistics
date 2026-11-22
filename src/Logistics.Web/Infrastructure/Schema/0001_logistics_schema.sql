@@ -52,6 +52,12 @@ CREATE TABLE settings (
     value json NOT NULL
 );
 
+UPDATE settings
+SET value = (value::jsonb #- '{company,logoFile}' #- '{company,logoVersion}')::json
+WHERE name = 'planning'
+  AND jsonb_typeof(value::jsonb -> 'company') = 'object'
+  AND (value::jsonb -> 'company') ?| ARRAY['logoFile', 'logoVersion'];
+
 -- ---------- Flota ----------
 
 CREATE TABLE vehicles (

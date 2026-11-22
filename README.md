@@ -56,7 +56,6 @@ dotnet run --project src/Logistics.Web            # http://localhost:5000
 | `Vite__DevServer` | adresa serverului Vite (`npm run dev`), doar cât lucrezi la interfață; fără ea: interfața din `npm run build` |
 | `Logistics__Routing__OsrmUrl` | serverul de rutare (implicit `http://localhost:5050`) |
 | `Logistics__Url` | adresa aplicației, pentru linkuri făcute fără o cerere (din consolă) |
-| `Logistics__StoragePath` | unde stau fișierele aplicației (logo-ul); implicit `storage/` lângă aplicație |
 | `Logistics__Shipping__TrackEveryMinutes` | la câte minute se întreabă transportatorii de stări (implicit 15; 0 oprește, de pildă pe a doua instanță) |
 | `Logistics__Innoship__ApiUrl`, `Logistics__Innoship__QueryUrl` | adresele Innoship (implicit cele de producție) |
 | `Logistics__Version` | versiunea din bara de status |
@@ -98,7 +97,7 @@ paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de re
 
 | Modul | Ce face | Are nevoie de |
 |---|---|---|
-| `platform` | pagina principală, căutarea, ce e de rezolvat, Setări, logo, adaptoarele comune | (mereu pornit) |
+| `platform` | pagina principală, căutarea, ce e de rezolvat, Setări, adaptoarele comune | (mereu pornit) |
 | `inbound` | Sosiri: avizele furnizorilor, poarta, rampele pe ore, recepția, neconformitățile (căutate după aviz, furnizor, număr auto) | |
 | `warehouse` | Depozit: stocul pe locații, depozitarea mărfii recepționate, culegerea pentru comenzi, rafturile (cu blocare), registrul mișcărilor (căutat după cod de produs sau locație) | `inbound`, `orders` |
 | `orders` | Comenzi (căutate după număr, client, localitate) | |
@@ -228,8 +227,7 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   tabel de 32 px și etichete mici (`@include label` din `Assets/styles/_config.scss`). Pagina
   folosește toată lățimea ferestrei. Navigarea pe secțiuni și taburile stau deasupra titlului
   paginii (vezi „Navigare”).
-- Bara de sus afișează numele firmei din Setări. Sigla configurată apare pe pagina de login
-  (`/company-logo` se vede și fără cont).
+- Bara de sus și pagina de login afișează numele firmei din Setări.
 - Pictogramele Tabler Outline sunt în `src/Logistics.Web/wwwroot/icons/tabler.svg`. View-urile le
   folosesc prin `<app-icon name="…" />`, iar paginile JavaScript prin `icon()` din `Assets/app/icon.js`.
 
@@ -531,7 +529,7 @@ Un `main` roșu nu ajunge în producție. Dokploy nu mai pornește singur la pus
 
 - Imaginea: `Dockerfile` (Vite, `dotnet publish`, `aspnet:10.0`, portul 8080). Fără argumente
   pornește aplicația, cu argumente rulează doar comanda: `docker run -it --rm <imagine> migrate`.
-- Baza: PostgreSQL 17 din Dokploy. Fișierele (logo-ul) stau în volumul montat la `/app/storage`.
+- Baza: PostgreSQL 17 din Dokploy.
 - Setările (`ConnectionStrings__Logistics`, `Logistics__DataProtection__CertificatePath`,
   `Logistics__DataProtection__CertificatePassword`, `Logistics__Sso__Authority`, `Logistics__Sso__ClientId`,
   `Logistics__Sso__ClientSecret`, `Logistics__Url`, `Logistics__Routing__OsrmUrl`) sunt în

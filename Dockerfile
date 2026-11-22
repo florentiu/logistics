@@ -36,13 +36,9 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=build /out ./
 COPY --chmod=0755 docker/entrypoint.sh /entrypoint.sh
-# fișierele aplicației (logo-ul): un volum montat aici, ca să rămână între versiuni
-RUN mkdir -p /app/storage && chown app:app /app/storage
-
 # HTTPS-ul îl fac Cloudflare și Traefik: X-Forwarded-Proto/For ajung la aplicație
 ENV ASPNETCORE_HTTP_PORTS=8080 \
-    ASPNETCORE_FORWARDEDHEADERS_ENABLED=true \
-    Logistics__StoragePath=/app/storage
+    ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
 
 USER app
 EXPOSE 8080

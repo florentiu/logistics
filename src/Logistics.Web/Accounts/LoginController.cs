@@ -31,7 +31,7 @@ public sealed class LoginController(SettingsStore settings, SsoOptions sso, SsoS
         [SsoOutcome.Failed] = SsoFailed,
     };
 
-    /// <summary>Pagina de login, cu logo-ul sau numele firmei; cine e deja în cont merge la pagina principală.</summary>
+    /// <summary>Pagina de login, cu numele firmei; cine e deja în cont merge la pagina principală.</summary>
     /// <param name="returnUrl">Pagina cerută înainte de login.</param>
     /// <param name="error">Ce n-a mers la intrare (<see cref="SsoErrors"/>).</param>
     /// <param name="cancellationToken">Cererea s-a anulat.</param>
@@ -44,11 +44,11 @@ public sealed class LoginController(SettingsStore settings, SsoOptions sso, SsoS
             return LocalRedirect("~/");
         }
 
-        var company = (await settings.LoadAsync(cancellationToken).ConfigureAwait(false)).Company;
+        var companyName = (await settings.LoadAsync(cancellationToken).ConfigureAwait(false)).Company.Name;
         var message = error is not null && SsoErrors.TryGetValue(error, out var text) ? text : null;
 
         // butonul duce mai departe pagina cerută înainte de login
-        return View("~/Views/Account/Login.cshtml", new LoginPage(company, Url.Content("~/login/sso") + Forward(returnUrl), message));
+        return View("~/Views/Account/Login.cshtml", new LoginPage(companyName, Url.Content("~/login/sso") + Forward(returnUrl), message));
     }
 
     /// <summary>Spre furnizorul de identitate al firmei; înapoi la <see cref="SsoDoneAsync"/>.</summary>
@@ -104,7 +104,7 @@ public sealed class LoginController(SettingsStore settings, SsoOptions sso, SsoS
 }
 
 /// <summary>Ce arată pagina de login.</summary>
-/// <param name="Company">Firma (din Setări): logo-ul sau numele.</param>
+/// <param name="CompanyName">Numele firmei din Setări.</param>
 /// <param name="Action">Unde trimite butonul „Intră cu contul firmei” (<c>/login/sso</c>, cu pagina cerută înainte, <c>ReturnUrl</c>).</param>
 /// <param name="Error">Ce n-a mers la intrarea de dinainte (<see cref="LoginController.SsoErrors"/>), sau null.</param>
-public sealed record LoginPage(Company Company, string Action, string? Error);
+public sealed record LoginPage(string CompanyName, string Action, string? Error);

@@ -64,14 +64,14 @@ export function createLoadView(container) {
   }
 
   // Desenează duba (cu spațiul de încărcare transparent) și potrivește camera
-  function setVehicle(vehicle, branding, angle) {
+  function setVehicle(vehicle, companyName, angle) {
     clear(hold);
     const L = vehicle.cargo.l * CM;
     const W = vehicle.cargo.w * CM;
     const H = vehicle.cargo.h * CM;
     size = { L, W, H };
 
-    van = createVan({ L, W, H, plate: vehicle.plate, brand: branding.name ?? "", logoUrl: branding.logoUrl ?? null });
+    van = createVan({ L, W, H, plate: vehicle.plate, brand: companyName ?? "" });
     hold.add(van.group);
     cargo.position.y = FLOOR; // coletele stau pe podeaua dubei
 
