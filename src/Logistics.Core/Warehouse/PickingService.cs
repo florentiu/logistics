@@ -18,7 +18,9 @@ namespace Logistics.Warehouse;
 /// Fiecare pas al unei liste e o unitate de lucru (<see cref="IUnitOfWork"/>): mișcările de
 /// stoc, lista și istoricul se salvează împreună sau deloc. Pașii pe toate listele deodată
 /// (<see cref="PrepareAllAsync"/>, <see cref="RefillAllAsync"/>) sunt câte o unitate pe listă:
-/// una care nu se poate face nu le oprește pe celelalte.
+/// una care nu se poate face nu le oprește pe celelalte. Încărcarea unei mașini
+/// (<see cref="LoadAsync(IReadOnlyCollection{int}, CancellationToken)"/>) e o singură unitate:
+/// marfa nu pleacă doar pentru o parte din comenzi.
 /// </para>
 /// <para>
 /// Mai mulți oameni lucrează deodată: fiecare pas ține pe loc stocul produselor lui
@@ -203,19 +205,38 @@ public sealed class PickingService(
             cancellationToken);
 
     /// <summary>S-a încărcat: marfa culeasă iese din depozit.</summary>
-    public Task<Pick> LoadAsync(int id, CancellationToken cancellationToken = default) =>
-        unitOfWork.RunAsync(
+    public async Task<Pick> LoadAsync(int id, CancellationToken cancellationToken = default) =>
+        (await LoadAsync([id], cancellationToken).ConfigureAwait(false))[0];
+
+    /// <summary>
+    /// S-au încărcat împreună (o mașină): marfa culeasă a tuturor listelor iese din depozit, toată
+    /// sau deloc.
+    /// </summary>
+    /// <remarks>
+    /// Stocul produselor tuturor listelor se ține pe loc o dată, la început, ca două încărcări
+    /// deodată să nu se aștepte una pe alta. Listele se citesc din nou după aceea: una încărcată
+    /// între timp de altcineva e refuzată, fără să iasă ceva din depozit.
+    /// </remarks>
+    public Task<IReadOnlyList<Pick>> LoadAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default) =>
+        unitOfWork.RunAsync<IReadOnlyList<Pick>>(
             async () =>
             {
-                var pick = (await ChangingAsync(id, null, cancellationToken).ConfigureAwait(false)).Load(clock.GetLocalNow());
-                foreach (var line in pick.Lines.Where(l => (l.Picked ?? 0) > 0))
-                {
-                    await MoveAsync(MoveKind.Dispatch, line, Location.DispatchCode, null, pick, cancellationToken).ConfigureAwait(false);
-                }
-                var saved = await picks.SaveAsync(pick, cancellationToken).ConfigureAwait(false);
-                await history.RecordAsync(HistoryAction.PickLoaded, pick.OrderNumber, new JsonObject { ["client"] = pick.Client }, cancellationToken).ConfigureAwait(false);
+                var products = (await FoundAsync(ids, cancellationToken).ConfigureAwait(false)).SelectMany(p => p.Lines).Select(l => l.Sku);
+                await LockAsync(products, cancellationToken).ConfigureAwait(false);
 
-                return saved;
+                var loaded = new List<Pick>();
+                foreach (var found in await FoundAsync(ids, cancellationToken).ConfigureAwait(false))
+                {
+                    var pick = found.Load(clock.GetLocalNow());
+                    foreach (var line in pick.Lines.Where(l => (l.Picked ?? 0) > 0))
+                    {
+                        await MoveAsync(MoveKind.Dispatch, line, Location.DispatchCode, null, pick, cancellationToken).ConfigureAwait(false);
+                    }
+                    loaded.Add(await picks.SaveAsync(pick, cancellationToken).ConfigureAwait(false));
+                    await history.RecordAsync(HistoryAction.PickLoaded, pick.OrderNumber, new JsonObject { ["client"] = pick.Client }, cancellationToken).ConfigureAwait(false);
+                }
+
+                return loaded;
             },
             cancellationToken);
 
@@ -316,8 +337,7 @@ public sealed class PickingService(
     /// </remarks>
     private async Task<Pick> ChangingAsync(int id, int? seenVersion, CancellationToken cancellationToken)
     {
-        var pick = await picks.FindAsync(id, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidStockMoveException($"Nu există lista de culegere {id}.");
+        var pick = await FoundAsync(id, cancellationToken).ConfigureAwait(false);
         if (seenVersion is { } seen && seen != pick.Version)
         {
             throw pick.ChangedMeanwhile();
@@ -325,6 +345,21 @@ public sealed class PickingService(
         await LockAsync(pick.Lines.Select(l => l.Sku), cancellationToken).ConfigureAwait(false);
 
         return pick;
+    }
+
+    private async Task<Pick> FoundAsync(int id, CancellationToken cancellationToken) =>
+        await picks.FindAsync(id, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidStockMoveException($"Nu există lista de culegere {id}.");
+
+    private async Task<List<Pick>> FoundAsync(IEnumerable<int> ids, CancellationToken cancellationToken)
+    {
+        var found = new List<Pick>();
+        foreach (var id in ids)
+        {
+            found.Add(await FoundAsync(id, cancellationToken).ConfigureAwait(false));
+        }
+
+        return found;
     }
 
     /// <summary>Stocul produselor, pe loc până la sfârșitul unității de lucru.</summary>

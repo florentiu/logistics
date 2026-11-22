@@ -1,4 +1,5 @@
 using System.Globalization;
+using Logistics.Loading;
 using Logistics.Orders;
 using Logistics.Shared;
 using Logistics.Warehouse;
@@ -17,7 +18,8 @@ namespace Logistics.Web.Tests.Integration;
 /// <remarks>
 /// Ce se verifică: aceeași listă culeasă de două ori mută marfa o dată; două liste făcute
 /// deodată nu primesc aceeași marfă; aceeași marfă depozitată de două ori pleacă o dată din
-/// recepție; stocul nu iese negativ (nici din aplicație, nici direct în bază).
+/// recepție; aceeași mașină încărcată de două ori scoate marfa din depozit o dată; stocul nu
+/// iese negativ (nici din aplicație, nici direct în bază).
 /// </remarks>
 [Collection(DatabaseTests.Name)]
 public sealed class StockConcurrencyTest(TestDatabase database) : IAsyncLifetime
@@ -107,6 +109,31 @@ public sealed class StockConcurrencyTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(["Produsul SKU-1 nu e în zona de recepție.", Done], (await Task.WhenAll(first, second)).Order(StringComparer.Ordinal));
         Assert.Equal(0.0m, await QuantityAtAsync(Location.ReceivingCode));
         Assert.Equal(10.0m, await QuantityAtAsync("A-01-1") + await QuantityAtAsync("A-02-1"));
+    }
+
+    [Fact]
+    public async Task TwoLoadsOfTheSameTruckTakeTheGoodsOutOnce()
+    {
+        await ShelveAsync("SKU-1", 10, "A-01-1");
+        var trip = await ReadyTrip.PrepareAsync(database, app);
+
+        Task<string> first, second;
+        await using (await database.HoldStockAsync("SKU-1"))
+        {
+            // dublu clic pe „Confirmă încărcarea”: amândouă văd mașina gata, apoi stau la rând pe stoc
+            first = OutcomeAsync(() => Service<LoadingService>().LoadAsync(ReadyTrip.Day, trip));
+            second = OutcomeAsync(() => Service<LoadingService>().LoadAsync(ReadyTrip.Day, trip));
+            await database.WaitingForStockAsync(2);
+        }
+
+        // a doua citește listele din nou, după ce a așteptat: le găsește încărcate
+        var outcomes = (await Task.WhenAll(first, second)).Order(StringComparer.Ordinal).ToList();
+        Assert.Matches("^Comanda \\S+ e „Încărcată”: se încarcă doar după culegere\\.$", outcomes[0]);
+        Assert.Equal(Done, outcomes[1]);
+        Assert.Equal(0.0m, await QuantityAtAsync(Location.DispatchCode));
+        Assert.Equal(2, await database.ValueAsync<int>("SELECT count(*)::int FROM stock_moves WHERE kind = 'dispatch'"));
+        Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*)::int FROM loads"));
+        Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*)::int FROM history WHERE action = 'load.done'"));
     }
 
     [Fact]

@@ -109,7 +109,9 @@ Legăturile sunt în modulele care le folosesc: `Register` din
   serviciul, nu controllerul și nici repository-ul: el știe ce înseamnă cazul de utilizare.
   Repository-urile nu știu de unitate, iar observatorii (`IReceiptObserver`) rulează în
   unitatea celui care îi anunță. Un pas pe mai multe obiecte deodată („toate listele”) e câte
-  o unitate pe obiect, ca unul care nu se poate face să nu le oprească pe celelalte.
+  o unitate pe obiect, ca unul care nu se poate face să nu le oprească pe celelalte. Altfel e
+  când obiectele țin unul de altul: încărcarea unei mașini e o singură unitate, pentru că marfa
+  nu pleacă doar pentru o parte din comenzi.
   `UnitOfWorkTest` și `AllOrNothingTest` (în `Logistics.Web.Tests`) o verifică pe PostgreSQL.
 - **Mai mulți oameni deodată.** Un pas care mută sau alocă stoc ține întâi pe loc produsele lui
   (`IWarehouseRepository.LockAsync`, o dată, la începutul unității), apoi verifică: ce a citit
@@ -156,11 +158,12 @@ dotnet test --project tests/Logistics.Core.Tests
 - Lista paginată din pagina Comenzi și `/api/orders` sunt interogări de afișare, în
   `src/Logistics.Web/Modules/Orders/Infrastructure/OrderSearch`, nu în nucleu.
 - Unitatea de lucru e pusă în Depozit (`WarehouseService`, `PickingService`), în Sosiri
-  (`InboundService`) și în Expedieri (`ShippingService`). Planificarea, încărcarea și foile încă
-  scriu pas cu pas: fiecare repository se salvează singur.
-- Versiunea există pe listele de culegere și pe expedieri. Sosirile și încărcăturile încă nu
-  au: același pas trimis de două ori deodată (de exemplu o recepție) salvează sosirea de două
-  ori. Stocul e totuși ferit, pentru că intrarea unui aviz se face o singură dată și sub
-  blocarea produselor.
+  (`InboundService`), în Expedieri (`ShippingService`) și în Încărcare (`LoadingService`).
+  Planificarea și foile încă scriu pas cu pas: fiecare repository se salvează singur.
+- Versiunea există pe listele de culegere și pe expedieri. Sosirile încă nu au: același pas
+  trimis de două ori deodată (de exemplu o recepție) salvează sosirea de două ori. Stocul e
+  totuși ferit, pentru că intrarea unui aviz se face o singură dată și sub blocarea produselor.
+  Încărcăturile nu au nevoie de versiune: o mașină încărcată de două ori deodată e refuzată a
+  doua oară, pentru că listele ei se citesc din nou după blocarea stocului.
 - Coada de trimitere (outbox) pentru ERP vine odată cu integrarea ERP: abia atunci există cine
   s-o consume. Până atunci, singurul sistem din afară e transportatorul, întrebat ca mai sus.

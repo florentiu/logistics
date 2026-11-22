@@ -125,6 +125,19 @@ public sealed class LoadingServiceTest : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ALoadHoldsTheStockOfAllItsOrdersOnceAtTheStart()
+    {
+        await PickOrder("CMD-1");
+        await PickOrder("CMD-2");
+        var before = warehouse.Locks.Count;
+
+        await Service().LoadAsync(Plan, "flota:V2");
+
+        // o singură blocare pentru amândouă comenzile, nu câte una pe comandă
+        Assert.Equal(["SKU-1"], warehouse.Locks.Skip(before).Select(l => string.Join(",", l)));
+    }
+
+    [Fact]
     public async Task TheCurrentPlanIsTheLastOneConfirmedUntilToday()
     {
         await plans.SaveSnapshotAsync(new DateOnly(2026, 11, 21), clock.GetLocalNow(), []); // mâine, confirmat dinainte
@@ -141,7 +154,7 @@ public sealed class LoadingServiceTest : IAsyncLifetime
             new Vehicle("V1", "B 01 LOG", "duba", 420, 200, 200),
         ]);
 
-        return new LoadingService(plans, orders, picks, Picking(), fleet, settings, loads, HistoryLog(), clock, User());
+        return new LoadingService(plans, orders, picks, Picking(), fleet, settings, loads, new InMemoryUnitOfWork(), HistoryLog(), clock, User());
     }
 
     private PickingService Picking() => new(warehouse, picks, orders, new InMemoryUnitOfWork(), HistoryLog(), clock, User());

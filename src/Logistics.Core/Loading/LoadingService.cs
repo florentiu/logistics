@@ -25,6 +25,7 @@ public sealed class LoadingService(
     IFleetRepository fleet,
     SettingsStore settings,
     ILoadRepository loads,
+    IUnitOfWork unitOfWork,
     HistoryLog history,
     TimeProvider clock,
     ICurrentUser user)
@@ -98,36 +99,50 @@ public sealed class LoadingService(
         ];
     }
 
-    /// <summary>S-a încărcat: marfa culeasă a comenzilor iese din depozit, iar încărcarea rămâne scrisă.</summary>
+    /// <summary>
+    /// S-a încărcat: marfa culeasă a comenzilor iese din depozit, iar încărcarea rămâne scrisă.
+    /// Totul e o singură unitate de lucru: dacă un pas nu se poate face, nicio comandă nu iese din
+    /// depozit și încărcătura rămâne de încărcat.
+    /// </summary>
     public async Task<Load> LoadAsync(DateOnly planDate, string key, CancellationToken cancellationToken = default)
     {
-        var load = await FindAsync(planDate, key, cancellationToken).ConfigureAwait(false);
-        if (load.Loaded is { } done)
-        {
-            throw new InvalidLoadException($"{load.Title} e încărcată deja (la {done.At.ToString("HH:mm", CultureInfo.InvariantCulture)}, de {done.By}).");
-        }
-        var waiting = load.Waiting.Select(o => o.Order.Number).ToList();
-        if (waiting.Count > 0)
-        {
-            throw new InvalidLoadException($"{load.Title}: " + (waiting.Count == 1
-                ? $"comanda {waiting[0]} nu e culeasă. Culege-o întâi."
-                : $"{waiting.Count} comenzi nu sunt culese ({string.Join(", ", waiting.Take(5))}{(waiting.Count > 5 ? " …" : "")}). Culege-le întâi."));
-        }
-
-        foreach (var order in load.Orders)
-        {
-            if (order.Pick is { Status: PickStatus.Picked, Id: { } id })
+        await unitOfWork.RunAsync(
+            async () =>
             {
-                await picking.LoadAsync(id, cancellationToken).ConfigureAwait(false);
-            }
-        }
-        await loads.SaveAsync(new Loaded(planDate, key, load.Title, load.Orders.Count, load.Parcels, clock.GetLocalNow(), user.Actor.Name), cancellationToken).ConfigureAwait(false);
-        await history.RecordAsync(HistoryAction.LoadDone, load.Title, new JsonObject
-        {
-            ["plan"] = planDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ["orders"] = load.Orders.Count,
-            ["parcels"] = load.Parcels,
-        }, cancellationToken).ConfigureAwait(false);
+                var load = await FindAsync(planDate, key, cancellationToken).ConfigureAwait(false);
+                if (load.Loaded is { } done)
+                {
+                    throw new InvalidLoadException($"{load.Title} e încărcată deja (la {done.At.ToString("HH:mm", CultureInfo.InvariantCulture)}, de {done.By}).");
+                }
+                var waiting = load.Waiting.Select(o => o.Order.Number).ToList();
+                if (waiting.Count > 0)
+                {
+                    throw new InvalidLoadException($"{load.Title}: " + (waiting.Count == 1
+                        ? $"comanda {waiting[0]} nu e culeasă. Culege-o întâi."
+                        : $"{waiting.Count} comenzi nu sunt culese ({string.Join(", ", waiting.Take(5))}{(waiting.Count > 5 ? " …" : "")}). Culege-le întâi."));
+                }
+
+                // cele încărcate deja pe comandă, din Culegere, nu mai ies o dată
+                var picked = new List<int>();
+                foreach (var order in load.Orders)
+                {
+                    if (order.Pick is { Status: PickStatus.Picked, Id: { } id })
+                    {
+                        picked.Add(id);
+                    }
+                }
+                await picking.LoadAsync(picked, cancellationToken).ConfigureAwait(false);
+                await loads.SaveAsync(new Loaded(planDate, key, load.Title, load.Orders.Count, load.Parcels, clock.GetLocalNow(), user.Actor.Name), cancellationToken).ConfigureAwait(false);
+                await history.RecordAsync(HistoryAction.LoadDone, load.Title, new JsonObject
+                {
+                    ["plan"] = planDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    ["orders"] = load.Orders.Count,
+                    ["parcels"] = load.Parcels,
+                }, cancellationToken).ConfigureAwait(false);
+
+                return load;
+            },
+            cancellationToken).ConfigureAwait(false);
 
         return await FindAsync(planDate, key, cancellationToken).ConfigureAwait(false);
     }

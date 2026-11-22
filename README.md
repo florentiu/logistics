@@ -428,6 +428,7 @@ Depozit și de Planificare). Planul confirmat seara pleacă a doua zi dimineaț�
   încărcare sau cine a confirmat-o și când. Lipsurile apar în rezumatul încărcăturii și lângă
   comanda afectată. „Confirmă încărcarea” devine disponibil după culegerea comenzilor cu
   produse din depozit. Marfa culeasă iese atunci din stoc, iar încărcarea intră în istoric.
+  Totul sau nimic: dacă un pas nu se poate face, nicio comandă a mașinii nu iese din stoc.
 - Fără modulul acesta, Depozitul încarcă pe comandă, din Culegere.
 
 ## Panoul principal

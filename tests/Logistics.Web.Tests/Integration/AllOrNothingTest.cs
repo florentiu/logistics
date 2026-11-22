@@ -1,6 +1,7 @@
 using System.Globalization;
 using Logistics.History;
 using Logistics.Inbound;
+using Logistics.Loading;
 using Logistics.Orders;
 using Logistics.Shared;
 using Logistics.Warehouse;
@@ -11,10 +12,11 @@ using Npgsql;
 namespace Logistics.Web.Tests.Integration;
 
 /// <summary>
-/// Cazurile de utilizare ale Depozitului și ale Sosirilor, legate ca în aplicație (din DI), pe
-/// PostgreSQL. Când baza cade la ultimul pas, nu rămâne nimic pe jumătate: nici marfă mutată
-/// la expediere cu lista tot de cules, nici o recepție fără stoc. Pasul se poate face apoi din
-/// nou, și se face o singură dată.
+/// Cazurile de utilizare ale Depozitului, ale Sosirilor și ale Încărcării, legate ca în aplicație
+/// (din DI), pe PostgreSQL. Când baza cade la ultimul pas, nu rămâne nimic pe jumătate: nici
+/// marfă mutată la expediere cu lista tot de cules, nici o recepție fără stoc, nici o mașină cu
+/// marfa ieșită din depozit, dar neîncărcată. Pasul se poate face apoi din nou, și se face o
+/// singură dată.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class AllOrNothingTest(TestDatabase database) : IAsyncLifetime
@@ -97,6 +99,33 @@ public sealed class AllOrNothingTest(TestDatabase database) : IAsyncLifetime
 
         Assert.Equal((10.0m, 0.0m), (await QuantityAtAsync(Location.ReceivingCode), await QuantityAtAsync("A-01-1")));
         Assert.Equal(0, await MovesAsync(MoveKind.Putaway));
+    }
+
+    [Fact]
+    public async Task ATruckWhoseLoadCannotBeWrittenTakesNoGoodsOut()
+    {
+        await ShelveAsync("SKU-1", 10, "A-01-1");
+        var trip = await ReadyTrip.PrepareAsync(database, app);
+        await using var scope = app.Services.CreateAsyncScope();
+        var loading = scope.ServiceProvider.GetRequiredService<LoadingService>();
+
+        // marfa ambelor comenzi iese din stoc, apoi încărcarea nu se mai poate scrie în istoric
+        await using (await database.RefuseInsertsAsync("history", $"NEW.action = '{HistoryAction.LoadDone.Value}'"))
+        {
+            await Assert.ThrowsAsync<PostgresException>(() => loading.LoadAsync(ReadyTrip.Day, trip));
+        }
+
+        // nicio comandă n-a ieșit din depozit, iar mașina e tot de încărcat
+        Assert.Equal(4.0m, await QuantityAtAsync(Location.DispatchCode));
+        Assert.Equal(0, await MovesAsync(MoveKind.Dispatch));
+        Assert.Equal(2, await database.ValueAsync<int>("SELECT count(*)::int FROM picks WHERE status = @status", new { status = PickStatus.Picked.Value }));
+        Assert.Equal(0, await database.ValueAsync<int>("SELECT count(*)::int FROM loads"));
+        Assert.Equal(0, await HistoryAsync(HistoryAction.PickLoaded));
+
+        // după ce baza își revine, mașina se încarcă o singură dată
+        Assert.Equal(LoadStatus.Loaded, (await loading.LoadAsync(ReadyTrip.Day, trip)).Status);
+        Assert.Equal((0.0m, 2), (await QuantityAtAsync(Location.DispatchCode), await MovesAsync(MoveKind.Dispatch)));
+        Assert.Equal(1, await HistoryAsync(HistoryAction.LoadDone));
     }
 
     private static DateTimeOffset At(string local) => RomanianClock.At(DateTime.Parse(local, CultureInfo.InvariantCulture));
