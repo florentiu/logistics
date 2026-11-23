@@ -2,6 +2,7 @@ import "bootstrap"; // JS-ul Bootstrap: dropdown, modal, tooltip, toast ...
 import { initShell } from "./shell.js";
 import { initAttention } from "./attention.js";
 import { startNavigator } from "./navigator.js";
+import "./app/date-field.js"; // <date-field>: câmpul de dată, pe toate paginile (înaintea modulelor paginilor)
 
 // Bara de sus: panoul cu toate paginile, căutarea (Ctrl K), scurtăturile (G apoi litera) și excepțiile
 initShell();

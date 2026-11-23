@@ -7,7 +7,9 @@
     <div class="loading-plan">
       <div class="list-filter">
         <label for="plan-date">Planul din</label>
-        <input type="date" id="plan-date" name="date" value="@Model.Day" class="form-control form-control-sm">
+        <date-field steps>
+          <input type="date" id="plan-date" name="date" value="@Model.Day" class="form-control form-control-sm">
+        </date-field>
       </div>
       @if (Model.Confirmed is { } confirmed)
       {

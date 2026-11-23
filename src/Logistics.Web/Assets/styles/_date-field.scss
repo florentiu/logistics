@@ -1,0 +1,228 @@
+@use "config" as *;
+
+// Câmpul de dată (Assets/app/date-field.js): butonul cu ziua, săgețile pentru ziua de dinainte și
+// de după și calendarul (cally) care se deschide sub el. Culorile vin din tokenurile temei.
+
+date-field {
+  display: block;
+  min-width: 0;
+}
+
+.date-field-group {
+  flex-wrap: nowrap;
+}
+
+.date-field-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+  text-align: start;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+
+  .icon {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    color: $ink-2;
+  }
+
+  &[aria-expanded="true"] {
+    border-color: $accent;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.date-field-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  &.is-empty {
+    color: $ink-3;
+  }
+}
+
+.date-field-step {
+  display: grid;
+  place-items: center;
+  padding-inline: 0.3125rem;
+  color: $ink-2;
+
+  .icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  &.is-previous .icon {
+    transform: scaleX(-1);
+  }
+}
+
+// Calendarul: în stratul de sus (popover), poziționat de date-field.js lângă câmp
+.date-field-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0.625rem;
+  border: $border-width solid $line-strong;
+  border-radius: $radius;
+  background: $surface;
+  color: $ink;
+  box-shadow: var(--app-overlay-shadow);
+}
+
+.date-field-calendar {
+  --color-accent: var(--app-accent);
+  --color-text-on-accent: var(--app-accent-ink);
+  font-size: 0.8125rem;
+
+  &::part(header) {
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .date-field-heading {
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  // titlul lunii din tabel rămâne doar pentru cititoarele de ecran (îl are tabelul ca etichetă);
+  // pe ecran, luna și anul sunt sus, între săgeți
+  calendar-month::part(heading) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  &::part(button) {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    font: inherit; // butoanele din calendar nu moștenesc singure fontul aplicației
+    border: $border-width solid transparent;
+    border-radius: $radius;
+    background: transparent;
+    color: $ink-2;
+    cursor: pointer;
+  }
+
+  &::part(button):hover {
+    border-color: $line;
+    background: $surface-2;
+    color: $ink;
+  }
+
+  &::part(button):focus-visible {
+    outline: 2px solid $accent;
+    outline-offset: 1px;
+  }
+
+  &::part(disabled) {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  [slot] .icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  [slot="previous"] .icon {
+    transform: scaleX(-1);
+  }
+
+  calendar-month {
+    --color-accent: var(--app-accent);
+    --color-text-on-accent: var(--app-accent-ink);
+  }
+
+  calendar-month::part(th) {
+    @include label;
+    height: 1.75rem;
+  }
+
+  calendar-month::part(button) {
+    width: 2.125rem;
+    height: 2.125rem;
+    font: inherit;
+    border: $border-width solid transparent;
+    border-radius: $radius;
+    background: transparent;
+    color: $ink;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+
+  calendar-month::part(button):hover {
+    background: $surface-2;
+  }
+
+  calendar-month::part(button):focus-visible {
+    outline: 2px solid $accent;
+    outline-offset: 1px;
+  }
+
+  calendar-month::part(today) {
+    border-color: $accent;
+    color: $accent;
+    font-weight: 600;
+  }
+
+  calendar-month::part(selected) {
+    border-color: $accent;
+    background: $accent;
+    color: $accent-ink;
+    font-weight: 600;
+  }
+
+  calendar-month::part(outside) {
+    color: $ink-3;
+    opacity: 0.55;
+  }
+
+  calendar-month::part(disallowed) {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+.date-field-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: $border-width solid $line;
+}
+
+@media (pointer: coarse) {
+  .date-field-toggle,
+  .date-field-step,
+  .date-field-actions .btn {
+    min-height: 44px;
+  }
+
+  .date-field-step {
+    min-width: 44px;
+  }
+
+  .date-field-calendar {
+    &::part(button) {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+
+    calendar-month::part(button) {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+  }
+}

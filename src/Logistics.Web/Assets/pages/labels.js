@@ -265,9 +265,10 @@ export async function mount(root, page) {
     const byKey = Object.fromEntries(formData.fields.map((field) => [field.key, field]));
     const input = (f) => {
       const cls = `form-control form-control-sm${f.value !== f.auto ? " is-edited" : ""}`;
-      return f.key === "notes"
-        ? html`<textarea class="${cls}" id="lf-${f.key}" name="${f.key}" data-auto="${f.auto}" rows="2" placeholder="ex. Fragil">${f.value}</textarea>`
-        : html`<input type="${f.key === "date" ? "date" : "text"}" class="${cls}" id="lf-${f.key}" name="${f.key}" data-auto="${f.auto}" value="${f.value}">`;
+      if (f.key === "notes") return html`<textarea class="${cls}" id="lf-${f.key}" name="${f.key}" data-auto="${f.auto}" rows="2" placeholder="ex. Fragil">${f.value}</textarea>`;
+      // data foii: câmpul de dată al aplicației (<date-field>), care scrie tot în câmpul nativ
+      if (f.key === "date") return html`<date-field><input type="date" class="${cls}" id="lf-${f.key}" name="${f.key}" data-auto="${f.auto}" value="${f.value}"></date-field>`;
+      return html`<input type="text" class="${cls}" id="lf-${f.key}" name="${f.key}" data-auto="${f.auto}" value="${f.value}">`;
     };
     setHtml(els.form, html`
       <div class="labels-form-scroll">

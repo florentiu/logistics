@@ -274,6 +274,10 @@
   display: flex;
   gap: 0.25rem;
 
+  > date-field {
+    flex: 1 1 auto;
+  }
+
   &:has(.is-invalid) + .invalid-feedback {
     display: block;
   }

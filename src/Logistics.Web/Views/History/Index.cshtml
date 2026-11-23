@@ -26,7 +26,9 @@
       </div>
       <div class="list-filter">
         <label for="history-date">Ziua</label>
-        <input type="date" id="history-date" name="date" value="@Model.Date" class="form-control form-control-sm">
+        <date-field steps>
+          <input type="date" id="history-date" name="date" value="@Model.Date" class="form-control form-control-sm">
+        </date-field>
       </div>
       <div class="list-filter">
         <label for="history-action">Tip de acțiune</label>

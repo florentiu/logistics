@@ -30,7 +30,9 @@
       </div>
       <div class="list-filter">
         <label for="inbound-date">Ziua</label>
-        <input type="date" id="inbound-date" name="date" value="@Model.Day" class="form-control form-control-sm">
+        <date-field steps>
+          <input type="date" id="inbound-date" name="date" value="@Model.Day" class="form-control form-control-sm">
+        </date-field>
       </div>
       <div class="list-filter d-sm-none">
         <label for="inbound-status">Stare</label>

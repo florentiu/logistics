@@ -17,7 +17,9 @@
       </div>
       <div class="list-filter">
         <label for="moves-date">Ziua</label>
-        <input type="date" id="moves-date" name="date" value="@Model.Day" class="form-control form-control-sm">
+        <date-field steps>
+          <input type="date" id="moves-date" name="date" value="@Model.Day" class="form-control form-control-sm">
+        </date-field>
       </div>
       <div class="list-filter">
         <label for="moves-kind">Tip de mișcare</label>

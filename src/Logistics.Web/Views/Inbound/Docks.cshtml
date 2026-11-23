@@ -12,7 +12,9 @@
     <form method="get" action="@Url.Content("~/inbound/docks")" class="list-filters dock-toolbar" data-ref="filters" aria-label="Alege ziua">
       <div class="list-filter">
         <label for="dock-day">Ziua</label>
-        <input type="date" name="date" id="dock-day" value="@day" class="form-control form-control-sm">
+        <date-field steps>
+          <input type="date" name="date" id="dock-day" value="@day" class="form-control form-control-sm">
+        </date-field>
       </div>
       <div class="list-tools dock-summary">
         @if (Model.IsToday)
