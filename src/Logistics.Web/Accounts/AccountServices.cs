@@ -40,7 +40,7 @@ public static class AccountServices
                     options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
                     options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
                 })
-                .AddOpenIdConnect(SsoOptions.Scheme, SsoSignIn.ProviderDisplayName, sso.Configure);
+                .AddOpenIdConnect(SsoOptions.Scheme, UserAccounts.ProviderDisplayName, sso.Configure);
             services.AddAuthorization(options =>
             {
                 options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();

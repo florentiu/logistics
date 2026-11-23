@@ -67,7 +67,7 @@ public sealed partial class User(string name, string email, string role)
     /// <summary>Cine face o acțiune, pentru istoric.</summary>
     public Actor Actor => new(Id, Name);
 
-    public static User Create(string name, string email, string role, DateTimeOffset now) => new(name, email, role)
+    internal static User Create(string name, string email, string role, DateTimeOffset now) => new(name, email, role)
     {
         NormalizedEmail = NormalizeEmail(email),
         SecurityStamp = NewSecurityStamp(),
@@ -75,7 +75,7 @@ public sealed partial class User(string name, string email, string role)
         UpdatedAt = now,
     };
 
-    public void UpdateProfile(string name, string email, string role, DateTimeOffset now)
+    internal void UpdateProfile(string name, string email, string role, DateTimeOffset now)
     {
         if (Role != role)
         {

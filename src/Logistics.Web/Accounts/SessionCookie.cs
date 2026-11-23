@@ -3,7 +3,6 @@ using System.Security.Claims;
 using Logistics.Infrastructure.Accounts;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.EntityFrameworkCore;
 
 namespace Logistics.Web.Accounts;
 
@@ -84,9 +83,8 @@ public static class SessionCookie
         if (!Expired(context)
             && int.TryParse(principal?.FindFirstValue(ClaimTypes.NameIdentifier), NumberStyles.None, CultureInfo.InvariantCulture, out var id))
         {
-            var accounts = context.HttpContext.RequestServices.GetRequiredService<AccountsDbContext>();
-            user = await accounts.Users.AsNoTracking()
-                .SingleOrDefaultAsync(account => account.Id == id, context.HttpContext.RequestAborted).ConfigureAwait(false);
+            var accounts = context.HttpContext.RequestServices.GetRequiredService<UserAccounts>();
+            user = await accounts.FindAsync(id, context.HttpContext.RequestAborted).ConfigureAwait(false);
         }
 
         if (user is null

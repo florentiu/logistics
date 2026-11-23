@@ -2,7 +2,7 @@
   Infrastructura: baza de date (PostgreSQL: conexiunea, migrările, repository-urile și
   interogările), integrările (Innoship, serverul de rutare OSRM), cheile și tabelele conturilor.
   Implementează interfețele din Logistics.Domain. Web-ul o vede doar prin AddInfrastructure() și
-  prin ce îi trebuie la pornire (migrările, conturile); restul e internal.
+  prin ce îi trebuie la pornire și la autentificare (Migrator, UserAccounts); restul e internal.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>

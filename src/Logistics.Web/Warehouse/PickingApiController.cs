@@ -16,7 +16,7 @@ namespace Logistics.Web.Warehouse;
 /// POST /api/picks/{id}/load                                      s-a încărcat (marfa iese din depozit)
 /// </code>
 /// La culegere, <c>version</c> e versiunea listei pe care a văzut-o pagina (pozițiile sunt ale
-/// ei): dacă lista s-a schimbat între timp, răspunsul e 409 (<c>ConcurrentChangeFilter</c>, în gazdă).
+/// ei): dacă lista s-a schimbat între timp, răspunsul e 409 (<see cref="Http.ConcurrentChangeFilter"/>).
 /// </summary>
 [ApiController]
 public sealed class PickingApiController(PickingService picking) : Controller

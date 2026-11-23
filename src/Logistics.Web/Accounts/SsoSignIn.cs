@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Logistics.Infrastructure.Accounts;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.EntityFrameworkCore;
 
 namespace Logistics.Web.Accounts;
 
@@ -32,12 +31,10 @@ public enum SsoOutcome
 /// </list>
 /// </remarks>
 public sealed partial class SsoSignIn(
-    AccountsDbContext context,
+    UserAccounts accounts,
     TimeProvider clock,
     ILogger<SsoSignIn> logger)
 {
-    public const string ProviderDisplayName = "Contul firmei";
-
     private static readonly EmailAddressAttribute EmailAddress = new();
 
     // Păstrează identificatorul de eveniment folosit de loggerul generat anterior.
@@ -65,7 +62,13 @@ public sealed partial class SsoSignIn(
             return SsoOutcome.Failed;
         }
 
-        var user = await SaveAccountAsync(identity, role, httpContext.RequestAborted).ConfigureAwait(false);
+        var user = await accounts.SaveAsync(
+            issuer: identity.Issuer,
+            subject: identity.Subject,
+            name: identity.Name,
+            email: identity.Email,
+            role: role,
+            httpContext.RequestAborted).ConfigureAwait(false);
         if (user is null)
         {
             Taken(logger, identity.Email, identity.Issuer);
@@ -78,59 +81,6 @@ public sealed partial class SsoSignIn(
         httpContext.User = principal;
 
         return SsoOutcome.SignedIn;
-    }
-
-    private async Task<User?> SaveAccountAsync(SsoIdentity identity, string role, CancellationToken cancellationToken)
-    {
-        var matchingLogins = context.UserLogins
-            .Where(login => login.LoginProvider == identity.Issuer && login.ProviderKey == identity.Subject);
-        for (var canRetry = true; ; canRetry = false)
-        {
-            var login = await matchingLogins.Include(login => login.User).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-            // Identificatorii din token se compară exact, inclusiv pe baze cu o colaționare permisivă.
-            if (login is not null && (login.LoginProvider != identity.Issuer || login.ProviderKey != identity.Subject))
-            {
-                return null;
-            }
-
-            var user = login?.User;
-            if (user is null)
-            {
-                var now = clock.GetUtcNow();
-                user = User.Create(identity.Name, identity.Email, role, now);
-                context.UserLogins.Add(new AccountsDbContext.UserLogin(identity.Issuer, identity.Subject, ProviderDisplayName, now) { User = user });
-            }
-            else if (user.Name != identity.Name || user.Email != identity.Email || user.Role != role)
-            {
-                user.UpdateProfile(identity.Name, identity.Email, role, clock.GetUtcNow());
-            }
-
-            try
-            {
-                // O singură salvare include contul și asocierea în tranzacția EF Core.
-                await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-                return user;
-            }
-            catch (DbUpdateException)
-            {
-                context.ChangeTracker.Clear();
-                // După rollback, datele salvate disting un conflict de o eroare de scriere.
-                if (canRetry && login is null && await matchingLogins.AnyAsync(cancellationToken).ConfigureAwait(false))
-                {
-                    continue;
-                }
-
-                var accountId = login?.UserId;
-                if (await context.Users.AnyAsync(
-                    account => account.NormalizedEmail == user.NormalizedEmail && (accountId == null || account.Id != accountId),
-                    cancellationToken).ConfigureAwait(false))
-                {
-                    return null;
-                }
-
-                throw;
-            }
-        }
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Email} ({Issuer}) n-are niciun rol din aplicație: nu intră.")]

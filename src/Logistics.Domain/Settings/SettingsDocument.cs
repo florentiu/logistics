@@ -22,7 +22,7 @@ public sealed record SettingsDocument
     public string PlanningEnd { get; init; } = "19:00";
 
     /// <summary>Localitatea depozitului.</summary>
-    public string Depot { get; init; } = Settings.Depot.DefaultCity;
+    public string Depot { get; init; } = Settings.Depot.DefaultCity; // tipul Depot, nu proprietatea cu același nume
 
     /// <summary>Comandă mare de la atâtea cutii …</summary>
     public double? BigParcels { get; init; } = 8;

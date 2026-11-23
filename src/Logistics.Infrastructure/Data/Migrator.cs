@@ -8,7 +8,7 @@ using Npgsql;
 namespace Logistics.Infrastructure.Data;
 
 /// <summary>
-/// Schema bazei: rulează, în ordinea numelui, scripturile din <c>Infrastructure/Schema</c>
+/// Schema bazei: rulează, în ordinea numelui, scripturile din <c>Data/Schema</c>
 /// care nu au rulat încă. DbUp le ține minte în tabela <c>schemaversions</c>, după numele
 /// fișierului (<c>0001_logistics_schema.sql</c>), care nu depinde de numele proiectului sau al
 /// assembly-ului. Fiecare script rulează în tranzacția lui. După prima livrare, schimbările

@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Logistics.Infrastructure.Accounts;
 
 /// <summary>Modelul relațional EF Core pentru profilurile și identitățile SSO.</summary>
-public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> options) : DbContext(options)
+internal sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> options) : DbContext(options)
 {
     public DbSet<User> Users => Set<User>();
 

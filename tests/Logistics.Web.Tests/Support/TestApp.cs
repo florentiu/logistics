@@ -81,7 +81,7 @@ public sealed class TestApp(
         }
         else
         {
-            accounts.UserLogins.Add(new AccountsDbContext.UserLogin(IdentityProvider.Issuer, subject, SsoSignIn.ProviderDisplayName, now) { User = user });
+            accounts.UserLogins.Add(new AccountsDbContext.UserLogin(IdentityProvider.Issuer, subject, UserAccounts.ProviderDisplayName, now) { User = user });
         }
         await accounts.SaveChangesAsync(TestContext.Current.CancellationToken);
 

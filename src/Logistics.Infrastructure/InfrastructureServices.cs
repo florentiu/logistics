@@ -70,6 +70,7 @@ public static class InfrastructureServices
             if (!command)
             {
                 services.AddDbContext<AccountsDbContext>((provider, options) => options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
+                services.AddScoped(provider => new UserAccounts(provider.GetRequiredService<AccountsDbContext>(), provider.GetRequiredService<TimeProvider>()));
             }
             services.AddKeys(configuration, environment, command);
 
@@ -90,6 +91,7 @@ public static class InfrastructureServices
             services.AddSingleton<ILabelOverrideRepository, DbLabelOverrideRepository>();
             services.AddSingleton<IShipmentRepository, DbShipmentRepository>();
             services.AddSingleton<IShipmentSearch, ShipmentSearch>();
+            services.AddSingleton<IShipmentAlerts, ShipmentAlerts>();
             services.AddSingleton<ILoadRepository, DbLoadRepository>();
 
             services.AddRouting();

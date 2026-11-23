@@ -538,12 +538,13 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
 - **Logica nu știe de web și nici de bază.** `Logistics.Domain` nu le are ca referințe, deci nu
   le poate folosi; folosește .NET și `Microsoft.Extensions.*`. Cu baza și cu exteriorul vorbește
   prin interfețele ei: repository-urile (`IOrderRepository` ...), interogările paginilor
-  (`IOrderSearch`, `IShipmentSearch`, `IHistorySearch`, `IArrivalSearch`), integrările
+  (`IOrderSearch`, `IShipmentSearch`, `IShipmentAlerts`, `IHistorySearch`, `IArrivalSearch`), integrările
   (`ICarrierGateway`, `IRoadNetwork`), unitatea de lucru (`IUnitOfWork`), secretele (`ISecrets`).
   Le implementează `Logistics.Infrastructure`.
 - **Web-ul nu atinge baza.** Infrastructura e `internal`: web-ul o vede doar prin
-  `AddInfrastructure()`, migrările (`Migrator`) și tabelele conturilor (`AccountsDbContext`, al
-  autentificării). Ce citește o pagină din bază vine printr-o interfață din logică.
+  `AddInfrastructure()`, migrările (`Migrator`) și conturile (`UserAccounts`: contul din sesiune
+  și contul unei identități de la furnizor). Ce citește o pagină din bază vine printr-o interfață
+  din logică.
 - **Legăturile din DI**, chemate din `Program.cs`: `AddDomain()` (serviciile logicii),
   `AddInfrastructure()` (implementările), `AddWeb()` (căutarea, „De rezolvat”, adresele).
 - **Cine află de un pas** fără ca logica să știe cine ascultă: `IReceiptObserver` (la recepția

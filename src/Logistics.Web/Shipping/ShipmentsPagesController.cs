@@ -25,7 +25,7 @@ public sealed class ShipmentsPagesController(ShippingService shipping, IShipment
         var chosenCarrier = carrier is not null && carriers.Ids.Contains(carrier) ? carrier : "";
         var text = (q ?? "").Trim();
 
-        var query = new ShipmentQuery { Statuses = chosen is { } s ? [s] : null, Text = text, Carrier = chosenCarrier };
+        var query = new ShipmentQuery { Status = chosen, Text = text, Carrier = chosenCarrier };
         var pager = new Pager(Pager.CurrentPage(Request), PerPage, await search.CountAsync(query, cancellationToken).ConfigureAwait(false), Url.Content("~/shipments"), Request.Query);
         var rows = await search.FindAsync(query, PerPage, pager.Offset, cancellationToken).ConfigureAwait(false);
 

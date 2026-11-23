@@ -44,7 +44,6 @@ public static class InstallationCommands
         return command;
     }
 
-
     private static Command Shipments(IServiceProvider services, ITerminal terminal)
     {
         var track = new Command("track", "Întreabă transportatorii unde au ajuns coletele cu AWB.");
