@@ -36,6 +36,32 @@ public sealed class PlanServiceTest
     }
 
     [Fact]
+    public async Task AConfirmedDayIsRebuiltAsItWasConfirmed()
+    {
+        var clock = TestClock.At(TestData.Now); // 18.11, 17:00
+        var service = core.Service(clock);
+        var open = (await service.PlanAsync()).Plan.Numbers(Domain.Settings.Transport.Method.Neplanificat);
+        await service.MoveAsync(open, MoveTarget.ToCarrier("curier"));
+        var confirmed = await service.ConfirmAsync();
+
+        // a doua zi dimineață mașinile pleacă pe planul de ieri, iar planul de azi e altul
+        clock.MoveTo(new DateTime(2026, 11, 19, 7, 30, 0));
+        var day = await service.ConfirmedAsync(confirmed.Date);
+
+        Assert.NotNull(day);
+        Assert.Equal((confirmed.Date, confirmed.ConfirmedAt, 0), (day.Date, day.ConfirmedAt, day.MovesCount));
+        Assert.Equal(
+            confirmed.Plan.Orders.Select(o => (o.Order.Number, o.Lane, o.VehicleId, o.Stop, o.Reason, o.Cost)),
+            day.Plan.Orders.Select(o => (o.Order.Number, o.Lane, o.VehicleId, o.Stop, o.Reason, o.Cost)));
+        Assert.Equal(
+            confirmed.Plan.Trips.Select(t => (t.Vehicle.Id, string.Join(" ", t.Stops.Select(s => s.Order.Number)), t.Destination, t.Km, t.Minutes, t.M3, t.Cost)),
+            day.Plan.Trips.Select(t => (t.Vehicle.Id, string.Join(" ", t.Stops.Select(s => s.Order.Number)), t.Destination, t.Km, t.Minutes, t.M3, t.Cost)));
+        Assert.Contains(day.Plan.Trips, t => t.Stops.Count > 1); // ordinea opririlor chiar contează
+
+        Assert.Null(await service.ConfirmedAsync(new DateOnly(2026, 11, 17))); // neconfirmată
+    }
+
+    [Fact]
     public async Task PlanIsKeptForTheDayAndFollowsTheClockIntoTheNextOne()
     {
         var clock = TestClock.At(TestData.Now); // 18.11, 17:00

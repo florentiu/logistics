@@ -195,6 +195,38 @@ public sealed class PlanService(
     }
 
     /// <summary>
+    /// Planul confirmat al unei zile, doar de citit (Curse și Planificare, pentru altă zi decât azi),
+    /// refăcut din ce s-a păstrat la confirmare: coloanele, mașinile, ordinea opririlor și motivele.
+    /// Null dacă ziua nu e confirmată. Comenzile șterse între timp din bază nu mai apar.
+    /// </summary>
+    public async Task<DayPlan?> ConfirmedAsync(DateOnly day, CancellationToken cancellationToken = default)
+    {
+        if (await plans.ConfirmedAtAsync(day, cancellationToken).ConfigureAwait(false) is not { } confirmedAt)
+        {
+            return null;
+        }
+        var items = await plans.ConfirmedItemsAsync(day, cancellationToken).ConfigureAwait(false);
+        var found = await orders.FindManyAsync([.. items.Select(i => i.OrderNumber)], cancellationToken).ConfigureAwait(false);
+        List<(Order Order, PlanItem Item)> confirmed = [.. items.Where(i => found.ContainsKey(i.OrderNumber)).Select(i => (found[i.OrderNumber], i))];
+        var current = await SettingsAsync(cancellationToken).ConfigureAwait(false);
+        var vehicles = await FleetAsync(cancellationToken).ConfigureAwait(false);
+        var distances = await DistancesAsync(current.Depot, [.. confirmed.Select(c => c.Order)], cancellationToken).ConfigureAwait(false);
+        var (from, to) = current.WindowFor(day);
+
+        return new DayPlan(
+            Date: day,
+            From: from,
+            To: to,
+            Settings: current,
+            Fleet: [.. vehicles],
+            Plan: new Planner(current.Rules, vehicles, current.Depot, distances).Confirmed(confirmed),
+            Tomorrow: [],
+            ConfirmedAt: confirmedAt,
+            MovesCount: 0,
+            Now: clock.GetLocalNow());
+    }
+
+    /// <summary>
     /// Confirmă planul de azi, calculat chiar acum. Aruncă <see cref="DomainException"/> dacă mai
     /// e ceva de rezolvat.
     /// </summary>

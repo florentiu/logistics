@@ -44,6 +44,52 @@ public sealed class Planner(PlanningRules rules, IReadOnlyList<Vehicle> fleet, D
             lanes: rules.Carriers.Lanes);
     }
 
+    /// <summary>
+    /// Planul confirmat al unei zile, refăcut din ce s-a păstrat la confirmare: fiecare comandă pe
+    /// coloana ei, cu motivul de atunci, iar cursele cu opririle în ordinea confirmată. Nu se mai
+    /// propune și nu se mai ordonează nimic; se calculează doar ce nu s-a păstrat: km, durata,
+    /// volumul și costurile (cu distanțele și prețurile de acum).
+    /// </summary>
+    /// <param name="confirmed">Comenzile, cu rândul lor din planul confirmat, în ordinea din plan.</param>
+    public Plan Confirmed(IReadOnlyList<(Order Order, PlanItem Item)> confirmed)
+    {
+        var assignments = confirmed.Select(c => Restore(c.Order, c.Item)).ToList();
+        var routes = EmptyRoutes();
+        foreach (var route in routes)
+        {
+            var stops = assignments
+                .Select((assignment, i) => (Assignment: assignment, confirmed[i].Item))
+                .Where(s => s.Assignment.Is(Method.Flota) && s.Item.VehicleId == route.Vehicle.Id)
+                .OrderBy(s => s.Item.Stop ?? int.MaxValue);
+            foreach (var (assignment, item) in stops)
+            {
+                route.Insert(assignment, new Insertion(0, route.Stops.Count));
+                assignment.StopAt(route.Stops.Count, item.Reason);
+            }
+        }
+        Charge(assignments);
+
+        var results = assignments.ToDictionary(a => a, a => a.Result());
+
+        return new Plan(
+            depot: depot,
+            orders: [.. assignments.Select(a => results[a])],
+            trips: [.. routes.Select(route => Trip.Of(route, rules, results))],
+            realDistances: distances.IsReal,
+            lanes: rules.Carriers.Lanes);
+    }
+
+    /// <summary>O comandă pe coloana pe care a fost confirmată (un transportator șters rămâne după cheie).</summary>
+    private Assignment Restore(Order order, PlanItem item)
+    {
+        var km = (int)Math.Round(distances.Km(depot.Point, order.Point), MidpointRounding.AwayFromZero);
+        var big = rules.IsBig(order);
+
+        return item.Lane == Method.Flota.Value ? new Assignment(order, km, big, false, null, Method.Flota, null, item.Reason)
+            : item.Lane == Method.Neplanificat.Value ? new Assignment(order, km, big, false, null, Method.Neplanificat, null, item.Reason)
+            : new Assignment(order, km, big, false, null, Method.Curierat, rules.Carriers.Get(item.Lane), item.Reason);
+    }
+
     /// <summary>1. Propunerea de pornire pentru o comandă.</summary>
     private Assignment Propose(Order order, MoveTarget? move)
     {

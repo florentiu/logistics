@@ -38,7 +38,7 @@ internal sealed class PlanItemRow
         Reason = order.Reason,
     };
 
-    public PlanItem ToItem() => new(OrderNumber, Method, VehicleId, Stop);
+    public PlanItem ToItem() => new(OrderNumber, Method, VehicleId, Stop, Reason);
 
     public ConfirmedLane ToLane() => new(Method, Reason);
 

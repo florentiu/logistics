@@ -1,5 +1,7 @@
+using System.Globalization;
 using Logistics.Domain.Planning;
 using Logistics.Domain.Shared;
+using Logistics.Web.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
@@ -8,17 +10,27 @@ namespace Logistics.Web.Planning;
 /// <summary>
 /// <code>
 /// GET    /api/plan           planul de azi (propunere + mutări)
+/// GET    /api/plan?date=…    planul confirmat al altei zile, doar de citit (404 dacă nu e confirmat)
 /// POST   /api/plan/moves     {orders: ["CMD-30001"], target: "platforma" | "vehicle:v1" | null}
 /// DELETE /api/plan/moves     anulează toate mutările
 /// POST   /api/plan/confirm   confirmă planul de azi
 /// </code>
 /// </summary>
 [ApiController]
-public sealed class PlanController(PlanService planning) : Controller
+public sealed class PlanController(PlanService planning, TimeProvider clock) : Controller
 {
     [HttpGet("api/plan")]
-    public async Task<IActionResult> IndexAsync(CancellationToken cancellationToken) =>
-        Json(DayPlanResponse.From(await planning.PlanAsync(cancellationToken)));
+    public async Task<IActionResult> IndexAsync(CancellationToken cancellationToken)
+    {
+        if (Request.AskedDay is not { } day || day == DateOnly.FromDateTime(clock.GetLocalNow().DateTime))
+        {
+            return Json(DayPlanResponse.From(await planning.PlanAsync(cancellationToken)));
+        }
+
+        return await planning.ConfirmedAsync(day, cancellationToken) is { } confirmed
+            ? Json(DayPlanResponse.From(confirmed))
+            : Problem(detail: $"Planul din {day.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)} nu e confirmat.", statusCode: StatusCodes.Status404NotFound);
+    }
 
     [HttpPost("api/plan/moves")]
     public async Task<IActionResult> MoveAsync([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] MoveRequest? request, CancellationToken cancellationToken)

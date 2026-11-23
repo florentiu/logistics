@@ -109,6 +109,49 @@ public sealed class PlanApiTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AnotherDayShowsItsConfirmedPlan()
+    {
+        // planul din 17.11, confirmat seara: o cursă a primei mașini (opririle 2, apoi 1 în ordinea din bază) și o comandă prin platformă
+        var start = RomanianClock.At(new DateTime(2026, 11, 17, 0, 0, 0));
+        var numbers = await database.QueryAsync(db => db.Orders.Where(o => o.ReceivedAt >= start).OrderBy(o => o.ReceivedAt).Take(3).Select(o => o.Number).ToArrayAsync());
+        var vehicle = await database.QueryAsync(db => db.Vehicles.OrderBy(v => v.Sort).Select(v => v.Id).FirstAsync());
+        var day = new DateOnly(2026, 11, 17);
+        await database.ChangeAsync(db =>
+        {
+            db.Plans.Add(new PlanRow { PlanDate = day, ConfirmedAt = RomanianClock.At(new DateTime(2026, 11, 17, 18, 40, 0)) });
+            db.PlanItems.AddRange(
+                new PlanItemRow { PlanDate = day, Position = 1, OrderNumber = numbers[0], Method = "flota", VehicleId = vehicle, Stop = 2, Reason = "Comandă mare" },
+                new PlanItemRow { PlanDate = day, Position = 2, OrderNumber = numbers[1], Method = "flota", VehicleId = vehicle, Stop = 1, Reason = "Mutată manual" },
+                new PlanItemRow { PlanDate = day, Position = 3, OrderNumber = numbers[2], Method = "platforma", Reason = "Comandă mică" });
+
+            return Task.CompletedTask;
+        });
+        using var browser = await LoginAsync("dispecer@example.com");
+
+        var answer = await browser.JsonAsync(HttpMethod.Get, "/api/plan?date=2026-11-17");
+        Assert.Equal(HttpStatusCode.OK, answer.Status);
+        var plan = answer.Body!;
+        Assert.Equal("2026-11-17", plan["planDate"]!.GetValue<string>());
+        Assert.Equal("2026-11-17 18:40:00", plan["confirmedAt"]!.GetValue<string>()[..19].Replace('T', ' '));
+        Assert.Equal((0, 0), (plan["movesCount"]!.GetValue<int>(), plan["tomorrow"]!.AsArray().Count));
+        Assert.Equal(numbers, plan["orders"]!.AsArray().Select(o => o!["id"]!.GetValue<string>())); // doar comenzile planului, în ordinea lui
+        Assert.Equal(["flota", "flota", "platforma"], plan["orders"]!.AsArray().Select(o => o!["method"]!.GetValue<string>()));
+        Assert.Equal("Mutată manual", plan["orders"]![1]!["reason"]!.GetValue<string>());
+
+        var trip = plan["vehicles"]!.AsArray().Single(v => v!["id"]!.GetValue<string>() == vehicle)!;
+        Assert.Equal([numbers[1], numbers[0]], trip["orders"]!.AsArray().Select(o => o!["id"]!.GetValue<string>())); // în ordinea opririlor confirmate
+        Assert.Equal([1, 2], trip["orders"]!.AsArray().Select(o => o!["stop"]!.GetValue<int>()));
+        Assert.True(trip["km"]!.GetValue<int>() > 0);
+        Assert.All(plan["vehicles"]!.AsArray().Where(v => v!["id"]!.GetValue<string>() != vehicle), v => Assert.Empty(v!["orders"]!.AsArray()));
+
+        // azi (cu ziua în adresă sau fără): planul în lucru; o zi neconfirmată: nimic
+        Assert.Equal("2026-11-18", (await browser.JsonAsync(HttpMethod.Get, "/api/plan?date=2026-11-18")).Body!["planDate"]!.GetValue<string>());
+        var missing = await browser.JsonAsync(HttpMethod.Get, "/api/plan?date=2026-11-16");
+        Assert.Equal(HttpStatusCode.NotFound, missing.Status);
+        Assert.Equal("Planul din 16.11.2026 nu e confirmat.", missing.Body!["detail"]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task UnplannedOrdersAreForTodayAndBecomeCriticalNearTheDeadline()
     {
         using var browser = await LoginAsync("dispecer@example.com");

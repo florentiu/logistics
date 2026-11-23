@@ -61,7 +61,7 @@ public sealed class InMemoryPlans : IPlanRepository
     public Task<IReadOnlyList<PlanItem>> ConfirmedItemsAsync(DateOnly planDate, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<PlanItem>>(
         [
-            .. (items.GetValueOrDefault(planDate) ?? []).Select(o => new PlanItem(o.Order.Number, o.Lane, o.VehicleId, o.Stop)),
+            .. (items.GetValueOrDefault(planDate) ?? []).Select(o => new PlanItem(o.Order.Number, o.Lane, o.VehicleId, o.Stop, o.Reason)),
         ]);
 
     public Task<IReadOnlyDictionary<string, ConfirmedLane>> ConfirmedLanesAsync(IReadOnlyCollection<string> orderNumbers, CancellationToken cancellationToken = default)
