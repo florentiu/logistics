@@ -71,7 +71,7 @@ time-field {
 
 .time-field-list {
   position: relative; // opțiunile se măsoară față de listă (derularea din time-field.js)
-  max-block-size: min(16rem, calc(var(--time-field-viewport-height, 100dvh) - 0.5rem));
+  max-block-size: min(16rem, calc(var(--picker-viewport-height, 100dvh) - 0.5rem));
   margin: 0;
   padding: 0;
   overflow-y: auto;

@@ -233,6 +233,8 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   (`Assets/app/time-field.js`) în jurul unui `<input type="time">`, la fel ca cel de dată: un buton
   cu ora și lista orelor din 15 în 15 minute (`step`), din tastatură (săgeți, PageUp / PageDown
   câte o oră, cifrele tastate sar la oră). Câmpul nativ rămâne în formular, cu valoarea `HH:mm`.
+  Ce au comun cele două câmpuri (câmpul nativ ascuns, urmat de buton; fereastra așezată lângă
+  câmp, în ecranul vizibil) e în `Assets/app/picker.js`.
 - Pictogramele Tabler Outline sunt în `src/Logistics.Web/wwwroot/icons/tabler.svg`. View-urile le
   folosesc prin `<app-icon name="…" />`, iar paginile JavaScript prin `icon()` din `Assets/app/icon.js`.
 

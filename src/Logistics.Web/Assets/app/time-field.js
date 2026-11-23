@@ -11,18 +11,15 @@
 // tastatură: săgeți, PageUp / PageDown câte o oră, Home / End, Enter alege, Esc închide, iar
 // cifrele tastate („17”, „1730”) sar la ora potrivită. Ora aleasă se scrie în câmpul nativ, care
 // anunță `input` și `change`. Codul paginii poate scrie `input.value`, `disabled`, clasele
-// is-invalid / is-edited, aria-invalid și `focus()` pe câmpul nativ: butonul le urmează.
+// is-invalid / is-edited, aria-invalid și `focus()` pe câmpul nativ: butonul le urmează. Ce are
+// comun cu <date-field> (câmpul nativ, fereastra lângă câmp) e în Assets/app/picker.js.
 
 import { html, setHtml } from "./html.js";
 import { icon } from "./icon.js";
+import { adopt, anchored, choose, close, mirror, supported } from "./picker.js";
 
 const DAY = 24 * 60;
 const TYPING_MS = 900;
-const MIRRORED = ["class", "disabled", "aria-invalid", "aria-describedby"];
-const nativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
-
-let count = 0;
-
 const pad = (n) => String(n).padStart(2, "0");
 const text = (minutes) => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
 
@@ -42,25 +39,23 @@ class TimeField extends HTMLElement {
   #active = null;
   #typed = "";
   #typedAt = 0;
-  #observer;
-  #listResize;
-  #reposition = () => this.#place();
+  #mirror;
+  #stop;
 
   connectedCallback() {
     if (!this.#input) {
       const input = this.querySelector(':scope > input[type="time"]');
-      if (!input || typeof HTMLElement.prototype.showPopover !== "function") return;
+      if (!input || !supported()) return;
       this.#input = input;
       this.#build();
       this.#bind();
     }
-    this.#observer.observe(this.#input, { attributes: true, attributeFilter: MIRRORED });
-    this.#render();
+    this.#mirror.connect();
   }
 
   disconnectedCallback() {
-    this.#observer?.disconnect();
-    this.#stopFollowing();
+    this.#mirror?.disconnect();
+    this.#stop?.();
   }
 
   get #step() {
@@ -70,13 +65,7 @@ class TimeField extends HTMLElement {
 
   #build() {
     const input = this.#input;
-    const n = ++count;
-    const id = input.id || `time-field-${n}`;
-    const label = input.id ? document.querySelector(`label[for="${CSS.escape(input.id)}"]`) : null;
-    if (label && !label.id) label.id = `${id}-label`;
-    input.removeAttribute("id");
-    input.hidden = true;
-    input.tabIndex = -1;
+    const { n, id, label } = adopt(input, "time-field");
     this.#id = `time-field-${n}`;
 
     const toggle = document.createElement("button");
@@ -106,22 +95,8 @@ class TimeField extends HTMLElement {
 
   #bind() {
     const input = this.#input;
-    const field = this;
-
     // codul paginii scrie câmpul nativ (input.value = …, input.focus()): butonul urmează
-    Object.defineProperty(input, "value", {
-      configurable: true,
-      get() {
-        return nativeValue.get.call(this);
-      },
-      set(value) {
-        nativeValue.set.call(this, value);
-        field.#render();
-      },
-    });
-    input.focus = (options) => this.#toggle.focus(options);
-    this.#observer = new MutationObserver(() => this.#mirror());
-    this.#listResize = new ResizeObserver(this.#reposition);
+    this.#mirror = mirror(input, this.#toggle, () => this.#render());
 
     this.#list.addEventListener("click", (event) => {
       const option = event.target.closest("[data-value]");
@@ -134,27 +109,11 @@ class TimeField extends HTMLElement {
     this.#list.addEventListener("keydown", (event) => this.#key(event));
     this.#popover.addEventListener("beforetoggle", (event) => {
       if (event.newState === "open") this.#options();
-      else delete this.#popover.dataset.positioned;
     });
-    this.#popover.addEventListener("toggle", (event) => {
-      const open = event.newState === "open";
-      this.#toggle.setAttribute("aria-expanded", open);
-      if (open) {
-        this.#place();
-        this.#activate(minutes(input.value) ?? this.#nearest(), { center: true });
-        this.#listResize.observe(this.#popover);
-        window.addEventListener("resize", this.#reposition);
-        window.addEventListener("scroll", this.#reposition, { capture: true, passive: true });
-        window.visualViewport?.addEventListener("resize", this.#reposition);
-        window.visualViewport?.addEventListener("scroll", this.#reposition);
-        requestAnimationFrame(() => {
-          if (!this.#popover.matches(":popover-open")) return;
-          this.#place();
-          this.#list.focus({ preventScroll: true });
-        });
-      } else {
-        this.#stopFollowing();
-      }
+    this.#stop = anchored(this.#popover, this.#toggle, this.#toggle, {
+      matchWidth: true,
+      opened: () => this.#activate(minutes(input.value) ?? this.#nearest(), { center: true }),
+      focus: () => this.#list.focus({ preventScroll: true }),
     });
   }
 
@@ -236,64 +195,14 @@ class TimeField extends HTMLElement {
   #pick(value) {
     const input = this.#input;
     if (input.disabled || minutes(value) === null) return;
-    if (this.#popover.matches(":popover-open")) {
-      this.#popover.hidePopover();
-      this.#toggle.focus();
-    }
-    if (value === input.value) return;
-    input.value = value;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    input.dispatchEvent(new Event("change", { bubbles: true }));
+    close(this.#popover, this.#toggle);
+    choose(input, value);
   }
 
   #render() {
     const value = minutes(this.#input.value);
     this.#value.textContent = value === null ? this.getAttribute("placeholder") ?? "Alege ora" : text(value);
     this.#value.classList.toggle("is-empty", value === null);
-    this.#mirror();
-  }
-
-  /** Butonul arată ce s-a scris pe câmpul nativ: dezactivat, invalid, corectat. */
-  #mirror() {
-    const input = this.#input;
-    const toggle = this.#toggle;
-    for (const name of ["is-invalid", "is-edited"]) toggle.classList.toggle(name, input.classList.contains(name));
-    for (const name of ["aria-invalid", "aria-describedby"]) {
-      if (input.hasAttribute(name)) toggle.setAttribute(name, input.getAttribute(name));
-      else toggle.removeAttribute(name);
-    }
-    toggle.disabled = input.disabled;
-  }
-
-  /** Lista stă sub câmp (sau deasupra, unde e mai mult loc), cel puțin cât el, în ecranul vizibil. */
-  #place() {
-    const popover = this.#popover;
-    if (!popover.matches(":popover-open")) return;
-    const viewport = window.visualViewport;
-    const width = viewport?.width ?? document.documentElement.clientWidth;
-    const height = viewport?.height ?? window.innerHeight;
-    const x = viewport?.offsetLeft ?? 0;
-    const y = viewport?.offsetTop ?? 0;
-    const anchor = this.#toggle.getBoundingClientRect();
-    const gap = 6;
-    const margin = 8;
-    popover.style.minInlineSize = `${Math.round(anchor.width)}px`;
-    popover.style.setProperty("--time-field-viewport-height", `${Math.max(0, height - 2 * margin)}px`);
-    const { offsetWidth: panelWidth, offsetHeight: panelHeight } = popover;
-    const above = anchor.top - y - margin - gap;
-    const below = y + height - margin - anchor.bottom - gap;
-    const top = panelHeight <= below || below >= above ? anchor.bottom + gap : anchor.top - gap - panelHeight;
-    popover.style.top = `${Math.max(y + margin, Math.min(top, y + height - panelHeight - margin))}px`;
-    popover.style.left = `${Math.max(x + margin, Math.min(anchor.left, x + width - panelWidth - margin))}px`;
-    popover.dataset.positioned = "";
-  }
-
-  #stopFollowing() {
-    this.#listResize?.disconnect();
-    window.removeEventListener("resize", this.#reposition);
-    window.removeEventListener("scroll", this.#reposition, { capture: true });
-    window.visualViewport?.removeEventListener("resize", this.#reposition);
-    window.visualViewport?.removeEventListener("scroll", this.#reposition);
   }
 }
 

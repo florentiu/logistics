@@ -86,8 +86,8 @@ date-field {
   position: fixed;
   inset: auto;
   inline-size: min(19rem, calc(100vw - 1rem));
-  max-inline-size: var(--date-field-viewport-width, 100vw);
-  max-block-size: min(calc(100dvh - 1rem), var(--date-field-viewport-height, 100dvh));
+  max-inline-size: var(--picker-viewport-width, 100vw);
+  max-block-size: min(calc(100dvh - 1rem), var(--picker-viewport-height, 100dvh));
   margin: 0;
   padding: 0;
   overflow: auto;
