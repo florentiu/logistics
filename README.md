@@ -229,6 +229,10 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   ziua de dinainte sau de după. Câmpul nativ rămâne în formular, ascuns, cu valoarea `yyyy-MM-dd`,
   și anunță `input` și `change`, deci paginile îl ascultă ca pe un câmp obișnuit. Un câmp de dată
   nou: `<date-field steps><input type="date" …></date-field>`.
+- **Câmpul de oră** (Setări: ora limită, sfârșitul planificării) e `<time-field>`
+  (`Assets/app/time-field.js`) în jurul unui `<input type="time">`, la fel ca cel de dată: un buton
+  cu ora și lista orelor din 15 în 15 minute (`step`), din tastatură (săgeți, PageUp / PageDown
+  câte o oră, cifrele tastate sar la oră). Câmpul nativ rămâne în formular, cu valoarea `HH:mm`.
 - Pictogramele Tabler Outline sunt în `src/Logistics.Web/wwwroot/icons/tabler.svg`. View-urile le
   folosesc prin `<app-icon name="…" />`, iar paginile JavaScript prin `icon()` din `Assets/app/icon.js`.
 

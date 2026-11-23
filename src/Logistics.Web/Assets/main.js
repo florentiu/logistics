@@ -3,6 +3,7 @@ import { initShell } from "./shell.js";
 import { initAttention } from "./attention.js";
 import { startNavigator } from "./navigator.js";
 import "./app/date-field.js"; // <date-field>: câmpul de dată, pe toate paginile (înaintea modulelor paginilor)
+import "./app/time-field.js"; // <time-field>: câmpul de oră (Setări)
 
 // Bara de sus: panoul cu toate paginile, căutarea (Ctrl K), scurtăturile (G apoi litera) și excepțiile
 initShell();

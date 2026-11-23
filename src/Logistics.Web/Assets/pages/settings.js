@@ -17,7 +17,9 @@ const field = (name, label, input, help = "") => html`
 const number = (name, value, step = "1") =>
   html`<input type="number" class="form-control" id="f-${name}" name="${name}" value="${value}" min="0" step="${step}" required>`;
 
-const time = (name, value) => html`<input type="time" class="form-control" id="f-${name}" name="${name}" value="${value}" required>`;
+// ora: câmpul de oră al aplicației (<time-field>, Assets/app/time-field.js), care scrie tot în câmpul nativ
+const time = (name, value) =>
+  html`<time-field><input type="time" class="form-control" id="f-${name}" name="${name}" value="${value}" required></time-field>`;
 
 const text = (name, value, attrs = "") =>
   html`<input type="text" class="form-control" id="f-${name}" name="${name}" value="${value}" ${attrs}>`;
