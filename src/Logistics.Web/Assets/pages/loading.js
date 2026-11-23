@@ -1,6 +1,5 @@
-import { api } from "../app/store.js";
 import { delegate, refs } from "../app/dom.js";
-import { step } from "../app/action-modal.js";
+import { confirmLoad } from "../app/loads.js";
 
 // Încărcare: pagina vine gata de pe server. Aici: ziua planului se aplică singură, iar
 // „Confirmă încărcarea” trimite încărcătura și ia pagina din nou.
@@ -33,10 +32,6 @@ export function mount(root) {
   });
 
   root.addEventListener("click", delegate({
-    '[data-load] [data-action="load"]': (button) => {
-      const { load, date, title } = button.closest("[data-load]").dataset;
-      step(button, api("POST", "api/loads/load", { date, load }), ({ load: done }) =>
-        `${title}: încărcată, ${done.orders === 1 ? "o comandă a ieșit" : `${done.orders} comenzi au ieșit`} din depozit.`);
-    },
+    '[data-load] [data-action="load"]': confirmLoad,
   }));
 }

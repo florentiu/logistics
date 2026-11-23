@@ -41,17 +41,7 @@
 
   @foreach (var load in Model.Loads)
   {
-    var status = load.Status;
-    var waiting = status == LoadStatus.Picking ? load.Waiting.Count : 0;
-    var shortOrders = load.Orders.Count(o => o.Pick?.IsShort == true);
-    var statusText = waiting switch
-    {
-        0 => status.Title,
-        1 => "O comandă de cules",
-        _ => $"{waiting} comenzi de cules",
-    };
     var titleId = $"load-title-{load.Key}";
-    var statusId = $"load-status-{load.Key}";
     <section class="app-card load-card" data-load="@load.Key" data-date="@load.PlanDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" data-title="@load.Title" aria-labelledby="@titleId">
       <header class="app-card-head load-head">
         <div class="load-identity">
@@ -63,25 +53,12 @@
           </span>
         </div>
         <div class="load-activity">
-          <div class="load-state" id="@statusId">
-            <span class="@Css.Classes("status-chip", ("is-" + status.Tone, status.Tone != ""))">
-              <span class="statusbar-dot" aria-hidden="true"></span>@statusText
-            </span>
-            @if (shortOrders > 0)
-            {
-              <span class="small text-danger">@(shortOrders == 1 ? "O comandă cu lipsuri" : $"{shortOrders} comenzi cu lipsuri")</span>
-            }
-            @if (load.Loaded is { } loaded)
-            {
-              <span class="small text-body-secondary">la @loaded.At.Format("dd.MM HH:mm"), @loaded.By</span>
-            }
-          </div>
-          @if (load.Loaded is null)
+          @if (load.VehicleId is { } vehicleId)
           {
-            <button type="button" class="btn btn-sm load-action @(status == LoadStatus.Ready ? "btn-primary" : "btn-outline-secondary")"
-                    aria-label="@($"Confirmă încărcarea pentru {load.Title}")" aria-describedby="@statusId"
-                    data-action="load" disabled="@(status != LoadStatus.Ready)">Confirmă încărcarea</button>
+            <a class="btn btn-sm btn-outline-secondary load-action" href="@Url.Content($"~/warehouse/loading/{Uri.EscapeDataString(vehicleId)}?date={Model.Day}")"
+               aria-label="@($"Încărcare 3D pentru {load.Title}")"><app-icon name="truck-loading" /> Încărcare 3D</a>
           }
+          @await Html.PartialAsync("~/Views/Loading/_LoadState.cshtml", load)
         </div>
       </header>
       <div class="list-table" role="region" aria-label="@($"Comenzi pentru {load.Title}")" tabindex="0">

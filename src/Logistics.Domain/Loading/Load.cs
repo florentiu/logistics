@@ -22,6 +22,9 @@ public sealed record Load(DateOnly PlanDate, string Key, string Title, Vehicle? 
     /// <summary>E cursa unei mașini din flotă (nu un transportator)?</summary>
     public bool IsFleet => Key.StartsWith($"{Method.Flota.Value}:", StringComparison.Ordinal);
 
+    /// <summary>Mașina cursei („7” din „flota:7”), și când nu mai e în flotă; null la un transportator.</summary>
+    public string? VehicleId => IsFleet ? Key[(Method.Flota.Value.Length + 1)..] : null;
+
     public LoadStatus Status => Loaded is not null ? LoadStatus.Loaded
         : Waiting.Count > 0 ? LoadStatus.Picking
         : LoadStatus.Ready;
@@ -30,4 +33,10 @@ public sealed record Load(DateOnly PlanDate, string Key, string Title, Vehicle? 
     public IReadOnlyList<LoadOrder> Waiting => [.. Orders.Where(o => !o.IsReady)];
 
     public int Parcels => Orders.Sum(o => o.Order.Packages.Count);
+
+    /// <summary>Volumul comenzilor, în m³.</summary>
+    public double M3 => Orders.Sum(o => o.Order.M3);
+
+    /// <summary>Cât din volumul mașinii ocupă comenzile (0 la un transportator sau la o mașină scoasă din flotă).</summary>
+    public double Fill => Vehicle is { CapacityM3: > 0 } vehicle ? M3 / vehicle.CapacityM3 : 0;
 }

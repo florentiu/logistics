@@ -186,6 +186,72 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("value=\"\"", none, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task EachTripOfTheFleetOpensIn3DInItsLoadingOrder()
+    {
+        // din listă: doar mașinile au încărcarea 3D, în ziua planului
+        var list = await PageAsync("/warehouse/loading");
+        Assert.Contains($"href=\"/warehouse/loading/{vehicle}?date=2026-11-18\"", Card(list, Trip), StringComparison.Ordinal);
+        Assert.DoesNotContain("Încărcare 3D", Card(list, "platforma"), StringComparison.Ordinal);
+
+        var page = await PageAsync($"/warehouse/loading/{vehicle}"); // implicit: ultimul plan confirmat
+        Assert.Contains($"<title>Încărcare {plate} · Logistics</title>", page, StringComparison.Ordinal);
+        Assert.Contains("href=\"/warehouse/loading\" class=\"tab\" data-label=\"Încărcare\" aria-current=\"page\"", page, StringComparison.Ordinal); // tabul din Depozit
+        Assert.Contains("Planul din 18.11.2026 · confirmat la 18.11 16:30", page, StringComparison.Ordinal);
+        Assert.Contains("href=\"/warehouse/loading?date=2026-11-18\">Toate încărcăturile</a>", page, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"load3d\" data-module=\"load-3d\">", page, StringComparison.Ordinal);
+        Assert.Contains($"href=\"/warehouse/loading/{vehicle}?date=2026-11-18\" aria-current=\"page\">", page, StringComparison.Ordinal); // mașina, în lista din stânga
+        Assert.DoesNotContain("Platformă curierat", page, StringComparison.Ordinal); // transportatorii rămân în listă
+
+        // opririle în ordinea încărcării (ultima intră prima), cu starea culegerii
+        Assert.True(page.IndexOf($"data-highlight=\"{second}\"", StringComparison.Ordinal) < page.IndexOf($"data-highlight=\"{first}\"", StringComparison.Ordinal), "ultima oprire intră prima");
+        var stops = Between(page, "data-ref=\"stops\">", "</ol>");
+        Assert.Equal(2, Count(stops, "<span class=\"status-chip is-warning\"><span class=\"statusbar-dot\" aria-hidden=\"true\"></span>De cules</span>"));
+        Assert.Contains($"data-load=\"{Trip}\" data-date=\"2026-11-18\" data-title=\"{plate}\"", page, StringComparison.Ordinal);
+        Assert.Contains("2 comenzi de cules", page, StringComparison.Ordinal);
+        Assert.Contains("data-action=\"load\" disabled=\"disabled\">Confirmă încărcarea</button>", page, StringComparison.Ordinal);
+
+        // duba pentru 3D: spațiul de încărcare și coletele comenzilor, în aceeași ordine
+        var scene = JsonNode.Parse(Between(page, "<script type=\"application/json\" data-ref=\"scene\">", "</script>"))!;
+        var load = (await LoadsAsync()).Single(l => l.Key == Trip);
+        Assert.Equal(plate, scene["vehicle"]!["plate"]!.GetValue<string>());
+        Assert.Equal(
+            (load.Vehicle!.CargoL, load.Vehicle.CargoW, load.Vehicle.CargoH),
+            (scene["vehicle"]!["cargo"]!["l"]!.GetValue<int>(), scene["vehicle"]!["cargo"]!["w"]!.GetValue<int>(), scene["vehicle"]!["cargo"]!["h"]!.GetValue<int>()));
+        var orders = scene["orders"]!.AsArray();
+        Assert.Equal([second, first], orders.Select(o => o!["id"]!.GetValue<string>()));
+        Assert.Equal([2, 1], orders.Select(o => o!["stop"]!.GetValue<int>()));
+        Assert.Equal(load.Orders.Select(o => o.Order.Packages.Count), orders.Select(o => o!["packages"]!.AsArray().Count));
+
+        // altă zi, o mașină fără cursă, una care nu există
+        Assert.Contains("Planul din 17.11.2026 nu e confirmat.", await PageAsync($"/warehouse/loading/{vehicle}?date=2026-11-17"), StringComparison.Ordinal);
+        var idle = await database.QueryAsync(db => db.Vehicles.Where(v => v.Id != vehicle).OrderBy(v => v.Sort).Select(v => new { v.Id, v.Plate }).FirstAsync());
+        var empty = await PageAsync($"/warehouse/loading/{idle.Id}");
+        Assert.Contains($"{idle.Plate} nu are încărcătură în planul din 18.11.2026.", empty, StringComparison.Ordinal);
+        Assert.Contains($"<option value=\"\" selected disabled>{idle.Plate} · fără încărcătură</option>", empty, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-ref=\"scene\"", empty, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/warehouse/loading/nu-exista")).StatusCode);
+
+        // fără niciun plan confirmat
+        await database.ChangeAsync(async db =>
+        {
+            await db.PlanItems.ExecuteDeleteAsync();
+            await db.Plans.ExecuteDeleteAsync();
+        });
+        Assert.Contains("Niciun plan confirmat încă.", await PageAsync($"/warehouse/loading/{vehicle}"), StringComparison.Ordinal);
+    }
+
+    private static string Between(string text, string start, string end)
+    {
+        var from = text.IndexOf(start, StringComparison.Ordinal);
+        Assert.True(from >= 0, $"Lipsește {start}");
+        from += start.Length;
+
+        return text[from..text.IndexOf(end, from, StringComparison.Ordinal)];
+    }
+
+    private static int Count(string text, string part) => (text.Length - text.Replace(part, "", StringComparison.Ordinal).Length) / part.Length;
+
     private async Task<IReadOnlyList<Load>> LoadsAsync()
     {
         await using var scope = app.Services.CreateAsyncScope();

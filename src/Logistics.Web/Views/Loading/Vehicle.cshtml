@@ -1,0 +1,172 @@
+@model Logistics.Web.Loading.VehicleLoadPage
+@using System.Globalization
+@using Logistics.Domain.Loading
+@using Logistics.Domain.Shared
+@* Încărcarea 3D a unei mașini din planul confirmat: mașinile planului, duba cu coletele așezate
+   (Assets/pages/load-3d.js, din JSON-ul de la sfârșit) și comenzile în ordinea încărcării, cu „Confirmă încărcarea”. *@
+@{
+    var all = Url.Content("~/warehouse/loading" + (Model.Date is null ? "" : "?date=" + Model.Day));
+}
+@section TitleActions {
+  <div class="load3d-actions">
+    @if (Model.Date is { } planDay && Model.Confirmed is { } confirmed)
+    {
+      <span class="small text-body-secondary">Planul din @planDay.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) · confirmat la @confirmed.Format("dd.MM HH:mm")</span>
+    }
+    <a class="btn btn-sm btn-outline-secondary" href="@all">Toate încărcăturile</a>
+  </div>
+}
+
+@if (Model.Date is not { } day)
+{
+  <div class="app-card text-center cell-muted py-5">Niciun plan confirmat încă. Încărcăturile apar după confirmarea planului (Planificare).</div>
+}
+else
+{
+  <div class="load3d" data-module="load-3d">
+    <section class="app-card load3d-fleet" aria-labelledby="load3d-fleet-title">
+      <header class="app-card-head"><h2 id="load3d-fleet-title">Mașinile planului</h2></header>
+      @if (Model.Fleet.Count > 0)
+      {
+        <nav class="load3d-list" aria-labelledby="load3d-fleet-title">
+          @foreach (var load in Model.Fleet)
+          {
+            var fill = load.Fill;
+            var current = load.VehicleId == Model.VehicleId;
+            <a class="load3d-item" href="@Url.Content("~/" + Model.Href(load.VehicleId!))" aria-current="@(current ? "page" : null)">
+              <div class="load3d-item-head">
+                <div>
+                  <strong class="load3d-plate">@load.Title</strong>
+                  <span class="load3d-meta">@Orders(load.Orders.Count) · @Parcels(load.Parcels)</span>
+                </div>
+                <span class="@Css.Classes("status-chip", ("is-" + load.Status.Tone, load.Status.Tone != ""))"><span class="statusbar-dot" aria-hidden="true"></span>@load.Status.Title</span>
+              </div>
+              <div class="load3d-meter">
+                <div><span>Volum</span><strong>@Percent(fill)</strong></div>
+                <div class="progress" role="progressbar" aria-label="@($"Volum {load.Title}")" aria-valuenow="@Math.Round(Bounded(fill))" aria-valuemin="0" aria-valuemax="100">
+                  <div class="@Css.Classes("progress-bar", (Tone(fill), Tone(fill) != ""))" style="width:@(Bounded(fill).ToString("0.#", CultureInfo.InvariantCulture))%"></div>
+                </div>
+              </div>
+            </a>
+          }
+        </nav>
+      }
+      else
+      {
+        <p class="load3d-empty">Planul nu are curse ale flotei.</p>
+      }
+    </section>
+
+    <div class="load3d-picker list-filter">
+      <label for="load3d-picker">Mașina</label>
+      <select class="form-select form-select-sm" id="load3d-picker" data-ref="picker">
+        @if (Model.Load is null)
+        {
+          <option value="" selected disabled>@Model.Title · fără încărcătură</option>
+        }
+        @foreach (var load in Model.Fleet)
+        {
+          <option value="@Url.Content("~/" + Model.Href(load.VehicleId!))" selected="@(load.VehicleId == Model.VehicleId)">@load.Title · @load.Status.Title · @Percent(load.Fill) volum</option>
+        }
+      </select>
+    </div>
+
+    @if (Model.Load is { } load3d)
+    {
+      <section class="load3d-main" aria-label="Încărcătura mașinii">
+        <section class="load3d-scene app-card" aria-labelledby="load3d-scene-title">
+          <header class="app-card-head"><h2 id="load3d-scene-title">Încărcare 3D</h2></header>
+          <div class="load3d-camera">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Unghiul de vizualizare">
+              <button type="button" class="btn btn-outline-secondary active" data-perspective="overview" aria-pressed="true" disabled>Ansamblu</button>
+              <button type="button" class="btn btn-outline-secondary" data-perspective="top" aria-pressed="false" disabled>De sus</button>
+              <button type="button" class="btn btn-outline-secondary" data-perspective="rear" aria-pressed="false" disabled>Dinspre uși</button>
+            </div>
+            <div class="btn-group btn-group-sm ms-auto" role="group" aria-label="Zoom">
+              <button type="button" class="btn btn-outline-secondary" data-zoom="out" aria-label="Micșorează modelul" disabled>−</button>
+              <button type="button" class="btn btn-outline-secondary" data-zoom="in" aria-label="Mărește modelul" disabled>+</button>
+            </div>
+          </div>
+          <div class="viewport" data-ref="viewport">
+            <p class="load3d-empty" data-ref="scene-message" role="status">@(Model.Scene is null
+                ? $"{Model.Title} nu mai e în flotă: fără dimensiunile ei, duba nu se poate desena."
+                : "Se pregătește vederea 3D…")</p>
+            <span class="load3d-landmark" data-landmark="cab" hidden>Cabină</span>
+            <span class="load3d-landmark" data-landmark="rear" hidden>Uși spate</span>
+          </div>
+          <div class="load3d-selection">
+            <div class="load3d-status" data-ref="scene-status" role="status"></div>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-action="clear-stop" hidden>Toate opririle</button>
+          </div>
+        </section>
+      </section>
+
+      <section class="app-card load3d-stops" aria-labelledby="load3d-stops-title">
+        <header class="app-card-head">
+          <h2 id="load3d-stops-title">Opriri</h2>
+          <div class="btn-group btn-group-sm ms-auto" role="group" aria-label="Ordinea opririlor">
+            <button type="button" class="btn btn-outline-secondary active" data-stop-order="loading" aria-pressed="true">Încărcare</button>
+            <button type="button" class="btn btn-outline-secondary" data-stop-order="delivery" aria-pressed="false">Livrare</button>
+          </div>
+        </header>
+        <ol class="load3d-stops-list" role="list" aria-labelledby="load3d-stops-title" data-ref="stops">
+          @foreach (var o in load3d.Orders)
+          {
+            var stop = o.Stop ?? 0;
+            <li>
+              <button type="button" class="load3d-stop" data-highlight="@o.Order.Number" aria-pressed="false">
+                <span class="load3d-stop-num mono" style="--stop-color: var(--app-stop-@(StopColor(stop)))">@stop</span>
+                <span class="load3d-stop-info">
+                  <span class="load3d-stop-city">@o.Order.City <span class="load3d-stop-code mono">@o.Order.Number</span></span>
+                  <span class="load3d-stop-meta">@o.Order.Client · @Parcels(o.Order.Packages.Count) · @RomanianFormat.Number(o.Order.M3, 1) m³</span>
+                  <span class="load3d-stop-state">
+                    <span class="@Css.Classes("status-chip", ("is-" + o.Tone, o.Tone != ""))"><span class="statusbar-dot" aria-hidden="true"></span>@o.State</span>
+                    @if (o.Pick?.IsShort == true)
+                    {
+                      <span class="text-danger">Lipsuri la culegere</span>
+                    }
+                  </span>
+                </span>
+              </button>
+            </li>
+          }
+        </ol>
+        <div class="load3d-foot">
+          <p class="load3d-hint">Prima oprire se încarcă ultima, spre uși.</p>
+          <div class="load-activity" data-load="@load3d.Key" data-date="@Model.Day" data-title="@load3d.Title">
+            @await Html.PartialAsync("~/Views/Loading/_LoadState.cshtml", load3d)
+          </div>
+        </div>
+      </section>
+
+      @if (Model.Scene is { } scene)
+      {
+        <script type="application/json" data-ref="scene">@Html.Raw(scene.ToJson())</script>
+      }
+    }
+    else
+    {
+      <div class="app-card load3d-none">
+        <p class="load3d-empty">@(Model.Confirmed is null
+            ? $"Planul din {day.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)} nu e confirmat."
+            : $"{Model.Title} nu are încărcătură în planul din {day.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}.")</p>
+      </div>
+    }
+  </div>
+}
+
+@functions {
+    private static string Orders(int count) => count == 1 ? "o comandă" : $"{count} comenzi";
+
+    private static string Parcels(int count) => count == 1 ? "un colet" : $"{count} colete";
+
+    private static double Bounded(double ratio) => Math.Clamp(ratio * 100, 0, 100);
+
+    private static string Percent(double ratio) => RomanianFormat.Number(ratio * 100, 0) + "%";
+
+    // ca tone() din Assets/app/format.js: peste volum roșu, de la 90% galben
+    private static string Tone(double ratio) => ratio > 1 ? "bg-danger" : ratio >= 0.9 ? "bg-warning" : "";
+
+    // ca stopColor() din Assets/app/format.js: 10 culori, apoi de la capăt
+    private static int StopColor(int stop) => ((Math.Max(1, stop) - 1) % 10) + 1;
+}
