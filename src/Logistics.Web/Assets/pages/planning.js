@@ -12,6 +12,7 @@ import {
   count,
   km,
   lei,
+  loadingUrl,
   m3,
   methodDot,
   methodOf,
@@ -176,7 +177,7 @@ export async function mount(root, page) {
         <div class="board-vehicle-head">
           <strong>${v.plate}</strong>
           <span class="board-vehicle-type">${v.destination ? `→ ${v.destination}` : v.type}</span>
-          <a href="${url("vehicles")}?v=${encodeURIComponent(v.id)}">Încărcare 3D</a>
+          ${state.confirmedAt ? html`<a href="${loadingUrl(v, state)}">Încărcare 3D</a>` : ""}
         </div>
         <div class="board-vehicle-meters">
           ${bar("Volum", v.m3 / v.capacityM3)}

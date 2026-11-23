@@ -57,7 +57,7 @@ public sealed class SearchAndOrdersApiTest(TestDatabase database) : IAsyncLifeti
         var vehicles = groups.Single(g => g!["title"]!.GetValue<string>() == "Vehicule")!;
 
         Assert.Equal(plate, vehicles["hits"]![0]!["title"]!.GetValue<string>()); // fără spații și cu litere mici, același număr
-        Assert.Equal("vehicles?v=" + vehicle.Id, vehicles["hits"]![0]!["url"]!.GetValue<string>());
+        Assert.Equal("trips?v=" + vehicle.Id, vehicles["hits"]![0]!["url"]!.GetValue<string>()); // cursa mașinii
         Assert.Equal("Vehicule", groups[0]!["title"]!.GetValue<string>()); // numărul începe cu textul căutat: grupul lui primul
         Assert.EndsWith(" m³", vehicles["hits"]![0]!["hint"]!.GetValue<string>(), StringComparison.Ordinal);
     }

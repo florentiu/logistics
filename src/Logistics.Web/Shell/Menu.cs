@@ -21,7 +21,6 @@ public static class Menu
             new(Area.Transport, "trips", "Curse", "route", 30, key: "r"),
             new(Area.Transport, "shipments", "Expedieri", "package", 35, key: "e"),
             new(Area.Transport, "labels", "Foi colete", "tag", 40, key: "f"),
-            new(Area.Transport, "vehicles", "Vehicule", "truck", 45, key: "v"),
             new(Area.Transport, "history", "Istoric", "history", 50, key: "i"),
             new(Area.Administration, "settings", "Setări", "settings", 10, key: "s"),
         }.OrderBy(item => item.Area).ThenBy(item => item.Order),

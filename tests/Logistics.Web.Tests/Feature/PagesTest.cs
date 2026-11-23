@@ -10,7 +10,7 @@ namespace Logistics.Web.Tests.Feature;
 
 /// <summary>
 /// Fereastra paginilor (bara de sus, taburile, panoul cu toate paginile, bara de status), pagina
-/// principală, Setările, Planificarea, Cursele, Vehiculele, loginul și paginile de eroare, prin
+/// principală, Setările, Planificarea, Cursele, loginul și paginile de eroare, prin
 /// HTTP: cine vede ce, lista „De rezolvat” și meniul după modulele pornite. Celelalte pagini ale
 /// modulelor au testele lor.
 /// </summary>
@@ -104,10 +104,11 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("<strong>Șef Test</strong><span>Administrator</span>", bar);
         Assert.Contains("<span>admin@example.com · Administrator</span>", bar);
         Assert.Contains("<span class=\"avatar\" aria-hidden=\"true\">ȘT</span>", bar);
-        foreach (var sibling in new[] { "orders", "trips", "shipments", "labels", "vehicles", "history" })
+        foreach (var sibling in new[] { "orders", "trips", "shipments", "labels", "history" })
         {
             Assert.Contains($"href=\"/{sibling}\" class=\"tab\" data-label=", tabs);
         }
+        Assert.DoesNotContain("href=\"/vehicles\"", tabs); // încărcarea 3D e în Depozit → Încărcare
         Assert.Contains("href=\"/planning\" class=\"tab\" data-label=\"Planificare\" aria-current=\"page\" title=\"Planificare · G P\">Planificare</a>", tabs);
         Assert.Contains("<h1 class=\"tabbar-title\">Planificare</h1>", tabs);
         Assert.Contains("<title>Planificare · Logistics</title>", page);
@@ -137,7 +138,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         foreach (var path in new[]
         {
             "/", "/inbound", "/inbound/docks", "/inbound/issues", "/warehouse", "/warehouse/putaway", "/warehouse/picking",
-            "/warehouse/locations", "/warehouse/moves", "/orders", "/orders?method=flota&q=SRL", "/planning", "/trips", "/vehicles", "/labels", "/shipments", "/warehouse/loading", "/history", "/shipments?status=in_transit&q=x&carrier=curier", "/settings",
+            "/warehouse/locations", "/warehouse/moves", "/orders", "/orders?method=flota&q=SRL", "/planning", "/trips", "/labels", "/shipments", "/warehouse/loading", "/warehouse/loading/v1", "/history", "/shipments?status=in_transit&q=x&carrier=curier", "/settings",
         })
         {
             Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync(path)).StatusCode);
@@ -170,12 +171,9 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("<div class=\"trips-map\" data-ref=\"map\"></div>", trips);
         Assert.DoesNotContain("etransport", trips, StringComparison.OrdinalIgnoreCase); // fără e-Transport
 
-        var vehicles = await TextAsync(browser, "/vehicles");
-        Assert.Contains("<div class=\"planner\" data-module=\"vehicles\">", vehicles);
-        Assert.Contains("din <a href=\"/planning\">Planificare</a>.", vehicles);
-        Assert.Contains("aria-label=\"Unghiul de vizualizare\"", vehicles);
-        Assert.Contains("aria-label=\"Ordinea opririlor\"", vehicles);
-        Assert.Contains("<title>Vehicule · Logistics</title>", vehicles);
+        // pagina Vehicule (încărcarea 3D) e acum în Depozit → Încărcare: adresa veche duce acolo
+        Assert.Equal("/warehouse/loading/v1", (await browser.GetAsync("/vehicles?v=v1")).RedirectsTo);
+        Assert.Equal("/warehouse/loading", (await browser.GetAsync("/vehicles")).RedirectsTo);
     }
 
     [Fact]
@@ -190,12 +188,13 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         {
             ("inbound", "o"), ("inbound/docks", "m"), ("inbound/issues", "n"), ("warehouse", "k"), ("warehouse/putaway", "d"),
             ("warehouse/picking", "g"), ("warehouse/loading", "b"), ("warehouse/locations", "l"), ("warehouse/moves", "u"),
-            ("orders", "c"), ("planning", "p"), ("trips", "r"), ("shipments", "e"), ("labels", "f"), ("vehicles", "v"),
+            ("orders", "c"), ("planning", "p"), ("trips", "r"), ("shipments", "e"), ("labels", "f"),
             ("history", "i"), ("settings", "s"),
         })
         {
             Assert.Matches($"href=\"/{Regex.Escape(url)}\"[^>]* data-key=\"{key}\"", switcher);
         }
+        Assert.DoesNotContain("data-key=\"v\"", switcher); // G V era pagina Vehicule; e liberă
         Assert.Contains("<kbd class=\"kbd\">G C</kbd>", switcher);
         Assert.Contains("<h2>Transport</h2>\n        <p>Comenzi, plan, curse, expedieri</p>", switcher);
         Assert.Contains("href=\"/orders\" data-page=\"Comenzi\" data-section=\"Transport\" data-key=\"c\" aria-current=\"false\">", switcher);
@@ -211,7 +210,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         await CompanyAsync(new Company(Name: "Firma Test SRL"));
         using var browser = await LoginAsync("admin@example.com");
 
-        foreach (var page in new[] { "/", "/orders", "/planning", "/trips", "/vehicles", "/labels", "/history", "/settings" })
+        foreach (var page in new[] { "/", "/orders", "/planning", "/trips", "/warehouse/loading/v1", "/labels", "/history", "/settings" })
         {
             var html = await TextAsync(browser, page);
             var bar = html[html.IndexOf("id=\"statusbar\"", StringComparison.Ordinal)..];

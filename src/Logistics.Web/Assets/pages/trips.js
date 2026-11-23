@@ -3,7 +3,7 @@ import { assignPopup, createRoutesMap, routeColor } from "../app/routes-map.js";
 import { icon } from "../app/icon.js";
 import { delegate, refs } from "../app/dom.js";
 import { toast } from "../app/toast.js";
-import { count, km, m3, METHODS, num, progress, url } from "../app/format.js";
+import { count, km, loadingUrl, m3, METHODS, num, progress, url } from "../app/format.js";
 import { html, setHtml } from "../app/html.js";
 
 const hours = (minutes) => {
@@ -44,7 +44,10 @@ function details(vehicle, color, plan) {
   const id = encodeURIComponent(vehicle.id);
   const actions = [
     html`<a class="btn btn-sm btn-outline-secondary" href="${url(`labels?trip=${id}`)}">${icon("tag")} Foi colete</a>`,
-    html`<a class="btn btn-sm btn-outline-secondary" href="${url(`vehicles?v=${id}`)}">${icon("truck-loading")} Încărcare 3D</a>`,
+    // încărcarea e a planului confirmat: înainte de confirmare nu e nimic de încărcat
+    ...(plan.confirmedAt
+      ? [html`<a class="btn btn-sm btn-outline-secondary" href="${loadingUrl(vehicle, plan)}">${icon("truck-loading")} Încărcare 3D</a>`]
+      : []),
   ];
 
   return html`
@@ -68,7 +71,9 @@ function details(vehicle, color, plan) {
 export async function mount(root, page) {
   const els = refs(root);
   const desktop = window.matchMedia("(min-width: 992px)");
-  let selected = null;
+  // ?v=: mașina cerută (din căutare sau de pe Panou); fără cursă, e marcată în „Fără cursă”
+  let requested = new URLSearchParams(location.search).get("v");
+  let selected = requested;
   let showMap = false;
   let map = null;
 
@@ -130,8 +135,8 @@ export async function mount(root, page) {
     if (!active.some((vehicle) => vehicle.id === selected)) selected = null;
 
     const focusedVehicle = els.trips.contains(document.activeElement) ? document.activeElement.dataset.vehicle : null;
-    const idleOpen = els.trips.querySelector(".trips-idle-group")?.open;
     const idle = plan.vehicles.filter((vehicle) => !vehicle.orders.length);
+    const idleOpen = els.trips.querySelector(".trips-idle-group")?.open ?? idle.some((vehicle) => vehicle.id === requested);
     const routes = plan.vehicles.flatMap((vehicle, index) =>
       (vehicle.orders.length ? [vehicleRow(vehicle, routeColor(index), selected)] : []));
     setHtml(els.trips, html`
@@ -139,7 +144,7 @@ export async function mount(root, page) {
       ${idle.length ? html`<details class="trips-idle-group"${idleOpen ? html` open` : ""}>
         <summary>Fără cursă <span class="num">${num(idle.length)}</span></summary>
         <ul class="trips-idle">
-          ${idle.map((vehicle) => html`<li><strong class="mono">${vehicle.plate}</strong><span>${vehicle.type}</span></li>`)}
+          ${idle.map((vehicle) => html`<li${vehicle.id === requested ? html` aria-current="true"` : ""}><strong class="mono">${vehicle.plate}</strong><span>${vehicle.type}</span></li>`)}
         </ul>
       </details>` : ""}`);
     if (focusedVehicle) {
@@ -153,9 +158,16 @@ export async function mount(root, page) {
     const plan = getPlan();
     if (!plan) return;
     selected = selected === id ? null : id;
+    requested = null;
+    els.trips.querySelector(".trips-idle [aria-current]")?.removeAttribute("aria-current");
     for (const button of els.trips.querySelectorAll("[data-vehicle]")) {
       button.setAttribute("aria-pressed", button.dataset.vehicle === selected);
     }
+    // adresa ține mașina aleasă: un link copiat deschide aceeași cursă
+    const address = new URL(window.location.href);
+    if (selected) address.searchParams.set("v", selected);
+    else address.searchParams.delete("v");
+    history.replaceState(history.state, "", address);
     showDetails(plan);
     drawMap(true);
   }
@@ -180,4 +192,5 @@ export async function mount(root, page) {
   page.cleanup(subscribe(render));
   updateView();
   render();
+  if (selected) drawMap(true); // mașina din ?v=: harta pe cursa ei
 }

@@ -7,7 +7,8 @@ namespace Logistics.Web.Fleet;
 
 /// <summary>
 /// Vehiculele, în căutarea aplicației: după numărul de înmatriculare (fără spații, cratime sau
-/// litere mari), șofer sau tip. Numărul care începe cu textul căutat vine primul.
+/// litere mari), șofer sau tip. Numărul care începe cu textul căutat vine primul. Duce la cursa
+/// mașinii (Curse, cu mașina aleasă), de unde se ajunge și la încărcarea ei.
 /// </summary>
 public sealed class VehicleSearchSource(IFleetRepository fleet) : ISearchSource
 {
@@ -25,7 +26,7 @@ public sealed class VehicleSearchSource(IFleetRepository fleet) : ISearchSource
         [
             .. matches.Take(limit).Select(v => new SearchHit(
                 Title: v.Plate,
-                Url: $"vehicles?v={WebUtility.UrlEncode(v.Id)}",
+                Url: $"trips?v={WebUtility.UrlEncode(v.Id)}",
                 Detail: string.Join(" · ", new[] { v.Type, v.Driver ?? "" }.Where(f => f.Length > 0)),
                 Hint: RomanianFormat.Number(v.CapacityM3, 1) + " m³")),
         ];

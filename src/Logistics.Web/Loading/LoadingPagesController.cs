@@ -63,6 +63,14 @@ public sealed class LoadingPagesController(LoadingService loading, IPlanReposito
                 ? LoadResponse.From(load, drawn, (await settings.LoadAsync(cancellationToken).ConfigureAwait(false)).Company.Name)
                 : null));
     }
+
+    /// <summary>
+    /// Adresa veche a încărcării 3D (pagina Vehicule din Transport, <c>/vehicles?v=…</c>): duce la
+    /// încărcarea mașinii, sau la listă.
+    /// </summary>
+    [HttpGet("vehicles")]
+    public IActionResult Vehicles([FromQuery(Name = "v")] string? vehicle) =>
+        LocalRedirect(string.IsNullOrEmpty(vehicle) ? "~/warehouse/loading" : $"~/warehouse/loading/{Uri.EscapeDataString(vehicle)}");
 }
 
 /// <summary>Pagina Încărcare.</summary>

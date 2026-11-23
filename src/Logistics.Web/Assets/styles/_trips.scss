@@ -146,6 +146,12 @@
   + li {
     border-top: $border-width solid $line;
   }
+
+  // mașina cerută prin ?v= (din căutare sau de pe Panou), care azi nu are cursă
+  &[aria-current="true"] {
+    background: $accent-soft;
+    color: $ink;
+  }
 }
 
 .trips-empty {

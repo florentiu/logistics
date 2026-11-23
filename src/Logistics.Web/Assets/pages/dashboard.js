@@ -113,7 +113,7 @@ export async function mount(root, page) {
     setHtml(els.fleet, plan.vehicles.length
       ? html`${plan.vehicles.map((vehicle) => {
         const ratio = vehicle.capacityM3 ? vehicle.m3 / vehicle.capacityM3 : 0;
-        const link = `${url("vehicles")}?v=${encodeURIComponent(vehicle.id)}`;
+        const link = `${url("trips")}?v=${encodeURIComponent(vehicle.id)}`;
         return html`
           <div class="fleet-row">
             <a href="${link}" class="fw-semibold">${vehicle.plate}</a>

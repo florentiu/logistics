@@ -111,6 +111,10 @@ export function url(path = "") {
   return base.replace(/\/$/, "") + "/" + path.replace(/^\//, "");
 }
 
+/** Încărcarea 3D a unei mașini (Depozit → Încărcare), în ziua planului; are sens doar cu planul confirmat. */
+export const loadingUrl = (vehicle, plan) =>
+  url(`warehouse/loading/${encodeURIComponent(vehicle.id)}?date=${encodeURIComponent(plan.planDate)}`);
+
 /**
  * fetch către aplicație: trimite tokenul antiforgery (<meta name="request-verification-token">,
  * în antetul RequestVerificationToken) și, dacă sesiunea a expirat (401 sau redirecționare spre

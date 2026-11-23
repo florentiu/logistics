@@ -26,7 +26,7 @@ public sealed class NavigationTest
         Assert.Equal([Area.Administration], navigation.Account.Select(s => s.Area));
         Assert.Equal(["inbound", "inbound/docks", "inbound/issues"], Urls(navigation.Bar[0]));
         Assert.Equal(["warehouse", "warehouse/putaway", "warehouse/picking", "warehouse/loading", "warehouse/locations", "warehouse/moves"], Urls(navigation.Bar[1]));
-        Assert.Equal(["orders", "planning", "trips", "shipments", "labels", "vehicles", "history"], Urls(navigation.Bar[2]));
+        Assert.Equal(["orders", "planning", "trips", "shipments", "labels", "history"], Urls(navigation.Bar[2]));
         Assert.Equal(["settings"], Urls(navigation.Account[0]));
     }
 
@@ -36,7 +36,9 @@ public sealed class NavigationTest
         var navigation = Navigation.Default;
 
         Assert.Equal(Area.Transport, navigation.SectionOf("planning")?.Area);
-        Assert.Equal(Area.Transport, navigation.SectionOf("vehicles")?.Area);
+        Assert.Equal(Area.Warehouse, navigation.SectionOf("warehouse/loading/v1")?.Area); // încărcarea 3D a unei mașini
+        Assert.Equal("warehouse/loading", navigation.PageAt("warehouse/loading/v1")?.Url);
+        Assert.Null(navigation.PageAt("vehicles")); // adresa veche doar redirecționează
         Assert.Equal(Area.Administration, navigation.SectionOf("settings")?.Area);
         Assert.Equal("labels", navigation.PageAt("labels/order/CMD-1")?.Url); // ce e sub pagină ține de pagină
         Assert.Equal("inbound/docks", navigation.PageAt("inbound/docks")?.Url); // nu „inbound”, pagina de deasupra

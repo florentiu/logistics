@@ -55,7 +55,7 @@ public sealed class AppSearchTest
         public string Title => "Vehicule";
 
         public Task<IReadOnlyList<SearchHit>> FindAsync(string query, int limit, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<SearchHit>>([new SearchHit("B 01 LOG", "vehicles?v=v1")]);
+            Task.FromResult<IReadOnlyList<SearchHit>>([new SearchHit("B 01 LOG", "trips?v=v1")]);
     }
 
     private sealed class NothingFound : ISearchSource
