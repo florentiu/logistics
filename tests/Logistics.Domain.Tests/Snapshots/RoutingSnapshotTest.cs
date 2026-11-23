@@ -1,7 +1,8 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
-using Logistics.Kernel.Geo;
-using Logistics.Planning.Domain.Routing;
+using Logistics.Domain.Geo;
+using Logistics.Domain.Planning.Routing;
+using Logistics.Infrastructure.Routing;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
 
@@ -10,7 +11,7 @@ namespace Logistics.Tests.Snapshots;
 /// <summary>
 /// Rutarea (cache-ul de distanțe și drumuri), față de instantaneul rutare. Serverul de rutare
 /// nu răspunde în teste. Cache-ul e aici în memorie; cu baza, e testul cu același nume din
-/// Logistics.Host.Tests, cu același instantaneu.
+/// Logistics.Web.Tests, cu același instantaneu.
 /// </summary>
 public sealed class RoutingSnapshotTest
 {

@@ -1,5 +1,5 @@
-using Logistics.Labels.Domain;
-using Logistics.Settings.Domain.Transport;
+using Logistics.Domain.Labels;
+using Logistics.Domain.Settings.Transport;
 using static Logistics.Tests.Support.TestOrders;
 
 namespace Logistics.Tests.Unit;

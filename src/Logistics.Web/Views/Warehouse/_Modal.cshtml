@@ -1,0 +1,9 @@
+@model IReadOnlyList<Logistics.Domain.Warehouse.Location>
+@* Fereastra pașilor (Assets/pages/warehouse.js): depozitarea pe un raft, blocarea și deblocarea unei locații. Model: rafturile în care se poate pune marfă. *@
+@await Html.PartialAsync("~/Views/Shared/_ActionModal.cshtml")
+<datalist id="racks">
+  @foreach (var rack in Model)
+  {
+    <option value="@rack.Code"></option>
+  }
+</datalist>

@@ -1,10 +1,10 @@
 using System.Globalization;
-using Logistics.History.Domain;
-using Logistics.Inbound.Domain;
-using Logistics.Kernel;
+using Logistics.Domain.History;
+using Logistics.Domain.Inbound;
+using Logistics.Domain.Shared;
+using Logistics.Domain.Warehouse;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
-using Logistics.Warehouse.Domain;
 
 namespace Logistics.Tests.Unit;
 

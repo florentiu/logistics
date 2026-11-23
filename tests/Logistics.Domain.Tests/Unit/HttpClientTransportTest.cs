@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json.Nodes;
-using Logistics.Kernel;
+using Logistics.Domain.Shared;
+using Logistics.Infrastructure.Http;
 
 namespace Logistics.Tests.Unit;
 

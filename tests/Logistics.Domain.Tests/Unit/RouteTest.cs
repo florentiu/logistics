@@ -1,8 +1,8 @@
-using Logistics.Fleet.Domain;
-using Logistics.Orders.Domain;
-using Logistics.Planning.Domain;
-using Logistics.Planning.Domain.Routing;
-using Logistics.Settings.Domain.Transport;
+using Logistics.Domain.Fleet;
+using Logistics.Domain.Orders;
+using Logistics.Domain.Planning;
+using Logistics.Domain.Planning.Routing;
+using Logistics.Domain.Settings.Transport;
 using static Logistics.Tests.Support.TestOrders;
 
 namespace Logistics.Tests.Unit;

@@ -1,6 +1,6 @@
-using Logistics.History.Domain;
-using Logistics.Inbound.Domain;
-using Logistics.Kernel;
+using Logistics.Domain.History;
+using Logistics.Domain.Inbound;
+using Logistics.Domain.Shared;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
 

@@ -2,12 +2,12 @@ using System.Collections;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
-using Logistics.Fleet.Domain;
-using Logistics.Kernel.Geo;
-using Logistics.Orders.Domain;
-using Logistics.Planning.Domain;
-using Logistics.Settings.Domain;
-using Logistics.Settings.Domain.Transport;
+using Logistics.Domain.Fleet;
+using Logistics.Domain.Geo;
+using Logistics.Domain.Orders;
+using Logistics.Domain.Planning;
+using Logistics.Domain.Settings;
+using Logistics.Domain.Settings.Transport;
 using Logistics.Tests.Support.InMemory;
 
 namespace Logistics.Tests.Unit;

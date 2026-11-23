@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
-using Logistics.Kernel;
-using Logistics.Orders.Domain;
-using Logistics.Planning.Domain;
-using Logistics.Settings.Domain.Transport;
+using Logistics.Domain.Orders;
+using Logistics.Domain.Planning;
+using Logistics.Domain.Settings.Transport;
+using Logistics.Domain.Shared;
 using Logistics.Tests.Support;
 
 namespace Logistics.Tests.Unit;

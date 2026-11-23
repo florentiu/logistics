@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Logistics.Settings.Domain;
+using Logistics.Domain.Settings;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
 

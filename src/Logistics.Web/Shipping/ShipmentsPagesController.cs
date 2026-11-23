@@ -1,0 +1,124 @@
+using Logistics.Domain.Planning;
+using Logistics.Domain.Settings.Transport;
+using Logistics.Domain.Shipping;
+using Logistics.Domain.Shipping.Gateway;
+using Logistics.Web.Shell;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Logistics.Web.Shipping;
+
+/// <summary>
+/// Pagina Expedieri: meniul stărilor (cu câte expedieri are fiecare) și lista, cu filtre
+/// (<c>?status=</c>, <c>?q=</c> comandă, client sau AWB, <c>?carrier=</c>) și paginare, randată pe
+/// server (<c>Assets/pages/shipments.js</c> face pașii prin <see cref="ShipmentsApiController"/>).
+/// </summary>
+public sealed class ShipmentsPagesController(ShippingService shipping, IShipmentSearch search, PlanService planning, Gateways gateways, TimeProvider clock) : Controller
+{
+    /// <summary>Câte expedieri are o pagină.</summary>
+    public const int PerPage = 50;
+
+    [HttpGet("shipments")]
+    public async Task<IActionResult> IndexAsync([FromQuery] string? status, [FromQuery] string? q, [FromQuery] string? carrier, CancellationToken cancellationToken)
+    {
+        var chosen = ShipmentStatus.TryFrom(status ?? "");
+        var carriers = (await planning.SettingsAsync(cancellationToken).ConfigureAwait(false)).Rules.Carriers;
+        var chosenCarrier = carrier is not null && carriers.Ids.Contains(carrier) ? carrier : "";
+        var text = (q ?? "").Trim();
+
+        var query = new ShipmentQuery { Statuses = chosen is { } s ? [s] : null, Text = text, Carrier = chosenCarrier };
+        var pager = new Pager(Pager.CurrentPage(Request), PerPage, await search.CountAsync(query, cancellationToken).ConfigureAwait(false), Url.Content("~/shipments"), Request.Query);
+        var rows = await search.FindAsync(query, PerPage, pager.Offset, cancellationToken).ConfigureAwait(false);
+
+        ViewData["Title"] = "Expedieri";
+
+        return View("~/Views/Shipping/Index.cshtml", new ShipmentsPage(
+            [.. rows.Select(ShipmentRow.From)],
+            pager,
+            await shipping.CountsAsync(cancellationToken).ConfigureAwait(false),
+            chosen,
+            carriers,
+            carriers.All.ToDictionary(c => c.Id, gateways.IsAutomatic),
+            text,
+            chosenCarrier,
+            clock.GetLocalNow()));
+    }
+}
+
+/// <summary>
+/// O expediere din listă, cu clientul și localitatea comenzii (dacă mai există comanda). O stare
+/// pe care aplicația n-o cunoaște apare ca „Anulată”.
+/// </summary>
+public sealed record ShipmentRow(
+    int Id,
+    string OrderNumber,
+    string? Client,
+    string? City,
+    string? County,
+    string CarrierId,
+    int Parcels,
+    string? Awb,
+    string? TrackingUrl,
+    ShipmentStatus Status,
+    DateTimeOffset UpdatedAt,
+    CarrierRequest? Pending = null)
+{
+    public static ShipmentRow From(ShipmentRecord row) => new(
+        checked((int)row.Id),
+        row.OrderNumber,
+        row.Client,
+        row.City,
+        row.County,
+        row.CarrierId,
+        row.Parcels,
+        row.Awb,
+        row.TrackingUrl,
+        ShipmentStatus.TryFrom(row.Status) ?? ShipmentStatus.Cancelled,
+        row.UpdatedAt,
+        row.Pending);
+
+    /// <summary>Localitatea, cu județul („Cluj-Napoca, Cluj”), sau nimic.</summary>
+    public string? Place => !string.IsNullOrEmpty(City) ? $"{City}, {County}" : null;
+}
+
+/// <summary>Pagina Expedieri.</summary>
+/// <param name="Rows">Expedierile paginii, cele mai recente întâi.</param>
+/// <param name="Pager">Paginarea.</param>
+/// <param name="Counts">Stare → câte expedieri (toate, fără filtre).</param>
+/// <param name="Status">Starea aleasă, sau null (toate).</param>
+/// <param name="Carriers">Transportatorii din Setări.</param>
+/// <param name="Automatic">Transportator → are integrare (AWB generat, etichetă, stări prin API).</param>
+/// <param name="Query">Ce s-a căutat.</param>
+/// <param name="Carrier">Transportatorul ales („” = toți).</param>
+/// <param name="Now">Acum: o cerere către transportator mai veche de timpul de răspuns se lămurește de mână.</param>
+public sealed record ShipmentsPage(
+    IReadOnlyList<ShipmentRow> Rows,
+    Pager Pager,
+    IReadOnlyDictionary<ShipmentStatus, int> Counts,
+    ShipmentStatus? Status,
+    Carriers Carriers,
+    IReadOnlyDictionary<string, bool> Automatic,
+    string Query,
+    string Carrier,
+    DateTimeOffset Now)
+{
+    /// <summary>Câte expedieri sunt, cu totul.</summary>
+    public int Total => Counts.Values.Sum();
+
+    /// <summary>E vreun transportator cu integrare (butonul „Actualizează stările”)?</summary>
+    public bool AnyAutomatic => Automatic.Values.Any(a => a);
+
+    public bool IsAutomatic(string carrierId) => Automatic.GetValueOrDefault(carrierId);
+
+    /// <summary>Rândul are o cerere către transportator al cărei rezultat nu mai vine de la sine: o lămurește omul.</summary>
+    public bool IsUnanswered(ShipmentRow row) => row.Pending?.IsUnanswered(Now) == true;
+
+    /// <summary>Adresa listei cu starea și, opțional, căutarea și transportatorul.</summary>
+    public string Link(ShipmentStatus? status, bool keepFilters = true) =>
+        "shipments" + QueryString.Create(
+            new[] { ("status", status?.Value ?? ""), ("q", keepFilters ? Query : ""), ("carrier", keepFilters ? Carrier : "") }
+                .Where(p => p.Item2.Length > 0)
+                .Select(p => KeyValuePair.Create(p.Item1, (string?)p.Item2)));
+
+    /// <summary>În ce stări se poate trece de mână (AWB-ul îl dă doar „Generează AWB” sau „AWB”).</summary>
+    public static IEnumerable<ShipmentStatus> Next(ShipmentStatus status) => status.Next.Where(n => n != ShipmentStatus.Booked);
+}

@@ -1,0 +1,16 @@
+<!--
+  Logica de business, pe funcții (Orders/, Planning/, Warehouse/ ...) și ce împart ele (Shared/,
+  Geo/). Folosește .NET și Microsoft.Extensions, dar nu web-ul și nici baza de date: nu le are ca
+  referințe. Cu baza și cu exteriorul vorbește prin interfețele ei (repository-uri, interogări,
+  integrări), implementate în Logistics.Infrastructure.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- validarea formularelor (Setări, corecturile foilor) -->
+    <PackageReference Include="FluentValidation" />
+    <!-- AddDomain(): serviciile logicii, în DI -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <!-- codurile QR de pe foile coletelor -->
+    <PackageReference Include="QRCoder" />
+  </ItemGroup>
+</Project>

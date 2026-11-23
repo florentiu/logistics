@@ -1,13 +1,13 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
-using Logistics.Kernel;
-using Logistics.Orders.Domain;
-using Logistics.Shipping.Domain;
-using Logistics.Shipping.Domain.Gateway;
-using Logistics.Shipping.Domain.Innoship;
+using Logistics.Domain.Orders;
+using Logistics.Domain.Shared;
+using Logistics.Domain.Shipping;
+using Logistics.Domain.Shipping.Gateway;
+using Logistics.Infrastructure.Innoship;
 using Logistics.Tests.Support;
-using S = Logistics.Shipping.Domain.ShipmentStatus;
+using S = Logistics.Domain.Shipping.ShipmentStatus;
 
 namespace Logistics.Tests.Unit;
 
@@ -158,7 +158,7 @@ public sealed class InnoshipTest
         new(http, new InnoshipConfig("cheie-test", "DEP-1", courierId, 1, new Uri("https://api.test"), new Uri("https://query.test")));
 
     private static Shipment Shipment() =>
-        Logistics.Shipping.Domain.Shipment.Ready("CMD-1", new DateOnly(2026, 11, 18), "innoship", 2, RomanianClock.At(new DateTime(2026, 11, 18, 19, 0, 0)));
+        Logistics.Domain.Shipping.Shipment.Ready("CMD-1", new DateOnly(2026, 11, 18), "innoship", 2, RomanianClock.At(new DateTime(2026, 11, 18, 19, 0, 0)));
 
     private static ShipmentRequest Request() => new(
         Shipment(),

@@ -12,17 +12,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../src/Logistics.Kernel/Logistics.Kernel.csproj" />
-    <ProjectReference Include="../../src/Modules/Logistics.Fleet/Logistics.Fleet.csproj" />
-    <ProjectReference Include="../../src/Modules/Logistics.History/Logistics.History.csproj" />
-    <ProjectReference Include="../../src/Modules/Logistics.Inbound/Logistics.Inbound.csproj" />
-    <ProjectReference Include="../../src/Modules/Logistics.Labels/Logistics.Labels.csproj" />
-    <ProjectReference Include="../../src/Modules/Logistics.Loading/Logistics.Loading.csproj" />
-    <ProjectReference Include="../../src/Modules/Logistics.Orders/Logistics.Orders.csproj" />
-    <ProjectReference Include="../../src/Modules/Logistics.Planning/Logistics.Planning.csproj" />
-    <ProjectReference Include="../../src/Modules/Logistics.Settings/Logistics.Settings.csproj" />
-    <ProjectReference Include="../../src/Modules/Logistics.Shipping/Logistics.Shipping.csproj" />
-    <ProjectReference Include="../../src/Modules/Logistics.Warehouse/Logistics.Warehouse.csproj" />
+    <ProjectReference Include="../../src/Logistics.Domain/Logistics.Domain.csproj" />
+    <ProjectReference Include="../../src/Logistics.Infrastructure/Logistics.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

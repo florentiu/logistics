@@ -1,5 +1,5 @@
 using System.Globalization;
-using Logistics.Kernel;
+using Logistics.Domain.Shared;
 using Logistics.Tests.Support;
 
 namespace Logistics.Tests.Unit;

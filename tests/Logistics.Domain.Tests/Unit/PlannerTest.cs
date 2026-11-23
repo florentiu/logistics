@@ -1,9 +1,9 @@
-using Logistics.Fleet.Domain;
-using Logistics.Orders.Domain;
-using Logistics.Planning.Domain;
-using Logistics.Planning.Domain.Routing;
-using Logistics.Settings.Domain;
-using Logistics.Settings.Domain.Transport;
+using Logistics.Domain.Fleet;
+using Logistics.Domain.Orders;
+using Logistics.Domain.Planning;
+using Logistics.Domain.Planning.Routing;
+using Logistics.Domain.Settings;
+using Logistics.Domain.Settings.Transport;
 using static Logistics.Tests.Support.TestOrders;
 
 namespace Logistics.Tests.Unit;
@@ -144,7 +144,7 @@ public sealed class PlannerTest
     private static Plan Plan(IReadOnlyList<Order> orders, Dictionary<string, string>? moves = null, SettingsDocument? settings = null, int vans = 2, RoadMatrix? roads = null)
     {
         var fleet = Enumerable.Range(1, vans).Select(i => new Vehicle($"v{i}", $"B 0{i} TST", "Dubă", 430, 175, 190)).ToList();
-        var planner = new Planner(CompanySettings.From(settings ?? new SettingsDocument()).Rules, fleet, Logistics.Settings.Domain.Depot.Locate("București"), new DistanceMatrix(roads));
+        var planner = new Planner(CompanySettings.From(settings ?? new SettingsDocument()).Rules, fleet, Logistics.Domain.Settings.Depot.Locate("București"), new DistanceMatrix(roads));
         var targets = (moves ?? []).Select(m => (m.Key, Target: MoveTarget.Parse(m.Value))).Where(m => m.Target is not null).ToDictionary(m => m.Key, m => m.Target!);
 
         return planner.Compute(orders, targets);

@@ -1,0 +1,26 @@
+<!--
+  Aplicația web: pornirea (Program.cs), paginile și API-ul pe funcții (Orders/, Planning/ ...),
+  view-urile, meniul, căutarea, „De rezolvat”, intrarea în cont, comenzile instalării și
+  interfața (Assets, wwwroot). Logica e în Logistics.Domain; baza și integrările, în
+  Logistics.Infrastructure, legate aici prin AddInfrastructure().
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UserSecretsId>a4fc922a-a369-41e4-a4f6-ef17876fab4a</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Logistics.Domain/Logistics.Domain.csproj" />
+    <ProjectReference Include="../Logistics.Infrastructure/Logistics.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AspNetCore.HealthChecks.NpgSql" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+    <PackageReference Include="System.CommandLine" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Logistics.Web.Tests" />
+  </ItemGroup>
+</Project>

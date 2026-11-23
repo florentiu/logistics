@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Text.Json;
-using Logistics.Fleet.Domain;
-using Logistics.Kernel;
-using Logistics.Kernel.Geo;
-using Logistics.Orders.Domain;
-using Logistics.Settings.Domain;
+using Logistics.Domain.Fleet;
+using Logistics.Domain.Geo;
+using Logistics.Domain.Orders;
+using Logistics.Domain.Settings;
+using Logistics.Domain.Shared;
 
 namespace Logistics.Tests.Support;
 

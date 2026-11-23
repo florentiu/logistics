@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
-using Logistics.Kernel.Geo;
-using Logistics.Planning.Domain.Routing;
+using Logistics.Domain.Geo;
+using Logistics.Domain.Planning.Routing;
+using Logistics.Infrastructure.Routing;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
 

@@ -22,7 +22,7 @@ jobs:
     name: .NET (compilare și teste)
     runs-on: ubuntu-latest
 
-    # testele aplicației (Logistics.Host.Tests) rulează pe PostgreSQL; baza de test o creează ele
+    # testele aplicației (Logistics.Web.Tests) rulează pe PostgreSQL; baza de test o creează ele
     services:
       postgres:
         image: postgres:17

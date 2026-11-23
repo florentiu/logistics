@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
-using Logistics.Kernel;
-using Logistics.Labels.Domain;
-using Logistics.Planning.Domain;
-using Logistics.Settings.Domain;
+using Logistics.Domain.Labels;
+using Logistics.Domain.Planning;
+using Logistics.Domain.Settings;
+using Logistics.Domain.Shared;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
 

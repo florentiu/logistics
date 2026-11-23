@@ -1,6 +1,6 @@
-using Logistics.Kernel;
-using Logistics.Planning.Domain;
-using Logistics.Settings.Domain.Transport;
+using Logistics.Domain.Planning;
+using Logistics.Domain.Settings.Transport;
+using Logistics.Domain.Shared;
 using Logistics.Tests.Support.InMemory;
 
 namespace Logistics.Tests.Unit;

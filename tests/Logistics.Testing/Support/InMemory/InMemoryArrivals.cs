@@ -1,4 +1,4 @@
-using Logistics.Inbound.Domain;
+using Logistics.Domain.Inbound;
 
 namespace Logistics.Tests.Support.InMemory;
 

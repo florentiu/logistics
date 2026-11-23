@@ -1,14 +1,14 @@
 using System.Text.Json.Nodes;
-using Logistics.History.Domain;
-using Logistics.Planning.Domain;
-using Logistics.Settings.Domain;
-using Logistics.Settings.Domain.Transport;
-using Logistics.Shipping.Domain;
-using Logistics.Shipping.Domain.Gateway;
-using Logistics.Shipping.Domain.Innoship;
+using Logistics.Domain.History;
+using Logistics.Domain.Planning;
+using Logistics.Domain.Settings;
+using Logistics.Domain.Settings.Transport;
+using Logistics.Domain.Shipping;
+using Logistics.Domain.Shipping.Gateway;
+using Logistics.Infrastructure.Innoship;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
-using S = Logistics.Shipping.Domain.ShipmentStatus;
+using S = Logistics.Domain.Shipping.ShipmentStatus;
 
 namespace Logistics.Tests.Unit;
 

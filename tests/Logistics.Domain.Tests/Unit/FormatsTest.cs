@@ -1,5 +1,5 @@
-using Logistics.Kernel;
-using Logistics.Kernel.Geo;
+using Logistics.Domain.Geo;
+using Logistics.Domain.Shared;
 
 namespace Logistics.Tests.Unit;
 

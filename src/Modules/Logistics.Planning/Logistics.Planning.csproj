@@ -1,9 +1,0 @@
-<!-- Planificare: planul zilei, cursele, rutarea, panoul principal și bara de status. -->
-<Project Sdk="Microsoft.NET.Sdk.Razor">
-  <ItemGroup>
-    <ProjectReference Include="../Logistics.Fleet/Logistics.Fleet.csproj" />
-    <ProjectReference Include="../Logistics.History/Logistics.History.csproj" />
-    <ProjectReference Include="../Logistics.Orders/Logistics.Orders.csproj" />
-    <ProjectReference Include="../Logistics.Settings/Logistics.Settings.csproj" />
-  </ItemGroup>
-</Project>

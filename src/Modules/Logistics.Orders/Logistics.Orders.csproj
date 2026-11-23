@@ -1,6 +1,0 @@
-<!-- Comenzi: comenzile clienților, coletele lor și pagina Comenzi. -->
-<Project Sdk="Microsoft.NET.Sdk.Razor">
-  <ItemGroup>
-    <ProjectReference Include="../Logistics.Settings/Logistics.Settings.csproj" />
-  </ItemGroup>
-</Project>

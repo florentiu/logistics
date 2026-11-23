@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
-using Logistics.Planning.Domain;
-using Logistics.Settings.Domain;
+using Logistics.Domain.Planning;
+using Logistics.Domain.Settings;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
 
@@ -33,7 +33,7 @@ public sealed class PlanningSnapshotTest
     [Fact]
     public void Locations() => Snapshot.Matches("localitati", new JsonObject
     {
-        ["cities"] = new JsonArray([.. Kernel.Geo.Locations.CityNames().Select(name => (JsonNode?)name)]),
+        ["cities"] = new JsonArray([.. Domain.Geo.Locations.CityNames().Select(name => (JsonNode?)name)]),
         ["depot"] = Depot.Locate("nu există").ToJson(),
     });
 }

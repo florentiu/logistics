@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Logistics.Planning.Domain;
-using Logistics.Settings.Domain;
-using Logistics.Settings.Domain.Transport;
+using Logistics.Domain.Planning;
+using Logistics.Domain.Settings;
+using Logistics.Domain.Settings.Transport;
 using Logistics.Tests.Support.InMemory;
 
 namespace Logistics.Tests.Unit;
@@ -54,7 +54,7 @@ public sealed class CarriersTest
         await service.SaveSettingsAsync(CompanySettings.From(Defaults with
         {
             Carriers = [Defaults.Carriers[0]],
-            SmallByZone = Kernel.Geo.Locations.Zones.Keys.ToDictionary(zone => zone, _ => "platforma"),
+            SmallByZone = Domain.Geo.Locations.Zones.Keys.ToDictionary(zone => zone, _ => "platforma"),
         }));
         moved = (await service.PlanAsync()).Plan.Order(number)!;
         Assert.Equal((Method.Neplanificat, "Transportatorul ales nu mai e în Setări"), (moved.Method, moved.Reason));
@@ -99,7 +99,7 @@ public sealed class CarriersTest
         {
             Company = new Company(Name: "Firma"),
             Carriers = [new CarrierDocument { Id = "platforma", Name = "Platformă", PerParcel = 18, Integration = Carrier.InnoshipIntegration, ApiKey = " cheie " }],
-            SmallByZone = Kernel.Geo.Locations.Zones.Keys.ToDictionary(zone => zone, _ => "platforma"),
+            SmallByZone = Domain.Geo.Locations.Zones.Keys.ToDictionary(zone => zone, _ => "platforma"),
         };
 
         var (prepared, keys) = SettingsSubmission.Prepare(sent);

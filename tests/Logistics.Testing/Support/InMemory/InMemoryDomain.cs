@@ -1,11 +1,11 @@
-using Logistics.History.Domain;
-using Logistics.Kernel;
-using Logistics.Labels.Domain;
-using Logistics.Planning.Domain;
-using Logistics.Planning.Domain.Routing;
-using Logistics.Settings.Domain;
-using Logistics.Shipping.Domain;
-using Logistics.Shipping.Domain.Gateway;
+using Logistics.Domain.History;
+using Logistics.Domain.Labels;
+using Logistics.Domain.Planning;
+using Logistics.Domain.Planning.Routing;
+using Logistics.Domain.Settings;
+using Logistics.Domain.Shared;
+using Logistics.Domain.Shipping;
+using Logistics.Domain.Shipping.Gateway;
 
 namespace Logistics.Tests.Support.InMemory;
 

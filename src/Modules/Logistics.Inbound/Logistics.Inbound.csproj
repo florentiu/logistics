@@ -1,6 +1,0 @@
-<!-- Sosiri: avizele furnizorilor, poarta, rampele pe ore, recepția și neconformitățile. -->
-<Project Sdk="Microsoft.NET.Sdk.Razor">
-  <ItemGroup>
-    <ProjectReference Include="../Logistics.History/Logistics.History.csproj" />
-  </ItemGroup>
-</Project>

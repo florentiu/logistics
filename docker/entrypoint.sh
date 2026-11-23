@@ -6,8 +6,8 @@
 set -e
 
 if [ "$#" -gt 0 ]; then
-    exec dotnet /app/Logistics.Host.dll "$@"
+    exec dotnet /app/Logistics.Web.dll "$@"
 fi
 
-dotnet /app/Logistics.Host.dll migrate
-exec dotnet /app/Logistics.Host.dll
+dotnet /app/Logistics.Web.dll migrate
+exec dotnet /app/Logistics.Web.dll

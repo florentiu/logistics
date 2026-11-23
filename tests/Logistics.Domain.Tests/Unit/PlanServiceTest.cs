@@ -1,6 +1,6 @@
 using System.Globalization;
-using Logistics.Kernel;
-using Logistics.Planning.Domain;
+using Logistics.Domain.Planning;
+using Logistics.Domain.Shared;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
 
@@ -18,7 +18,7 @@ public sealed class PlanServiceTest
     public async Task ConfirmUsesTheClock()
     {
         var service = core.Service();
-        var open = (await service.PlanAsync()).Plan.Numbers(Settings.Domain.Transport.Method.Neplanificat);
+        var open = (await service.PlanAsync()).Plan.Numbers(Domain.Settings.Transport.Method.Neplanificat);
         Assert.NotEmpty(open);
 
         var refused = await Assert.ThrowsAsync<DomainException>(() => service.ConfirmAsync());

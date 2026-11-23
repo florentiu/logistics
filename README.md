@@ -6,14 +6,12 @@ curier), cursele pe hartă, încărcarea dubelor în 3D, foile pentru colete și
 transportatori.
 
 - **O instalare e a unei singure firme**, cu o singură bază de date PostgreSQL.
-- **Un modular monolith** (ASP.NET Core, .NET 10): un singur proces, împărțit în
-  [module](src/Modules/README.md). Fiecare modul e un proiect în `src/Modules/Logistics.<Nume>`,
-  în trei părți: logica (`Domain/`), infrastructura (`Infrastructure/`: baza, integrările) și
-  web-ul (`Http/`, paginile Razor, API-ul JSON).
-- **Gazda** e `src/Logistics.Host`: pornirea, autentificarea prin contul firmei (OpenID Connect,
-  EF Core pentru conturi), fereastra paginilor, Setările și schema bazei. Modulele folosesc
-  Dapper. Toate lucrează cu PostgreSQL prin Npgsql.
-- **Interfața** e în `src/Logistics.Host/Assets` (Vite, Bootstrap, Leaflet, three.js).
+- **Trei proiecte, pe straturi** (ASP.NET Core, .NET 10; vezi [Arhitectura](#arhitectura)):
+  - `src/Logistics.Domain`: logica de business, pe funcții (Comenzi, Planificare, Depozit ...);
+  - `src/Logistics.Infrastructure`: baza de date (PostgreSQL prin Npgsql: Dapper, EF Core pentru
+    conturi), integrările (Innoship, serverul de rutare OSRM) și cheile;
+  - `src/Logistics.Web`: pornirea, paginile Razor, API-ul JSON, intrarea prin contul firmei
+    (OpenID Connect) și interfața (`Assets`: Vite, Bootstrap, Leaflet, three.js).
 
 ## Pornire locală
 
@@ -22,10 +20,10 @@ salvează setările cu .NET User Secrets. ASP.NET Core le încarcă automat în 
 Folosește ID-urile înregistrării de dezvoltare și câmpul **Value** al secretului ei.
 
 ```zsh
-dotnet user-secrets set --project src/Logistics.Host 'Logistics:Sso:Authority' 'https://login.microsoftonline.com/TENANT_ID/v2.0'
-dotnet user-secrets set --project src/Logistics.Host 'Logistics:Sso:ClientId' 'APPLICATION_CLIENT_ID'
+dotnet user-secrets set --project src/Logistics.Web 'Logistics:Sso:Authority' 'https://login.microsoftonline.com/TENANT_ID/v2.0'
+dotnet user-secrets set --project src/Logistics.Web 'Logistics:Sso:ClientId' 'APPLICATION_CLIENT_ID'
 read -rs 'logistics_entra_secret?Valoarea secretului Entra: '
-dotnet user-secrets set --project src/Logistics.Host 'Logistics:Sso:ClientSecret' "$logistics_entra_secret"
+dotnet user-secrets set --project src/Logistics.Web 'Logistics:Sso:ClientSecret' "$logistics_entra_secret"
 unset logistics_entra_secret
 ```
 
@@ -47,7 +45,7 @@ dacă lipsește, pregătește interfața și aplică migrările. Aplicația porn
 - Paginile iau interfața din `npm run build`. Cât lucrezi la ea, cu reîncărcare la fiecare
   schimbare din `Assets/`: `npm run dev` (serverul Vite, pe portul 5173) și aplicația pornită cu
   `Vite__DevServer=http://localhost:5173 npm start`. Pentru view-urile Razor și codul C# folosește
-  `ASPNETCORE_ENVIRONMENT=Development dotnet watch --project src/Logistics.Host` după pregătirea bazei.
+  `ASPNETCORE_ENVIRONMENT=Development dotnet watch --project src/Logistics.Web` după pregătirea bazei.
 - În Development, cheile Data Protection pot sta necriptate în bază (fără certificat); oriunde
   altundeva aplicația nu pornește fără certificat (vezi Instalare). Comanda `migrate` merge
   fără certificat și fără configurarea furnizorului de identitate.
@@ -68,7 +66,7 @@ dacă lipsește, pregătește interfața și aplică migrările. Aplicația porn
 | `Logistics__Innoship__ApiUrl`, `Logistics__Innoship__QueryUrl` | adresele Innoship (implicit cele de producție) |
 | `Logistics__Version` | versiunea din bara de status |
 
-Adresa implicită a bazei locale este în `src/Logistics.Host/appsettings.Development.json`.
+Adresa implicită a bazei locale este în `src/Logistics.Web/appsettings.Development.json`.
 
 ## Ora
 
@@ -96,50 +94,35 @@ afișează 50 de acțiuni pe pagină, începând cu cele mai recente. Fiecare r�
 utilizatorului și valorile de atunci, deci istoricul rămâne la fel și după ce un cont sau o mașină
 se schimbă. Ce se face din consolă apare pe numele „Sistem”.
 
-## Module
+## Funcțiile
 
-Platforma e făcută din module, fiecare cu proiectul lui (`src/Modules/Logistics.<Nume>`; cum
-sunt făcute: [src/Modules/README.md](src/Modules/README.md)). Fiecare declară într-o clasă
-(`<Nume>Module`, care extinde `Module`) tot ce ține de el: legăturile din DI (`Register`),
-paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de rezolvat în el
-(`Attention`), permisiunile, pagina principală (`Home`) și ce pune în bara de status.
+| Funcția | Ce face |
+|---|---|
+| Sosiri | avizele furnizorilor, poarta, rampele pe ore, recepția, neconformitățile (căutate după aviz, furnizor, număr auto) |
+| Depozit | stocul pe locații, depozitarea mărfii recepționate, culegerea pentru comenzi, rafturile (cu blocare), registrul mișcărilor (căutat după cod de produs sau locație) |
+| Comenzi | comenzile zilei (căutate după număr, client, localitate) |
+| Planificare | Planificare, Curse, panoul principal, rutarea, bara de status |
+| Vehicule | încărcarea 3D (căutate după număr auto, șofer) |
+| Foi colete | foile, corecturile, printarea |
+| Expedieri | AWB-urile și stările lor, din planul confirmat (căutate după AWB) |
+| Încărcare | fiecare mașină și fiecare transportator din planul confirmat, cu comenzile în ordinea încărcării și ce e cules; se încarcă dintr-un clic |
+| Istoric | cine a făcut ce și când |
+| Setări | programul, depozitul, pragurile, transportatorii, firma |
 
-| Modul | Ce face | Are nevoie de |
-|---|---|---|
-| `platform` | pagina principală, căutarea, ce e de rezolvat, Setări, adaptoarele comune | (mereu pornit) |
-| `inbound` | Sosiri: avizele furnizorilor, poarta, rampele pe ore, recepția, neconformitățile (căutate după aviz, furnizor, număr auto) | |
-| `warehouse` | Depozit: stocul pe locații, depozitarea mărfii recepționate, culegerea pentru comenzi, rafturile (cu blocare), registrul mișcărilor (căutat după cod de produs sau locație) | `inbound`, `orders` |
-| `orders` | Comenzi (căutate după număr, client, localitate) | |
-| `planning` | Planificare, Curse, Panoul, rutarea, bara de status | `orders` |
-| `fleet` | Vehicule (încărcarea 3D; căutate după număr auto, șofer) | `planning` |
-| `labels` | Foi colete, corecturi, printare | `planning` |
-| `shipping` | Expedieri: AWB și stări, din planul confirmat (căutate după AWB) | `planning` |
-| `loading` | Încărcare: fiecare mașină și fiecare transportator din planul confirmat, cu comenzile în ordinea încărcării și ce e cules; se încarcă dintr-un clic | `warehouse`, `planning` |
-| `history` | Istoric | |
+Fiecare funcție are câte un folder cu același nume în fiecare proiect (de exemplu `Orders/` în
+`Logistics.Domain`, `Logistics.Infrastructure` și `Logistics.Web`), iar paginile ei sunt în
+`src/Logistics.Web/Views/<Nume>/`.
 
-- **Ce module are firma:** `dotnet Logistics.Host.dll modules` le arată; `--disable history`
-  oprește unul; `--enable labels` pornește unul (cu tot ce îi trebuie); `--all` le pornește
-  pe toate. O instalare nouă le are pe toate.
-- **Un modul oprit nu există:** paginile și API-ul răspund cu 404 și nu apare în navigare, în
-  căutare sau în bara de status. Oprind un modul se opresc și cele care au nevoie de el.
-  Tabelele lui rămân, deci pornit din nou își găsește datele.
-- **Un modul nou:** un proiect `src/Modules/Logistics.<Nume>` cu clasa modulului (și, după
-  nevoie, `Domain/`, `Infrastructure/`, `Http/`, `Search/`, `Attention/`, `Views/<Nume>/`), plus
-  un rând în `InstalledModules` (pașii: [src/Modules/README.md](src/Modules/README.md#un-modul-nou)).
-  Controllerele din proiectul lui sunt ale lui: cât e oprit, răspund cu 404. Tabelele țin de
-  schema din `src/Logistics.Host/Infrastructure/Schema`. După prima livrare, schimbările de schemă
-  se adaugă ca scripturi noi. Navigatorul găsește paginile JS în `Assets/pages/<nume>.js`, iar
-  bara de status folosește `Assets/status/<nume>.js`.
-- **Logica, infrastructura și web-ul unui modul sunt separate:** logica nu folosește web-ul sau
-  baza, iar web-ul nu folosește baza direct (`ArchitectureTest`; regulile în
-  [src/Modules/README.md](src/Modules/README.md#regulile)).
-- **Un modul folosește alt modul doar prin `Domain/`-ul lui,** iar ce module folosește se vede
-  în `.csproj`-ul lui (fără cercuri: le refuză compilatorul). `ModuleArchitectureTest` pică dacă
-  un modul folosește paginile, controllerele sau repository-urile altuia.
-- **Un caz de utilizare care scrie se salvează tot sau deloc,** chiar și peste module: la
-  recepția unei sosiri, sosirea, istoricul și marfa intrată în stoc (modulul Depozit) sunt o
-  singură tranzacție. Serviciile din `Domain/` pun granița (`IUnitOfWork`), iar repository-urile
-  oricărui modul intră singure în ea (vezi [modulele](src/Modules/README.md)).
+- **O funcție nouă:** logica în `Logistics.Domain/<Nume>/` (serviciile, în `AddDomain`), baza în
+  `Logistics.Infrastructure/<Nume>/` (repository-urile, în `AddInfrastructure`), controllerele în
+  `Logistics.Web/<Nume>/`, view-urile în `Views/<Nume>/`, paginile în `Menu`, iar căutarea și ce
+  e de rezolvat în `AddWeb`. Tabelele: un script nou în `src/Logistics.Infrastructure/Data/Schema`
+  (după prima livrare, schimbările de schemă se adaugă ca scripturi noi). Navigatorul găsește
+  paginile JS în `Assets/pages/<nume>.js`, iar bara de status folosește `Assets/status/<nume>.js`.
+- **Un caz de utilizare care scrie se salvează tot sau deloc,** chiar și peste funcții: la
+  recepția unei sosiri, sosirea, istoricul și marfa intrată în stoc sunt o singură tranzacție.
+  Serviciile din logică pun granița (`IUnitOfWork`), iar repository-urile intră singure în ea
+  (vezi [Arhitectura](#arhitectura)).
 
 ## Utilizatori
 
@@ -147,8 +130,8 @@ paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de re
   identitate, iar Logistics creează automat profilul la prima autentificare.
 - **dispecer:** sosiri, depozit, planificare, curse, vehicule, foi pentru colete, expedieri,
   istoric. Setările le vede, dar nu le poate schimba.
-- **admin:** tot ce face dispecerul, plus Setările (permisiunea `setari.schimba`, din
-  `PlatformModule.Permissions`).
+- **admin:** tot ce face dispecerul, plus Setările (permisiunea `setari.schimba`,
+  `Permissions.ChangeSettings`).
 - Paginile cer autentificare și duc singure la login când sesiunea expiră; după intrare,
   înapoi la pagina cerută. API-ul (`/api/*`) răspunde cu 401/403, fără redirecționare.
 - Erorile API-ului sunt ProblemDetails (`application/problem+json`, RFC 9457): mesajul pentru om
@@ -219,7 +202,7 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   Din aceleași valori se compilează Bootstrap și stylesheet-ul `theme.scss`, încărcat de
   aplicație și de pagina de print. Bootstrap și harta folosesc variabilele `--app-*` prin
   `Assets/styles/_skin.scss`, iar JavaScript și scena 3D le citesc cu `token()`.
-- Formularul comun de dialog este `Views/Shared/_ActionModal.cshtml`. Modulele Sosiri,
+- Formularul comun de dialog este `Views/Shared/_ActionModal.cshtml`. Paginile Sosiri,
   Depozit și Expedieri îi completează titlul, câmpurile și acțiunea de salvare.
 - Comenzi, Stoc, Sosiri, Neconformități, Depozitare, Mișcări și Expedieri folosesc panoul din `Assets/styles/_list.scss`.
   Filtrele sunt deasupra tabelului, iar sumarul și paginarea stau în
@@ -233,7 +216,7 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   folosește toată lățimea ferestrei. Navigarea pe secțiuni și taburile stau deasupra titlului
   paginii (vezi „Navigare”).
 - Bara de sus și pagina de login afișează numele firmei din Setări.
-- Pictogramele Tabler Outline sunt în `src/Logistics.Host/wwwroot/icons/tabler.svg`. View-urile le
+- Pictogramele Tabler Outline sunt în `src/Logistics.Web/wwwroot/icons/tabler.svg`. View-urile le
   folosesc prin `<app-icon name="…" />`, iar paginile JavaScript prin `icon()` din `Assets/app/icon.js`.
 
 ## Expedieri
@@ -246,7 +229,7 @@ Livrate, Returnate, Anulate.
 - **AWB:** la transportatorii fără integrare se scrie de mână (butonul „AWB”); la cei cu
   integrare îl generează transportatorul („Generează AWB”), cu eticheta PDF și linkul de
   urmărire.
-- **Stările** trec doar pe drumurile permise (`Logistics.Shipping.ShipmentStatus.Next`): fără AWB nu
+- **Stările** trec doar pe drumurile permise (`Logistics.Domain.Shipping.ShipmentStatus.Next`): fără AWB nu
   pleacă nimic, iar după predare AWB-ul nu se mai anulează. O trecere nepermisă e refuzată cu
   un mesaj clar.
 - **Reconfirmarea** planului nu dublează expedierile: una fără AWB urmează planul (alt
@@ -277,13 +260,13 @@ curierul și serviciul; fără curier, Innoship alege singur.
   răspuns) se lămurește cu el.
 - **Stările** vin pe două căi: prin webhook (adresa, cu tokenul ei, e în Setări, doar pentru
   administrator; o pui în contul Innoship) și prin urmărirea periodică, din aplicație, la 15
-  minute (`Logistics__Shipping__TrackEveryMinutes`; o dată, de mână: `dotnet Logistics.Host.dll
+  minute (`Logistics__Shipping__TrackEveryMinutes`; o dată, de mână: `dotnet Logistics.Web.dll
   shipments track`). Codurile Innoship (1 … 110) se traduc în stările noastre într-un singur loc
-  (`Logistics.Shipping.Domain.Innoship.InnoshipStatus`); o stare veche, venită târziu, se ignoră.
+  (`Logistics.Infrastructure.Innoship.InnoshipStatus`); o stare veche, venită târziu, se ignoră.
 - Testele folosesc un Innoship simulat (`FakeHttp`).
-- **Altă integrare** (un curier cu API propriu): o clasă care implementează
-  `Logistics.Shipping.Gateway.ICarrierGateway` și o intrare în `Gateways`, în
-  `ShippingModule.Register`.
+- **Altă integrare** (un curier cu API propriu): o clasă în `Logistics.Infrastructure` care
+  implementează `Logistics.Domain.Shipping.Gateway.ICarrierGateway` și o intrare în `Gateways`,
+  în `AddInfrastructure`.
 
 ## Transportatori
 
@@ -323,17 +306,16 @@ Fără bară laterală: pagina are toată lățimea, iar navigarea stă în dou�
 
 - **Bara de sus** (`Views/Shared/_Shell.cshtml`): butonul cu toate paginile, numele firmei (duce
   la panoul principal), **secțiunile**, căutarea și contul. Secțiunile sunt domeniile
-  produsului, în ordinea drumului mărfii (`Modules/Area`; azi Sosiri, Depozit și Transport). O
-  secțiune apare de îndată ce un modul pornit are pagini în ea. Administrarea (Setări) stă în
-  meniul contului.
+  produsului, în ordinea drumului mărfii (`Shell/Area`; azi Sosiri, Depozit și Transport).
+  Administrarea (Setări) stă în meniul contului.
 - **Taburile** (`Views/Shared/_Layout.cshtml`): paginile secțiunii curente. Cel mult 7 pe
   secțiune (`NavigationTest` pică altfel): una care crește peste se împarte în două secțiuni.
-- **O pagină nouă** a unui modul: un `MenuItem` în `Menu`, cu secțiunea, adresa, numele,
-  iconița, locul printre taburi și, opțional, litera scurtăturii. Două pagini cu aceeași adresă
-  sau scurtătură opresc aplicația la pornire.
+- **O pagină nouă:** un `MenuItem` în `Menu` (`src/Logistics.Web/Shell/Menu.cs`), cu secțiunea,
+  adresa, numele, iconița, locul printre taburi și, opțional, litera scurtăturii. Două pagini cu
+  aceeași adresă sau scurtătură: `NavigationTest` pică.
 - **Căutarea** (Ctrl K / ⌘ K sau `/`, `Assets/palette.js`): caută în pagini și, de la două
-  caractere, pe server (`GET /api/search`), în sursele modulelor pornite (`Module.Search` →
-  clase `ISearchSource`). Un cod întreg (comandă, AWB, număr auto, cu sau fără spații) vine
+  caractere, pe server (`GET /api/search`), în toate sursele (clase `ISearchSource`, înregistrate în
+  `AddWeb`). Un cod întreg (comandă, AWB, număr auto, cu sau fără spații) vine
   primul, iar Enter dat imediat, de pildă de un scaner, îl deschide de îndată ce vine
   răspunsul.
 - **Scurtături:** G apoi litera: A Panou principal, O Sosiri, M Rampe, N Neconformități, K
@@ -346,7 +328,7 @@ Fără bară laterală: pagina are toată lățimea, iar navigarea stă în dou�
 
 ## Sosiri
 
-Marfa care vine de la furnizori (modulul `inbound`, logica în `Logistics.Inbound.Domain`). O sosire e un aviz
+Marfa care vine de la furnizori (logica în `Logistics.Domain.Inbound`). O sosire e un aviz
 al furnizorului (din ERP): ce produse vin, cât, când și pe ce rampă e programat camionul.
 
 - **Drumul unei sosiri:** Programată → La poartă (numărul auto) → În descărcare (la o rampă) →
@@ -363,15 +345,15 @@ al furnizorului (din ERP): ce produse vin, cât, când și pe ce rampă e progra
   deteriorată. Căutarea găsește avizele după număr, furnizor sau produs. Dialogul arată diferențele
   în timp ce scrii nota, iar nota salvată se vede în recepție.
 - **Reguli:** 4 rampe, programări de 60 de minute, toleranță 15 minute, așteptare la poartă 30
-  de minute (`Logistics.Inbound.InboundRules`). Deocamdată sunt valorile implicite; urmează să se
+  de minute (`Logistics.Domain.Inbound.InboundRules`). Deocamdată sunt valorile implicite; urmează să se
   aleagă în Setări.
 - **De rezolvat:** camioanele întârziate (critic), cele care așteaptă la poartă și recepțiile cu
   diferențe nelămurite.
 
 ## Depozit
 
-Stocul pe locații (modulul `warehouse`, logica în `Logistics.Warehouse.Domain`; are nevoie de Sosiri, de unde
-intră marfa, și de Comenzi, pentru care se culege).
+Stocul pe locații (logica în `Logistics.Domain.Warehouse`; marfa intră din Sosiri și se culege
+pentru Comenzi).
 
 - **Drumul mărfii:** recepție (`RECEPTIE`) → raft → zona de expediere (`EXPEDIERE`) → încărcată
   (iese din depozit). Fiecare pas e o mișcare în registru.
@@ -381,8 +363,7 @@ intră marfa, și de Comenzi, pentru care se culege).
   cules doar o parte. Lângă un produs se vede ora recepției celei mai vechi mărfi din locație.
 - **De unde vine marfa:** la recepția unei sosiri, marfa bună (primită, fără cea deteriorată)
   intră în **zona de recepție** (`RECEPTIE`). Depozitul se înscrie la Sosiri ca observator al
-  recepției (`IReceiptObserver`), deci Sosirile nu știu de el; fără modulul pornit, recepția nu
-  face stoc. Un produs al unui aviz intră o singură dată.
+  recepției (`IReceiptObserver`), deci Sosirile nu știu de el. Un produs al unui aviz intră o singură dată.
 - **Depozitare** (`/warehouse/putaway`): ce așteaptă în recepție, cu raftul sugerat (unde e deja
   produsul sau primul raft liber, neblocat). Se poate depozita și doar o parte.
 - **Culegere** (`/warehouse/picking`): comenzile cu produse din ultimele 2 zile primesc o
@@ -392,9 +373,9 @@ intră marfa, și de Comenzi, pentru care se culege).
   **lipsă stoc**. Când marfa care lipsea intră între timp, lista se completează din stoc, după
   aceleași reguli: „Caută în stoc” pe listă sau „Completează lipsurile” pentru toate (cele mai
   vechi întâi). „Culeasă” (cu cantitatea luată de pe fiecare raft, implicit tot) mută marfa în
-  zona de expediere. „Încărcată” o scoate din depozit, comandă cu comandă; cu modulul
-  Încărcare, se încarcă de obicei pe curse (mai jos). Stările listei: De cules → La expediere →
-  Încărcată (`Logistics.Warehouse.PickStatus`); culegerea și încărcarea intră în istoric.
+  zona de expediere. „Încărcată” o scoate din depozit, comandă cu comandă; de obicei se încarcă
+  pe curse, din Încărcare (mai jos). Stările listei: De cules → La expediere →
+  Încărcată (`Logistics.Domain.Warehouse.PickStatus`); culegerea și încărcarea intră în istoric.
 - **Stoc** (`/warehouse`): pe produs, totalul, cât e în recepție, cât e în zona de expediere și
   pe ce rafturi.
 - **Locații** (`/warehouse/locations`): harta rafturilor pe rânduri și niveluri. Căutarea după
@@ -418,8 +399,7 @@ intră marfa, și de Comenzi, pentru care se culege).
 
 ## Încărcare
 
-Legătura dintre Depozit și Transport (modulul `loading`, logica în `Logistics.Loading.Domain`; are nevoie de
-Depozit și de Planificare). Planul confirmat seara pleacă a doua zi dimineață.
+Legătura dintre Depozit și Transport (logica în `Logistics.Domain.Loading`). Planul confirmat seara pleacă a doua zi dimineață.
 
 - **Încărcare** (`/warehouse/loading`, implicit ultimul plan confirmat, `?date=` pentru altă
   zi): câte o încărcătură pentru fiecare mașină din flotă și pentru fiecare transportator din
@@ -431,11 +411,10 @@ Depozit și de Planificare). Planul confirmat seara pleacă a doua zi dimineaț�
   comanda afectată. „Confirmă încărcarea” devine disponibil după culegerea comenzilor cu
   produse din depozit. Marfa culeasă iese atunci din stoc, iar încărcarea intră în istoric.
   Totul sau nimic: dacă un pas nu se poate face, nicio comandă a mașinii nu iese din stoc.
-- Fără modulul acesta, Depozitul încarcă pe comandă, din Culegere.
 
 ## Panoul principal
 
-Pagina de pornire (`/`), a modulului Planificare. Sus, pe un rând, indicatorii zilei: etapa
+Pagina de pornire (`/`), din Planificare. Sus, pe un rând, indicatorii zilei: etapa
 zilei, comenzile din planul de azi, comenzile fără transport și starea planului. Dedesubt stau
 widgeturile: De rezolvat, Pe metode de transport, Flota proprie și Pe zone.
 
@@ -451,11 +430,11 @@ widgeturile: De rezolvat, Pe metode de transport, Flota proprie și Pe zone.
   administratorul). Fără rând, sau cu o aranjare care nu mai e validă, panoul are aranjarea
   implicită (`DashboardLayout.Default`).
 - Un widget nou are nevoie de o intrare în `DashboardLayout.Kinds` și în `Default`, de conținutul
-  lui în `src/Modules/Logistics.Planning/Views/Planning/Dashboard.cshtml` și de datele lui în `Assets/pages/dashboard.js`.
+  lui în `src/Logistics.Web/Views/Planning/Dashboard.cshtml` și de datele lui în `Assets/pages/dashboard.js`.
 
 ## De rezolvat
 
-Ce trebuie făcut acum, din datele reale ale modulelor pornite: triunghiul din bara de sus (cu
+Ce trebuie făcut acum, din datele reale ale tuturor funcțiilor: triunghiul din bara de sus (cu
 numărul celor critice și al celor de azi) și lista „De rezolvat” de pe panoul principal.
 Fiecare rând duce la pagina unde se rezolvă.
 
@@ -467,7 +446,7 @@ Fiecare rând duce la pagina unde se rezolvă.
 
 - `GET /api/attention` dă lista și numărătorile; în pagină o citește `Assets/app/attention.js`
   (la un minut, la fiecare pagină și la deschiderea meniului).
-- Un modul spune ce e de rezolvat în el prin `Attention` → clase `IAttentionSource`, care întorc
+- Ce e de rezolvat vine din clase `IAttentionSource` (înregistrate în `AddWeb`), care întorc
   `AttentionItem` (cheie, gravitate, ce e, ce urmează, pagina). Sursele de azi:
   `ArrivalAttention`, `StockAttention`, `PlanAttention`, `ShipmentAttention`.
 
@@ -489,10 +468,10 @@ pagină, pe `document` vine evenimentul `app:navigated`.
 ## Instalare
 
 ```sh
-npm ci && npm run build                          # interfața, în src/Logistics.Host/wwwroot/build
-dotnet publish src/Logistics.Host -c Release -o out
-dotnet out/Logistics.Host.dll migrate            # după fiecare actualizare
-dotnet out/Logistics.Host.dll                    # cu ConnectionStrings__Logistics, certificatul și Logistics__Sso__*
+npm ci && npm run build                          # interfața, în src/Logistics.Web/wwwroot/build
+dotnet publish src/Logistics.Web -c Release -o out
+dotnet out/Logistics.Web.dll migrate             # după fiecare actualizare
+dotnet out/Logistics.Web.dll                     # cu ConnectionStrings__Logistics, certificatul și Logistics__Sso__*
 ```
 
 - Certificatul instalării, o dată, apoi păstrat (cu el se citesc cheile din bază):
@@ -541,33 +520,122 @@ Un `main` roșu nu ajunge în producție. Dokploy nu mai pornește singur la pus
   Environment-ul aplicației din Dokploy; fișierul `.pfx` e montat în container. Serverul de
   rutare e compose-ul `osrm` din Dokploy, cu adresa în `Logistics__Routing__OsrmUrl`.
 
+## Arhitectura
+
+Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `Warehouse/` ...):
+
+```
+ Logistics.Web ──────────────── pornirea (Program.cs), controllerele, view-urile, meniul, căutarea,
+    │          │                „De rezolvat”, intrarea în cont, comenzile din terminal, Assets/
+    │          ▼
+    │   Logistics.Infrastructure ─ PostgreSQL (repository-urile, interogările, migrările), integrările
+    │          │                   (Innoship, OSRM), cheile, tabelele conturilor
+    ▼          ▼
+ Logistics.Domain ───────────── logica: regulile, serviciile și interfețele prin care vorbește cu
+                                baza și cu exteriorul
+```
+
+- **Logica nu știe de web și nici de bază.** `Logistics.Domain` nu le are ca referințe, deci nu
+  le poate folosi; folosește .NET și `Microsoft.Extensions.*`. Cu baza și cu exteriorul vorbește
+  prin interfețele ei: repository-urile (`IOrderRepository` ...), interogările paginilor
+  (`IOrderSearch`, `IShipmentSearch`, `IHistorySearch`, `IArrivalSearch`), integrările
+  (`ICarrierGateway`, `IRoadNetwork`), unitatea de lucru (`IUnitOfWork`), secretele (`ISecrets`).
+  Le implementează `Logistics.Infrastructure`.
+- **Web-ul nu atinge baza.** Infrastructura e `internal`: web-ul o vede doar prin
+  `AddInfrastructure()`, migrările (`Migrator`) și tabelele conturilor (`AccountsDbContext`, al
+  autentificării). Ce citește o pagină din bază vine printr-o interfață din logică.
+- **Legăturile din DI**, chemate din `Program.cs`: `AddDomain()` (serviciile logicii),
+  `AddInfrastructure()` (implementările), `AddWeb()` (căutarea, „De rezolvat”, adresele).
+- **Cine află de un pas** fără ca logica să știe cine ascultă: `IReceiptObserver` (la recepția
+  unei sosiri, marfa intră în stoc) și `IPlanObserver` (la confirmarea planului, expedierile).
+- „Acum” vine din `TimeProvider`, iar setările din configurare, nu din `Environment`
+  (`ArchitectureTest`).
+
+### Convenții
+
+- **În logică se lucrează cu obiecte.** Repository-urile primesc și dau obiecte (`Order`,
+  `Vehicle`, `PlannedOrder`, `OrderTransport` ...), iar momentele ca `DateTimeOffset` cu ora
+  României. Transformarea în rânduri și înapoi o face infrastructura.
+- **JSON există doar la margini.** Documentele tipizate (`SettingsDocument`, `Package`, `OrderLine`,
+  răspunsurile Innoship și OSRM) folosesc System.Text.Json. Forma din API a vehiculului și a
+  planului zilnic este definită în web, în `Planning/VehicleResponse` și `Planning/DayPlanResponse`.
+- **Planul, odată făcut, doar se citește.** Tot ce ajunge din `DayPlan` e imuabil (`record` cu
+  `init`, liste copiate), iar `PlanIsReadOnlyTest` verifică asta. Doar `Assignment` și `Route`
+  se schimbă, în `Planner`, cât se face planul, apoi devin `PlannedOrder` și `Trip`.
+- **Foaia unui colet** e un obiect cu blocuri tipizate. O foaie corectată e o foaie nouă
+  (`label.With(...)`), iar `LabelField` spune ce câmpuri se pot corecta.
+- „Acum” vine din `TimeProvider`, niciodată din `DateTime.Now`. Așa planul unei zile se poate
+  calcula și testa la orice oră.
+- **Un caz de utilizare care scrie se salvează tot sau deloc,** chiar și peste funcții. Serviciul
+  își pune pașii în `IUnitOfWork.RunAsync` (o culegere: mișcările de stoc, lista și istoricul).
+  Granița o pune serviciul, nu controllerul și nici repository-ul: el știe ce înseamnă cazul de
+  utilizare. Repository-urile nu știu de unitate, iar observatorii (`IReceiptObserver`) rulează
+  în unitatea celui care îi anunță. Un pas pe mai multe obiecte deodată („toate listele”) e câte
+  o unitate pe obiect, ca unul care nu se poate face să nu le oprească pe celelalte. Altfel e
+  când obiectele țin unul de altul: încărcarea unei mașini e o singură unitate, pentru că marfa
+  nu pleacă doar pentru o parte din comenzi.
+  `UnitOfWorkTest` și `AllOrNothingTest` (în `Logistics.Web.Tests`) o verifică pe PostgreSQL.
+- **Mai mulți oameni deodată.** Un pas care mută sau alocă stoc ține întâi pe loc produsele lui
+  (`IWarehouseRepository.LockAsync`, o dată, la începutul unității), apoi verifică: ce a citit
+  rămâne adevărat până salvează. Un obiect pe care îl pot schimba doi oameni deodată are o
+  versiune (`Pick.Version`, `Shipment.Version`): salvarea peste o versiune veche aruncă
+  `ConcurrentChangeException`, aplicația răspunde 409 (`ConcurrentChangeFilter`), iar pasul se
+  reia pe ce e acum. Nu e o `DomainException`: pasul e corect, doar că pe date vechi.
+  `StockConcurrencyTest` pornește pași deodată pe PostgreSQL, în ordinea hotărâtă de test.
+- **Un apel la un sistem din afară nu stă într-o tranzacție.** Ce i se cere (generarea unui AWB)
+  se notează întâi pe obiect, în unitatea ei (`Shipment.Asked`); apoi se face apelul, în afara
+  tranzacției și până la capăt; apoi rezultatul se salvează, în altă unitate. Un al doilea clic
+  găsește cererea și e refuzat. Integrarea spune dacă a refuzat clar (`GatewayException`) sau
+  dacă nu se știe ce a făcut (`UncertainGatewayException`): atunci cererea rămâne, iar omul o
+  lămurește după ce verifică la ea (`ShippingService.ResolveAsync`), niciodată o reîncercare pe
+  ascuns, care ar putea face al doilea AWB.
+- Erorile de domeniu sunt excepții (`DomainException` și subclasele cu sufixul `Exception`).
+  Controllerul le transformă în coduri HTTP.
+- **Adresele sunt în engleză** (`/orders?method=…&date=…`, `/labels/parcel/{nr}/{n}`,
+  `/api/plan/moves`). Textele pentru utilizator sunt în română. Nu apar nume de clienți sau
+  furnizori; numele firmei și depozitul vin din Setări.
+
+### Ce e încă provizoriu
+
+- Nu știm încă ce produs e în fiecare colet. Pe foaie, câmpul „Conținut” rămâne gol și se scrie
+  de mână sau se completează din aplicație, până vin datele din ERP.
+- Listele paginate (Comenzi, Expedieri, Istoric) și căutarea aplicației sunt interogări de
+  afișare: în logică e doar interfața lor (`IOrderSearch` ...), SQL-ul e în infrastructură. Nu
+  au variantă în memorie: le verifică testele prin HTTP, pe PostgreSQL.
+- Unitatea de lucru e pusă în Depozit (`WarehouseService`, `PickingService`), în Sosiri
+  (`InboundService`), în Expedieri (`ShippingService`) și în Încărcare (`LoadingService`).
+  Planificarea și foile încă scriu pas cu pas: fiecare repository se salvează singur.
+- Versiunea există pe listele de culegere și pe expedieri. Sosirile încă nu au: același pas
+  trimis de două ori deodată (de exemplu o recepție) salvează sosirea de două ori. Stocul e
+  totuși ferit, pentru că intrarea unui aviz se face o singură dată și sub blocarea produselor.
+  Încărcăturile nu au nevoie de versiune: o mașină încărcată de două ori deodată e refuzată a
+  doua oară, pentru că listele ei se citesc din nou după blocarea stocului.
+- Coada de trimitere (outbox) pentru ERP vine odată cu integrarea ERP: abia atunci există cine
+  s-o consume. Până atunci, singurul sistem din afară e transportatorul, întrebat ca mai sus.
+
 ## Structura
 
 ```
-Logistics.slnx                 soluția
-global.json                    SDK-ul .NET (10.0.4xx) și motorul de teste
-Directory.Build.props          setările comune: net10.0, nullable, avertismente = erori
-Directory.Packages.props       versiunile pachetelor NuGet, într-un singur loc
-src/Logistics.Kernel/          ce împart toate modulele (logică): ceasul, unitatea de lucru,
-                               cine face acțiunea, cantitățile, formatele, Geo/
-src/Logistics.Platform/        pe ce se construiesc modulele: Modules/ (contractul Module, meniul,
-                               pornit sau oprit), Data/ (baza: Database, DbSession), Search/,
-                               Attention/, Http/ și Pages/ (ce folosesc controllerele și paginile)
-src/Modules/                   modulele, câte un proiect (Logistics.<Nume>): Domain/ (logica),
-                               Infrastructure/ (baza), Http/, Search/, Attention/ și Views/<Nume>/
-                               (web); regulile, dependențele și convențiile în README.md
-src/Logistics.Host/            aplicația: Program.cs, Modules/ (InstalledModules), Platform/ (modulul
-                               platform: Setările, căutarea, „De rezolvat”), Infrastructure/ (schema,
-                               migrările, comenzile instalării; Keys/: cheile și secretele), Accounts/
-                               (conturile, intrarea, sesiunea), Http/Controllers/ (paginile gazdei,
-                               erorile), Shell/ (navigarea, fereastra paginilor), Views/ (Razor:
-                               layout-ul, bara de sus, loginul, erorile, Setările), Assets/ (interfața:
-                               JS, SCSS, scena 3D) și wwwroot/ (ce se servește ca atare; build/ îl face Vite)
-package.json, vite.config.js   interfața: Vite, Bootstrap, Leaflet, three.js
-tests/Logistics.Testing/       ce folosesc toate testele: instantaneele, datele fixe, ceasul, modulele în memorie
-tests/Logistics.Domain.Tests/  testele logicii (Kernel și Domain/ din module), în memorie
-tests/Logistics.Host.Tests/    testele aplicației, pe PostgreSQL
-tests/Support/                 datele fixe (fixtures/) și instantaneele (snapshots/)
+Logistics.slnx                   soluția
+global.json                      SDK-ul .NET (10.0.4xx) și motorul de teste
+Directory.Build.props            setările comune: net10.0, nullable, avertismente = erori
+Directory.Packages.props         versiunile pachetelor NuGet, într-un singur loc
+src/Logistics.Domain/            logica, pe funcții (Orders/, Planning/, Warehouse/ ...), plus
+                                 Shared/ (ceasul, unitatea de lucru, formatele) și Geo/
+src/Logistics.Infrastructure/    Data/ (baza: conexiunea, sesiunea, migrările, schema), un folder pe
+                                 funcție (repository-urile, interogările), Innoship/, Routing/ (OSRM),
+                                 Http/, Keys/ (cheile și secretele), Accounts/ (tabelele conturilor)
+src/Logistics.Web/               Program.cs, un folder pe funcție (controllerele, căutarea, ce e de
+                                 rezolvat), Accounts/ (intrarea, sesiunea), Shell/ (meniul,
+                                 navigarea, fereastra paginilor), Search/, Attention/, Http/,
+                                 Commands/ (comenzile din terminal), Views/ (Razor), Assets/
+                                 (interfața: JS, SCSS, scena 3D) și wwwroot/ (build/ îl face Vite)
+package.json, vite.config.js     interfața: Vite, Bootstrap, Leaflet, three.js
+tests/Logistics.Testing/         ce folosesc toate testele: instantaneele, datele fixe, ceasul,
+                                 logica în memorie
+tests/Logistics.Domain.Tests/    testele logicii și ale integrărilor, în memorie
+tests/Logistics.Web.Tests/       testele aplicației, pe PostgreSQL
+tests/Support/                   datele fixe (fixtures/) și instantaneele (snapshots/)
 ```
 
 ## Teste
@@ -584,16 +652,14 @@ npm run build         # interfața
 - Testele .NET folosesc date fixe: 3 dube și comenzile din 12–18.11.2026, în
   `tests/Support/fixtures/`, cu ceasul oprit la 18.11.2026, 17:00. Sunt doar pentru teste,
   aplicația nu le încarcă niciodată.
-- `tests/Logistics.Domain.Tests`: logica în memorie (`Unit`) și testele cu
-  instantanee (`Snapshots`), care compară rezultatul întreg, ca JSON, cu
+- `tests/Logistics.Domain.Tests`: logica și integrările (Innoship, OSRM, cu server simulat), în
+  memorie (`Unit`, cu `ArchitectureTest`), și testele cu instantanee (`Snapshots`), care compară rezultatul întreg, ca JSON, cu
   `tests/Support/snapshots/{nume}.json`. La o diferență, testul spune primul rând diferit și
   scrie rezultatul în `{nume}.received.json` (ignorat de git). După o schimbare voită:
   `LOGISTICS_UPDATE_SNAPSHOTS=1 dotnet test`, apoi diferența se citește în git.
-- `tests/Logistics.Host.Tests`: aplicația pe PostgreSQL. `Integration` verifică repository-urile și
+- `tests/Logistics.Web.Tests`: aplicația pe PostgreSQL. `Integration` verifică repository-urile și
   unitatea de lucru (o cădere a bazei la ultimul pas nu lasă nimic pe jumătate), `Feature` face
   cereri HTTP pe aplicația pornită în memorie, inclusiv pentru instantaneele API-ului planului zilnic.
   `Snapshots` are instantaneele citite din tabele (rutarea are același instantaneu ca în testele logicii).
-  `Unit` are și testele de arhitectură (`ArchitectureTest`: cele trei părți ale unui modul;
-  `ModuleArchitectureTest`: modulele între ele).
-- `tests/Logistics.Testing`: ce folosesc amândouă (datele fixe, ceasul, modulele în memorie,
+- `tests/Logistics.Testing`: ce folosesc amândouă (datele fixe, ceasul, logica în memorie,
   instantaneele).

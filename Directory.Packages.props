@@ -6,13 +6,13 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
-  <!-- Și în logică (Kernel și Domain/ din module, vezi ArchitectureTest.LogicLibraries): validarea
-       formularelor (FluentValidation) și codurile QR (QRCoder) -->
+  <!-- Logica (Logistics.Domain): validarea formularelor (FluentValidation), DI și codurile QR (QRCoder) -->
   <ItemGroup>
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.13" />
     <PackageVersion Include="QRCoder" Version="1.9.0" />
   </ItemGroup>
-  <!-- Aplicația (Platform, modulele și Logistics.Host): PostgreSQL (Npgsql, EF Core), interogările (Dapper), migrările schemei (DbUp),
+  <!-- Infrastructura și web-ul: PostgreSQL (Npgsql, EF Core), interogările (Dapper), migrările schemei (DbUp),
        verificarea bazei pentru /health/ready (AspNetCore.HealthChecks.NpgSql), intrarea prin
        contul firmei (OpenID Connect) și comenzile din terminal (System.CommandLine) -->
   <ItemGroup>

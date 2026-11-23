@@ -1,11 +1,11 @@
 using System.Globalization;
 using System.Text.Json;
-using Logistics.History.Domain;
-using Logistics.Kernel;
-using Logistics.Orders.Domain;
+using Logistics.Domain.History;
+using Logistics.Domain.Orders;
+using Logistics.Domain.Shared;
+using Logistics.Domain.Warehouse;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
-using Logistics.Warehouse.Domain;
 
 namespace Logistics.Tests.Unit;
 

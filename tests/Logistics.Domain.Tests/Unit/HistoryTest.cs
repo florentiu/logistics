@@ -1,9 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Logistics.History.Domain;
-using Logistics.Kernel;
-using Logistics.Planning.Domain;
-using Logistics.Settings.Domain.Transport;
+using Logistics.Domain.History;
+using Logistics.Domain.Planning;
+using Logistics.Domain.Settings.Transport;
+using Logistics.Domain.Shared;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
 

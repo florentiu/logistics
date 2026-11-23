@@ -1,4 +1,4 @@
-using Logistics.Kernel;
+using Logistics.Domain.Shared;
 
 namespace Logistics.Tests.Support;
 

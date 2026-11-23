@@ -1,6 +1,6 @@
 using System.Globalization;
-using Logistics.Inbound.Domain;
-using Logistics.Kernel;
+using Logistics.Domain.Inbound;
+using Logistics.Domain.Shared;
 
 namespace Logistics.Tests.Unit;
 

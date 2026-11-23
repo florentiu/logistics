@@ -1,0 +1,55 @@
+using Logistics.Domain.History;
+using Logistics.Domain.Inbound;
+using Logistics.Domain.Labels;
+using Logistics.Domain.Loading;
+using Logistics.Domain.Planning;
+using Logistics.Domain.Planning.Dashboard;
+using Logistics.Domain.Settings;
+using Logistics.Domain.Shipping;
+using Logistics.Domain.Warehouse;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Logistics.Domain;
+
+public static class DomainServices
+{
+    extension(IServiceCollection services)
+    {
+        /// <summary>
+        /// Serviciile logicii. Ce folosesc ele din afară (repository-urile, interogările,
+        /// integrările, unitatea de lucru) vine din <c>AddInfrastructure</c>.
+        /// </summary>
+        public IServiceCollection AddDomain()
+        {
+            services.AddScoped<SettingsStore>();
+            services.AddSingleton<SettingsValidator>();
+            services.AddScoped<HistoryLog>();
+
+            services.AddSingleton(InboundRules.Defaults);
+            services.AddScoped<InboundService>();
+
+            services.AddScoped<WarehouseService>();
+            services.AddScoped<PickingService>();
+            services.AddScoped<IReceiptObserver, StockOnReceipt>(); // la recepție: marfa bună intră în stoc
+
+            // planul se calculează o dată pe cerere; cine află de confirmare: IPlanObserver
+            services.AddScoped<PlanService>();
+            services.AddScoped<TransportLookup>();
+            services.AddSingleton<DashboardLayoutValidator>();
+            services.AddScoped<DashboardLayouts>();
+
+            services.AddScoped<LabelCorrections>();
+            services.AddScoped<LabelFactory>();
+            services.AddScoped<ParcelLabels>();
+            services.AddScoped<ParcelList>();
+
+            services.AddScoped<ShippingService>();
+            services.AddScoped<IPlanObserver, ShipmentsOnConfirm>(); // la confirmarea planului: expedierile
+            services.AddScoped<ShipmentTracker>();
+
+            services.AddScoped<LoadingService>();
+
+            return services;
+        }
+    }
+}

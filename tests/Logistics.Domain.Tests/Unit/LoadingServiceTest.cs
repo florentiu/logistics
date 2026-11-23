@@ -1,16 +1,16 @@
 using System.Globalization;
 using System.Text.Json;
-using Logistics.Fleet.Domain;
-using Logistics.History.Domain;
-using Logistics.Kernel;
-using Logistics.Loading.Domain;
-using Logistics.Orders.Domain;
-using Logistics.Planning.Domain;
-using Logistics.Settings.Domain;
-using Logistics.Settings.Domain.Transport;
+using Logistics.Domain.Fleet;
+using Logistics.Domain.History;
+using Logistics.Domain.Loading;
+using Logistics.Domain.Orders;
+using Logistics.Domain.Planning;
+using Logistics.Domain.Settings;
+using Logistics.Domain.Settings.Transport;
+using Logistics.Domain.Shared;
+using Logistics.Domain.Warehouse;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
-using Logistics.Warehouse.Domain;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Logistics.Tests.Unit;
