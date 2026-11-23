@@ -13,7 +13,7 @@ transportatori.
     migrările; serverul e ales doar în `Data/DatabaseServer.cs`), integrările (Innoship, serverul
     de rutare OSRM) și cheile;
   - `src/Logistics.Web`: pornirea, paginile Razor, API-ul JSON, intrarea prin contul firmei
-    (OpenID Connect) și interfața (`Assets`: Vite, Bootstrap, Leaflet, three.js).
+    (OpenID Connect) și interfața (`Assets`: Vite, Bootstrap, Leaflet, three.js, cally).
 
 ## Pornire locală
 
@@ -222,6 +222,13 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   folosește toată lățimea ferestrei. Navigarea pe secțiuni și taburile stau deasupra titlului
   paginii (vezi „Navigare”).
 - Bara de sus și pagina de login afișează numele firmei din Setări.
+- **Câmpul de dată** e `<date-field>` (`Assets/app/date-field.js`) în jurul unui
+  `<input type="date">`, pe toate paginile. Arată ziua pe românește („Azi, 18.11.2026”,
+  „Mi, 19.11.2026”) și deschide calendarul (cally: tastatura și cititoarele de ecran merg, lunile și
+  zilele vin în română din `Intl`, culorile din tokenuri). Cu `steps`, săgețile de lângă el trec la
+  ziua de dinainte sau de după. Câmpul nativ rămâne în formular, ascuns, cu valoarea `yyyy-MM-dd`,
+  și anunță `input` și `change`, deci paginile îl ascultă ca pe un câmp obișnuit. Un câmp de dată
+  nou: `<date-field steps><input type="date" …></date-field>`.
 - Pictogramele Tabler Outline sunt în `src/Logistics.Web/wwwroot/icons/tabler.svg`. View-urile le
   folosesc prin `<app-icon name="…" />`, iar paginile JavaScript prin `icon()` din `Assets/app/icon.js`.
 
@@ -288,6 +295,21 @@ mici.
   `curier` (Curier).
 - Un transportator șters nu strică nimic: comenzile mutate la el ajung în Neplanificate, cu
   motivul spus, iar planurile vechi îl arată după cheie.
+
+## Ziua în Curse și Planificare
+
+Sus, în Curse și Planificare, câmpul de zi alege ce plan se vede:
+
+- **azi:** planul în lucru, cu mutări și confirmare, ca până acum;
+- **altă zi** (`?date=`, de pildă „Ieri” dimineața): planul confirmat al zilei, doar de citit,
+  fără mutări și fără confirmare. Acesta e planul pe care pleacă mașinile. O zi neconfirmată
+  spune doar că nu are plan confirmat.
+
+Planul altei zile vine din `GET /api/plan?date=` (`PlanService.ConfirmedAsync`). Se reface din
+ce s-a păstrat la confirmare: coloana, mașina, ordinea opririlor și motivul fiecărei comenzi. Km,
+durata, volumul și costurile se calculează din nou, cu distanțele și prețurile de acum. Nu intră
+în planul paginilor (`Assets/app/store.js`), deci bara de status rămâne pe azi. „Foi colete” apare
+doar pentru azi, pentru că foile se fac din planul de azi.
 
 ## Bara de status
 
@@ -663,7 +685,7 @@ src/Logistics.Web/               Program.cs, un folder pe funcție (controllerel
                                  navigarea, fereastra paginilor), Search/, Attention/, Http/,
                                  Commands/ (comenzile din terminal), Views/ (Razor), Assets/
                                  (interfața: JS, SCSS, scena 3D) și wwwroot/ (build/ îl face Vite)
-package.json, vite.config.js     interfața: Vite, Bootstrap, Leaflet, three.js
+package.json, vite.config.js     interfața: Vite, Bootstrap, Leaflet, three.js, cally
 tests/Logistics.Testing/         ce folosesc toate testele: instantaneele, datele fixe, ceasul,
                                  logica în memorie
 tests/Logistics.Domain.Tests/    testele logicii și ale integrărilor, în memorie
