@@ -5,6 +5,7 @@ using Logistics.Domain.Inbound;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
 using Logistics.Web.Tests.Support;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Logistics.Web.Tests.Feature;
@@ -71,10 +72,11 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         var moves = await PageAsync("/warehouse/moves?date=2026-11-18");
         Assert.Contains("Intrare din recepție", moves, StringComparison.Ordinal);
         Assert.Contains("Depozitare", moves, StringComparison.Ordinal);
+        var (start, end) = RomanianClock.Day(new DateOnly(2026, 11, 18));
         Assert.Equal(
             """[{"kind":"receipt"},{"kind":"receipt"},{"kind":"putaway"}]""",
-            (await database.RowsAsync("SELECT kind FROM stock_moves WHERE at::date = '2026-11-18' ORDER BY id")).ToJsonString());
-        Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*) FROM history WHERE action = 'stock.putaway' AND subject = 'SKU-1' AND user_name = 'Ana Test'"));
+            (await database.RowsAsync(db => db.StockMoves.Where(m => m.At >= start && m.At < end).OrderBy(m => m.Id).Select(m => new { m.Kind }))).ToJsonString());
+        Assert.Equal(1, await database.QueryAsync(db => db.History.CountAsync(h => h.Action == "stock.putaway" && h.Subject == "SKU-1" && h.UserName == "Ana Test")));
     }
 
     [Fact]
@@ -210,7 +212,7 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(["B-04-2"], Regex.Matches(blocked, "data-code=\"([^\"]+)\"").Select(m => m.Groups[1].Value));
         Assert.Contains("Nicio locație pentru", await PageAsync("/warehouse/locations?q=inexistent"), StringComparison.Ordinal);
 
-        await database.ExecuteAsync("DELETE FROM locations");
+        await database.ChangeAsync(db => db.Locations.ExecuteDeleteAsync());
         Assert.Contains("Depozitul nu are încă locații.", await PageAsync("/warehouse/locations"), StringComparison.Ordinal);
     }
 
@@ -284,8 +286,8 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         }
     }
 
-    private Task<double> QuantityAsync(string location, string product) =>
-        database.ValueAsync<double>("SELECT COALESCE(SUM(quantity), 0)::float8 FROM stock WHERE location = @location AND product_code = @product", new { location, product });
+    private Task<decimal> QuantityAsync(string location, string product) =>
+        database.QueryAsync(db => db.Stock.Where(s => s.Location == location && s.ProductCode == product).SumAsync(s => s.Quantity));
 
     private async Task<string> RefusedAsync(string path, JsonNode? body)
     {

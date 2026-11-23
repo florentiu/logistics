@@ -13,7 +13,7 @@ namespace Logistics.Tests.Unit;
 public sealed class ArchitectureTest
 {
     /// <summary>Ce nu are voie logica să folosească: web-ul și baza de date.</summary>
-    private static readonly string[] WebAndDatabase = ["Microsoft.AspNetCore.", "Npgsql", "Dapper", "Microsoft.EntityFrameworkCore", "dbup"];
+    private static readonly string[] WebAndDatabase = ["Microsoft.AspNetCore.", "Microsoft.EntityFrameworkCore", "Npgsql"];
 
     /// <summary>Ce nu se citește direct în logică și de unde vine în schimb.</summary>
     private static readonly (string Type, string Member, string Instead)[] ForbiddenCalls =

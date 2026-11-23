@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json.Nodes;
 using Logistics.Domain.Settings;
 using Logistics.Web.Tests.Support;
+using Microsoft.EntityFrameworkCore;
 
 namespace Logistics.Web.Tests.Feature;
 
@@ -26,7 +27,7 @@ public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task SettingsApi()
     {
-        await database.ExecuteAsync("UPDATE vehicles SET driver = NULL WHERE id = 'v1'");
+        await database.ChangeAsync(db => db.Vehicles.Where(vehicle => vehicle.Id == "v1").ExecuteUpdateAsync(set => set.SetProperty(vehicle => vehicle.Driver, (string?)null)));
         using var browser = await LoginAsync("admin@example.com");
 
         var data = (await browser.JsonAsync(HttpMethod.Get, "/api/settings")).Body!.AsObject();
@@ -104,9 +105,9 @@ public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
         Assert.True(saved.Body!["carrier"]!["apiKeys"]!["curier"]!.GetValue<bool>());
         Assert.DoesNotContain("cheie-secreta", saved.Text, StringComparison.Ordinal);
 
-        var stored = string.Join(" ", (await database.RowsAsync("SELECT value FROM settings")).Select(r => r!["value"]!.GetValue<string>()));
+        var stored = string.Join(" ", await database.QueryAsync(db => db.Settings.Select(setting => setting.Value).ToListAsync()));
         Assert.DoesNotContain("cheie-secreta", stored, StringComparison.Ordinal); // nici în setări, nici necriptată
-        var planning = JsonNode.Parse((await database.ValueAsync<string>("SELECT value FROM settings WHERE name = 'planning'"))!)!;
+        var planning = JsonNode.Parse(await database.QueryAsync(db => db.Settings.Where(setting => setting.Name == "planning").Select(setting => setting.Value).SingleAsync()))!;
         Assert.Equal("""{"location":"DEP-1","serviceId":1}""", planning["carriers"]![1]!["options"]!.ToJsonString());
 
         // fără cheie nouă, cea salvată rămâne

@@ -1,82 +1,65 @@
-using System.Runtime.ExceptionServices;
-using System.Text;
-using Dapper;
-using DbUp;
-using DbUp.Engine;
-using Npgsql;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Logistics.Infrastructure.Data;
 
 /// <summary>
-/// Schema bazei: rulează, în ordinea numelui, scripturile din <c>Data/Schema</c>
-/// care nu au rulat încă. DbUp le ține minte în tabela <c>schemaversions</c>, după numele
-/// fișierului (<c>0001_logistics_schema.sql</c>), care nu depinde de numele proiectului sau al
-/// assembly-ului. Fiecare script rulează în tranzacția lui. După prima livrare, schimbările
-/// de schemă se adaugă ca scripturi noi.
+/// Schema bazei: aplică, în ordine, migrările EF Core din <c>Data/Migrations</c> care nu s-au
+/// aplicat încă. EF Core le ține minte în tabela <c>__EFMigrationsHistory</c>. O schimbare a
+/// tabelelor (în rânduri sau în mapare) se face cu o migrare nouă:
+/// <c>dotnet ef migrations add NumeleSchimbării --project src/Logistics.Infrastructure --output-dir Data/Migrations</c>.
 /// </summary>
 /// <remarks>
-/// Se pornește cu <c>dotnet Logistics.Web.dll migrate</c>, la instalare și la fiecare versiune nouă.
-/// Baza de date trebuie să existe. O bază care a rulat scripturi pe care aplicația nu le mai
-/// are (o schemă mai veche, înlocuită) e refuzată, fără să se atingă ceva în ea.
+/// Se pornește cu <c>dotnet Logistics.Web.dll migrate</c>, la instalare și la fiecare versiune
+/// nouă. O bază care lipsește se creează. Sunt refuzate, fără să se atingă ceva în ele: o bază cu
+/// tabele, dar fără migrările aplicației (de exemplu cu schema veche, făcută de scripturile SQL),
+/// și una cu migrări pe care aplicația nu le are (a unei versiuni mai noi).
 /// </remarks>
-public sealed class Migrator(string connectionString, ILogger<Migrator> logger)
+public sealed partial class Migrator
 {
-    // Resursele din assembly au prefixul definit în Logistics.Infrastructure.csproj.
-    private const string Folder = "Schema/";
+    private readonly LogisticsDbContext context;
+    private readonly ILogger<Migrator> logger;
 
-    public void Run()
+    internal Migrator(LogisticsDbContext context, ILogger<Migrator> logger) => (this.context, this.logger) = (context, logger);
+
+    public async Task RunAsync(CancellationToken cancellationToken = default)
     {
-        var scripts = Scripts();
-        RefuseUnknownScripts(scripts);
+        await RefuseForeignSchemaAsync(context, cancellationToken).ConfigureAwait(false);
 
-        var result = DeployChanges.To
-            .PostgresqlDatabase(connectionString)
-            .WithScripts(scripts)
-            .WithTransactionPerScript()
-            .LogTo(logger)
-            .Build()
-            .PerformUpgrade();
-
-        if (!result.Successful)
-        {
-            ExceptionDispatchInfo.Throw(result.Error);
-        }
+        var pending = (await context.Database.GetPendingMigrationsAsync(cancellationToken).ConfigureAwait(false)).ToList();
+        await context.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+        Migrated(logger, pending.Count > 0 ? string.Join(", ", pending) : "niciuna");
     }
 
-    /// <summary>Scripturile aplicației, în ordinea numelui, fiecare cu numele fișierului lui.</summary>
-    internal static IReadOnlyList<SqlScript> Scripts()
+    private static async Task RefuseForeignSchemaAsync(LogisticsDbContext context, CancellationToken cancellationToken)
     {
-        var assembly = typeof(Migrator).Assembly;
-
-        return
-        [
-            .. assembly.GetManifestResourceNames()
-                .Where(resource => resource.StartsWith(Folder, StringComparison.Ordinal))
-                .Order(StringComparer.Ordinal)
-                .Select(resource =>
-                {
-                    using var reader = new StreamReader(assembly.GetManifestResourceStream(resource)!, Encoding.UTF8);
-
-                    return new SqlScript(resource[Folder.Length..], reader.ReadToEnd());
-                }),
-        ];
-    }
-
-    private void RefuseUnknownScripts(IReadOnlyList<SqlScript> scripts)
-    {
-        using var connection = new NpgsqlConnection(connectionString);
-        connection.Open();
-        if (connection.ExecuteScalar<string>("SELECT to_regclass('public.schemaversions')::text") is null)
+        var creator = context.GetService<IRelationalDatabaseCreator>();
+        if (!await creator.ExistsAsync(cancellationToken).ConfigureAwait(false))
         {
-            return; // o bază nouă
+            return; // o bază nouă: o face MigrateAsync
         }
 
-        var known = scripts.Select(script => script.Name).ToHashSet(StringComparer.Ordinal);
-        var unknown = connection.Query<string>("SELECT scriptname FROM schemaversions ORDER BY schemaversionsid").Where(name => !known.Contains(name)).ToList();
+        var applied = (await context.Database.GetAppliedMigrationsAsync(cancellationToken).ConfigureAwait(false)).ToList();
+        if (applied.Count == 0)
+        {
+            if (await creator.HasTablesAsync(cancellationToken).ConfigureAwait(false))
+            {
+                throw new InvalidOperationException(
+                    "Baza are deja tabele, dar nicio migrare a aplicației (de exemplu schema veche, făcută de scripturile SQL). Pune aplicația pe o bază nouă, goală, și rulează din nou migrate.");
+            }
+
+            return; // o bază goală
+        }
+
+        var known = context.Database.GetMigrations().ToHashSet(StringComparer.Ordinal);
+        var unknown = applied.Where(name => !known.Contains(name)).ToList();
         if (unknown.Count > 0)
         {
             throw new InvalidOperationException(
-                $"Baza are o schemă pe care aplicația nu o mai cunoaște (scripturile {string.Join(", ", unknown)}). Pune aplicația pe o bază nouă, goală, și rulează din nou migrate.");
+                $"Baza are migrări pe care aplicația nu le cunoaște ({string.Join(", ", unknown)}): e a unei versiuni mai noi. Pornește versiunea aceea sau pune aplicația pe o bază nouă.");
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Schema bazei e la zi. Migrări aplicate acum: {Names}.")]
+    private static partial void Migrated(ILogger logger, string names);
 }

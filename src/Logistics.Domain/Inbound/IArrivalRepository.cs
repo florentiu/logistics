@@ -13,6 +13,9 @@ public interface IArrivalRepository
     /// <summary>Cine se descarcă acum la rampa dată (null = liberă).</summary>
     Task<Arrival?> UnloadingAtAsync(int dock, CancellationToken cancellationToken = default);
 
+    /// <summary>Sosirile care se descarcă acum, la orice rampă, în ordinea rampelor.</summary>
+    Task<IReadOnlyList<Arrival>> UnloadingAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Sosirile recepționate cu diferențe încă nelămurite, cele mai vechi întâi.</summary>
     Task<IReadOnlyList<Arrival>> WithOpenIssuesAsync(CancellationToken cancellationToken = default);
 

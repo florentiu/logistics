@@ -1,8 +1,9 @@
 namespace Logistics.Domain.Shipping;
 
 /// <summary>
-/// O expediere cum e păstrată (un rând din tabela shipments); în lista paginii Expedieri, și cu
-/// clientul și localitatea comenzii (<see cref="IShipmentSearch"/>), dacă mai există comanda.
+/// O expediere cum o arată lista paginii Expedieri (<see cref="IShipmentSearch"/>): starea și
+/// cererea către transportator ca text, și clientul și localitatea comenzii, dacă mai există
+/// comanda. Expedierea din domeniu e <see cref="ToShipment"/>.
 /// </summary>
 public sealed record ShipmentRecord
 {

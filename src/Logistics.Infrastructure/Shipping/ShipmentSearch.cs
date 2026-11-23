@@ -1,56 +1,57 @@
-using System.Globalization;
-using Dapper;
 using Logistics.Domain.Shipping;
 using Logistics.Infrastructure.Data;
 
 namespace Logistics.Infrastructure.Shipping;
 
-/// <summary>Lista expedierilor (<see cref="IShipmentSearch"/>), cu clientul și localitatea comenzii, pe tabelele shipments și orders.</summary>
-internal sealed class ShipmentSearch(Database database) : IShipmentSearch
+/// <summary>Lista expedierilor (<see cref="IShipmentSearch"/>), cu clientul și localitatea comenzii, dacă mai există comanda.</summary>
+internal sealed class ShipmentSearch(LogisticsDbContext context) : IShipmentSearch
 {
-    private const string From = "FROM shipments LEFT JOIN orders ON orders.number = shipments.order_number";
-
     public async Task<IReadOnlyList<ShipmentRecord>> FindAsync(ShipmentQuery query, int? limit = null, long offset = 0, CancellationToken cancellationToken = default)
     {
-        var (where, parameters) = Where(query);
-        var top = limit is { } n ? string.Create(CultureInfo.InvariantCulture, $" LIMIT {n}") : "";
-        var skip = offset > 0 ? string.Create(CultureInfo.InvariantCulture, $" OFFSET {offset}") : "";
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var page = Matching(query).OrderByDescending(row => row.Shipment.UpdatedAt).ThenByDescending(row => row.Shipment.Id).Skip(checked((int)offset));
+        var found = await (limit is { } count ? page.Take(count) : page).ToListAsync(cancellationToken).ConfigureAwait(false);
 
-        return await db.QueryAsync<ShipmentRecord>(
-            $"SELECT shipments.*, orders.client, orders.city, orders.county {From} WHERE {where} ORDER BY shipments.updated_at DESC, shipments.id DESC{top}{skip}",
-            parameters).ConfigureAwait(false);
+        return [.. found.Select(row => row.Shipment.ToRecord(row.Client, row.City, row.County))];
     }
 
-    public async Task<int> CountAsync(ShipmentQuery query, CancellationToken cancellationToken = default)
-    {
-        var (where, parameters) = Where(query);
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+    public Task<int> CountAsync(ShipmentQuery query, CancellationToken cancellationToken = default) =>
+        Matching(query).CountAsync(cancellationToken);
 
-        return await db.ValueAsync<int>($"SELECT COUNT(*)::int {From} WHERE {where}", parameters).ConfigureAwait(false);
-    }
-
-    // condiția SQL și parametrii ei; o condiție lipsă sau goală nu filtrează
-    private static (string Where, DynamicParameters Parameters) Where(ShipmentQuery query)
+    // o condiție lipsă sau goală nu filtrează
+    private IQueryable<Found> Matching(ShipmentQuery query)
     {
-        List<string> where = ["TRUE"];
-        var parameters = new DynamicParameters();
+        var found =
+            from shipment in context.Shipments
+            join order in context.Orders on shipment.OrderNumber equals order.Number into orders
+            from order in orders.DefaultIfEmpty()
+            select new Found { Shipment = shipment, Client = order.Client, City = order.City, County = order.County };
         if (query.Status is { } status)
         {
-            where.Add("shipments.status = @status");
-            parameters.Add("status", status.Value);
+            var value = status.Value;
+            found = found.Where(row => row.Shipment.Status == value);
         }
         if (!string.IsNullOrEmpty(query.Carrier))
         {
-            where.Add("shipments.carrier_id = @carrier");
-            parameters.Add("carrier", query.Carrier);
+            var carrier = query.Carrier;
+            found = found.Where(row => row.Shipment.CarrierId == carrier);
         }
         if (!string.IsNullOrEmpty(query.Text))
         {
-            where.Add("(shipments.order_number ILIKE @pattern OR shipments.awb ILIKE @pattern OR orders.client ILIKE @pattern)");
-            parameters.Add("pattern", SqlText.Contains(query.Text));
+            found = found.Where(TextSearch.AnyContains<Found>(query.Text, row => row.Shipment.OrderNumber, row => row.Shipment.Awb, row => row.Client));
         }
 
-        return (string.Join(" AND ", where), parameters);
+        return found;
+    }
+
+    /// <summary>O expediere găsită, cu clientul și localitatea comenzii ei (null dacă nu mai e comanda).</summary>
+    private sealed class Found
+    {
+        public required ShipmentRow Shipment { get; init; }
+
+        public string? Client { get; init; }
+
+        public string? City { get; init; }
+
+        public string? County { get; init; }
     }
 }

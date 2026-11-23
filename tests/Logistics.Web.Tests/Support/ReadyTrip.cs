@@ -1,5 +1,8 @@
 using Logistics.Domain.Orders;
+using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
+using Logistics.Infrastructure.Planning;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Logistics.Web.Tests.Support;
@@ -18,21 +21,21 @@ public static class ReadyTrip
     public static async Task<string> PrepareAsync(TestDatabase database, TestApp app)
     {
         await database.LoadFixtureAsync();
-        var numbers = (await database.RowsAsync("SELECT number FROM orders WHERE received_at >= '2026-11-18 00:00:00' ORDER BY received_at LIMIT 2"))
-            .Select(r => r!["number"]!.GetValue<string>())
-            .ToArray();
-        await database.ExecuteAsync(
-            """UPDATE orders SET lines = '[{"sku":"SKU-1","name":"Tricouri din bumbac","qty":2}]' WHERE number = ANY(@numbers)""",
-            new { numbers });
-        var vehicle = await database.ValueAsync<string>("SELECT id FROM vehicles ORDER BY sort LIMIT 1");
-        await database.ExecuteAsync("INSERT INTO plans (plan_date, confirmed_at) VALUES ('2026-11-18', '2026-11-18 16:30:00')");
-        await database.ExecuteAsync(
-            """
-            INSERT INTO plan_items (plan_date, order_number, method, vehicle_id, stop, reason) VALUES
-                ('2026-11-18', @first, 'flota', @vehicle, 1, ''),
-                ('2026-11-18', @second, 'flota', @vehicle, 2, '')
-            """,
-            new { first = numbers[0], second = numbers[1], vehicle });
+        var start = RomanianClock.At(Day.ToDateTime(TimeOnly.MinValue));
+        var numbers = await database.QueryAsync(db => db.Orders.Where(o => o.ReceivedAt >= start).OrderBy(o => o.ReceivedAt).Take(2).Select(o => o.Number).ToArrayAsync());
+        await database.ChangeAsync(db => db.Orders
+            .Where(o => numbers.Contains(o.Number))
+            .ExecuteUpdateAsync(set => set.SetProperty(o => o.Lines, """[{"sku":"SKU-1","name":"Tricouri din bumbac","qty":2}]""")));
+        var vehicle = await database.QueryAsync(db => db.Vehicles.OrderBy(v => v.Sort).Select(v => v.Id).FirstAsync());
+        await database.ChangeAsync(db =>
+        {
+            db.Plans.Add(new PlanRow { PlanDate = Day, ConfirmedAt = RomanianClock.At(new DateTime(2026, 11, 18, 16, 30, 0)) });
+            db.PlanItems.AddRange(
+                new PlanItemRow { PlanDate = Day, Position = 1, OrderNumber = numbers[0], Method = "flota", VehicleId = vehicle, Stop = 1, Reason = "" },
+                new PlanItemRow { PlanDate = Day, Position = 2, OrderNumber = numbers[1], Method = "flota", VehicleId = vehicle, Stop = 2, Reason = "" });
+
+            return Task.CompletedTask;
+        });
 
         await using var scope = app.Services.CreateAsyncScope();
         var orders = scope.ServiceProvider.GetRequiredService<IOrderRepository>();

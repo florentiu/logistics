@@ -10,39 +10,39 @@ namespace Logistics.Infrastructure.Orders;
 /// greșit de ERP) se lasă deoparte, cu o eroare în jurnal: celelalte comenzi ale zilei merg mai
 /// departe (planul, foile, culegerea), în loc să cadă toate odată.
 /// </summary>
-internal sealed partial class DbOrderRepository(Database database, ILogger<DbOrderRepository> logger) : IOrderRepository
+internal sealed partial class DbOrderRepository(LogisticsDbContext context, ILogger<DbOrderRepository> logger) : IOrderRepository
 {
     public async Task<IReadOnlyList<Order>> BetweenAsync(DateTime from, DateTime? to, CancellationToken cancellationToken = default)
     {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var until = to is not null ? " AND received_at < @to" : "";
-        var rows = await db.QueryAsync<OrderRecord>(
-            // id după oră: la aceeași oră, ordinea în care au fost primite
-            $"SELECT * FROM orders WHERE received_at >= @from{until} ORDER BY received_at, id",
-            new { from = RomanianClock.At(from), to = to is { } end ? RomanianClock.At(end) : (DateTimeOffset?)null }).ConfigureAwait(false);
+        var start = RomanianClock.At(from);
+        var end = to is { } until ? RomanianClock.At(until) : (DateTimeOffset?)null;
+        var orders = context.Orders.Where(order => order.ReceivedAt >= start);
+        if (end is { } before)
+        {
+            orders = orders.Where(order => order.ReceivedAt < before);
+        }
+        // după oră, apoi în ordinea în care au fost primite
+        var rows = await orders.OrderBy(order => order.ReceivedAt).ThenBy(order => order.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
 
         return [.. Readable(rows)];
     }
 
     public async Task<Order?> FindAsync(string number, CancellationToken cancellationToken = default)
     {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var row = await db.FirstOrDefaultAsync<OrderRecord>("SELECT * FROM orders WHERE number = @number", new { number }).ConfigureAwait(false);
+        var row = await context.Orders.FirstOrDefaultAsync(order => order.Number == number, cancellationToken).ConfigureAwait(false);
 
         return row is null ? null : Read(row);
     }
 
     public async Task<IReadOnlyDictionary<string, Order>> FindManyAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken = default)
     {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.QueryAsync<OrderRecord>(
-            "SELECT * FROM orders WHERE number = ANY(@numbers) ORDER BY id",
-            new { numbers = numbers.Distinct().ToArray() }).ConfigureAwait(false);
+        var wanted = numbers.Distinct().ToList();
+        var rows = await context.Orders.Where(order => wanted.Contains(order.Number)).OrderBy(order => order.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
 
         return new OrderedDictionary<string, Order>(Readable(rows).Select(order => KeyValuePair.Create(order.Number, order)));
     }
 
-    private IEnumerable<Order> Readable(IEnumerable<OrderRecord> rows)
+    private IEnumerable<Order> Readable(IEnumerable<OrderRow> rows)
     {
         foreach (var row in rows)
         {
@@ -53,11 +53,11 @@ internal sealed partial class DbOrderRepository(Database database, ILogger<DbOrd
         }
     }
 
-    private Order? Read(OrderRecord row)
+    private Order? Read(OrderRow row)
     {
         try
         {
-            return row.ToOrder();
+            return row.ToRecord().ToOrder();
         }
         catch (JsonException exception)
         {

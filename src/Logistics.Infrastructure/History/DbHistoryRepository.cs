@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Logistics.Domain.History;
 using Logistics.Domain.Shared;
 using Logistics.Infrastructure.Data;
@@ -6,27 +5,14 @@ using Logistics.Infrastructure.Data;
 namespace Logistics.Infrastructure.History;
 
 /// <summary>Istoricul acțiunilor, în tabela history (detaliile ca document json).</summary>
-internal sealed class DbHistoryRepository(Database database) : IHistoryRepository, IHistorySearch
+internal sealed class DbHistoryRepository(LogisticsDbContext context) : IHistoryRepository, IHistorySearch
 {
-    private static readonly string[] KnownActions = Enum.GetValues<HistoryAction>().Select(action => action.Value).ToArray();
+    private static readonly string[] KnownActions = [.. Enum.GetValues<HistoryAction>().Select(action => action.Value)];
 
     public async Task AddAsync(Entry entry, CancellationToken cancellationToken = default)
     {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await db.ExecuteAsync(
-            """
-            INSERT INTO history (at, user_id, user_name, action, subject, details)
-            VALUES (@at, @userId, @userName, @action, @subject, @details::json)
-            """,
-            new
-            {
-                at = entry.At,
-                userId = (long?)entry.Actor.Id,
-                userName = entry.Actor.Name,
-                action = entry.Action.Value,
-                subject = entry.Subject,
-                details = DbJson.Text(entry.Details),
-            }).ConfigureAwait(false);
+        context.History.Add(HistoryRow.From(entry));
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<Entry>> BetweenAsync(
@@ -36,11 +22,10 @@ internal sealed class DbHistoryRepository(Database database) : IHistoryRepositor
         CancellationToken cancellationToken = default)
     {
         var text = (search ?? "").Trim();
-        var matching = text.Length > 0 ? " AND subject ILIKE @pattern" : "";
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.QueryAsync<EntryRow>(
-            $"SELECT * FROM history WHERE at >= @from AND at < @to{matching} ORDER BY at DESC, id DESC",
-            new { from, to, pattern = SqlText.Contains(text) }).ConfigureAwait(false);
+        var rows = await Matching(context.History.Where(row => row.At >= from && row.At < to), text)
+            .OrderByDescending(row => row.At)
+            .ThenByDescending(row => row.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
 
         return ReadEntries(rows);
     }
@@ -49,67 +34,31 @@ internal sealed class DbHistoryRepository(Database database) : IHistoryRepositor
         DateOnly day, string search, HistoryAction? action, int page, int perPage, CancellationToken cancellationToken = default)
     {
         var (from, to) = RomanianClock.Day(day);
-        var matching = search.Length > 0 ? " AND subject ILIKE @pattern" : "";
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.QueryAsync<EntryRow>(
-            $"""
-            WITH matching AS NOT MATERIALIZED (
-                SELECT id, at, user_id, user_name, action, subject, details FROM history
-                WHERE at >= @from AND at < @to AND action = ANY(@actions){matching}
-                    AND json_typeof(details) IN ('object', 'array')
-            ), total AS (SELECT count(*)::int AS count FROM matching)
-            SELECT recent.*, total.count AS total
-            FROM total
-            LEFT JOIN LATERAL (
-                SELECT * FROM matching ORDER BY at DESC, id DESC
-                LIMIT @perPage OFFSET LEAST(@page - 1, GREATEST(total.count - 1, 0) / @perPage) * @perPage
-            ) AS recent ON TRUE
-            ORDER BY recent.at DESC, recent.id DESC
-            """,
-            new
-            {
-                from,
-                to,
-                actions = action is { } chosen ? [chosen.Value] : KnownActions,
-                pattern = SqlText.Contains(search),
-                page,
-                perPage,
-            }).ConfigureAwait(false);
+        var actions = action is { } chosen ? [chosen.Value] : KnownActions;
 
-        return (ReadEntries(rows), rows[0].Total);
+        // doar ce se poate arăta: o acțiune cunoscută, cu detaliile un obiect sau o listă json
+        var matching = Matching(
+            context.History
+                .Where(row => row.At >= from && row.At < to && actions.Contains(row.Action))
+                .Where(TextSearch.StartsWithAny<HistoryRow>(row => row.Details, "{", "[")),
+            search);
+        var total = await matching.CountAsync(cancellationToken).ConfigureAwait(false);
+        // o pagină de după ultima arată ultima pagină
+        var shown = Math.Clamp(page - 1, 0, Math.Max(total - 1, 0) / perPage);
+        var rows = await matching
+            .OrderByDescending(row => row.At)
+            .ThenByDescending(row => row.Id)
+            .Skip(shown * perPage)
+            .Take(perPage)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        return (ReadEntries(rows), total);
     }
 
-    private static List<Entry> ReadEntries(IReadOnlyList<EntryRow> rows)
-    {
-        List<Entry> entries = [];
-        foreach (var row in rows)
-        {
-            // Rândul fără acțiune păstrează totalul unei pagini goale.
-            if (row.Action is { } value && HistoryAction.TryFrom(value) is { } action
-                && DbJson.Parse(row.Details) is { ValueKind: JsonValueKind.Object or JsonValueKind.Array } details)
-            {
-                entries.Add(new Entry(row.At, new Actor(row.UserId is { } id ? checked((int)id) : null, row.UserName), action, row.Subject, details));
-            }
-        }
+    /// <summary>Rândurile al căror subiect conține textul, fără să conteze literele mari; un text gol nu filtrează.</summary>
+    private static IQueryable<HistoryRow> Matching(IQueryable<HistoryRow> rows, string search) =>
+        search.Length == 0 ? rows : rows.Where(TextSearch.AnyContains<HistoryRow>(search, row => row.Subject));
 
-        return entries;
-    }
-
-    /// <summary>Un rând din history.</summary>
-    private sealed record EntryRow
-    {
-        public DateTimeOffset At { get; init; }
-
-        public long? UserId { get; init; }
-
-        public required string UserName { get; init; }
-
-        public string? Action { get; init; }
-
-        public required string Subject { get; init; }
-
-        public required string Details { get; init; }
-
-        public int Total { get; init; }
-    }
+    // ce aplicația nu mai poate arăta (o acțiune scoasă, detalii în altă formă) se lasă deoparte
+    private static List<Entry> ReadEntries(IReadOnlyList<HistoryRow> rows) => [.. rows.Select(row => row.ToEntry()).OfType<Entry>()];
 }

@@ -21,6 +21,9 @@ public sealed class InMemoryArrivals : IArrivalRepository
     public Task<Arrival?> UnloadingAtAsync(int dock, CancellationToken cancellationToken = default) =>
         Task.FromResult(arrivals.Values.FirstOrDefault(a => a.Dock == dock && a.Status == ArrivalStatus.Unloading));
 
+    public Task<IReadOnlyList<Arrival>> UnloadingAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Arrival>>([.. arrivals.Values.Where(a => a.Dock is not null && a.Status == ArrivalStatus.Unloading).OrderBy(a => a.Dock).ThenBy(a => a.Id)]);
+
     public Task<IReadOnlyList<Arrival>> WithOpenIssuesAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Arrival>>(
         [

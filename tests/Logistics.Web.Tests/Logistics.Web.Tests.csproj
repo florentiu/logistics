@@ -1,7 +1,7 @@
 <!--
   Testele aplicației: prin HTTP (Feature), pe bază (Integration), unitare (Unit) și
   instantaneele rezultatelor citite din tabele (Snapshots). Rulează pe o bază
-  PostgreSQL de test (TestDatabase), una după alta.
+  de test (TestDatabase), una după alta, prin EF Core.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>

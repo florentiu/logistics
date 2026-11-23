@@ -1,8 +1,8 @@
 <!--
-  Infrastructura: baza de date (PostgreSQL: conexiunea, migrările, repository-urile și
-  interogările), integrările (Innoship, serverul de rutare OSRM), cheile și tabelele conturilor.
-  Implementează interfețele din Logistics.Domain. Web-ul o vede doar prin AddInfrastructure() și
-  prin ce îi trebuie la pornire și la autentificare (Migrator, UserAccounts); restul e internal.
+  Infrastructura: baza de date (EF Core: tabelele, repository-urile, interogările și migrările),
+  integrările (Innoship, serverul de rutare OSRM), cheile și conturile. Implementează interfețele
+  din Logistics.Domain. Web-ul o vede doar prin AddInfrastructure() și prin ce îi trebuie la
+  pornire și la autentificare (Migrator, UserAccounts); restul e internal.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
@@ -14,22 +14,22 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Dapper" />
-    <PackageReference Include="dbup-postgresql" />
-    <PackageReference Include="Npgsql" />
+    <!-- cheile Data Protection, în tabela lor, prin LogisticsDbContext -->
+    <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" />
+    <!-- dotnet ef migrations add: doar la dezvoltare, nu ajunge în aplicație -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <!-- /health/ready: baza răspunde -->
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <!-- furnizorul EF Core al serverului de baze de date, folosit doar în Data/DatabaseServer.cs -->
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="Microsoft.EntityFrameworkCore" />
     <Using Include="Microsoft.Extensions.Configuration" />
     <Using Include="Microsoft.Extensions.DependencyInjection" />
     <Using Include="Microsoft.Extensions.Hosting" />
     <Using Include="Microsoft.Extensions.Logging" />
-  </ItemGroup>
-
-  <!-- Schema bazei: scripturile SQL, rulate o singură dată, în ordinea numelui (Migrator) -->
-  <ItemGroup>
-    <EmbeddedResource Include="Data/Schema/*.sql" LogicalName="Schema/%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

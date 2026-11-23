@@ -1,8 +1,10 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using Logistics.Infrastructure.Shipping;
 using Logistics.Tests.Support;
 using Logistics.Web.Commands;
 using Logistics.Web.Tests.Support;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Logistics.Web.Tests.Feature;
@@ -96,7 +98,7 @@ public sealed class InnoshipFlowTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal("Spune dacă s-a făcut la transportator.", (await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/resolve", new JsonObject())).Body!["detail"]!.GetValue<string>());
         var resolved = await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/resolve", new JsonObject { ["done"] = true, ["awb"] = "987654321" });
         Assert.Equal(HttpStatusCode.OK, resolved.Status);
-        Assert.Equal(("booked", "987654321"), (await StatusOfAsync(id), await database.ValueAsync<string>("SELECT awb FROM shipments WHERE id = @id", new { id })));
+        Assert.Equal(("booked", "987654321"), (await StatusOfAsync(id), await database.QueryAsync(db => db.Shipments.Where(s => s.Id == id).Select(s => s.Awb).SingleAsync())));
         Assert.DoesNotContain("shipping.unanswered", (await browser.JsonAsync(HttpMethod.Get, "/api/attention")).Text, StringComparison.Ordinal);
     }
 
@@ -104,7 +106,7 @@ public sealed class InnoshipFlowTest(TestDatabase database) : IAsyncLifetime
     public async Task AnAwbThatCouldNotBeSavedIsToldAndResolvedOnceItsAnswerTimeIsOver()
     {
         var id = await ConfirmedCurierShipmentAsync();
-        await using (await database.RefuseInsertsAsync("shipment_events", "NEW.note LIKE 'AWB % generat de %'")) // baza cade după răspunsul Innoship
+        using (database.RefuseInserts<ShipmentEventRow>(e => e.Note.StartsWith("AWB ", StringComparison.Ordinal) && e.Note.Contains(" generat de ", StringComparison.Ordinal))) // baza cade după răspunsul Innoship
         {
             var failed = await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/generate");
             Assert.Equal("Curier a generat AWB-ul 987654321, dar nu s-a putut salva. Expedierea rămâne cu cererea în așteptare: lămurește-o cu AWB-ul acesta.", failed.Body!["detail"]!.GetValue<string>());
@@ -192,13 +194,13 @@ public sealed class InnoshipFlowTest(TestDatabase database) : IAsyncLifetime
         curier["options"] = new JsonObject { ["location"] = "DEP-1", ["courierId"] = null, ["serviceId"] = 1 };
         Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Put, "/api/settings", settings)).Status);
 
-        await database.ExecuteAsync("UPDATE orders SET phone = '0722000000'");
+        await database.ChangeAsync(db => db.Orders.ExecuteUpdateAsync(set => set.SetProperty(o => o.Phone, "0722000000")));
         await ShipmentsTest.ConfirmPlanAsync(browser);
 
-        return await database.ValueAsync<long>("SELECT id FROM shipments WHERE carrier_id = 'curier' ORDER BY id LIMIT 1");
+        return await database.QueryAsync(db => db.Shipments.Where(s => s.CarrierId == "curier").OrderBy(s => s.Id).Select(s => s.Id).FirstAsync());
     }
 
-    private Task<string?> StatusOfAsync(long id) => database.ValueAsync<string>("SELECT status FROM shipments WHERE id = @id", new { id });
+    private Task<string?> StatusOfAsync(long id) => database.QueryAsync(db => db.Shipments.Where(s => s.Id == id).Select(s => s.Status).SingleOrDefaultAsync());
 
     /// <summary>Rândul expedierii din pagina Expedieri.</summary>
     private static string Row(string page, long id)

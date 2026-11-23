@@ -3,53 +3,57 @@ using Logistics.Infrastructure.Data;
 
 namespace Logistics.Infrastructure.Shipping;
 
-/// <summary>Ce se numără la expedieri pentru „De rezolvat” (<see cref="IShipmentAlerts"/>), pe tabelele shipments și shipment_events.</summary>
-internal sealed class ShipmentAlerts(Database database) : IShipmentAlerts
+/// <summary>Ce se numără la expedieri pentru „De rezolvat” (<see cref="IShipmentAlerts"/>), pe expedieri și pașii lor.</summary>
+internal sealed class ShipmentAlerts(LogisticsDbContext context) : IShipmentAlerts
 {
-    public async Task<int> UnansweredAsync(DateTimeOffset askedBefore, CancellationToken cancellationToken = default)
-    {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+    public Task<int> UnansweredAsync(DateTimeOffset askedBefore, CancellationToken cancellationToken = default) =>
+        context.Shipments.CountAsync(
+            shipment => shipment.CarrierRequest != null && (shipment.CarrierRequestUnknown || shipment.CarrierRequestAt < askedBefore),
+            cancellationToken);
 
-        return await db.ValueAsync<int>(
-            "SELECT count(*)::int FROM shipments WHERE carrier_request IS NOT NULL AND (carrier_request_unknown OR carrier_request_at < @askedBefore)",
-            new { askedBefore }).ConfigureAwait(false);
-    }
-
-    public async Task<int> CountAsync(
+    public Task<int> CountAsync(
         IReadOnlyCollection<ShipmentStatus> statuses,
         DateTimeOffset? updatedBefore = null,
         DateTimeOffset? updatedSince = null,
         CancellationToken cancellationToken = default)
     {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var values = statuses.Select(status => status.Value).ToList();
+        var shipments = context.Shipments.Where(shipment => values.Contains(shipment.Status));
+        if (updatedBefore is { } before)
+        {
+            shipments = shipments.Where(shipment => shipment.UpdatedAt < before);
+        }
+        if (updatedSince is { } since)
+        {
+            shipments = shipments.Where(shipment => shipment.UpdatedAt >= since);
+        }
 
-        return await db.ValueAsync<int>(
-            "SELECT count(*)::int FROM shipments WHERE status = ANY(@statuses)"
-                + (updatedBefore is null ? "" : " AND updated_at < @updatedBefore")
-                + (updatedSince is null ? "" : " AND updated_at >= @updatedSince"),
-            new { statuses = statuses.Select(s => s.Value).ToArray(), updatedBefore, updatedSince }).ConfigureAwait(false);
+        return shipments.CountAsync(cancellationToken);
     }
 
     public async Task<(string Note, string OrderNumber)?> LastIssueAsync(CancellationToken cancellationToken = default)
     {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var issue = ShipmentStatus.Issue.Value;
+        var last = await (
+            from step in context.ShipmentEvents
+            join shipment in context.Shipments on step.ShipmentId equals shipment.Id
+            where shipment.Status == issue && step.Status == issue && step.Note != ""
+            orderby step.At descending
+            select new { step.Note, shipment.OrderNumber })
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
 
-        return await db.FirstOrDefaultAsync<(string Note, string OrderNumber)?>(
-            """
-            SELECT shipment_events.note, shipments.order_number FROM shipment_events
-            JOIN shipments ON shipments.id = shipment_events.shipment_id
-            WHERE shipments.status = @issue AND shipment_events.status = @issue AND shipment_events.note <> ''
-            ORDER BY shipment_events.at DESC LIMIT 1
-            """,
-            new { issue = ShipmentStatus.Issue.Value }).ConfigureAwait(false);
+        return last is null ? null : (last.Note, last.OrderNumber);
     }
 
     public async Task<(int Count, DateOnly? Oldest)> ReadyBeforeAsync(DateOnly day, CancellationToken cancellationToken = default)
     {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var ready = ShipmentStatus.Ready.Value;
+        var waiting = await context.Shipments
+            .Where(shipment => shipment.Status == ready && shipment.PlanDate < day)
+            .GroupBy(_ => 1)
+            .Select(all => new { Count = all.Count(), Oldest = all.Min(shipment => (DateOnly?)shipment.PlanDate) })
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
 
-        return await db.FirstOrDefaultAsync<(int Count, DateOnly? Oldest)>(
-            "SELECT count(*)::int, min(plan_date) FROM shipments WHERE status = @ready AND plan_date < @day",
-            new { ready = ShipmentStatus.Ready.Value, day }).ConfigureAwait(false);
+        return waiting is null ? (0, null) : (waiting.Count, waiting.Oldest);
     }
 }

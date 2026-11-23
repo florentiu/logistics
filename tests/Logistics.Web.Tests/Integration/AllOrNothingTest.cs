@@ -5,15 +5,17 @@ using Logistics.Domain.Loading;
 using Logistics.Domain.Orders;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
+using Logistics.Infrastructure.History;
+using Logistics.Infrastructure.Warehouse;
 using Logistics.Web.Tests.Support;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 
 namespace Logistics.Web.Tests.Integration;
 
 /// <summary>
 /// Cazurile de utilizare ale Depozitului, ale Sosirilor și ale Încărcării, legate ca în aplicație
-/// (din DI), pe PostgreSQL. Când baza cade la ultimul pas, nu rămâne nimic pe jumătate: nici
+/// (din DI), pe baza de test. Când baza cade la ultimul pas, nu rămâne nimic pe jumătate: nici
 /// marfă mutată la expediere cu lista tot de cules, nici o recepție fără stoc, nici o mașină cu
 /// marfa ieșită din depozit, dar neîncărcată. Pasul se poate face apoi din nou, și se face o
 /// singură dată.
@@ -44,15 +46,16 @@ public sealed class AllOrNothingTest(TestDatabase database) : IAsyncLifetime
         var picking = scope.ServiceProvider.GetRequiredService<PickingService>();
         var id = (await picking.PrepareAsync(order)).Id!.Value;
 
-        await using (await database.RefuseInsertsAsync("history", $"NEW.action = '{HistoryAction.PickDone.Value}'"))
+        var pickDone = HistoryAction.PickDone.Value;
+        using (database.RefuseInserts<HistoryRow>(row => row.Action == pickDone))
         {
-            await Assert.ThrowsAsync<PostgresException>(() => picking.PickAsync(id));
+            await Assert.ThrowsAsync<DbUpdateException>(() => picking.PickAsync(id));
         }
 
         // marfa e tot pe raft, iar lista e tot de cules
         Assert.Equal((10.0m, 0.0m), (await QuantityAtAsync("A-01-1"), await QuantityAtAsync(Location.DispatchCode)));
         Assert.Equal(0, await MovesAsync(MoveKind.Pick));
-        Assert.Equal(PickStatus.Open.Value, await database.ValueAsync<string>("SELECT status FROM picks WHERE id = @id", new { id }));
+        Assert.Equal(PickStatus.Open.Value, await database.QueryAsync(db => db.Picks.Where(pick => pick.Id == id).Select(pick => pick.Status).SingleAsync()));
 
         // după ce baza își revine, culegerea se face o singură dată
         await picking.PickAsync(id);
@@ -69,9 +72,9 @@ public sealed class AllOrNothingTest(TestDatabase database) : IAsyncLifetime
         var counts = new Dictionary<string, LineCount> { ["SKU-1"] = new(10, 0), ["SKU-2"] = new(5, 1) };
 
         // primul produs intră în stoc, al doilea nu se mai poate scrie
-        await using (await database.RefuseInsertsAsync("stock_moves", "NEW.product_code = 'SKU-2'"))
+        using (database.RefuseInserts<StockMoveRow>(row => row.ProductCode == "SKU-2"))
         {
-            await Assert.ThrowsAsync<PostgresException>(() => inbound.ReceiveAsync(id, counts));
+            await Assert.ThrowsAsync<DbUpdateException>(() => inbound.ReceiveAsync(id, counts));
         }
 
         // sosirea nu e recepționată: nici stoc, nici istoric
@@ -92,9 +95,10 @@ public sealed class AllOrNothingTest(TestDatabase database) : IAsyncLifetime
         await using var scope = app.Services.CreateAsyncScope();
         var warehouse = scope.ServiceProvider.GetRequiredService<WarehouseService>();
 
-        await using (await database.RefuseInsertsAsync("history", $"NEW.action = '{HistoryAction.StockPutaway.Value}'"))
+        var putaway = HistoryAction.StockPutaway.Value;
+        using (database.RefuseInserts<HistoryRow>(row => row.Action == putaway))
         {
-            await Assert.ThrowsAsync<PostgresException>(() => warehouse.PutawayAsync("SKU-1", 10, "A-01-1"));
+            await Assert.ThrowsAsync<DbUpdateException>(() => warehouse.PutawayAsync("SKU-1", 10, "A-01-1"));
         }
 
         Assert.Equal((10.0m, 0.0m), (await QuantityAtAsync(Location.ReceivingCode), await QuantityAtAsync("A-01-1")));
@@ -110,16 +114,18 @@ public sealed class AllOrNothingTest(TestDatabase database) : IAsyncLifetime
         var loading = scope.ServiceProvider.GetRequiredService<LoadingService>();
 
         // marfa ambelor comenzi iese din stoc, apoi încărcarea nu se mai poate scrie în istoric
-        await using (await database.RefuseInsertsAsync("history", $"NEW.action = '{HistoryAction.LoadDone.Value}'"))
+        var loadDone = HistoryAction.LoadDone.Value;
+        using (database.RefuseInserts<HistoryRow>(row => row.Action == loadDone))
         {
-            await Assert.ThrowsAsync<PostgresException>(() => loading.LoadAsync(ReadyTrip.Day, trip));
+            await Assert.ThrowsAsync<DbUpdateException>(() => loading.LoadAsync(ReadyTrip.Day, trip));
         }
 
         // nicio comandă n-a ieșit din depozit, iar mașina e tot de încărcat
         Assert.Equal(4.0m, await QuantityAtAsync(Location.DispatchCode));
         Assert.Equal(0, await MovesAsync(MoveKind.Dispatch));
-        Assert.Equal(2, await database.ValueAsync<int>("SELECT count(*)::int FROM picks WHERE status = @status", new { status = PickStatus.Picked.Value }));
-        Assert.Equal(0, await database.ValueAsync<int>("SELECT count(*)::int FROM loads"));
+        var picked = PickStatus.Picked.Value;
+        Assert.Equal(2, await database.QueryAsync(db => db.Picks.CountAsync(pick => pick.Status == picked)));
+        Assert.Equal(0, await database.QueryAsync(db => db.Loads.CountAsync()));
         Assert.Equal(0, await HistoryAsync(HistoryAction.PickLoaded));
 
         // după ce baza își revine, mașina se încarcă o singură dată
@@ -146,10 +152,10 @@ public sealed class AllOrNothingTest(TestDatabase database) : IAsyncLifetime
     private async Task<Order> OrderWithAsync(string lines)
     {
         await database.LoadFixtureAsync();
-        var number = await database.ValueAsync<string>("SELECT number FROM orders ORDER BY received_at DESC LIMIT 1");
-        await database.ExecuteAsync("UPDATE orders SET lines = @lines::json WHERE number = @number", new { number, lines });
+        var number = await database.QueryAsync(db => db.Orders.OrderByDescending(order => order.ReceivedAt).Select(order => order.Number).FirstAsync());
+        await database.ChangeAsync(db => db.Orders.Where(order => order.Number == number).ExecuteUpdateAsync(set => set.SetProperty(order => order.Lines, lines)));
 
-        return await app.Services.GetRequiredService<IOrderRepository>().FindAsync(number!) ?? throw new InvalidOperationException($"Lipsește comanda {number}.");
+        return await app.Services.GetRequiredService<IOrderRepository>().FindAsync(number) ?? throw new InvalidOperationException($"Lipsește comanda {number}.");
     }
 
     /// <summary>Un camion la rampa 1, cu marfa avizată, gata de recepție.</summary>
@@ -166,11 +172,19 @@ public sealed class AllOrNothingTest(TestDatabase database) : IAsyncLifetime
     }
 
     private Task<decimal> QuantityAtAsync(string location) =>
-        database.ValueAsync<decimal>("SELECT COALESCE(SUM(quantity), 0) FROM stock WHERE location = @location", new { location });
+        database.QueryAsync(db => db.Stock.Where(lot => lot.Location == location).SumAsync(lot => lot.Quantity));
 
-    private Task<int> MovesAsync(MoveKind kind) =>
-        database.ValueAsync<int>("SELECT count(*)::int FROM stock_moves WHERE kind = @kind", new { kind = kind.Value });
+    private Task<int> MovesAsync(MoveKind kind)
+    {
+        var value = kind.Value;
 
-    private Task<int> HistoryAsync(HistoryAction action) =>
-        database.ValueAsync<int>("SELECT count(*)::int FROM history WHERE action = @action", new { action = action.Value });
+        return database.QueryAsync(db => db.StockMoves.CountAsync(move => move.Kind == value));
+    }
+
+    private Task<int> HistoryAsync(HistoryAction action)
+    {
+        var value = action.Value;
+
+        return database.QueryAsync(db => db.History.CountAsync(row => row.Action == value));
+    }
 }

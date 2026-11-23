@@ -4,6 +4,7 @@ using Logistics.Infrastructure.Accounts;
 using Logistics.Web.Accounts;
 using Logistics.Web.Tests.Support;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -55,8 +56,9 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
 
         Assert.Equal("/history", done.RedirectsTo); // înapoi la pagina cerută înainte de login
         Assert.Equal("ana.pop@example.com admin", await WhoAmIAsync(admin));
+        var id = await database.QueryAsync(db => db.Users.Select(user => user.Id).SingleAsync());
         Assert.Equal(
-            $$"""[{"id":1,"name":"Ana Pop","email":"ana.pop@example.com","role":"admin","login_provider":"{{FakeIdentityProvider.DefaultIssuer}}","provider_key":"ana-sub"}]""",
+            $$"""[{"id":{{id}},"name":"Ana Pop","email":"ana.pop@example.com","role":"admin","login_provider":"{{FakeIdentityProvider.DefaultIssuer}}","provider_key":"ana-sub"}]""",
             (await UsersAsync()).ToJsonString());
 
         // rolul din token hotărăște ce poate face: adminul schimbă Setările, dispecerul nu
@@ -70,7 +72,7 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
     public async Task AFailedIdentityInsertRollsBackTheNewAccount()
     {
         using var browser = app.Browser();
-        await using (await database.RefuseInsertsAsync("user_logins", "TRUE"))
+        using (database.RefuseInserts<UserLogin>(_ => true))
         {
             using var refused = await Provider.SignInAsync(browser, Admin);
             Assert.Equal(HttpStatusCode.InternalServerError, refused.StatusCode);
@@ -90,27 +92,13 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         using var first = app.Browser();
         using var second = other.Browser();
 
-        Task<HttpResponseMessage[]> signIns;
-        await using (var hold = await database.Database.BeginAsync(TestContext.Current.CancellationToken))
+        HttpResponseMessage[] responses;
+        using (database.MeetBeforeInserting<User>(2))
         {
-            // Lasă ambele cereri să citească tabela goală și le oprește înainte de INSERT.
-            await hold.ExecuteAsync("LOCK TABLE users IN SHARE MODE");
-            signIns = Task.WhenAll(Provider.SignInAsync(first, Admin), other.IdentityProvider.SignInAsync(second, Admin));
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-            timeout.CancelAfter(TimeSpan.FromSeconds(10));
-            while (await database.ValueAsync<int>(
-                """
-                SELECT count(*)::int FROM pg_locks
-                WHERE relation = 'users'::regclass AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
-                    AND mode = 'RowExclusiveLock' AND NOT granted
-                """) < 2)
-            {
-                await Task.Delay(20, timeout.Token);
-            }
-            await hold.CommitAsync();
+            // Ambele cereri citesc tabela goală și se așteaptă una pe alta înainte să salveze contul.
+            responses = await Task.WhenAll(Provider.SignInAsync(first, Admin), other.IdentityProvider.SignInAsync(second, Admin));
         }
 
-        var responses = await signIns;
         using var firstResponse = responses[0];
         using var secondResponse = responses[1];
         Assert.Equal("/", firstResponse.RedirectsTo);
@@ -125,6 +113,7 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
     {
         using var before = app.Browser();
         await Provider.SignInAsync(before, Dispatcher);
+        var id = (await UsersAsync())[0]!["id"]!.GetValue<long>();
 
         // la furnizor: alt nume, alt email, alt rol; același om (sub)
         using var after = app.Browser();
@@ -133,7 +122,7 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal("ion.ionescu@firma.example.com admin", await WhoAmIAsync(after));
         var users = await UsersAsync();
         Assert.Single(users);
-        Assert.Equal((1L, "Ion Ionescu-Pop", "admin"), (users[0]!["id"]!.GetValue<long>(), users[0]!["name"]!.GetValue<string>(), users[0]!["role"]!.GetValue<string>()));
+        Assert.Equal((id, "Ion Ionescu-Pop", "admin"), (users[0]!["id"]!.GetValue<long>(), users[0]!["name"]!.GetValue<string>(), users[0]!["role"]!.GetValue<string>()));
         using var expired = await before.GetAsync("/test/whoami");
         Assert.Equal("/login?ReturnUrl=%2Ftest%2Fwhoami", expired.RedirectsTo);
         Assert.False(before.IsSignedIn);
@@ -145,13 +134,13 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         using var before = app.Browser();
         await Provider.SignInAsync(before, Admin);
         Assert.Equal("ana.pop@example.com admin", await WhoAmIAsync(before));
-        var oldStamp = await database.ValueAsync<string>("SELECT security_stamp FROM users");
+        var oldStamp = await StampAsync();
 
         using var after = app.Browser();
         await Provider.SignInAsync(after, Admin with { Roles = [User.Dispatcher] });
 
         Assert.Equal("ana.pop@example.com dispecer", await WhoAmIAsync(after));
-        Assert.NotEqual(oldStamp, await database.ValueAsync<string>("SELECT security_stamp FROM users"));
+        Assert.NotEqual(oldStamp, await StampAsync());
         using var expired = await before.GetAsync("/test/whoami");
         Assert.Equal("/login?ReturnUrl=%2Ftest%2Fwhoami", expired.RedirectsTo);
         Assert.False(before.IsSignedIn);
@@ -262,7 +251,7 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         using var signedIn = await entra.SignInAsync(again, Admin with { Email = "ana.pop@firma-noua.example.com" });
         Assert.Equal("/", signedIn.RedirectsTo);
         Assert.Equal("ana.pop@firma-noua.example.com admin", await WhoAmIAsync(again));
-        var links = await database.RowsAsync("SELECT login_provider, provider_key, user_id FROM user_logins ORDER BY user_id");
+        var links = await database.RowsAsync(db => db.UserLogins.OrderBy(login => login.UserId).Select(login => new { login.LoginProvider, login.ProviderKey, login.UserId }));
         Assert.Equal(
             [(Provider.Issuer, Admin.Subject), (entra.Issuer, Admin.Subject)],
             links.Select(link => (link!["login_provider"]!.GetValue<string>(), link["provider_key"]!.GetValue<string>())));
@@ -367,12 +356,15 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
 
     private static async Task<string> WhoAmIAsync(TestBrowser browser) => await (await browser.GetAsync("/test/whoami")).Content.ReadAsStringAsync();
 
-    private Task<JsonArray> UsersAsync() => database.RowsAsync(
-        """
-        SELECT users.id, users.name, users.email, users.role, user_logins.login_provider, user_logins.provider_key
-        FROM users LEFT JOIN user_logins ON user_logins.user_id = users.id
-        ORDER BY users.id
-        """);
+    // conturile, fiecare cu legătura lui la furnizor (sau null)
+    private Task<JsonArray> UsersAsync() => database.RowsAsync(db =>
+        from user in db.Users
+        join login in db.UserLogins on user.Id equals login.UserId into logins
+        from login in logins.DefaultIfEmpty()
+        orderby user.Id
+        select new { user.Id, user.Name, user.Email, user.Role, login!.LoginProvider, login.ProviderKey });
+
+    private Task<string> StampAsync() => database.QueryAsync(db => db.Users.Select(user => user.SecurityStamp).SingleAsync());
 
     private static async Task<JsonAnswer> ChangeSettingsAsync(TestBrowser browser)
     {

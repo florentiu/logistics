@@ -1,10 +1,10 @@
 using System.Xml.Linq;
 using Logistics.Domain.Shared;
+using Logistics.Infrastructure.Data;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.XmlEncryption;
 using Microsoft.Extensions.Options;
-using Npgsql;
 
 namespace Logistics.Infrastructure.Keys;
 
@@ -14,7 +14,7 @@ internal static class KeyServices
     {
         /// <summary>
         /// Cheile ASP.NET Data Protection (cu ele se protejează cookie-urile și secretele firmei):
-        /// în bază (<see cref="DbXmlRepository"/>), aceleași pentru toate instanțele aplicației,
+        /// în bază (tabela data_protection_keys, prin <see cref="LogisticsDbContext"/>), aceleași pentru toate instanțele aplicației,
         /// criptate cu certificatul instalării (<see cref="KeyCertificate"/>). Secretele firmei
         /// (<see cref="DbSecrets"/>) se protejează cu ele.
         /// </summary>
@@ -28,7 +28,7 @@ internal static class KeyServices
         /// <exception cref="InvalidOperationException">Aplicația web, fără certificat (în afara Development).</exception>
         public IServiceCollection AddKeys(IConfiguration configuration, IHostEnvironment environment, bool command = false)
         {
-            var dataProtection = services.AddDataProtection().SetApplicationName("Logistics");
+            var dataProtection = services.AddDataProtection().SetApplicationName("Logistics").PersistKeysToDbContext<LogisticsDbContext>();
             try
             {
                 if (KeyCertificate.Load(configuration, environment) is { } certificate)
@@ -41,9 +41,7 @@ internal static class KeyServices
                 services.AddSingleton<IConfigureOptions<KeyManagementOptions>>(new ConfigureOptions<KeyManagementOptions>(options =>
                     options.XmlEncryptor = new MissingCertificate(missing.Message)));
             }
-            services.AddSingleton<IConfigureOptions<KeyManagementOptions>>(provider => new ConfigureOptions<KeyManagementOptions>(options =>
-                options.XmlRepository = new DbXmlRepository(provider.GetRequiredService<NpgsqlDataSource>())));
-            services.AddSingleton<ISecrets, DbSecrets>();
+            services.AddScoped<ISecrets, DbSecrets>();
 
             return services;
         }

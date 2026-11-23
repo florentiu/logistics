@@ -1,5 +1,5 @@
 using System.Net;
-using Logistics.Infrastructure.Accounts;
+using Logistics.Infrastructure.Data;
 using Logistics.Web.Accounts;
 using Logistics.Web.Tests.Support;
 using Microsoft.AspNetCore.Authentication;
@@ -93,7 +93,7 @@ public sealed class AuthTest(TestDatabase database) : IAsyncLifetime
         // de dinainte, cu „Ține-mă minte”, valabil încă două săptămâni)
         var now = app.Clock.GetUtcNow();
         await using var scope = app.Services.CreateAsyncScope();
-        var accounts = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
+        var accounts = scope.ServiceProvider.GetRequiredService<LogisticsDbContext>();
         var admin = await accounts.Users.SingleAsync(user => user.Email == "admin@example.com", TestContext.Current.CancellationToken);
         var ticket = new AuthenticationTicket(UserClaims.Create(admin), new AuthenticationProperties { IsPersistent = true, IssuedUtc = now, ExpiresUtc = now.AddDays(14) }, SessionCookie.Scheme);
         var cookie = app.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(SessionCookie.Scheme).TicketDataFormat.Protect(ticket);
@@ -112,7 +112,7 @@ public sealed class AuthTest(TestDatabase database) : IAsyncLifetime
         Assert.True(browser.IsSignedIn);
 
         await using var scope = app.Services.CreateAsyncScope();
-        var accounts = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
+        var accounts = scope.ServiceProvider.GetRequiredService<LogisticsDbContext>();
         await accounts.Users.Where(account => account.Email == "dispecer@example.com")
             .ExecuteUpdateAsync(setters => setters.SetProperty(account => account.SecurityStamp, "stamp-schimbat"), TestContext.Current.CancellationToken);
 
@@ -128,7 +128,7 @@ public sealed class AuthTest(TestDatabase database) : IAsyncLifetime
         await browser.LoginAsync("dispecer@example.com");
         Assert.Equal("dispecer@example.com dispecer", await WhoAmIAsync(browser));
 
-        await database.ExecuteAsync("UPDATE users SET role = 'admin' WHERE email = 'dispecer@example.com'");
+        await database.ChangeAsync(db => db.Users.Where(user => user.Email == "dispecer@example.com").ExecuteUpdateAsync(set => set.SetProperty(user => user.Role, "admin")));
 
         using var response = await browser.GetAsync("/test/whoami");
         Assert.Equal("/login?ReturnUrl=%2Ftest%2Fwhoami", response.RedirectsTo);
@@ -140,7 +140,7 @@ public sealed class AuthTest(TestDatabase database) : IAsyncLifetime
     {
         using var browser = app.Browser();
         await browser.LoginAsync("dispecer@example.com");
-        await database.ExecuteAsync("DELETE FROM users WHERE email = 'dispecer@example.com'");
+        await database.ChangeAsync(db => db.Users.Where(user => user.Email == "dispecer@example.com").ExecuteDeleteAsync());
 
         Assert.StartsWith("/login", (await browser.PostAsync("/logout")).RedirectsTo, StringComparison.Ordinal);
         Assert.False(browser.IsSignedIn);

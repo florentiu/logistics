@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using Logistics.Domain.Geo;
 using Logistics.Domain.Planning.Routing;
+using Logistics.Domain.Shared;
 using Logistics.Infrastructure.Planning;
 using Logistics.Infrastructure.Routing;
 using Logistics.Tests.Support;
@@ -33,21 +34,29 @@ public sealed class RoutingSnapshotTest(TestDatabase database) : IAsyncLifetime
     public async Task RoutingUsesCacheAndFailsSoftly()
     {
         string[] keys = [A.Key, B.Key, C.Key];
-        foreach (var (from, i) in keys.Select((k, i) => (k, i)))
-        {
-            foreach (var (to, j) in keys.Select((k, j) => (k, j)).Where(t => t.j != i))
-            {
-                await database.ExecuteAsync(
-                    "INSERT INTO road_distances (from_key, to_key, km, minutes) VALUES (@from, @to, @km, @minutes)",
-                    new { from, to, km = 100 + i * 10 + j, minutes = 60 + i + j });
-            }
-        }
         var coords = string.Create(CultureInfo.InvariantCulture, $"{A.Lng:F5},{A.Lat:F5};{B.Lng:F5},{B.Lat:F5}");
-        await database.ExecuteAsync(
-            "INSERT INTO road_routes (route_key, km, minutes, geometry, created_at) VALUES (@key, 171.5, 160, '[[44.4268,26.1025],[45.6427,25.5887]]', '2026-11-18 10:00:00')",
-            new { key = OsrmRoads.RouteKey(coords) });
+        await database.ChangeAsync(db =>
+        {
+            foreach (var (from, i) in keys.Select((k, i) => (k, i)))
+            {
+                foreach (var (to, j) in keys.Select((k, j) => (k, j)).Where(t => t.j != i))
+                {
+                    db.RoadDistances.Add(new RoadDistanceRow { FromKey = from, ToKey = to, Km = 100 + i * 10 + j, Minutes = 60 + i + j });
+                }
+            }
+            db.RoadRoutes.Add(new RoadRouteRow
+            {
+                RouteKey = OsrmRoads.RouteKey(coords),
+                Km = 171.5,
+                Minutes = 160,
+                Geometry = "[[44.4268,26.1025],[45.6427,25.5887]]",
+                CreatedAt = RomanianClock.At(new DateTime(2026, 11, 18, 10, 0, 0)),
+            });
 
-        var routing = new OsrmRoads(new Uri("http://osrm.test"), new FakeHttp(), new DbRoadCache(database.Database), TestClock.At(new DateTime(2026, 11, 18, 10, 0, 0)));
+            return Task.CompletedTask;
+        });
+
+        var routing = new OsrmRoads(new Uri("http://osrm.test"), new FakeHttp(), new DbRoadCache(database.Context), TestClock.At(new DateTime(2026, 11, 18, 10, 0, 0)));
 
         Snapshot.Matches("rutare", new JsonObject
         {

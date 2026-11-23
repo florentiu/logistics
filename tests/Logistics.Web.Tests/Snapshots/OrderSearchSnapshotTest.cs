@@ -22,7 +22,7 @@ public sealed class OrderSearchSnapshotTest(TestDatabase database) : IAsyncLifet
     [Fact]
     public async Task OrderSearch()
     {
-        var search = new OrderSearch(database.Database);
+        var search = new OrderSearch(database.Context);
         async Task<JsonArray> Numbers(OrderQuery query) =>
             new([.. (await search.FindAsync(query, OrderSort.Oldest)).Select(r => (JsonNode?)r.Number)]);
         var first = (await search.FindAsync(new OrderQuery(), OrderSort.Oldest, limit: 1))[0];

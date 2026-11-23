@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Logistics.Domain.Settings;
 using Logistics.Web.Tests.Support;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Logistics.Web.Tests.Feature;
@@ -107,7 +108,7 @@ public sealed class LabelsPagesTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/labels/parcel/{order}/unu")).StatusCode);
 
         // o comandă fără colete n-are foi
-        await database.ExecuteAsync("UPDATE orders SET packages = '[]' WHERE number = @order", new { order });
+        await database.ChangeAsync(db => db.Orders.Where(row => row.Number == order).ExecuteUpdateAsync(set => set.SetProperty(row => row.Packages, "[]")));
         var empty = await browser.GetAsync($"/labels/order/{order}");
         Assert.Equal(HttpStatusCode.NotFound, empty.StatusCode);
         Assert.Contains($"Comanda {order} nu există.", await empty.Content.ReadAsStringAsync(), StringComparison.Ordinal);

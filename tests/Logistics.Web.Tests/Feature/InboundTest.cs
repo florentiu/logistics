@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Logistics.Domain.Inbound;
 using Logistics.Domain.Shared;
 using Logistics.Web.Tests.Support;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Logistics.Web.Tests.Feature;
@@ -61,8 +62,11 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         // fiecare pas, în istoric, pe numele dispecerului
         Assert.Equal(
             """[{"action":"arrival.checked_in","user_name":"Ana Test"},{"action":"arrival.docked","user_name":"Ana Test"},{"action":"arrival.received","user_name":"Ana Test"},{"action":"arrival.departed","user_name":"Ana Test"},{"action":"arrival.resolved","user_name":"Ana Test"}]""",
-            (await database.RowsAsync("SELECT action, user_name FROM history WHERE subject = 'AVZ-7781' ORDER BY id")).ToJsonString());
-        Assert.Contains("Tricouri din bumbac: lipsă 6 BUC, deteriorat 2 BUC", await database.ValueAsync<string>("SELECT details FROM history WHERE action = 'arrival.received'"), StringComparison.Ordinal);
+            (await database.RowsAsync(db => db.History.Where(h => h.Subject == "AVZ-7781").OrderBy(h => h.Id).Select(h => new { h.Action, h.UserName }))).ToJsonString());
+        Assert.Contains(
+            "Tricouri din bumbac: lipsă 6 BUC, deteriorat 2 BUC",
+            await database.QueryAsync(db => db.History.Where(h => h.Action == "arrival.received").Select(h => h.Details).SingleAsync()),
+            StringComparison.Ordinal);
     }
 
     [Fact]

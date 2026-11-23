@@ -23,7 +23,7 @@ public sealed class ConfirmedDaySnapshotTest(TestDatabase database) : IAsyncLife
     [Fact]
     public async Task ConfirmedPastDayAndLookups()
     {
-        var core = new DbDomain(database.Database);
+        var core = new DbDomain(database.Context);
 
         // ieri la 18:40 dispecerul a trimis prin platformă ce nu a încăput și a confirmat
         var yesterday = core.Service(TestClock.At(new DateTime(2026, 11, 17, 18, 40, 0)));
@@ -33,8 +33,10 @@ public sealed class ConfirmedDaySnapshotTest(TestDatabase database) : IAsyncLife
 
         var planning = core.Service();
 
-        var items = await database.RowsAsync("SELECT * FROM plan_items ORDER BY order_number");
-        var plans = await database.RowsAsync("SELECT * FROM plans");
+        // fără id: după golirea bazei, id-urile nu mai pornesc de la 1
+        var items = await database.RowsAsync(db => db.PlanItems.OrderBy(item => item.OrderNumber)
+            .Select(item => new { item.PlanDate, item.OrderNumber, item.Method, item.VehicleId, item.Stop, item.Reason }));
+        var plans = await database.RowsAsync(db => db.Plans.Select(plan => new { plan.PlanDate, plan.ConfirmedAt }));
 
         var day = await planning.PlanAsync();
         var lookup = core.Lookup;

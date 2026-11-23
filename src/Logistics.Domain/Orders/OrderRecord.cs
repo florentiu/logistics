@@ -4,8 +4,8 @@ using Logistics.Domain.Shared;
 namespace Logistics.Domain.Orders;
 
 /// <summary>
-/// O comandă cum e păstrată (un rând din tabela orders): cum a venit din ERP, cu pachetele și
-/// liniile ca documente json. O dau căutarea (<see cref="IOrderSearch"/>) și repository-ul.
+/// O comandă cum a venit din ERP, cu pachetele și liniile ca documente json, încă necitite. O dă
+/// căutarea (<see cref="IOrderSearch"/>); comanda din domeniu e <see cref="ToOrder"/>.
 /// </summary>
 public sealed record OrderRecord
 {

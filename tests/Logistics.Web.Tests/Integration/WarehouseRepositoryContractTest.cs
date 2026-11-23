@@ -109,5 +109,5 @@ public sealed class WarehouseRepositoryContractTest(TestDatabase database) : IAs
     }
 
     private IWarehouseRepository Warehouse(string implementation) =>
-        implementation == PostgreSql ? new DbWarehouseRepository(database.Database) : new InMemoryWarehouse();
+        implementation == PostgreSql ? new DbWarehouseRepository(database.Context) : new InMemoryWarehouse();
 }

@@ -5,11 +5,13 @@ culegerea, comenzile zilei, planificarea pe trasee (flota proprie, platformă de
 curier), cursele pe hartă, încărcarea dubelor în 3D, foile pentru colete și expedierile prin
 transportatori.
 
-- **O instalare e a unei singure firme**, cu o singură bază de date PostgreSQL.
+- **O instalare e a unei singure firme**, cu o singură bază de date (PostgreSQL; codul bazei e EF
+  Core standard, fără SQL, deci nu depinde de server).
 - **Trei proiecte, pe straturi** (ASP.NET Core, .NET 10; vezi [Arhitectura](#arhitectura)):
   - `src/Logistics.Domain`: logica de business, pe funcții (Comenzi, Planificare, Depozit ...);
-  - `src/Logistics.Infrastructure`: baza de date (PostgreSQL prin Npgsql: Dapper, EF Core pentru
-    conturi), integrările (Innoship, serverul de rutare OSRM) și cheile;
+  - `src/Logistics.Infrastructure`: baza de date (EF Core: tabelele, interogările LINQ și
+    migrările; serverul e ales doar în `Data/DatabaseServer.cs`), integrările (Innoship, serverul
+    de rutare OSRM) și cheile;
   - `src/Logistics.Web`: pornirea, paginile Razor, API-ul JSON, intrarea prin contul firmei
     (OpenID Connect) și interfața (`Assets`: Vite, Bootstrap, Leaflet, three.js).
 
@@ -72,8 +74,9 @@ Adresa implicită a bazei locale este în `src/Logistics.Web/appsettings.Develop
 
 Aplicația merge pe ora României (`Europe/Bucharest`, `RomanianClock`): comenzile din ERP, ora
 limită, termenul planificării, programările la rampe și orele din istoric sunt ora locală. În
-bază, orele sunt momente (`timestamptz`, păstrate în UTC) și se citesc înapoi în ora României
-(`DbMapping`); zilele (ziua unui plan, a unei încărcări) sunt `date`. Ce vine din afară fără
+bază, orele sunt momente: data și ora în UTC (pe PostgreSQL, `timestamptz`), citite înapoi în ora
+României (convertorul din `LogisticsDbContext`); zilele (ziua unui plan, a unei încărcări) sunt
+`DateOnly` (`date`). Ce vine din afară fără
 fus, de pildă comenzile din ERP, e ora României; ce vine cu fus (stările de la transportatori,
 în UTC) se trece în ora aceasta la primire. Spre browser, orele pleacă cu decalajul zilei
 (+02:00 iarna, +03:00 vara). Testul: `TimeZoneTest`.
@@ -116,8 +119,12 @@ Fiecare funcție are câte un folder cu același nume în fiecare proiect (de ex
 - **O funcție nouă:** logica în `Logistics.Domain/<Nume>/` (serviciile, în `AddDomain`), baza în
   `Logistics.Infrastructure/<Nume>/` (repository-urile, în `AddInfrastructure`), controllerele în
   `Logistics.Web/<Nume>/`, view-urile în `Views/<Nume>/`, paginile în `Menu`, iar căutarea și ce
-  e de rezolvat în `AddWeb`. Tabelele: un script nou în `src/Logistics.Infrastructure/Data/Schema`
-  (după prima livrare, schimbările de schemă se adaugă ca scripturi noi). Navigatorul găsește
+  e de rezolvat în `AddWeb`. Tabelele: câte o clasă `...Row` în folderul funcției din
+  infrastructură, într-un fișier al ei, cu maparea în ea (`Table`) și cu trecerea din obiectul din
+  domeniu și înapoi (`From`, `To...`); clasele din domeniu nu se mapează direct. Apoi un `DbSet` în
+  `LogisticsDbContext` și o
+  migrare: `dotnet tool restore`, apoi `dotnet ef migrations add <Nume> --project
+  src/Logistics.Infrastructure --output-dir Data/Migrations`. Navigatorul găsește
   paginile JS în `Assets/pages/<nume>.js`, iar bara de status folosește `Assets/status/<nume>.js`.
 - **Un caz de utilizare care scrie se salvează tot sau deloc,** chiar și peste funcții: la
   recepția unei sosiri, sosirea, istoricul și marfa intrată în stoc sunt o singură tranzacție.
@@ -391,7 +398,7 @@ pentru Comenzi).
 - **Mai mulți oameni deodată:** fiecare pas ține pe loc stocul produselor lui până salvează,
   deci două liste făcute deodată nu primesc aceeași marfă, iar aceeași marfă nu se depozitează
   de două ori. Stocul nu iese niciodată negativ (aplicația refuză, iar baza are regula
-  `stock_quantity_positive`). O listă de culegere are o versiune: o culegere sau o completare
+  `CK_stock_quantity_positive`). O listă de culegere are o versiune: o culegere sau o completare
   peste o listă schimbată între timp (dublu clic, două tablete, o pagină veche) e refuzată cu
   409 și pagina se încarcă din nou. Culegerea trimite versiunea pe care a văzut-o pagina,
   pentru că pozițiile cantităților sunt ale ei.
@@ -488,9 +495,10 @@ dotnet out/Logistics.Web.dll                     # cu ConnectionStrings__Logisti
 - Aplicația se înregistrează întâi în Microsoft Entra ID,
   apoi primește `Logistics__Sso__*` (vezi „Intrarea prin contul firmei”). Primul administrator e
   primul om căruia IT-ul îi dă rolul `admin`.
-- Baza trebuie să existe. La prima instalare, `migrate` creează toate tabelele din
-  `0001_logistics_schema.sql`. Pentru o bază de dezvoltare inițializată cu schema veche,
-  configurează o bază nouă și rulează `migrate` acolo.
+- `migrate` aplică migrările EF Core din `src/Logistics.Infrastructure/Data/Migrations` care nu
+  s-au aplicat încă; o bază care lipsește o creează (dacă utilizatorul bazei are voie). O bază
+  făcută de vechile scripturi SQL (DbUp, cu tabela `schemaversions`) e refuzată, neatinsă: pune
+  aplicația pe o bază nouă, goală, și rulează `migrate` acolo.
 - `/health/live` răspunde cât rulează aplicația; `/health/ready` și când baza de date răspunde.
 - Urmărirea periodică a expedierilor rulează în aplicație. Cu mai multe instanțe, o lași pornită
   doar pe una (`Logistics__Shipping__TrackEveryMinutes=0` pe celelalte).
@@ -513,7 +521,9 @@ Un `main` roșu nu ajunge în producție. Dokploy nu mai pornește singur la pus
 
 - Imaginea: `Dockerfile` (Vite, `dotnet publish`, `aspnet:10.0`, portul 8080). Fără argumente
   pornește aplicația, cu argumente rulează doar comanda: `docker run -it --rm <imagine> migrate`.
-- Baza: PostgreSQL 17 din Dokploy.
+- Baza: PostgreSQL 17 din Dokploy. Versiunea cu EF Core cere o bază nouă: pe cea făcută de
+  scripturile SQL, `migrate` pică, iar versiunea veche rămâne pornită până când
+  `ConnectionStrings__Logistics` arată spre o bază goală.
 - Setările (`ConnectionStrings__Logistics`, `Logistics__DataProtection__CertificatePath`,
   `Logistics__DataProtection__CertificatePassword`, `Logistics__Sso__Authority`, `Logistics__Sso__ClientId`,
   `Logistics__Sso__ClientSecret`, `Logistics__Url`, `Logistics__Routing__OsrmUrl`) sunt în
@@ -528,8 +538,8 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
  Logistics.Web ──────────────── pornirea (Program.cs), controllerele, view-urile, meniul, căutarea,
     │          │                „De rezolvat”, intrarea în cont, comenzile din terminal, Assets/
     │          ▼
-    │   Logistics.Infrastructure ─ PostgreSQL (repository-urile, interogările, migrările), integrările
-    │          │                   (Innoship, OSRM), cheile, tabelele conturilor
+    │   Logistics.Infrastructure ─ EF Core (tabelele, repository-urile, interogările, migrările),
+    │          │                   integrările (Innoship, OSRM), cheile, tabelele conturilor
     ▼          ▼
  Logistics.Domain ───────────── logica: regulile, serviciile și interfețele prin care vorbește cu
                                 baza și cu exteriorul
@@ -557,6 +567,11 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
 - **În logică se lucrează cu obiecte.** Repository-urile primesc și dau obiecte (`Order`,
   `Vehicle`, `PlannedOrder`, `OrderTransport` ...), iar momentele ca `DateTimeOffset` cu ora
   României. Transformarea în rânduri și înapoi o face infrastructura.
+- **Baza prin EF Core, fără SQL.** Interogările sunt LINQ, tabelele sunt clase mapate, iar schema
+  o fac migrările EF Core; serverul e numit doar în `DatabaseServer` (acum PostgreSQL). Pentru alt
+  server: furnizorul lui acolo și migrările lui, generate din nou cu `dotnet ef`. Căutarea în text
+  (fără să conteze literele mari) trece prin `TextSearch`: `ToUpper()` și `Contains()` sunt
+  singurele forme traduse pe orice server.
 - **JSON există doar la margini.** Documentele tipizate (`SettingsDocument`, `Package`, `OrderLine`,
   răspunsurile Innoship și OSRM) folosesc System.Text.Json. Forma din API a vehiculului și a
   planului zilnic este definită în web, în `Planning/VehicleResponse` și `Planning/DayPlanResponse`.
@@ -575,14 +590,21 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
   o unitate pe obiect, ca unul care nu se poate face să nu le oprească pe celelalte. Altfel e
   când obiectele țin unul de altul: încărcarea unei mașini e o singură unitate, pentru că marfa
   nu pleacă doar pentru o parte din comenzi.
-  `UnitOfWorkTest` și `AllOrNothingTest` (în `Logistics.Web.Tests`) o verifică pe PostgreSQL.
+  Fiecare cerere are un context EF Core (`LogisticsDbContext`, scoped), pe care lucrează toate
+  repository-urile ei; unitatea e tranzacția lui, iar una dintr-o unitate e un savepoint. Operațiile
+  pe bază dintr-o cerere merg una după alta, nu în paralel (un context nu le poate face deodată).
+  `UnitOfWorkTest` și
+  `AllOrNothingTest` (în `Logistics.Web.Tests`) o verifică pe baza de test.
 - **Mai mulți oameni deodată.** Un pas care mută sau alocă stoc ține întâi pe loc produsele lui
-  (`IWarehouseRepository.LockAsync`, o dată, la începutul unității), apoi verifică: ce a citit
+  (`IWarehouseRepository.LockAsync`, o dată, la începutul unității: câte o blocare cu nume pe
+  produs, un rând din tabela `locks` ținut de bază până la sfârșitul tranzacției; cât stă o
+  cerere la rând se vede în activitatea „Hold” a sursei `Logistics.Database`), apoi verifică:
+  ce a citit
   rămâne adevărat până salvează. Un obiect pe care îl pot schimba doi oameni deodată are o
   versiune (`Pick.Version`, `Shipment.Version`): salvarea peste o versiune veche aruncă
   `ConcurrentChangeException`, aplicația răspunde 409 (`ConcurrentChangeFilter`), iar pasul se
   reia pe ce e acum. Nu e o `DomainException`: pasul e corect, doar că pe date vechi.
-  `StockConcurrencyTest` pornește pași deodată pe PostgreSQL, în ordinea hotărâtă de test.
+  `StockConcurrencyTest` pornește pași deodată pe baza de test, în ordinea hotărâtă de test.
 - **Un apel la un sistem din afară nu stă într-o tranzacție.** Ce i se cere (generarea unui AWB)
   se notează întâi pe obiect, în unitatea ei (`Shipment.Asked`); apoi se face apelul, în afara
   tranzacției și până la capăt; apoi rezultatul se salvează, în altă unitate. Un al doilea clic
@@ -601,8 +623,8 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
 - Nu știm încă ce produs e în fiecare colet. Pe foaie, câmpul „Conținut” rămâne gol și se scrie
   de mână sau se completează din aplicație, până vin datele din ERP.
 - Listele paginate (Comenzi, Expedieri, Istoric) și căutarea aplicației sunt interogări de
-  afișare: în logică e doar interfața lor (`IOrderSearch` ...), SQL-ul e în infrastructură. Nu
-  au variantă în memorie: le verifică testele prin HTTP, pe PostgreSQL.
+  afișare: în logică e doar interfața lor (`IOrderSearch` ...), interogarea LINQ e în
+  infrastructură. Nu au variantă în memorie: le verifică testele prin HTTP, pe baza de test.
 - Unitatea de lucru e pusă în Depozit (`WarehouseService`, `PickingService`), în Sosiri
   (`InboundService`), în Expedieri (`ShippingService`) și în Încărcare (`LoadingService`).
   Planificarea și foile încă scriu pas cu pas: fiecare repository se salvează singur.
@@ -621,10 +643,12 @@ Logistics.slnx                   soluția
 global.json                      SDK-ul .NET (10.0.4xx) și motorul de teste
 Directory.Build.props            setările comune: net10.0, nullable, avertismente = erori
 Directory.Packages.props         versiunile pachetelor NuGet, într-un singur loc
+.config/dotnet-tools.json        dotnet ef (migrările), cu dotnet tool restore
 src/Logistics.Domain/            logica, pe funcții (Orders/, Planning/, Warehouse/ ...), plus
                                  Shared/ (ceasul, unitatea de lucru, formatele) și Geo/
-src/Logistics.Infrastructure/    Data/ (baza: conexiunea, sesiunea, migrările, schema), un folder pe
-                                 funcție (repository-urile, interogările), Innoship/, Routing/ (OSRM),
+src/Logistics.Infrastructure/    Data/ (baza: contextul EF Core, unitatea de lucru, serverul,
+                                 Migrations/), un folder pe funcție (tabelele, repository-urile,
+                                 interogările), Innoship/, Routing/ (OSRM),
                                  Http/, Keys/ (cheile și secretele), Accounts/ (tabelele conturilor)
 src/Logistics.Web/               Program.cs, un folder pe funcție (controllerele, căutarea, ce e de
                                  rezolvat), Accounts/ (intrarea, sesiunea), Shell/ (meniul,
@@ -635,7 +659,7 @@ package.json, vite.config.js     interfața: Vite, Bootstrap, Leaflet, three.js
 tests/Logistics.Testing/         ce folosesc toate testele: instantaneele, datele fixe, ceasul,
                                  logica în memorie
 tests/Logistics.Domain.Tests/    testele logicii și ale integrărilor, în memorie
-tests/Logistics.Web.Tests/       testele aplicației, pe PostgreSQL
+tests/Logistics.Web.Tests/       testele aplicației, pe baza de test (PostgreSQL)
 tests/Support/                   datele fixe (fixtures/) și instantaneele (snapshots/)
 ```
 
@@ -658,7 +682,9 @@ npm run build         # interfața
   `tests/Support/snapshots/{nume}.json`. La o diferență, testul spune primul rând diferit și
   scrie rezultatul în `{nume}.received.json` (ignorat de git). După o schimbare voită:
   `LOGISTICS_UPDATE_SNAPSHOTS=1 dotnet test`, apoi diferența se citește în git.
-- `tests/Logistics.Web.Tests`: aplicația pe PostgreSQL. `Integration` verifică repository-urile și
+- `tests/Logistics.Web.Tests`: aplicația pe baza de test, făcută din nou cu migrările la pornire.
+  Testele pregătesc și citesc rândurile prin EF Core (`TestDatabase`), fără SQL, și nu presupun
+  id-urile (după golirea tabelelor nu mai pornesc de la 1). `Integration` verifică repository-urile și
   unitatea de lucru (o cădere a bazei la ultimul pas nu lasă nimic pe jumătate), `Feature` face
   cereri HTTP pe aplicația pornită în memorie, inclusiv pentru instantaneele API-ului planului zilnic.
   `Snapshots` are instantaneele citite din tabele (rutarea are același instantaneu ca în testele logicii).

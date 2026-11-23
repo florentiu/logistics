@@ -1,83 +1,70 @@
-using System.Globalization;
-using Dapper;
 using Logistics.Domain.Orders;
 using Logistics.Domain.Shared;
 using Logistics.Infrastructure.Data;
 
 namespace Logistics.Infrastructure.Orders;
 
-/// <summary>Căutarea în comenzi (<see cref="IOrderSearch"/>), pe tabela orders.</summary>
-internal sealed class OrderSearch(Database database) : IOrderSearch
+/// <summary>Căutarea în comenzi (<see cref="IOrderSearch"/>): textul se caută fără să conteze literele mari.</summary>
+internal sealed class OrderSearch(LogisticsDbContext context) : IOrderSearch
 {
     public async Task<IReadOnlyList<OrderRecord>> FindAsync(OrderQuery query, OrderSort sort, int? limit = null, long offset = 0, CancellationToken cancellationToken = default)
     {
-        var (where, parameters) = Where(query);
-        var orderBy = sort switch
+        var orders = Matching(query);
+        var sorted = sort switch
         {
-            OrderSort.Newest => "received_at DESC, id DESC",
-            OrderSort.Oldest => "received_at, id",
-            OrderSort.ExactNumberFirst => "CASE WHEN LOWER(number) = LOWER(@exact) THEN 0 ELSE 1 END, received_at DESC, id DESC",
+            OrderSort.Newest => orders.OrderByDescending(order => order.ReceivedAt).ThenByDescending(order => order.Id),
+            OrderSort.Oldest => orders.OrderBy(order => order.ReceivedAt).ThenBy(order => order.Id),
+            OrderSort.ExactNumberFirst => orders
+                .OrderBy(TextSearch.ExactFirst<OrderRow>(query.Text ?? "", order => order.Number))
+                .ThenByDescending(order => order.ReceivedAt)
+                .ThenByDescending(order => order.Id),
             _ => throw new ArgumentOutOfRangeException(nameof(sort), sort, null),
         };
-        parameters.Add("exact", query.Text ?? "");
-        var top = limit is { } n ? string.Create(CultureInfo.InvariantCulture, $" LIMIT {n}") : "";
-        var skip = offset > 0 ? string.Create(CultureInfo.InvariantCulture, $" OFFSET {offset}") : "";
+        var page = sorted.Skip(checked((int)offset));
 
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-
-        return await db.QueryAsync<OrderRecord>($"SELECT * FROM orders WHERE {where} ORDER BY {orderBy}{top}{skip}", parameters).ConfigureAwait(false);
+        return [.. (await (limit is { } count ? page.Take(count) : page).ToListAsync(cancellationToken).ConfigureAwait(false)).Select(row => row.ToRecord())];
     }
 
-    public async Task<OrderTotals> TotalsAsync(OrderQuery query, CancellationToken cancellationToken = default)
+    public async Task<OrderTotals> TotalsAsync(OrderQuery query, CancellationToken cancellationToken = default) =>
+        // toate comenzile găsite, într-un singur grup; niciuna: niciun grup
+        await Matching(query)
+            .GroupBy(_ => 1)
+            .Select(all => new OrderTotals(all.Count(), all.Sum(order => (long)order.Parcels), all.Sum(order => order.VolumeM3)))
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
+        ?? new OrderTotals(0, 0, 0);
+
+    // o condiție lipsă sau goală nu filtrează
+    private IQueryable<OrderRow> Matching(OrderQuery query)
     {
-        var (where, parameters) = Where(query);
-
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-
-        // pe constructorul lui OrderTotals: coloanele cu numele parametrilor
-        return (await db.FirstOrDefaultAsync<OrderTotals>(
-            $"SELECT COUNT(*)::int AS orders, COALESCE(SUM(parcels), 0)::bigint AS parcels, COALESCE(SUM(volume_m3), 0) AS volumem3 FROM orders WHERE {where}",
-            parameters).ConfigureAwait(false))!;
-    }
-
-    // condiția SQL și parametrii ei; o condiție lipsă sau goală nu filtrează
-    private static (string Where, DynamicParameters Parameters) Where(OrderQuery query)
-    {
-        List<string> where = [];
-        var parameters = new DynamicParameters();
+        var orders = context.Orders.AsQueryable();
         if (query.Day is { } day)
         {
             var (start, end) = RomanianClock.Day(day);
-            where.Add("received_at >= @start AND received_at < @end");
-            parameters.Add("start", start);
-            parameters.Add("end", end);
+            orders = orders.Where(order => order.ReceivedAt >= start && order.ReceivedAt < end);
         }
         if (query.From is { } from)
         {
-            where.Add("received_at >= @from");
-            parameters.Add("from", from);
+            orders = orders.Where(order => order.ReceivedAt >= from);
         }
         if (query.To is { } to)
         {
-            where.Add("received_at < @to");
-            parameters.Add("to", to);
+            orders = orders.Where(order => order.ReceivedAt < to);
         }
         if (!string.IsNullOrEmpty(query.Text))
         {
-            where.Add("(number ILIKE @pattern OR client ILIKE @pattern OR city ILIKE @pattern)");
-            parameters.Add("pattern", SqlText.Contains(query.Text));
+            orders = orders.Where(TextSearch.AnyContains<OrderRow>(query.Text, order => order.Number, order => order.Client, order => order.City));
         }
         if (!string.IsNullOrEmpty(query.Zone))
         {
-            where.Add("zone = @zone");
-            parameters.Add("zone", query.Zone);
+            var zone = query.Zone;
+            orders = orders.Where(order => order.Zone == zone);
         }
         if (query.Numbers is { } numbers)
         {
-            where.Add("number = ANY(@numbers)");
-            parameters.Add("numbers", numbers.ToArray());
+            var wanted = numbers.ToList();
+            orders = orders.Where(order => wanted.Contains(order.Number));
         }
 
-        return (where.Count > 0 ? string.Join(" AND ", where) : "TRUE", parameters);
+        return orders;
     }
 }

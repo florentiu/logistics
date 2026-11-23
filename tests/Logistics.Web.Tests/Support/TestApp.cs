@@ -1,5 +1,6 @@
 using Logistics.Infrastructure;
 using Logistics.Infrastructure.Accounts;
+using Logistics.Infrastructure.Data;
 using Logistics.Infrastructure.Http;
 using Logistics.Infrastructure.Keys;
 using Logistics.Infrastructure.Shipping;
@@ -56,23 +57,23 @@ public sealed class TestApp(
     /// <remarks>Pornește la 18.11.2026, 17:00, sau la ora dată (<c>start</c>, ora României); merge doar înainte.</remarks>
     public FakeTimeProvider Clock { get; } = TestClock.At(start ?? TestData.Now);
 
-    /// <summary>
-    /// Conturile oamenilor din <see cref="TestPeople"/>, cu identitățile lor la furnizor.
-    /// Administratorul are id 1, iar dispecerul id 2.
-    /// </summary>
-    public async Task AddUsersAsync()
+    /// <summary>Conturile oamenilor din <see cref="TestPeople"/>, cu identitățile lor la furnizor: administratorul, apoi dispecerul.</summary>
+    public async Task<IReadOnlyList<User>> AddUsersAsync()
     {
+        List<User> users = [];
         foreach (var person in new[] { TestPeople.Admin, TestPeople.Dispatcher })
         {
-            await AddUserAsync(person.Email!, person.Name!, person.Roles[0], person.Subject);
+            users.Add(await AddUserAsync(person.Email!, person.Name!, person.Roles[0], person.Subject));
         }
+
+        return users;
     }
 
     /// <summary>Un cont de test, cu legătură la furnizor când se dă subiectul.</summary>
     public async Task<User> AddUserAsync(string email, string name, string role, string? subject = null)
     {
         await using var scope = Services.CreateAsyncScope();
-        var accounts = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
+        var accounts = scope.ServiceProvider.GetRequiredService<LogisticsDbContext>();
         var now = Clock.GetUtcNow();
         var user = User.Create(name, email, role, now);
         if (subject is null)
@@ -81,7 +82,7 @@ public sealed class TestApp(
         }
         else
         {
-            accounts.UserLogins.Add(new AccountsDbContext.UserLogin(IdentityProvider.Issuer, subject, UserAccounts.ProviderDisplayName, now) { User = user });
+            accounts.UserLogins.Add(new UserLogin(IdentityProvider.Issuer, subject, UserAccounts.ProviderDisplayName, now) { User = user });
         }
         await accounts.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -147,6 +148,8 @@ public sealed class TestApp(
         builder.ConfigureTestServices(services =>
         {
             services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock));
+            // refuzurile, întâlnirile și blocarea stocului, ca în contextele testelor
+            services.ConfigureDbContext<LogisticsDbContext>(options => TestDatabase.Interceptors.AddTo(options));
             if (http is not null)
             {
                 services.Replace(ServiceDescriptor.Singleton<IHttpTransport>(http)); // integrările (Innoship), simulate

@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Logistics.Domain.Settings;
 using Logistics.Web.Shell;
 using Logistics.Web.Tests.Support;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Logistics.Web.Tests.Feature;
@@ -241,7 +242,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task WithoutACompanyNameTheBarsHaveLess()
     {
-        await database.ExecuteAsync("DELETE FROM settings WHERE name = 'planning'");
+        await database.ChangeAsync(db => db.Settings.Where(setting => setting.Name == "planning").ExecuteDeleteAsync());
         using var browser = await LoginAsync("admin@example.com");
 
         var html = await TextAsync(browser, "/settings");

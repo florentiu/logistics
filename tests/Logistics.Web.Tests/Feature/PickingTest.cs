@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
 using Logistics.Web.Tests.Support;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Logistics.Web.Tests.Feature;
@@ -42,14 +43,10 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
             await warehouse.RecordAsync(new StockMove(at, MoveKind.Putaway, "SKU-1", "Tricouri din bumbac", "BUC", quantity, Location.ReceivingCode, rack, "AVZ-1", "Ana Test"));
         }
 
-        var newest = (await database.RowsAsync("SELECT number FROM orders ORDER BY received_at DESC LIMIT 2")).Select(r => r!["number"]!.GetValue<string>()).ToList();
+        var newest = await database.QueryAsync(db => db.Orders.OrderByDescending(o => o.ReceivedAt).Take(2).Select(o => o.Number).ToListAsync());
         (second, first) = (newest[0], newest[1]);
-        await database.ExecuteAsync("UPDATE orders SET lines = @lines::json WHERE number = @number", new
-        {
-            number = first,
-            lines = """[{"sku":"SKU-1","name":"Tricouri din bumbac","qty":10},{"sku":"SKU-2","name":"Prosoape din bumbac","qty":5},{"name":"Transport","qty":1}]""",
-        });
-        await database.ExecuteAsync("UPDATE orders SET lines = @lines::json WHERE number = @number", new { number = second, lines = """[{"sku":"SKU-1","name":"Tricouri din bumbac","qty":4}]""" });
+        await LinesAsync(first, """[{"sku":"SKU-1","name":"Tricouri din bumbac","qty":10},{"sku":"SKU-2","name":"Prosoape din bumbac","qty":5},{"name":"Transport","qty":1}]""");
+        await LinesAsync(second, """[{"sku":"SKU-1","name":"Tricouri din bumbac","qty":4}]""");
 
         browser = app.Browser();
         await browser.LoginAsync("dispecer@example.com");
@@ -96,7 +93,10 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
 
         Assert.Equal(
             $$"""[{"order_number":"{{first}}","sku":"SKU-1","location":"A-01-1","quantity":6.000},{"order_number":"{{first}}","sku":"SKU-1","location":"A-02-1","quantity":4.000},{"order_number":"{{first}}","sku":"SKU-2","location":null,"quantity":5.000},{"order_number":"{{second}}","sku":"SKU-1","location":"A-02-1","quantity":4.000}]""",
-            (await database.RowsAsync("SELECT order_number, sku, location, quantity FROM pick_lines JOIN picks ON picks.id = pick_lines.pick_id ORDER BY picks.id, position")).ToJsonString());
+            (await database.RowsAsync(db => db.Picks
+                .SelectMany(p => p.Lines, (p, l) => new { p.Id, l.Position, p.OrderNumber, l.Sku, l.Location, l.Quantity })
+                .OrderBy(r => r.Id).ThenBy(r => r.Position)
+                .Select(r => new { r.OrderNumber, r.Sku, r.Location, r.Quantity }))).ToJsonString());
 
         Assert.Null(await AttentionAsync("warehouse.pending"));
         Assert.Equal(("warning", $"Comanda {first} nu are stoc destul"), await AttentionAsync("warehouse.short"));
@@ -113,7 +113,7 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
     public async Task PickedGoodsWaitAtDispatchAndLeaveTheWarehouseWhenLoaded()
     {
         await browser.JsonAsync(HttpMethod.Post, "/api/picks/prepare");
-        var id = await database.ValueAsync<int>("SELECT id FROM picks WHERE order_number = @first", new { first });
+        var id = await PickIdAsync(first);
 
         Assert.Equal($"Comanda {first} e „De cules”: se încarcă doar după culegere.", await RefusedAsync($"/api/picks/{id}/load", null));
         Assert.Equal("Scrie cantitățile ca numere.", await RefusedAsync($"/api/picks/{id}/pick", new JsonObject { ["picked"] = new JsonObject { ["0"] = null } }));
@@ -144,9 +144,9 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
 
         Assert.Equal(
             """[{"action":"pick.done","user_name":"Ana Test"},{"action":"pick.loaded","user_name":"Ana Test"}]""",
-            (await database.RowsAsync("SELECT action, user_name FROM history WHERE subject = @first ORDER BY id", new { first })).ToJsonString());
-        Assert.Equal(2, await database.ValueAsync<int>("SELECT count(*) FROM stock_moves WHERE kind = 'dispatch' AND to_location IS NULL AND reference = @first", new { first }));
-        Assert.Equal(2, await database.ValueAsync<int>("SELECT count(*) FROM stock_moves WHERE kind = 'pick' AND reference = @first", new { first }));
+            (await database.RowsAsync(db => db.History.Where(h => h.Subject == first).OrderBy(h => h.Id).Select(h => new { h.Action, h.UserName }))).ToJsonString());
+        Assert.Equal(2, await database.QueryAsync(db => db.StockMoves.CountAsync(m => m.Kind == "dispatch" && m.ToLocation == null && m.Reference == first)));
+        Assert.Equal(2, await database.QueryAsync(db => db.StockMoves.CountAsync(m => m.Kind == "pick" && m.Reference == first)));
     }
 
     [Fact]
@@ -173,18 +173,18 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
         Assert.Null(await AttentionAsync("warehouse.refill"));
         Assert.Equal(
             """[{"sku":"SKU-2","location":"A-02-1","quantity":5.000}]""",
-            (await database.RowsAsync("SELECT sku, location, quantity FROM pick_lines JOIN picks ON picks.id = pick_lines.pick_id WHERE order_number = @first AND sku = 'SKU-2'", new { first })).ToJsonString());
+            (await database.RowsAsync(db => db.Picks.Where(p => p.OrderNumber == first).SelectMany(p => p.Lines).Where(l => l.Sku == "SKU-2").Select(l => new { l.Sku, l.Location, l.Quantity }))).ToJsonString());
 
-        var id = await database.ValueAsync<int>("SELECT id FROM picks WHERE order_number = @first", new { first });
+        var id = await PickIdAsync(first);
         Assert.Equal($"Comanda {first} nu are lipsuri.", await RefusedAsync($"/api/picks/{id}/refill", null));
-        Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*) FROM history WHERE action = 'pick.refilled' AND subject = @first AND user_name = 'Ana Test'", new { first }));
+        Assert.Equal(1, await database.QueryAsync(db => db.History.CountAsync(h => h.Action == "pick.refilled" && h.Subject == first && h.UserName == "Ana Test")));
     }
 
     [Fact]
     public async Task AListChangedSinceThePageWasOpenedIsNotPicked()
     {
         await browser.JsonAsync(HttpMethod.Post, "/api/picks/prepare"); // Prosoape: 5 lipsă
-        var id = await database.ValueAsync<int>("SELECT id FROM picks WHERE order_number = @first", new { first });
+        var id = await PickIdAsync(first);
         Assert.Contains($"data-order=\"{first}\"\n                data-lines=", await PageAsync("/warehouse/picking"), StringComparison.Ordinal);
         Assert.Contains("data-version=\"1\"", await PageAsync("/warehouse/picking"), StringComparison.Ordinal);
 
@@ -210,7 +210,7 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
     public async Task DispatchListsTheOrdersInTheOrderTheyWerePicked()
     {
         await browser.JsonAsync(HttpMethod.Post, "/api/picks/prepare");
-        var ids = (await database.RowsAsync("SELECT id, order_number FROM picks")).ToDictionary(r => r!["order_number"]!.GetValue<string>(), r => r!["id"]!.GetValue<long>());
+        var ids = await database.QueryAsync(db => db.Picks.ToDictionaryAsync(p => p.OrderNumber, p => p.Id));
 
         app.Clock.Advance(TimeSpan.FromMinutes(20)); // 17:20
         Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{ids[second]}/pick")).Status);
@@ -227,7 +227,7 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task OneOrderWithoutAListIsSaidSo()
     {
-        await database.ExecuteAsync("UPDATE orders SET lines = '[]' WHERE number = @second", new { second });
+        await LinesAsync(second, "[]");
 
         Assert.Contains("O comandă fără listă de culegere", await PageAsync("/warehouse/picking"), StringComparison.Ordinal);
     }
@@ -254,5 +254,12 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
     }
 
     private Task<decimal> QuantityAtAsync(string location) =>
-        database.ValueAsync<decimal>("SELECT COALESCE(SUM(quantity), 0) FROM stock WHERE location = @location", new { location });
+        database.QueryAsync(db => db.Stock.Where(s => s.Location == location).SumAsync(s => s.Quantity));
+
+    // produsele comenzii, ca din ERP (json)
+    private Task LinesAsync(string number, string lines) =>
+        database.ChangeAsync(db => db.Orders.Where(o => o.Number == number).ExecuteUpdateAsync(set => set.SetProperty(o => o.Lines, lines)));
+
+    private Task<long> PickIdAsync(string number) =>
+        database.QueryAsync(db => db.Picks.Where(p => p.OrderNumber == number).Select(p => p.Id).SingleAsync());
 }

@@ -29,8 +29,6 @@ using Logistics.Infrastructure.Routing;
 using Logistics.Infrastructure.Settings;
 using Logistics.Infrastructure.Shipping;
 using Logistics.Infrastructure.Warehouse;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace Logistics.Infrastructure;
 
@@ -46,6 +44,9 @@ public static class InfrastructureServices
     public const string InnoshipApiSetting = "Logistics:Innoship:ApiUrl";
 
     public const string InnoshipQuerySetting = "Logistics:Innoship:QueryUrl";
+
+    /// <summary>Eticheta verificării bazei de date (răspunde?), pentru <c>/health/ready</c>.</summary>
+    public const string DatabaseReady = "ready";
 
     /// <summary>Clientul HTTP al serverului de rutare: 20 s pentru răspuns, 2 s pentru conectare.</summary>
     private const string OsrmClient = "osrm";
@@ -63,39 +64,40 @@ public static class InfrastructureServices
         /// </summary>
         public IServiceCollection AddInfrastructure(IConfiguration configuration, IHostEnvironment environment, bool command = false)
         {
-            services.AddSingleton(provider => NpgsqlDataSource.Create(ConnectionString(provider)));
-            services.AddSingleton<Database>();
-            services.AddSingleton<IUnitOfWork>(provider => provider.GetRequiredService<Database>());
-            services.AddSingleton(provider => new Migrator(ConnectionString(provider), provider.GetRequiredService<ILogger<Migrator>>()));
+            // un context EF Core pe cerere: repository-urile din cerere lucrează pe el, iar unitatea de lucru e tranzacția lui
+            services.AddDbContext<LogisticsDbContext>((provider, options) =>
+                DatabaseServer.Use(options.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking), ConnectionString(provider)));
+            services.AddScoped<IUnitOfWork, UnitOfWork>();
+            services.AddScoped(provider => new Migrator(provider.GetRequiredService<LogisticsDbContext>(), provider.GetRequiredService<ILogger<Migrator>>()));
             if (!command)
             {
-                services.AddDbContext<AccountsDbContext>((provider, options) => options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
-                services.AddScoped(provider => new UserAccounts(provider.GetRequiredService<AccountsDbContext>(), provider.GetRequiredService<TimeProvider>()));
+                services.AddScoped(provider => new UserAccounts(provider.GetRequiredService<LogisticsDbContext>(), provider.GetRequiredService<TimeProvider>()));
             }
             services.AddKeys(configuration, environment, command);
 
-            services.AddSingleton<ISettingsRepository, DbSettingsRepository>();
-            services.AddSingleton<IFleetRepository, DbFleetRepository>();
+            services.AddScoped<ISettingsRepository, DbSettingsRepository>();
+            services.AddScoped<IFleetRepository, DbFleetRepository>();
             // istoricul se scrie din toate funcțiile; pagina Istoric îl citește pe pagini
-            services.AddSingleton<DbHistoryRepository>();
-            services.AddSingleton<IHistoryRepository>(provider => provider.GetRequiredService<DbHistoryRepository>());
-            services.AddSingleton<IHistorySearch>(provider => provider.GetRequiredService<DbHistoryRepository>());
-            services.AddSingleton<IArrivalRepository, DbArrivalRepository>();
-            services.AddSingleton<IArrivalSearch, ArrivalSearch>();
-            services.AddSingleton<IWarehouseRepository, DbWarehouseRepository>();
-            services.AddSingleton<IPickRepository, DbPickRepository>();
-            services.AddSingleton<IOrderRepository, DbOrderRepository>();
-            services.AddSingleton<IOrderSearch, OrderSearch>();
-            services.AddSingleton<IPlanRepository, DbPlanRepository>();
-            services.AddSingleton<IDashboardLayoutStore, DbDashboardLayoutStore>();
-            services.AddSingleton<ILabelOverrideRepository, DbLabelOverrideRepository>();
-            services.AddSingleton<IShipmentRepository, DbShipmentRepository>();
-            services.AddSingleton<IShipmentSearch, ShipmentSearch>();
-            services.AddSingleton<IShipmentAlerts, ShipmentAlerts>();
-            services.AddSingleton<ILoadRepository, DbLoadRepository>();
+            services.AddScoped<DbHistoryRepository>();
+            services.AddScoped<IHistoryRepository>(provider => provider.GetRequiredService<DbHistoryRepository>());
+            services.AddScoped<IHistorySearch>(provider => provider.GetRequiredService<DbHistoryRepository>());
+            services.AddScoped<IArrivalRepository, DbArrivalRepository>();
+            services.AddScoped<IArrivalSearch, ArrivalSearch>();
+            services.AddScoped<IWarehouseRepository, DbWarehouseRepository>();
+            services.AddScoped<IPickRepository, DbPickRepository>();
+            services.AddScoped<IOrderRepository, DbOrderRepository>();
+            services.AddScoped<IOrderSearch, OrderSearch>();
+            services.AddScoped<IPlanRepository, DbPlanRepository>();
+            services.AddScoped<IDashboardLayoutStore, DbDashboardLayoutStore>();
+            services.AddScoped<ILabelOverrideRepository, DbLabelOverrideRepository>();
+            services.AddScoped<IShipmentRepository, DbShipmentRepository>();
+            services.AddScoped<IShipmentSearch, ShipmentSearch>();
+            services.AddScoped<IShipmentAlerts, ShipmentAlerts>();
+            services.AddScoped<ILoadRepository, DbLoadRepository>();
 
             services.AddRouting();
             services.AddCarriers();
+            services.AddHealthChecks().AddDbContextCheck<LogisticsDbContext>(tags: [DatabaseReady]);
             services.AddHostedService<ShipmentTracking>(); // pornește doar cu aplicația, nu la o comandă
 
             return services;
@@ -104,7 +106,7 @@ public static class InfrastructureServices
         /// <summary>Distanțele și drumurile: serverul de rutare (OSRM), cu cache în bază.</summary>
         private void AddRouting()
         {
-            services.AddSingleton<IRoadCache, DbRoadCache>();
+            services.AddScoped<IRoadCache, DbRoadCache>();
             services.AddHttpClient(OsrmClient, client => client.Timeout = TimeSpan.FromSeconds(20))
                 .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(2) });
             services.AddTransient<IRoadNetwork>(provider => new OsrmRoads(

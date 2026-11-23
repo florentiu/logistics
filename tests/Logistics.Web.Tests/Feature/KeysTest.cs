@@ -4,12 +4,12 @@ using Logistics.Domain.Shared;
 using Logistics.Infrastructure.Keys;
 using Logistics.Web.Tests.Support;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Options;
-using Npgsql;
 
 namespace Logistics.Web.Tests.Feature;
 
@@ -29,46 +29,45 @@ public sealed class KeysTest(TestDatabase database) : IAsyncLifetime
     public async Task SecretsAreStoredProtectedAndComeBack()
     {
         await using var app = new TestApp();
-        var secrets = Secrets(app);
 
-        await secrets.SetAsync("innoship.curier", "cheie-secreta");
-        await secrets.SetAsync("webhook.innoship", "token-webhook");
+        await SetSecretAsync(app, "innoship.curier", "cheie-secreta");
+        await SetSecretAsync(app, "webhook.innoship", "token-webhook");
 
-        Assert.Equal("cheie-secreta", await secrets.GetAsync("innoship.curier"));
-        Assert.Equal("token-webhook", await secrets.GetAsync("webhook.innoship"));
-        Assert.Null(await secrets.GetAsync("innoship.platforma"));
+        Assert.Equal("cheie-secreta", await SecretAsync(app, "innoship.curier"));
+        Assert.Equal("token-webhook", await SecretAsync(app, "webhook.innoship"));
+        Assert.Null(await SecretAsync(app, "innoship.platforma"));
 
-        var stored = await database.ValueAsync<string>("SELECT value FROM secrets WHERE name = 'innoship.curier'");
+        var stored = await database.QueryAsync(db => db.Secrets.Where(s => s.Name == "innoship.curier").Select(s => s.Value).SingleAsync());
         Assert.DoesNotContain("cheie-secreta", stored, StringComparison.Ordinal);
 
-        await secrets.SetAsync("innoship.curier", null);
-        await secrets.SetAsync("webhook.innoship", "");
-        Assert.Null(await secrets.GetAsync("innoship.curier"));
-        Assert.Null(await secrets.GetAsync("webhook.innoship"));
-        Assert.Equal(0, await database.ValueAsync<int>("SELECT count(*) FROM secrets"));
+        await SetSecretAsync(app, "innoship.curier", null);
+        await SetSecretAsync(app, "webhook.innoship", "");
+        Assert.Null(await SecretAsync(app, "innoship.curier"));
+        Assert.Null(await SecretAsync(app, "webhook.innoship"));
+        Assert.Equal(0, await database.QueryAsync(db => db.Secrets.CountAsync()));
     }
 
     [Fact]
     public async Task ASecretMovedToAnotherNameCannotBeRead()
     {
         await using var app = new TestApp();
-        await Secrets(app).SetAsync("innoship.curier", "cheie-secreta");
-        await Secrets(app).SetAsync("innoship.platforma", "alta-cheie");
+        await SetSecretAsync(app, "innoship.curier", "cheie-secreta");
+        await SetSecretAsync(app, "innoship.platforma", "alta-cheie");
 
-        await database.ExecuteAsync("UPDATE secrets SET value = (SELECT value FROM secrets WHERE name = 'innoship.curier') WHERE name = 'innoship.platforma'");
+        // valoarea protejată a altui secret, copiată sub numele acesta
+        var moved = await database.QueryAsync(db => db.Secrets.Where(s => s.Name == "innoship.curier").Select(s => s.Value).SingleAsync());
+        await database.ChangeAsync(db => db.Secrets.Where(s => s.Name == "innoship.platforma").ExecuteUpdateAsync(set => set.SetProperty(s => s.Value, moved)));
 
-        Assert.Null(await Secrets(app).GetAsync("innoship.platforma"));
+        Assert.Null(await SecretAsync(app, "innoship.platforma"));
     }
 
     [Fact]
     public async Task TheKeysAreInTheDatabaseEncryptedWithTheCertificate()
     {
         await using var app = new TestApp();
-        await Secrets(app).SetAsync("innoship.curier", "cheie-secreta");
+        await SetSecretAsync(app, "innoship.curier", "cheie-secreta");
 
-        var keys = await database.RowsAsync("SELECT xml FROM data_protection_keys");
-        Assert.Single(keys);
-        var xml = keys[0]!["xml"]!.GetValue<string>();
+        var xml = Assert.Single(await database.QueryAsync(db => db.DataProtectionKeys.Select(k => k.Xml).ToListAsync()));
         Assert.Contains("EncryptedXmlDecryptor", xml, StringComparison.Ordinal);
         Assert.Contains("<X509Certificate>", xml, StringComparison.Ordinal);
         Assert.DoesNotContain("<masterKey", xml, StringComparison.Ordinal); // cheia nu stă în clar
@@ -79,16 +78,16 @@ public sealed class KeysTest(TestDatabase database) : IAsyncLifetime
     {
         await using var first = new TestApp();
         await first.AddUsersAsync();
-        await Secrets(first).SetAsync("innoship.curier", "cheie-secreta");
+        await SetSecretAsync(first, "innoship.curier", "cheie-secreta");
         using var browser = first.Browser();
         await browser.LoginAsync("admin@example.com");
 
         await using var restarted = new TestApp(); // aplicația repornită, sau a doua instanță
         using var same = browser.MovedTo(restarted);
 
-        Assert.Equal("cheie-secreta", await Secrets(restarted).GetAsync("innoship.curier"));
+        Assert.Equal("cheie-secreta", await SecretAsync(restarted, "innoship.curier"));
         Assert.Equal("admin@example.com admin", await (await same.GetAsync("/test/whoami")).Content.ReadAsStringAsync());
-        Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*) FROM data_protection_keys")); // aceeași cheie
+        Assert.Equal(1, await database.QueryAsync(db => db.DataProtectionKeys.CountAsync())); // aceeași cheie
     }
 
     [Fact]
@@ -96,18 +95,18 @@ public sealed class KeysTest(TestDatabase database) : IAsyncLifetime
     {
         await using var first = new TestApp();
         await first.AddUsersAsync();
-        await Secrets(first).SetAsync("innoship.curier", "cheie-secreta");
+        await SetSecretAsync(first, "innoship.curier", "cheie-secreta");
         using var browser = first.Browser();
         await browser.LoginAsync("admin@example.com");
 
         await using var changed = new TestApp(TestCertificate.OtherPath);
         using var same = browser.MovedTo(changed);
 
-        Assert.Null(await Secrets(changed).GetAsync("innoship.curier")); // trebuie pus din nou
+        Assert.Null(await SecretAsync(changed, "innoship.curier")); // trebuie pus din nou
         Assert.StartsWith("/login", (await same.GetAsync("/test/whoami")).RedirectsTo, StringComparison.Ordinal);
 
-        await Secrets(changed).SetAsync("innoship.curier", "cheie-noua");
-        Assert.Equal("cheie-noua", await Secrets(changed).GetAsync("innoship.curier"));
+        await SetSecretAsync(changed, "innoship.curier", "cheie-noua");
+        Assert.Equal("cheie-noua", await SecretAsync(changed, "innoship.curier"));
     }
 
     [Fact]
@@ -128,7 +127,6 @@ public sealed class KeysTest(TestDatabase database) : IAsyncLifetime
 
         // migrate pornește fără certificat, dar o comandă care are nevoie de chei nu le poate folosi
         var services = new ServiceCollection().AddLogging();
-        services.AddSingleton(NpgsqlDataSource.Create(TestDatabase.ConnectionString));
         services.AddKeys(configuration, production, command: true);
         using var provider = services.BuildServiceProvider();
         var encryptor = provider.GetRequiredService<IOptions<KeyManagementOptions>>().Value.XmlEncryptor!;
@@ -141,9 +139,9 @@ public sealed class KeysTest(TestDatabase database) : IAsyncLifetime
     public async Task InDevelopmentTheAppStartsWithoutACertificate()
     {
         await using var app = new TestApp(certificate: null, environment: "Development");
-        await Secrets(app).SetAsync("innoship.curier", "cheie-secreta");
+        await SetSecretAsync(app, "innoship.curier", "cheie-secreta");
 
-        Assert.Equal("cheie-secreta", await Secrets(app).GetAsync("innoship.curier"));
+        Assert.Equal("cheie-secreta", await SecretAsync(app, "innoship.curier"));
     }
 
     [Fact]
@@ -170,5 +168,18 @@ public sealed class KeysTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync(new Uri("/health/ready", UriKind.Relative))).StatusCode);
     }
 
-    private static ISecrets Secrets(TestApp app) => app.Services.GetRequiredService<ISecrets>();
+    /// <summary>Un secret citit ca într-o cerere a aplicației (cu scope-ul ei).</summary>
+    private static async Task<string?> SecretAsync(TestApp app, string name)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+
+        return await scope.ServiceProvider.GetRequiredService<ISecrets>().GetAsync(name);
+    }
+
+    /// <summary>Un secret pus ca într-o cerere a aplicației (cu scope-ul ei).</summary>
+    private static async Task SetSecretAsync(TestApp app, string name, string? value)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ISecrets>().SetAsync(name, value);
+    }
 }

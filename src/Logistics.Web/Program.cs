@@ -26,7 +26,6 @@ builder.Services.AddControllersWithViews(options =>
 });
 // erorile API-ului: application/problem+json (RFC 9457)
 builder.Services.AddProblemDetails();
-builder.Services.AddHealthChecks().AddNpgSql(tags: [HealthEndpoints.Ready]);
 
 var app = builder.Build();
 
@@ -43,15 +42,9 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// /health/live: aplicația răspunde; /health/ready: și baza de date răspunde
+// /health/live: aplicația răspunde; /health/ready: și baza de date răspunde (verificarea e în AddInfrastructure)
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
-app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains(HealthEndpoints.Ready) }).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains(InfrastructureServices.DatabaseReady) }).AllowAnonymous();
 app.MapControllers();
 
 await app.RunAsync().ConfigureAwait(false);
-
-internal static class HealthEndpoints
-{
-    /// <summary>Verificările care trebuie să treacă pentru <c>/health/ready</c> (baza de date).</summary>
-    public const string Ready = "ready";
-}

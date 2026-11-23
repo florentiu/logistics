@@ -1,6 +1,9 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using Logistics.Domain.Shared;
+using Logistics.Infrastructure.History;
 using Logistics.Web.Tests.Support;
+using Microsoft.EntityFrameworkCore;
 
 namespace Logistics.Web.Tests.Feature;
 
@@ -63,17 +66,19 @@ public sealed class ParcelsApiTest(TestDatabase database) : IAsyncLifetime
         await browser.JsonAsync(HttpMethod.Post, "/api/plan/moves", new JsonObject { ["orders"] = new JsonArray(order), ["target"] = "vehicle:v2" });
         await browser.JsonAsync(HttpMethod.Put, $"/api/parcels/{order}/1", new JsonObject { ["fields"] = new JsonObject { ["notes"] = "Fragil" } });
 
-        var user = await database.ValueAsync<long>("SELECT id FROM users WHERE email = 'dispecer@example.com'");
+        var user = await database.QueryAsync(db => db.Users.Where(account => account.Email == "dispecer@example.com").Select(account => account.Id).SingleAsync());
         Assert.Equal(
             $$$"""[{"at":"2026-11-18 17:00:00","user_id":{{{user}}},"user_name":"Ana Test","action":"plan.move","subject":"{{{order}}}"},{"at":"2026-11-18 17:00:00","user_id":{{{user}}},"user_name":"Ana Test","action":"label.corrected","subject":"{{{order}}}-01"}]""",
-            (await database.RowsAsync("SELECT at, user_id, user_name, action, subject FROM history ORDER BY id")).ToJsonString());
+            (await database.RowsAsync(db => db.History.OrderBy(entry => entry.Id).Select(entry => new { entry.At, entry.UserId, entry.UserName, entry.Action, entry.Subject }))).ToJsonString());
 
-        await database.ExecuteAsync(
-            """
-            INSERT INTO history (at, user_name, action, subject, details) VALUES
-              ('2026-11-18 17:01+02', 'Sistem', 'action.removed', 'VECHE-1', '{}'),
-              ('2026-11-18 17:02+02', 'Sistem', 'plan.move', 'VECHE-2', 'null')
-            """);
+        await database.ChangeAsync(db =>
+        {
+            db.History.AddRange(
+                new HistoryRow { At = RomanianClock.At(new DateTime(2026, 11, 18, 17, 1, 0)), UserName = "Sistem", Action = "action.removed", Subject = "VECHE-1", Details = "{}" },
+                new HistoryRow { At = RomanianClock.At(new DateTime(2026, 11, 18, 17, 2, 0)), UserName = "Sistem", Action = "plan.move", Subject = "VECHE-2", Details = "null" });
+
+            return Task.CompletedTask;
+        });
 
         // Cele mai noi întâi, pe ziua de azi. Intrările din formate vechi nu intră în numărătoare.
         var page = await PageAsync("/history");

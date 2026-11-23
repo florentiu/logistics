@@ -1,16 +1,17 @@
+using System.Data.Common;
 using System.Globalization;
 using Logistics.Domain.Loading;
 using Logistics.Domain.Orders;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
 using Logistics.Web.Tests.Support;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 
 namespace Logistics.Web.Tests.Integration;
 
 /// <summary>
-/// Depozitul cu mai mulți oameni deodată, pe PostgreSQL, cu serviciile legate ca în aplicație
+/// Depozitul cu mai mulți oameni deodată, pe baza de test, cu serviciile legate ca în aplicație
 /// (fiecare pas în scope-ul lui, ca două cereri). Testul ține stocul ocupat
 /// (<see cref="TestDatabase.HoldStockAsync"/>) cât pornesc doi pași, ca să stea amândoi la rând,
 /// apoi le dă drumul: ordinea o hotărăște testul, nu norocul.
@@ -68,8 +69,8 @@ public sealed class StockConcurrencyTest(TestDatabase database) : IAsyncLifetime
 
         Assert.Equal([Done, ChangedMeanwhile], (await Task.WhenAll(first, second)).Order(StringComparer.Ordinal));
         Assert.Equal((6.0m, 4.0m), (await QuantityAtAsync("A-01-1"), await QuantityAtAsync(Location.DispatchCode)));
-        Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*)::int FROM stock_moves WHERE kind = 'pick'"));
-        Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*)::int FROM history WHERE action = 'pick.done'"));
+        Assert.Equal(1, await database.QueryAsync(db => db.StockMoves.CountAsync(move => move.Kind == "pick")));
+        Assert.Equal(1, await database.QueryAsync(db => db.History.CountAsync(row => row.Action == "pick.done")));
     }
 
     [Fact]
@@ -84,13 +85,13 @@ public sealed class StockConcurrencyTest(TestDatabase database) : IAsyncLifetime
             first = OutcomeAsync(() => Service<PickingService>().PrepareAsync(orders[0]));
             second = OutcomeAsync(() => Service<PickingService>().PrepareAsync(orders[1]));
             await database.WaitingForStockAsync(2); // stocul se ține înainte să se vadă ce e promis
-            Assert.Equal(0, await database.ValueAsync<int>("SELECT count(*)::int FROM picks"));
+            Assert.Equal(0, await database.QueryAsync(db => db.Picks.CountAsync()));
         }
 
         Assert.Equal([Done, Done], await Task.WhenAll(first, second));
         // pe raft sunt 10: 8 uneia, 2 celeilalte; restul de 6 e lipsă, nu promis de două ori
-        Assert.Equal(10.0m, await database.ValueAsync<decimal>("SELECT SUM(quantity) FROM pick_lines WHERE location = 'A-01-1'"));
-        Assert.Equal(6.0m, await database.ValueAsync<decimal>("SELECT SUM(quantity) FROM pick_lines WHERE location IS NULL"));
+        Assert.Equal(10.0m, await database.QueryAsync(db => db.PickLines.Where(line => line.Location == "A-01-1").SumAsync(line => line.Quantity)));
+        Assert.Equal(6.0m, await database.QueryAsync(db => db.PickLines.Where(line => line.Location == null).SumAsync(line => line.Quantity)));
     }
 
     [Fact]
@@ -131,9 +132,9 @@ public sealed class StockConcurrencyTest(TestDatabase database) : IAsyncLifetime
         Assert.Matches("^Comanda \\S+ e „Încărcată”: se încarcă doar după culegere\\.$", outcomes[0]);
         Assert.Equal(Done, outcomes[1]);
         Assert.Equal(0.0m, await QuantityAtAsync(Location.DispatchCode));
-        Assert.Equal(2, await database.ValueAsync<int>("SELECT count(*)::int FROM stock_moves WHERE kind = 'dispatch'"));
-        Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*)::int FROM loads"));
-        Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*)::int FROM history WHERE action = 'load.done'"));
+        Assert.Equal(2, await database.QueryAsync(db => db.StockMoves.CountAsync(move => move.Kind == "dispatch")));
+        Assert.Equal(1, await database.QueryAsync(db => db.Loads.CountAsync()));
+        Assert.Equal(1, await database.QueryAsync(db => db.History.CountAsync(row => row.Action == "load.done")));
     }
 
     [Fact]
@@ -145,11 +146,11 @@ public sealed class StockConcurrencyTest(TestDatabase database) : IAsyncLifetime
             new StockMove(At("2026-11-18 12:00:00"), MoveKind.Pick, "SKU-1", "Tricouri din bumbac", "BUC", 12, "A-01-1", Location.DispatchCode, "CMD-1", "Ana Test")));
         Assert.Equal("Pe A-01-1 sunt doar 10 BUC de Tricouri din bumbac: nu se pot scoate 12.", refused.Message);
         Assert.Equal((10.0m, 0.0m), (await QuantityAtAsync("A-01-1"), await QuantityAtAsync(Location.DispatchCode)));
-        Assert.Equal(2, await database.ValueAsync<int>("SELECT count(*)::int FROM stock_moves")); // doar intrarea și depozitarea
+        Assert.Equal(2, await database.QueryAsync(db => db.StockMoves.CountAsync())); // doar intrarea și depozitarea
 
-        // și baza, sub aplicație
-        var check = await Assert.ThrowsAsync<PostgresException>(() => database.ExecuteAsync("UPDATE stock SET quantity = 0 WHERE location = 'A-01-1'"));
-        Assert.Equal(PostgresErrorCodes.CheckViolation, check.SqlState);
+        // și baza, sub aplicație: regula ei (cantitatea e pozitivă)
+        await Assert.ThrowsAnyAsync<DbException>(() => database.ChangeAsync(db => db.Stock.Where(lot => lot.Location == "A-01-1").ExecuteUpdateAsync(set => set.SetProperty(lot => lot.Quantity, 0m))));
+        Assert.Equal(10.0m, await QuantityAtAsync("A-01-1"));
     }
 
     [Fact]
@@ -164,8 +165,11 @@ public sealed class StockConcurrencyTest(TestDatabase database) : IAsyncLifetime
             return true;
         });
 
-        Assert.Equal(0, await database.ValueAsync<int>( // s-au dus la commit
-            "SELECT count(*)::int FROM pg_locks WHERE locktype = 'advisory' AND database = (SELECT oid FROM pg_database WHERE datname = current_database())"));
+        // s-au dus la commit: alt caz de utilizare le ia pe loc
+        foreach (var product in new[] { "SKU-1", "SKU-2" })
+        {
+            await using var held = await database.HoldStockAsync(product).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        }
     }
 
     [Fact]
@@ -226,15 +230,12 @@ public sealed class StockConcurrencyTest(TestDatabase database) : IAsyncLifetime
     private async Task<List<Order>> OrdersAsync(params decimal[] quantities)
     {
         await database.LoadFixtureAsync();
-        var numbers = (await database.RowsAsync("SELECT number FROM orders ORDER BY received_at DESC LIMIT @count", new { count = quantities.Length }))
-            .Select(r => r!["number"]!.GetValue<string>())
-            .ToList();
+        var numbers = await database.QueryAsync(db => db.Orders.OrderByDescending(order => order.ReceivedAt).Take(quantities.Length).Select(order => order.Number).ToListAsync());
         var orders = new List<Order>();
         foreach (var (number, quantity) in numbers.Zip(quantities))
         {
-            await database.ExecuteAsync(
-                "UPDATE orders SET lines = @lines::json WHERE number = @number",
-                new { number, lines = $$"""[{"sku":"SKU-1","name":"Tricouri din bumbac","qty":{{quantity.ToString(CultureInfo.InvariantCulture)}}}]""" });
+            var lines = $$"""[{"sku":"SKU-1","name":"Tricouri din bumbac","qty":{{quantity.ToString(CultureInfo.InvariantCulture)}}}]""";
+            await database.ChangeAsync(db => db.Orders.Where(order => order.Number == number).ExecuteUpdateAsync(set => set.SetProperty(order => order.Lines, lines)));
             orders.Add(await app.Services.GetRequiredService<IOrderRepository>().FindAsync(number) ?? throw new InvalidOperationException($"Lipsește comanda {number}."));
         }
 
@@ -242,5 +243,5 @@ public sealed class StockConcurrencyTest(TestDatabase database) : IAsyncLifetime
     }
 
     private Task<decimal> QuantityAtAsync(string location) =>
-        database.ValueAsync<decimal>("SELECT COALESCE(SUM(quantity), 0) FROM stock WHERE location = @location", new { location });
+        database.QueryAsync(db => db.Stock.Where(lot => lot.Location == location).SumAsync(lot => lot.Quantity));
 }

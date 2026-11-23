@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using Logistics.Web.Tests.Support;
+using Microsoft.EntityFrameworkCore;
 
 namespace Logistics.Web.Tests.Feature;
 
@@ -34,14 +35,14 @@ public sealed class ShipmentsTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task ConfirmingThePlanMakesTheShipments()
     {
-        Assert.Equal(0, await database.ValueAsync<int>("SELECT count(*) FROM shipments"));
+        Assert.Equal(0, await database.QueryAsync(db => db.Shipments.CountAsync()));
         Assert.Contains("Nicio expediere încă.", await PageAsync("/shipments"), StringComparison.Ordinal);
 
         var couriers = await ConfirmPlanAsync(browser);
 
         Assert.True(couriers > 0);
-        Assert.Equal(couriers, await database.ValueAsync<int>("SELECT count(*) FROM shipments WHERE status = 'ready'"));
-        Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*) FROM history WHERE action = 'shipment.created'"));
+        Assert.Equal(couriers, await database.QueryAsync(db => db.Shipments.CountAsync(s => s.Status == "ready")));
+        Assert.Equal(1, await database.QueryAsync(db => db.History.CountAsync(h => h.Action == "shipment.created")));
 
         // meniul stărilor: toate, câte sunt de expediat, niciuna cu AWB
         var page = await PageAsync("/shipments");
@@ -53,8 +54,8 @@ public sealed class ShipmentsTest(TestDatabase database) : IAsyncLifetime
     public async Task AwbAndStatusFollowTheAllowedPaths()
     {
         await ConfirmPlanAsync(browser);
-        var first = (await database.RowsAsync("SELECT id, order_number FROM shipments ORDER BY id LIMIT 1"))[0]!;
-        var (id, order) = (first["id"]!.GetValue<long>(), first["order_number"]!.GetValue<string>());
+        var first = await database.QueryAsync(db => db.Shipments.OrderBy(s => s.Id).Select(s => new { s.Id, s.OrderNumber }).FirstAsync());
+        var (id, order) = (first.Id, first.OrderNumber);
 
         Assert.Equal("Din „De expediat” nu se poate trece în „Livrată”.", await RefusedAsync(HttpMethod.Post, $"/api/shipments/{id}/status", new JsonObject { ["status"] = "delivered" }));
         await RefusedAsync(HttpMethod.Put, $"/api/shipments/{id}/awb", new JsonObject { ["awb"] = "x" });
@@ -76,7 +77,7 @@ public sealed class ShipmentsTest(TestDatabase database) : IAsyncLifetime
 
         Assert.Equal(
             """[{"action":"shipment.booked","user_name":"Ana Test"},{"action":"shipment.status","user_name":"Ana Test"}]""",
-            (await database.RowsAsync("SELECT action, user_name FROM history WHERE subject = @order ORDER BY id", new { order })).ToJsonString());
+            (await database.RowsAsync(db => db.History.Where(h => h.Subject == order).OrderBy(h => h.Id).Select(h => new { h.Action, h.UserName }))).ToJsonString());
 
         // „De rezolvat”: problema, cu nota ei
         var problem = (await browser.JsonAsync(HttpMethod.Get, "/api/attention")).Body!["items"]!.AsArray().Single(i => i!["key"]!.GetValue<string>() == "shipping.issue")!;
@@ -91,9 +92,12 @@ public sealed class ShipmentsTest(TestDatabase database) : IAsyncLifetime
     public async Task TheListShowsEachShipmentAndWhatCanBeDoneWithIt()
     {
         await ConfirmPlanAsync(browser);
-        var first = (await database.RowsAsync("SELECT s.id, s.order_number, s.carrier_id, o.client, o.city, o.county, s.parcels FROM shipments s JOIN orders o ON o.number = s.order_number ORDER BY s.updated_at DESC, s.id DESC LIMIT 1"))[0]!;
-        var (id, order, carrierId) = (first["id"]!.GetValue<long>(), first["order_number"]!.GetValue<string>(), first["carrier_id"]!.GetValue<string>());
-        var total = await database.ValueAsync<int>("SELECT count(*) FROM shipments");
+        var first = await database.QueryAsync(db => db.Shipments
+            .Join(db.Orders, s => s.OrderNumber, o => o.Number, (s, o) => new { s.Id, s.OrderNumber, s.CarrierId, o.Client, o.City, o.County, s.Parcels, s.UpdatedAt })
+            .OrderByDescending(r => r.UpdatedAt).ThenByDescending(r => r.Id)
+            .FirstAsync());
+        var (id, order, carrierId) = (first.Id, first.OrderNumber, first.CarrierId);
+        var total = await database.QueryAsync(db => db.Shipments.CountAsync());
 
         var page = await PageAsync("/shipments");
         Assert.Contains("<title>Expedieri · Logistics</title>", page, StringComparison.Ordinal);
@@ -101,10 +105,10 @@ public sealed class ShipmentsTest(TestDatabase database) : IAsyncLifetime
         Assert.DoesNotContain("data-action=\"track\"", page, StringComparison.Ordinal); // niciun transportator cu integrare
         var row = Row(page, order);
         Assert.Contains($"<tr data-shipment=\"{id}\" data-order=\"{order}\">", row, StringComparison.Ordinal);
-        Assert.Contains($"<td class=\"d-none d-sm-table-cell\"><span class=\"cell-clip\" title=\"{first["client"]}\">{first["client"]}</span></td>", row, StringComparison.Ordinal);
-        Assert.Contains($"<td class=\"d-none d-sm-table-cell\"><span class=\"cell-clip is-short\" title=\"{first["city"]}, {first["county"]}\">{first["city"]}, {first["county"]}</span></td>", row, StringComparison.Ordinal);
+        Assert.Contains($"<td class=\"d-none d-sm-table-cell\"><span class=\"cell-clip\" title=\"{first.Client}\">{first.Client}</span></td>", row, StringComparison.Ordinal);
+        Assert.Contains($"<td class=\"d-none d-sm-table-cell\"><span class=\"cell-clip is-short\" title=\"{first.City}, {first.County}\">{first.City}, {first.County}</span></td>", row, StringComparison.Ordinal);
         Assert.Contains("<span class=\"badge method-badge lane-carrier-", row, StringComparison.Ordinal);
-        Assert.Contains($"<td class=\"num\">{first["parcels"]}</td>", row, StringComparison.Ordinal);
+        Assert.Contains($"<td class=\"num\">{first.Parcels}</td>", row, StringComparison.Ordinal);
         Assert.Matches("<td class=\"mono\">\\s*—\\s*</td>", row); // fără AWB
         Assert.Contains("<span class=\"status-chip\"><span class=\"statusbar-dot\" aria-hidden=\"true\"></span>De expediat</span>", row, StringComparison.Ordinal);
         Assert.Contains("data-action=\"awb\" title=\"Pune AWB-ul de la transportator\">AWB</button>", row, StringComparison.Ordinal); // de mână
@@ -129,15 +133,15 @@ public sealed class ShipmentsTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("<option value=\"booked\" selected=\"selected\">AWB generat", await PageAsync("/shipments?status=booked"), StringComparison.Ordinal);
         var byCarrier = await PageAsync($"/shipments?carrier={carrierId}");
         Assert.Contains($"<option value=\"{carrierId}\" selected=\"selected\">", byCarrier, StringComparison.Ordinal);
-        Assert.Equal(await database.ValueAsync<int>("SELECT count(*) FROM shipments WHERE carrier_id = @carrierId", new { carrierId }), Orders(byCarrier).Count);
+        Assert.Equal(await database.QueryAsync(db => db.Shipments.CountAsync(s => s.CarrierId == carrierId)), Orders(byCarrier).Count);
         Assert.Equal(total, Orders(await PageAsync("/shipments?carrier=nimeni")).Count);
         Assert.Contains("href=\"/shipments?status=booked&amp;q=gls\"", await PageAsync("/shipments?q=gls"), StringComparison.Ordinal); // meniul păstrează căutarea
         var filtered = await PageAsync($"/shipments?status=booked&q=gls&carrier={carrierId}&page=2");
         Assert.Contains("href=\"/shipments?status=booked\">Resetează filtrele</a>", filtered, StringComparison.Ordinal);
 
         // o comandă ștearsă: fără client și localitate; o stare necunoscută e „Anulată”
-        await database.ExecuteAsync("DELETE FROM orders WHERE number = @order", new { order });
-        await database.ExecuteAsync("UPDATE shipments SET status = 'pierduta' WHERE id = @id", new { id });
+        await database.ChangeAsync(db => db.Orders.Where(o => o.Number == order).ExecuteDeleteAsync());
+        await database.ChangeAsync(db => db.Shipments.Where(s => s.Id == id).ExecuteUpdateAsync(set => set.SetProperty(s => s.Status, "pierduta")));
         var orphan = Row(await PageAsync("/shipments"), order);
         Assert.Contains("<td class=\"d-none d-sm-table-cell\"><span class=\"cell-clip\" title=\"\">—</span></td>", orphan, StringComparison.Ordinal);
         Assert.Contains("<td class=\"d-none d-sm-table-cell\"><span class=\"cell-clip is-short\" title=\"\">—</span></td>", orphan, StringComparison.Ordinal);

@@ -7,22 +7,19 @@ namespace Logistics.Infrastructure.Shipping;
 /// Expedierile (shipments) și pașii lor (shipment_events). Un rând cu o stare pe care aplicația
 /// n-o cunoaște se lasă deoparte.
 /// </summary>
-internal sealed class DbShipmentRepository(Database database) : IShipmentRepository
+internal sealed class DbShipmentRepository(LogisticsDbContext context) : IShipmentRepository
 {
-    public async Task<Shipment?> FindAsync(int id, CancellationToken cancellationToken = default)
-    {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var row = await db.FirstOrDefaultAsync<ShipmentRecord>("SELECT * FROM shipments WHERE id = @id", new { id }).ConfigureAwait(false);
-
-        return row?.ToShipment();
-    }
+    public async Task<Shipment?> FindAsync(int id, CancellationToken cancellationToken = default) =>
+        (await context.Shipments.FirstOrDefaultAsync(shipment => shipment.Id == id, cancellationToken).ConfigureAwait(false))?.ToShipment();
 
     public async Task<IReadOnlyDictionary<string, Shipment>> ActiveForAsync(IReadOnlyCollection<string> orderNumbers, CancellationToken cancellationToken = default)
     {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.QueryAsync<ShipmentRecord>(
-            "SELECT * FROM shipments WHERE order_number = ANY(@numbers) AND status <> @cancelled ORDER BY id",
-            new { numbers = orderNumbers.ToArray(), cancelled = ShipmentStatus.Cancelled.Value }).ConfigureAwait(false);
+        var numbers = orderNumbers.ToList();
+        var cancelled = ShipmentStatus.Cancelled.Value;
+        var rows = await context.Shipments
+            .Where(shipment => numbers.Contains(shipment.OrderNumber) && shipment.Status != cancelled)
+            .OrderBy(shipment => shipment.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
 
         var found = new OrderedDictionary<string, Shipment>();
         foreach (var shipment in rows.Select(row => row.ToShipment()).OfType<Shipment>())
@@ -33,130 +30,74 @@ internal sealed class DbShipmentRepository(Database database) : IShipmentReposit
         return found;
     }
 
-    public async Task<Shipment?> FindByAwbAsync(string awb, CancellationToken cancellationToken = default)
-    {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var row = await db.FirstOrDefaultAsync<ShipmentRecord>("SELECT * FROM shipments WHERE awb = @awb ORDER BY id DESC LIMIT 1", new { awb }).ConfigureAwait(false);
-
-        return row?.ToShipment();
-    }
+    public async Task<Shipment?> FindByAwbAsync(string awb, CancellationToken cancellationToken = default) =>
+        (await context.Shipments
+            .Where(shipment => shipment.Awb == awb)
+            .OrderByDescending(shipment => shipment.Id)
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false))?.ToShipment();
 
     public async Task<IReadOnlyList<Shipment>> InProgressAsync(CancellationToken cancellationToken = default)
     {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.QueryAsync<ShipmentRecord>(
-            "SELECT * FROM shipments WHERE awb IS NOT NULL AND status <> ALL(@final) ORDER BY id",
-            new { final = Enum.GetValues<ShipmentStatus>().Where(s => s.IsFinal).Select(s => s.Value).ToArray() }).ConfigureAwait(false);
+        var final = Enum.GetValues<ShipmentStatus>().Where(status => status.IsFinal).Select(status => status.Value).ToList();
+        var rows = await context.Shipments
+            .Where(shipment => shipment.Awb != null && !final.Contains(shipment.Status))
+            .OrderBy(shipment => shipment.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
 
         return [.. rows.Select(row => row.ToShipment()).OfType<Shipment>()];
     }
 
     public async Task<Shipment> SaveAsync(Shipment shipment, CancellationToken cancellationToken = default)
     {
-        var row = new
-        {
-            id = shipment.Id,
-            orderNumber = shipment.OrderNumber,
-            planDate = shipment.PlanDate,
-            carrierId = shipment.CarrierId,
-            status = shipment.Status.Value,
-            awb = shipment.Awb,
-            parcels = shipment.Parcels,
-            createdAt = shipment.CreatedAt,
-            updatedAt = shipment.UpdatedAt,
-            trackingUrl = shipment.TrackingUrl,
-            externalRef = shipment.ExternalRef,
-            carrierRequest = shipment.Pending?.Kind.Value,
-            carrierRequestAt = shipment.Pending?.At,
-            carrierRequestBy = shipment.Pending?.By,
-            carrierRequestUnknown = shipment.Pending?.Unknown ?? false,
-            version = shipment.Version,
-        };
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         if (shipment.Id is not null)
         {
             // doar peste versiunea citită: altfel altcineva a salvat expedierea între timp
-            var updated = await db.ExecuteAsync(
-                """
-                UPDATE shipments SET order_number = @orderNumber, plan_date = @planDate, carrier_id = @carrierId, status = @status,
-                    awb = @awb, parcels = @parcels, created_at = @createdAt, updated_at = @updatedAt,
-                    tracking_url = @trackingUrl, external_ref = @externalRef,
-                    carrier_request = @carrierRequest, carrier_request_at = @carrierRequestAt, carrier_request_by = @carrierRequestBy,
-                    carrier_request_unknown = @carrierRequestUnknown, version = version + 1
-                WHERE id = @id AND version = @version
-                """,
-                row).ConfigureAwait(false);
-            if (updated == 0)
+            var saved = shipment with { Version = shipment.Version + 1 };
+            context.Shipments.Update(ShipmentRow.From(saved)).Property(row => row.Version).OriginalValue = shipment.Version;
+            try
+            {
+                await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (DbUpdateConcurrencyException)
             {
                 throw shipment.ChangedMeanwhile();
             }
 
-            return shipment with { Version = shipment.Version + 1 };
+            return saved;
         }
 
-        var id = await db.ValueAsync<long>(
-            """
-            INSERT INTO shipments (order_number, plan_date, carrier_id, status, awb, parcels, created_at, updated_at, tracking_url, external_ref,
-                carrier_request, carrier_request_at, carrier_request_by, carrier_request_unknown)
-            VALUES (@orderNumber, @planDate, @carrierId, @status, @awb, @parcels, @createdAt, @updatedAt, @trackingUrl, @externalRef,
-                @carrierRequest, @carrierRequestAt, @carrierRequestBy, @carrierRequestUnknown)
-            RETURNING id
-            """,
-            row).ConfigureAwait(false);
+        var added = ShipmentRow.From(shipment with { Version = 1 });
+        context.Shipments.Add(added);
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        return shipment with { Id = checked((int)id), Version = 1 };
+        return shipment with { Id = checked((int)added.Id), Version = 1 };
     }
 
     public async Task AddEventAsync(int shipmentId, ShipmentEvent shipmentEvent, CancellationToken cancellationToken = default)
     {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await db.ExecuteAsync(
-            "INSERT INTO shipment_events (shipment_id, at, status, note, source) VALUES (@shipmentId, @at, @status, @note, @source)",
-            new
-            {
-                shipmentId,
-                at = shipmentEvent.At,
-                status = shipmentEvent.Status.Value,
-                note = shipmentEvent.Note,
-                source = shipmentEvent.Source.Value,
-            }).ConfigureAwait(false);
+        context.ShipmentEvents.Add(ShipmentEventRow.From(shipmentId, shipmentEvent));
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<IReadOnlyList<ShipmentEvent>> EventsAsync(int shipmentId, CancellationToken cancellationToken = default)
-    {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.QueryAsync<(DateTimeOffset At, string Status, string Note, string Source)>(
-            "SELECT at, status, note, source FROM shipment_events WHERE shipment_id = @shipmentId ORDER BY id", new { shipmentId }).ConfigureAwait(false);
+    public async Task<IReadOnlyList<ShipmentEvent>> EventsAsync(int shipmentId, CancellationToken cancellationToken = default) =>
+        [.. (await context.ShipmentEvents.Where(step => step.ShipmentId == shipmentId).OrderBy(step => step.Id).ToListAsync(cancellationToken).ConfigureAwait(false))
+            .Select(row => row.ToEvent())
+            .OfType<ShipmentEvent>()];
 
-        List<ShipmentEvent> events = [];
+    public async Task<IReadOnlyDictionary<ShipmentStatus, int>> CountsAsync(CancellationToken cancellationToken = default)
+    {
+        var rows = await context.Shipments
+            .GroupBy(shipment => shipment.Status)
+            .Select(statuses => new { Status = statuses.Key, Count = statuses.Count() })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        // doar stările cunoscute
+        var counts = new Dictionary<ShipmentStatus, int>();
         foreach (var row in rows)
         {
             if (ShipmentStatus.TryFrom(row.Status) is { } status)
             {
-                events.Add(new ShipmentEvent(
-                    row.At,
-                    status,
-                    row.Note,
-                    // sursa doar se ține minte (nu se arată nicăieri): una necunoscută e „manual”
-                    ShipmentEventSource.TryFrom(row.Source) ?? ShipmentEventSource.Manual));
-            }
-        }
-
-        return events;
-    }
-
-    public async Task<IReadOnlyDictionary<ShipmentStatus, int>> CountsAsync(CancellationToken cancellationToken = default)
-    {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.QueryAsync<(string Status, int Count)>("SELECT status, COUNT(*)::int FROM shipments GROUP BY status").ConfigureAwait(false);
-
-        // doar stările cunoscute
-        var counts = new Dictionary<ShipmentStatus, int>();
-        foreach (var (name, count) in rows)
-        {
-            if (ShipmentStatus.TryFrom(name) is { } status)
-            {
-                counts[status] = count;
+                counts[status] = row.Count;
             }
         }
 

@@ -4,237 +4,96 @@ using Logistics.Infrastructure.Data;
 
 namespace Logistics.Infrastructure.Inbound;
 
-/// <summary>Sosirile (arrivals) și produsele lor (arrival_lines).</summary>
-internal sealed class DbArrivalRepository(Database database) : IArrivalRepository
+/// <summary>
+/// Sosirile (arrivals) și produsele lor (arrival_lines). O sosire cu o stare pe care aplicația
+/// n-o cunoaște se lasă deoparte.
+/// </summary>
+internal sealed class DbArrivalRepository(LogisticsDbContext context) : IArrivalRepository
 {
-    public async Task<Arrival?> FindAsync(int id, CancellationToken cancellationToken = default)
-    {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+    private IQueryable<ArrivalRow> Arrivals => context.Arrivals.Include(arrival => arrival.Lines);
 
-        return await FindAsync(db, id).ConfigureAwait(false);
-    }
+    public async Task<Arrival?> FindAsync(int id, CancellationToken cancellationToken = default) =>
+        (await ArrivalsAsync(Arrivals.Where(arrival => arrival.Id == id), cancellationToken).ConfigureAwait(false)) is [var found, ..] ? found : null;
 
-    public async Task<Arrival?> FindByNumberAsync(string number, CancellationToken cancellationToken = default)
-    {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+    public async Task<Arrival?> FindByNumberAsync(string number, CancellationToken cancellationToken = default) =>
+        (await ArrivalsAsync(Arrivals.Where(arrival => arrival.Number == number), cancellationToken).ConfigureAwait(false)) is [var first, ..] ? first : null;
 
-        return (await HydrateAsync(db, await db.QueryAsync<ArrivalRow>("SELECT * FROM arrivals WHERE number = @number", new { number }).ConfigureAwait(false)).ConfigureAwait(false))
-             is [var first, ..] ? first : null;
-    }
-
-    public async Task<IReadOnlyList<Arrival>> OfDayAsync(DateOnly date, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<Arrival>> OfDayAsync(DateOnly date, CancellationToken cancellationToken = default)
     {
         var (start, end) = RomanianClock.Day(date);
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.QueryAsync<ArrivalRow>(
-            "SELECT * FROM arrivals WHERE expected_at >= @start AND expected_at < @end ORDER BY expected_at, id",
-            new { start, end }).ConfigureAwait(false);
 
-        return await HydrateAsync(db, rows).ConfigureAwait(false);
+        return ArrivalsAsync(
+            Arrivals.Where(arrival => arrival.ExpectedAt >= start && arrival.ExpectedAt < end).OrderBy(arrival => arrival.ExpectedAt).ThenBy(arrival => arrival.Id),
+            cancellationToken);
     }
 
     public async Task<Arrival?> UnloadingAtAsync(int dock, CancellationToken cancellationToken = default)
     {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.QueryAsync<ArrivalRow>(
-            "SELECT * FROM arrivals WHERE dock = @dock AND status = @unloading",
-            new { dock, unloading = ArrivalStatus.Unloading.Value }).ConfigureAwait(false);
+        var unloading = ArrivalStatus.Unloading.Value;
 
-        return (await HydrateAsync(db, rows).ConfigureAwait(false)) is [var first, ..] ? first : null;
+        return (await ArrivalsAsync(Arrivals.Where(arrival => arrival.Dock == dock && arrival.Status == unloading), cancellationToken).ConfigureAwait(false))
+            is [var first, ..] ? first : null;
     }
 
-    public async Task<IReadOnlyList<Arrival>> WithOpenIssuesAsync(CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<Arrival>> UnloadingAsync(CancellationToken cancellationToken = default)
     {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var rows = await db.QueryAsync<ArrivalRow>(
-            """
-            SELECT * FROM arrivals
-            WHERE status = ANY(@done) AND resolved_at IS NULL
-              AND EXISTS (
-                SELECT 1 FROM arrival_lines
-                WHERE arrival_lines.arrival_id = arrivals.id
-                  AND (arrival_lines.received <> arrival_lines.expected OR arrival_lines.damaged > 0))
-            ORDER BY received_at, id
-            """,
-            new { done = new[] { ArrivalStatus.Received.Value, ArrivalStatus.Departed.Value } }).ConfigureAwait(false);
+        var unloading = ArrivalStatus.Unloading.Value;
 
-        return await HydrateAsync(db, rows).ConfigureAwait(false);
+        return ArrivalsAsync(Arrivals.Where(arrival => arrival.Dock != null && arrival.Status == unloading).OrderBy(arrival => arrival.Dock).ThenBy(arrival => arrival.Id), cancellationToken);
     }
 
-    public async Task<Arrival> SaveAsync(Arrival arrival, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<Arrival>> WithOpenIssuesAsync(CancellationToken cancellationToken = default)
     {
-        var row = new
-        {
-            id = arrival.Id,
-            number = arrival.Number,
-            supplier = arrival.Supplier,
-            supplierCui = arrival.SupplierCui,
-            expectedAt = arrival.ExpectedAt,
-            slotMinutes = arrival.SlotMinutes,
-            dock = arrival.Dock,
-            plate = arrival.Plate,
-            status = arrival.Status.Value,
-            announcedAt = arrival.AnnouncedAt,
-            arrivedAt = arrival.ArrivedAt,
-            dockedAt = arrival.DockedAt,
-            receivedAt = arrival.ReceivedAt,
-            departedAt = arrival.DepartedAt,
-            resolvedAt = arrival.ResolvedAt,
-            resolution = arrival.Resolution,
-        };
+        string[] done = [ArrivalStatus.Received.Value, ArrivalStatus.Departed.Value];
 
-        await using var db = await database.BeginAsync(cancellationToken).ConfigureAwait(false);
-        int id;
-        if (arrival.Id is { } existing)
-        {
-            id = existing;
-            await db.ExecuteAsync(
-                """
-                UPDATE arrivals SET number = @number, supplier = @supplier, supplier_cui = @supplierCui, expected_at = @expectedAt,
-                    slot_minutes = @slotMinutes, dock = @dock, plate = @plate, status = @status, announced_at = @announcedAt,
-                    arrived_at = @arrivedAt, docked_at = @dockedAt, received_at = @receivedAt, departed_at = @departedAt,
-                    resolved_at = @resolvedAt, resolution = @resolution
-                WHERE id = @id
-                """,
-                row).ConfigureAwait(false);
-            await db.ExecuteAsync("DELETE FROM arrival_lines WHERE arrival_id = @id", new { id }).ConfigureAwait(false);
-        }
-        else
-        {
-            id = checked((int)await db.ValueAsync<long>(
-                """
-                INSERT INTO arrivals (number, supplier, supplier_cui, expected_at, slot_minutes, dock, plate, status, announced_at,
-                    arrived_at, docked_at, received_at, departed_at, resolved_at, resolution)
-                VALUES (@number, @supplier, @supplierCui, @expectedAt, @slotMinutes, @dock, @plate, @status, @announcedAt,
-                    @arrivedAt, @dockedAt, @receivedAt, @departedAt, @resolvedAt, @resolution)
-                RETURNING id
-                """,
-                row).ConfigureAwait(false));
-        }
+        // recepționate, nerezolvate, cu un produs venit în altă cantitate sau deteriorat
+        return ArrivalsAsync(
+            Arrivals
+                .Where(arrival => done.Contains(arrival.Status) && arrival.ResolvedAt == null
+                    && arrival.Lines.Any(line => (line.Received != null && line.Received != line.Expected) || line.Damaged > 0))
+                .OrderBy(arrival => arrival.ReceivedAt)
+                .ThenBy(arrival => arrival.Id),
+            cancellationToken);
+    }
 
-        var lines = arrival.Lines;
-        await db.ExecuteAsync(
-            """
-            INSERT INTO arrival_lines (arrival_id, position, code, name, unit, expected, received, damaged)
-            SELECT @id, line.position, line.code, line.name, line.unit, line.expected, line.received, line.damaged
-            FROM unnest(@codes, @names, @units, @expected, @received, @damaged) WITH ORDINALITY AS line (code, name, unit, expected, received, damaged, position)
-            ORDER BY line.position
-            """,
-            new
+    public Task<Arrival> SaveAsync(Arrival arrival, CancellationToken cancellationToken = default) =>
+        context.WriteAsync(
+            async () =>
             {
-                id,
-                codes = lines.Select(l => l.Code).ToArray(),
-                names = lines.Select(l => l.Name).ToArray(),
-                units = lines.Select(l => l.Unit).ToArray(),
-                expected = lines.Select(l => l.Expected).ToArray(),
-                received = lines.Select(l => l.Received).ToArray(),
-                damaged = lines.Select(l => l.Damaged).ToArray(),
-            }).ConfigureAwait(false);
+                var row = ArrivalRow.From(arrival);
+                var lines = row.Lines;
+                row.Lines = [];
+                if (arrival.Id is { } id)
+                {
+                    context.Arrivals.Update(row);
+                    try
+                    {
+                        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                    }
+                    catch (DbUpdateConcurrencyException missing)
+                    {
+                        throw new ArrivalNotFoundException($"Sosirea {arrival.Number} nu mai există.", missing);
+                    }
+                    await context.ArrivalLines.Where(line => line.ArrivalId == id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+                }
+                else
+                {
+                    context.Arrivals.Add(row);
+                    await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                }
 
-        var saved = await FindAsync(db, id).ConfigureAwait(false) ?? throw new InvalidOperationException($"Sosirea {id} nu s-a salvat.");
-        await db.CommitAsync().ConfigureAwait(false);
+                foreach (var line in lines)
+                {
+                    line.ArrivalId = row.Id;
+                }
+                context.ArrivalLines.AddRange(lines);
+                await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        return saved;
-    }
+                return await FindAsync(checked((int)row.Id), cancellationToken).ConfigureAwait(false)
+                    ?? throw new InvalidOperationException($"Sosirea {row.Id} nu s-a salvat.");
+            },
+            cancellationToken);
 
-    private static async Task<Arrival?> FindAsync(DbSession db, int id) =>
-        (await HydrateAsync(db, await db.QueryAsync<ArrivalRow>("SELECT * FROM arrivals WHERE id = @id", new { id }).ConfigureAwait(false)).ConfigureAwait(false))
-             is [var first, ..] ? first : null;
-
-    private static async Task<IReadOnlyList<Arrival>> HydrateAsync(DbSession db, IReadOnlyList<ArrivalRow> rows)
-    {
-        if (rows.Count == 0)
-        {
-            return [];
-        }
-        var lines = (await db.QueryAsync<LineRow>(
-                "SELECT * FROM arrival_lines WHERE arrival_id = ANY(@ids) ORDER BY position",
-                new { ids = rows.Select(r => r.Id).ToArray() }).ConfigureAwait(false))
-            .ToLookup(
-                line => line.ArrivalId,
-                line => new ArrivalLine(line.Code, line.Name, line.Unit, line.Expected, line.Received, line.Damaged));
-
-        List<Arrival> arrivals = [];
-        foreach (var row in rows)
-        {
-            if (ArrivalStatus.TryFrom(row.Status) is not { } status)
-            {
-                continue; // o stare pe care aplicația n-o cunoaște: lăsată deoparte
-            }
-            arrivals.Add(new Arrival(
-                Id: checked((int)row.Id),
-                Number: row.Number,
-                Supplier: row.Supplier,
-                SupplierCui: row.SupplierCui,
-                ExpectedAt: row.ExpectedAt,
-                SlotMinutes: row.SlotMinutes,
-                Dock: row.Dock,
-                Plate: row.Plate,
-                Lines: [.. lines[row.Id]],
-                Status: status,
-                AnnouncedAt: row.AnnouncedAt,
-                ArrivedAt: row.ArrivedAt,
-                DockedAt: row.DockedAt,
-                ReceivedAt: row.ReceivedAt,
-                DepartedAt: row.DepartedAt,
-                ResolvedAt: row.ResolvedAt,
-                Resolution: row.Resolution));
-        }
-
-        return arrivals;
-    }
-
-    /// <summary>Un rând din arrivals.</summary>
-    private sealed record ArrivalRow
-    {
-        public long Id { get; init; }
-
-        public required string Number { get; init; }
-
-        public required string Supplier { get; init; }
-
-        public string? SupplierCui { get; init; }
-
-        public DateTimeOffset ExpectedAt { get; init; }
-
-        public short SlotMinutes { get; init; }
-
-        public short? Dock { get; init; }
-
-        public string? Plate { get; init; }
-
-        public required string Status { get; init; }
-
-        public DateTimeOffset AnnouncedAt { get; init; }
-
-        public DateTimeOffset? ArrivedAt { get; init; }
-
-        public DateTimeOffset? DockedAt { get; init; }
-
-        public DateTimeOffset? ReceivedAt { get; init; }
-
-        public DateTimeOffset? DepartedAt { get; init; }
-
-        public DateTimeOffset? ResolvedAt { get; init; }
-
-        public string Resolution { get; init; } = "";
-    }
-
-    /// <summary>Un rând din arrival_lines.</summary>
-    private sealed record LineRow
-    {
-        public long ArrivalId { get; init; }
-
-        public required string Code { get; init; }
-
-        public required string Name { get; init; }
-
-        public required string Unit { get; init; }
-
-        public decimal Expected { get; init; }
-
-        public decimal? Received { get; init; }
-
-        public decimal Damaged { get; init; }
-    }
+    private static async Task<IReadOnlyList<Arrival>> ArrivalsAsync(IQueryable<ArrivalRow> arrivals, CancellationToken cancellationToken) =>
+        [.. (await arrivals.ToListAsync(cancellationToken).ConfigureAwait(false)).Select(row => row.ToArrival()).OfType<Arrival>()];
 }

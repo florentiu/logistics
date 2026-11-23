@@ -6,8 +6,9 @@ using System.Text.Unicode;
 namespace Logistics.Infrastructure.Data;
 
 /// <summary>
-/// Documentele din coloanele json: scrise ca text (cu <c>@valoare::json</c> în SQL), cu literele
-/// românești ca atare, și citite înapoi ca <see cref="JsonElement"/>, care nu se mai schimbă.
+/// Documentele din coloanele de text json (detaliile din istoric, setările, corecturile foilor):
+/// scrise cu literele românești ca atare și citite înapoi ca <see cref="JsonElement"/>, care nu se
+/// mai schimbă.
 /// </summary>
 internal static class DbJson
 {

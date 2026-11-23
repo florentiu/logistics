@@ -1,8 +1,11 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using Logistics.Domain.Shared;
+using Logistics.Infrastructure.Planning;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
 using Logistics.Web.Tests.Support;
+using Microsoft.EntityFrameworkCore;
 
 namespace Logistics.Web.Tests.Feature;
 
@@ -27,7 +30,7 @@ public sealed class PlanApiTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task PlanWithMoves()
     {
-        var moves = await InMemoryDomain.MoveLikeFixture(new DbDomain(database.Database).Service());
+        var moves = await InMemoryDomain.MoveLikeFixture(new DbDomain(database.Context).Service());
         using var browser = await LoginAsync("admin@example.com");
 
         var plan = await browser.JsonAsync(HttpMethod.Get, "/api/plan");
@@ -40,7 +43,7 @@ public sealed class PlanApiTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task PlanWithoutMoves()
     {
-        await InMemoryDomain.MoveLikeFixture(new DbDomain(database.Database).Service());
+        await InMemoryDomain.MoveLikeFixture(new DbDomain(database.Context).Service());
         using var browser = await LoginAsync("admin@example.com");
 
         var plan = await browser.JsonAsync(HttpMethod.Delete, "/api/plan/moves");
@@ -96,9 +99,13 @@ public sealed class PlanApiTest(TestDatabase database) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, confirmed.Status);
         Assert.Equal("2026-11-18 17:00:00", confirmed.Body!["confirmedAt"]!.GetValue<string>()[..19].Replace('T', ' '));
-        Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*) FROM plans WHERE plan_date = '2026-11-18'"));
+        var day = new DateOnly(2026, 11, 18);
+        Assert.Equal(1, await database.QueryAsync(db => db.Plans.CountAsync(row => row.PlanDate == day)));
         // în istoric, pe numele dispecerului (după ea, Expedierile își trec și ele expedierile create)
-        Assert.Equal("Ana Test", await database.ValueAsync<string>("SELECT user_name FROM history WHERE action = 'plan.confirmed' AND subject = '2026-11-18'"));
+        Assert.Equal("Ana Test", await database.QueryAsync(db => db.History
+            .Where(entry => entry.Action == "plan.confirmed" && entry.Subject == "2026-11-18")
+            .Select(entry => entry.UserName)
+            .SingleAsync()));
     }
 
     [Fact]
@@ -165,9 +172,20 @@ public sealed class PlanApiTest(TestDatabase database) : IAsyncLifetime
     public async Task ACachedRouteIsServedWithoutTheServer()
     {
         // drumul dintre două puncte, deja aflat (cache-ul din bază), se dă și fără server
-        await database.ExecuteAsync(
-            "INSERT INTO road_routes (route_key, km, minutes, geometry, created_at) VALUES (@key, 171.5, 160, '[[44.4,26.1],[45.6,25.6]]', '2026-11-18 10:00:00')",
-            new { key = Logistics.Infrastructure.Routing.OsrmRoads.RouteKey("26.10000,44.40000;25.60000,45.60000") });
+        var key = Logistics.Infrastructure.Routing.OsrmRoads.RouteKey("26.10000,44.40000;25.60000,45.60000");
+        await database.ChangeAsync(db =>
+        {
+            db.RoadRoutes.Add(new RoadRouteRow
+            {
+                RouteKey = key,
+                Km = 171.5,
+                Minutes = 160,
+                Geometry = "[[44.4,26.1],[45.6,25.6]]",
+                CreatedAt = RomanianClock.At(new DateTime(2026, 11, 18, 10, 0, 0)),
+            });
+
+            return Task.CompletedTask;
+        });
         using var browser = await LoginAsync("admin@example.com");
 
         var route = await browser.JsonAsync(HttpMethod.Get, "/api/routes?p=" + Uri.EscapeDataString("26.1,44.4;25.6,45.6"));

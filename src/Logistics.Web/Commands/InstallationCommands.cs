@@ -33,10 +33,11 @@ public static class InstallationCommands
 
     private static Command Migrate(IServiceProvider services)
     {
-        var command = new Command(Names[0], "Aduce schema bazei la zi: rulează scripturile care n-au rulat încă.");
-        command.SetAction(_ =>
+        var command = new Command(Names[0], "Aduce schema bazei la zi: aplică migrările care nu s-au aplicat încă.");
+        command.SetAction(async (_, cancellationToken) =>
         {
-            services.GetRequiredService<Migrator>().Run();
+            await using var scope = services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<Migrator>().RunAsync(cancellationToken).ConfigureAwait(false);
 
             return 0;
         });

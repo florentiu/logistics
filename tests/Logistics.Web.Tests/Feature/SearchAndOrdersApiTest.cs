@@ -1,4 +1,6 @@
 using System.Net;
+using Logistics.Domain.Shared;
+using Logistics.Infrastructure.Orders;
 using Logistics.Tests.Support;
 using Logistics.Web.Tests.Support;
 
@@ -64,14 +66,28 @@ public sealed class SearchAndOrdersApiTest(TestDatabase database) : IAsyncLifeti
     public async Task TheExactNumberComesFirstThenTheNewest()
     {
         // „X-1” e mai veche decât „X-10” și „X-11”, dar e scrisă întreagă
-        foreach (var (number, received) in new[] { ("X-1", "2026-11-01 08:00:00"), ("X-10", "2026-11-10 08:00:00"), ("X-11", "2026-11-11 08:00:00") })
+        foreach (var (number, received) in new[] { ("X-1", new DateTime(2026, 11, 1, 8, 0, 0)), ("X-10", new DateTime(2026, 11, 10, 8, 0, 0)), ("X-11", new DateTime(2026, 11, 11, 8, 0, 0)) })
         {
-            await database.ExecuteAsync(
-                """
-                INSERT INTO orders (number, received_at, client, city, county, zone, lat, lng, parcels, weight_kg, volume_m3, packages)
-                VALUES (@number, @received::timestamp, 'Client Test SRL', 'Brașov', 'BV', 'centru', 45.6, 25.6, 1, 10, 0.1, '[]')
-                """,
-                new { number, received });
+            await database.ChangeAsync(db =>
+            {
+                db.Orders.Add(new OrderRow
+                {
+                    Number = number,
+                    ReceivedAt = RomanianClock.At(received),
+                    Client = "Client Test SRL",
+                    City = "Brașov",
+                    County = "BV",
+                    Zone = "centru",
+                    Lat = 45.6,
+                    Lng = 25.6,
+                    Parcels = 1,
+                    WeightKg = 10,
+                    VolumeM3 = 0.1,
+                    Packages = "[]",
+                });
+
+                return Task.CompletedTask;
+            });
         }
         using var browser = await AdminAsync();
 

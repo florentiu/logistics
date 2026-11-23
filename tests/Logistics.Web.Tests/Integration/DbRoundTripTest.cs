@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Logistics.Domain.Geo;
 using Logistics.Domain.Inbound;
 using Logistics.Domain.Loading;
@@ -16,13 +17,14 @@ using Logistics.Infrastructure.Warehouse;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
 using Logistics.Web.Tests.Support;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Logistics.Web.Tests.Integration;
 
 /// <summary>
 /// Ce scriu repository-urile se citește înapoi la fel, în ordinea așteptată de logică: fiecare
-/// interogare rulează măcar o dată pe PostgreSQL, și fără paginile care o folosesc.
+/// interogare rulează măcar o dată pe baza de test, și fără paginile care o folosesc.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
@@ -39,7 +41,7 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
     public async Task OrdersAndFleetComeBackAsInTheFixture()
     {
         await database.LoadFixtureAsync();
-        var orders = new DbOrderRepository(database.Database, NullLogger<DbOrderRepository>.Instance);
+        var orders = new DbOrderRepository(database.Context, NullLogger<DbOrderRepository>.Instance);
 
         var window = await orders.BetweenAsync(new DateTime(2026, 11, 17, 16, 0, 0), new DateTime(2026, 11, 18, 16, 0, 0));
         Assert.Equal(InMemoryDomain.WindowNumbers(), window.Select(o => o.Number));
@@ -48,7 +50,7 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
         var many = await orders.FindManyAsync([window[1].Number, window[0].Number, window[1].Number, "CMD-99999"]);
         Assert.Equal([window[0].Number, window[1].Number], many.Keys.Order()); // fiecare o dată, fără cele care nu există
 
-        var fleet = await new DbFleetRepository(database.Database).AllAsync();
+        var fleet = await new DbFleetRepository(database.Context).AllAsync();
         Assert.Equal(TestData.Fleet().Select(v => v.Id), fleet.Select(v => v.Id));
     }
 
@@ -56,10 +58,10 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
     public async Task AnOrderWithBrokenDocumentsIsLeftOutNotTheWholeDay()
     {
         await database.LoadFixtureAsync();
-        var orders = new DbOrderRepository(database.Database, NullLogger<DbOrderRepository>.Instance);
+        var orders = new DbOrderRepository(database.Context, NullLogger<DbOrderRepository>.Instance);
         var broken = InMemoryDomain.WindowNumbers()[1];
         // cantitatea ca text cu virgulă, cum n-ar trebui s-o trimită ERP-ul
-        await database.ExecuteAsync("""UPDATE orders SET lines = '[{"sku": "P-1", "qty": "2,5"}]' WHERE number = @broken""", new { broken });
+        await database.ChangeAsync(db => db.Orders.Where(order => order.Number == broken).ExecuteUpdateAsync(set => set.SetProperty(order => order.Lines, """[{"sku": "P-1", "qty": "2,5"}]""")));
 
         var window = await orders.BetweenAsync(new DateTime(2026, 11, 17, 16, 0, 0), new DateTime(2026, 11, 18, 16, 0, 0));
 
@@ -71,23 +73,24 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task SettingsAreOneRowOfJson()
     {
-        var settings = new DbSettingsRepository(database.Database);
+        var settings = new DbSettingsRepository(database.Context);
         Assert.Null(await settings.LoadAsync());
 
         await settings.SaveAsync(new SettingsDocument { Depot = "Brașov", MaxDetourKm = 20 });
         await settings.SaveAsync(new SettingsDocument { Depot = "Iași", MaxDetourKm = 25 });
         Assert.Equal(("Iași", 25.0), ((await settings.LoadAsync())!.Depot, (await settings.LoadAsync())!.MaxDetourKm));
-        Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*) FROM settings"));
-        Assert.Equal("Iași", await database.ValueAsync<string>("SELECT value->>'depot' FROM settings")); // un document json, cu literele ca atare
+        var stored = Assert.Single(await database.QueryAsync(db => db.Settings.Select(setting => setting.Value).ToListAsync()));
+        Assert.Contains("\"Iași\"", stored, StringComparison.Ordinal); // un document json, cu literele ca atare
+        Assert.Equal("Iași", JsonDocument.Parse(stored).RootElement.GetProperty("depot").GetString());
 
         await settings.DeleteAsync();
-        Assert.Equal(0, await database.ValueAsync<int>("SELECT count(*) FROM settings"));
+        Assert.Equal(0, await database.QueryAsync(db => db.Settings.CountAsync()));
     }
 
     [Fact]
     public async Task RoadCacheKeepsWhatTheServerAnswered()
     {
-        var cache = new DbRoadCache(database.Database);
+        var cache = new DbRoadCache(database.Context);
         string[] keys = ["a", "b"];
         await cache.SaveDistancesAsync(keys, [new("b", "a", 12.5, 15), new("a", "b", 12.4, 14)]);
         await cache.SaveDistancesAsync(keys, [new("a", "b", 10, 11)]); // înlocuiește tot ce era între cheile astea
@@ -107,30 +110,34 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task RoadCacheCanReplaceAnOverlappingMatrixConcurrently()
     {
-        var cache = new DbRoadCache(database.Database);
         string[] keys = ["a", "b"];
         RoadDistance[] fromA = [new("a", "b", 12.4, 14)];
         RoadDistance[] fromB = [new("b", "a", 12.5, 15)];
 
-        await Task.WhenAll(cache.SaveDistancesAsync(keys, fromA), cache.SaveDistancesAsync(keys, fromB));
+        // două cereri deodată, fiecare cu contextul ei
+        await using (var first = database.Contexts.CreateDbContext())
+        await using (var second = database.Contexts.CreateDbContext())
+        {
+            await Task.WhenAll(new DbRoadCache(first).SaveDistancesAsync(keys, fromA), new DbRoadCache(second).SaveDistancesAsync(keys, fromB));
+        }
 
-        var distance = Assert.Single(await cache.DistancesAsync(keys));
+        var distance = Assert.Single(await new DbRoadCache(database.Context).DistancesAsync(keys));
         Assert.Contains(distance, fromA.Concat(fromB));
     }
 
     [Fact]
     public async Task ArrivalsComeBackWithTheirLinesThroughEveryStep()
     {
-        var arrivals = new DbArrivalRepository(database.Database);
+        var arrivals = new DbArrivalRepository(database.Context);
         var announced = Arrival.Announce(
             "AVZ-1", "Furnizor SRL", "12345678", At("2026-11-18 09:00:00"), 30, null, null,
             [new ArrivalLine("P-2", "Produs doi", "buc", 10), new ArrivalLine("P-1", "Produs unu", "kg", 5.5m)],
             At("2026-11-17 15:00:00"));
 
         var saved = await arrivals.SaveAsync(announced);
-        Assert.Equal(1, saved.Id);
+        Assert.NotNull(saved.Id);
         Assert.Equal(announced.Lines, saved.Lines);
-        Assert.Equal(announced with { Id = 1, Lines = saved.Lines }, saved);
+        Assert.Equal(announced with { Id = saved.Id, Lines = saved.Lines }, saved);
 
         var unloading = await arrivals.SaveAsync(saved.CheckIn("b 12 abc", At("2026-11-18 09:05:00")).DockAt(2, At("2026-11-18 09:10:00")));
         Assert.Equal(unloading, await arrivals.UnloadingAtAsync(2) is { } atDock ? atDock with { Lines = unloading.Lines } : null);
@@ -140,21 +147,21 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
             new Dictionary<string, LineCount> { ["P-2"] = new(8, 1), ["P-1"] = new(5.5m, 0) },
             At("2026-11-18 10:00:00")));
         Assert.Equal([new ArrivalLine("P-2", "Produs doi", "buc", 10, 8, 1), new ArrivalLine("P-1", "Produs unu", "kg", 5.5m, 5.5m, 0)], received.Lines);
-        Assert.Equal(2, await database.ValueAsync<int>("SELECT count(*) FROM arrival_lines"));
-        Assert.Equal([1], (await arrivals.WithOpenIssuesAsync()).Select(a => a.Id));
+        Assert.Equal(2, await database.QueryAsync(db => db.ArrivalLines.CountAsync()));
+        Assert.Equal([saved.Id], (await arrivals.WithOpenIssuesAsync()).Select(a => a.Id));
 
         var resolved = await arrivals.SaveAsync(received.Resolve("Diferență acceptată", At("2026-11-18 11:00:00")));
         Assert.Empty(await arrivals.WithOpenIssuesAsync());
         Assert.Equal((ArrivalStatus.Received, "B 12 ABC", "Diferență acceptată"), (resolved.Status, resolved.Plate, resolved.Resolution));
         Assert.Equal(["AVZ-1"], (await arrivals.OfDayAsync(Day)).Select(a => a.Number));
         Assert.Empty(await arrivals.OfDayAsync(Day.AddDays(1)));
-        Assert.Equal(1, (await arrivals.FindByNumberAsync("AVZ-1"))?.Id);
+        Assert.Equal(saved.Id, (await arrivals.FindByNumberAsync("AVZ-1"))?.Id);
     }
 
     [Fact]
     public async Task StockFollowsTheMovesAndWhatReachesZeroDisappears()
     {
-        var warehouse = new DbWarehouseRepository(database.Database);
+        var warehouse = new DbWarehouseRepository(database.Context);
         foreach (var location in new[] { Location.Receiving(), Location.Rack("B", 1, 1), Location.Rack("A", 2, 1), Location.Rack("A", 1, 2) })
         {
             await warehouse.SaveLocationAsync(location);
@@ -186,31 +193,32 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task PicksComeBackWithTheirLinesAndReserveStockWhileOpen()
     {
-        var picks = new DbPickRepository(database.Database);
+        var picks = new DbPickRepository(database.Context);
         var at = At("2026-11-18 12:00:00");
         var open = await picks.SaveAsync(Pick.Prepare("CMD-1", "Client SRL", [new PickLine("SKU-1", "Produs", "buc", 3, "A-01-2"), new PickLine("SKU-2", "Lipsă", "buc", 2, null)], at));
 
-        Assert.Equal((1, PickStatus.Open, 2), (open.Id, open.Status, open.Lines.Count));
+        Assert.NotNull(open.Id);
+        Assert.Equal((PickStatus.Open, 2), (open.Status, open.Lines.Count));
         Assert.Equal(new Dictionary<(string, string), decimal> { [("A-01-2", "SKU-1")] = 3 }, await picks.ReservedAsync());
 
         var picked = await picks.SaveAsync(open.Collect(new Dictionary<int, decimal> { [0] = 2.5m }, "Ion", at.AddHours(1)));
         Assert.Equal([2.5m, 0.0m], picked.Lines.Select(l => l.Picked));
         Assert.Equal((PickStatus.Picked, "Ion", at.AddHours(1)), (picked.Status, picked.Picker, picked.PickedAt));
         Assert.Empty(await picks.ReservedAsync()); // culeasă: nu mai ține stocul
-        Assert.Equal(2, await database.ValueAsync<int>("SELECT count(*) FROM pick_lines"));
+        Assert.Equal(2, await database.QueryAsync(db => db.PickLines.CountAsync()));
 
         await picks.SaveAsync(picked.Load(at.AddHours(2)));
-        Assert.Equal([1], (await picks.WithStatusAsync(PickStatus.Loaded)).Select(p => p.Id));
+        Assert.Equal([open.Id], (await picks.WithStatusAsync(PickStatus.Loaded)).Select(p => p.Id));
         Assert.Empty(await picks.WithStatusAsync(PickStatus.Open));
         Assert.Equal(["CMD-1"], (await picks.ForOrdersAsync(["CMD-1", "CMD-2"])).Keys);
-        Assert.Equal(1, (await picks.ForOrderAsync("CMD-1"))?.Id);
-        Assert.Null(await picks.FindAsync(2));
+        Assert.Equal(open.Id, (await picks.ForOrderAsync("CMD-1"))?.Id);
+        Assert.Null(await picks.FindAsync(open.Id.Value + 1));
     }
 
     [Fact]
     public async Task LoadsOfADayAreKeyedByLoad()
     {
-        var loads = new DbLoadRepository(database.Database);
+        var loads = new DbLoadRepository(database.Context);
         await loads.SaveAsync(new Loaded(Day, "v1", "Mașina B 01 LOG", 4, 9, At("2026-11-18 17:30:00"), "Ana Test"));
         await loads.SaveAsync(new Loaded(Day, "curier", "Curier", 2, 3, At("2026-11-18 17:45:00"), "Ana Test"));
         await loads.SaveAsync(new Loaded(Day.AddDays(1), "v1", "Mașina B 01 LOG", 1, 1, At("2026-11-19 17:30:00"), "Ana Test"));

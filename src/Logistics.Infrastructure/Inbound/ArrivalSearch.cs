@@ -3,27 +3,32 @@ using Logistics.Infrastructure.Data;
 
 namespace Logistics.Infrastructure.Inbound;
 
-/// <summary>Sosirile pentru căutarea aplicației (<see cref="IArrivalSearch"/>), pe tabela arrivals.</summary>
-internal sealed class ArrivalSearch(Database database) : IArrivalSearch
+/// <summary>
+/// Sosirile pentru căutarea aplicației (<see cref="IArrivalSearch"/>): după aviz, furnizor sau
+/// numărul auto (fără spații și cratime), fără să conteze literele mari.
+/// </summary>
+internal sealed class ArrivalSearch(LogisticsDbContext context) : IArrivalSearch
 {
     public async Task<IReadOnlyList<ArrivalSummary>> FindAsync(string text, int limit, CancellationToken cancellationToken = default)
     {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var plate = text.Replace(" ", "", StringComparison.Ordinal).Replace("-", "", StringComparison.Ordinal);
 
-        return await db.QueryAsync<ArrivalSummary>(
-            """
-            SELECT number, supplier, plate, expected_at, status FROM arrivals
-            WHERE number ILIKE @pattern OR supplier ILIKE @pattern
-               OR REPLACE(REPLACE(COALESCE(plate, ''), ' ', ''), '-', '') ILIKE @plate
-            ORDER BY CASE WHEN LOWER(number) = LOWER(@query) THEN 0 ELSE 1 END, expected_at DESC
-            LIMIT @limit
-            """,
-            new
+        return await context.Arrivals
+            .Where(TextSearch.AnyContains<ArrivalRow>(text, arrival => arrival.Number, arrival => arrival.Supplier)
+                // numărul auto, fără spații și cratime
+                .Or(TextSearch.AnyContains<ArrivalRow>(plate, arrival => arrival.Plate == null ? null : arrival.Plate.Replace(" ", "").Replace("-", ""))))
+            // avizul căutat chiar așa, întâi
+            .OrderBy(TextSearch.ExactFirst<ArrivalRow>(text, arrival => arrival.Number))
+            .ThenByDescending(arrival => arrival.ExpectedAt)
+            .Take(limit)
+            .Select(arrival => new ArrivalSummary
             {
-                query = text,
-                limit,
-                pattern = SqlText.Contains(text),
-                plate = SqlText.Contains(text.Replace(" ", "", StringComparison.Ordinal).Replace("-", "", StringComparison.Ordinal)),
-            }).ConfigureAwait(false);
+                Number = arrival.Number,
+                Supplier = arrival.Supplier,
+                Plate = arrival.Plate,
+                ExpectedAt = arrival.ExpectedAt,
+                Status = arrival.Status,
+            })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 }

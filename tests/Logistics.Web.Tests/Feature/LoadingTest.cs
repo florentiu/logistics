@@ -3,7 +3,9 @@ using System.Text.Json.Nodes;
 using Logistics.Domain.Loading;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
+using Logistics.Infrastructure.Planning;
 using Logistics.Web.Tests.Support;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Logistics.Web.Tests.Feature;
@@ -19,6 +21,8 @@ namespace Logistics.Web.Tests.Feature;
 public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
 {
     private readonly TestApp app = new();
+
+    private static readonly DateOnly Day = new(2026, 11, 18);
 
     private TestBrowser browser = null!;
 
@@ -46,20 +50,24 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
         await warehouse.RecordAsync(new StockMove(at, MoveKind.Putaway, "SKU-1", "Tricouri din bumbac", "BUC", 50, Location.ReceivingCode, "A-01-1", "AVZ-1", "Ana Test"));
 
         // trei comenzi fixe ale zilei, cu produse din ERP, în planul confirmat la 16:30
-        var numbers = (await database.RowsAsync("SELECT number FROM orders WHERE received_at >= '2026-11-18 00:00:00' ORDER BY received_at LIMIT 3")).Select(r => r!["number"]!.GetValue<string>()).ToList();
+        var start = RomanianClock.At(Day.ToDateTime(TimeOnly.MinValue));
+        var numbers = await database.QueryAsync(db => db.Orders.Where(o => o.ReceivedAt >= start).OrderBy(o => o.ReceivedAt).Take(3).Select(o => o.Number).ToArrayAsync());
         (first, second, carrier) = (numbers[0], numbers[1], numbers[2]);
-        await database.ExecuteAsync("UPDATE orders SET lines = '[{\"sku\":\"SKU-1\",\"name\":\"Tricouri din bumbac\",\"qty\":2}]' WHERE number = ANY(@numbers)", new { numbers = numbers.ToArray() });
-        var truck = (await database.RowsAsync("SELECT id, plate FROM vehicles ORDER BY sort LIMIT 1"))[0]!;
-        (vehicle, plate) = (truck["id"]!.GetValue<string>(), truck["plate"]!.GetValue<string>());
-        await database.ExecuteAsync("INSERT INTO plans (plan_date, confirmed_at) VALUES ('2026-11-18', '2026-11-18 16:30:00')");
-        await database.ExecuteAsync(
-            """
-            INSERT INTO plan_items (plan_date, order_number, method, vehicle_id, stop, reason) VALUES
-                ('2026-11-18', @first, 'flota', @vehicle, 1, ''),
-                ('2026-11-18', @second, 'flota', @vehicle, 2, ''),
-                ('2026-11-18', @carrier, 'platforma', NULL, NULL, '')
-            """,
-            new { first, second, carrier, vehicle });
+        await database.ChangeAsync(db => db.Orders
+            .Where(o => numbers.Contains(o.Number))
+            .ExecuteUpdateAsync(set => set.SetProperty(o => o.Lines, """[{"sku":"SKU-1","name":"Tricouri din bumbac","qty":2}]""")));
+        var truck = await database.QueryAsync(db => db.Vehicles.OrderBy(v => v.Sort).Select(v => new { v.Id, v.Plate }).FirstAsync());
+        (vehicle, plate) = (truck.Id, truck.Plate);
+        await database.ChangeAsync(db =>
+        {
+            db.Plans.Add(new PlanRow { PlanDate = Day, ConfirmedAt = RomanianClock.At(new DateTime(2026, 11, 18, 16, 30, 0)) });
+            db.PlanItems.AddRange(
+                new PlanItemRow { PlanDate = Day, Position = 1, OrderNumber = first, Method = "flota", VehicleId = vehicle, Stop = 1, Reason = "" },
+                new PlanItemRow { PlanDate = Day, Position = 2, OrderNumber = second, Method = "flota", VehicleId = vehicle, Stop = 2, Reason = "" },
+                new PlanItemRow { PlanDate = Day, Position = 3, OrderNumber = carrier, Method = "platforma", Reason = "" });
+
+            return Task.CompletedTask;
+        });
 
         browser = app.Browser();
         await browser.LoginAsync("dispecer@example.com");
@@ -89,7 +97,7 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
 
         foreach (var number in new[] { first, second })
         {
-            var id = await database.ValueAsync<int>("SELECT id FROM picks WHERE order_number = @number", new { number });
+            var id = await PickIdAsync(number);
             Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/pick")).Status);
         }
         Assert.Equal(LoadStatus.Ready, (await LoadsAsync()).Single(l => l.Key == Trip).Status); // gata de încărcare
@@ -99,15 +107,16 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal((Trip, plate, "loaded", 2), (loaded["key"]!.GetValue<string>(), loaded["title"]!.GetValue<string>(), loaded["status"]!.GetValue<string>(), loaded["orders"]!.GetValue<int>()));
         await RefusedAsync("2026-11-18", Trip); // deja încărcată
 
-        Assert.Equal("""[{"status":"loaded"},{"status":"loaded"}]""", (await database.RowsAsync("SELECT status FROM picks WHERE order_number = ANY(@numbers)", new { numbers = new[] { first, second } })).ToJsonString());
-        Assert.Equal(0, await database.ValueAsync<int>("SELECT count(*) FROM stock WHERE location = 'EXPEDIERE'")); // marfa a ieșit din depozit
-        Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*) FROM loads WHERE plan_date = '2026-11-18' AND title = @plate AND user_name = 'Ana Test'", new { plate }));
-        Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*) FROM history WHERE action = 'load.done' AND subject = @plate", new { plate }));
+        string[] trip = [first, second];
+        Assert.Equal("""[{"status":"loaded"},{"status":"loaded"}]""", (await database.RowsAsync(db => db.Picks.Where(p => trip.Contains(p.OrderNumber)).Select(p => new { p.Status }))).ToJsonString());
+        Assert.Equal(0, await database.QueryAsync(db => db.Stock.CountAsync(s => s.Location == "EXPEDIERE"))); // marfa a ieșit din depozit
+        Assert.Equal(1, await database.QueryAsync(db => db.Loads.CountAsync(l => l.PlanDate == Day && l.Title == plate && l.UserName == "Ana Test")));
+        Assert.Equal(1, await database.QueryAsync(db => db.History.CountAsync(h => h.Action == "load.done" && h.Subject == plate)));
         Assert.Equal(1, (await LoadsAsync()).Count(l => l.Status == LoadStatus.Loaded));
         Assert.Contains("1 din 2 încărcate", await PageAsync("/warehouse/loading"), StringComparison.Ordinal);
 
         // transportatorul: o comandă cu trei colete
-        var picked = await database.ValueAsync<int>("SELECT id FROM picks WHERE order_number = @carrier", new { carrier });
+        var picked = await PickIdAsync(carrier);
         Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{picked}/pick")).Status);
         var platform = (await browser.JsonAsync(HttpMethod.Post, "/api/loads/load", new JsonObject { ["date"] = "2026-11-18", ["load"] = "platforma" })).Body!["load"]!;
         Assert.Equal((1, 3), (platform["orders"]!.GetValue<int>(), platform["parcels"]!.GetValue<int>()));
@@ -126,7 +135,7 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task EachLoadShowsItsOrdersInLoadingOrderAndWhatIsLeftToPick()
     {
-        await database.ExecuteAsync("UPDATE vehicles SET driver = 'Ion Pop' WHERE id = @vehicle", new { vehicle });
+        await DriverAsync("Ion Pop");
         var page = await PageAsync("/warehouse/loading?date=2026-11-18");
 
         Assert.Contains("<title>Încărcare · Logistics</title>", page, StringComparison.Ordinal);
@@ -150,7 +159,7 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
         // culese: gata; încărcate: cine și când
         foreach (var number in new[] { first, second })
         {
-            var id = await database.ValueAsync<int>("SELECT id FROM picks WHERE order_number = @number", new { number });
+            var id = await PickIdAsync(number);
             await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/pick");
         }
         var readyPage = await PageAsync("/warehouse/loading");
@@ -164,9 +173,14 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
         Assert.DoesNotContain("data-action=\"load\"", gone, StringComparison.Ordinal);
 
         // fără șofer: „Mașina proprie”; fără niciun plan confirmat: nimic de încărcat
-        await database.ExecuteAsync("UPDATE vehicles SET driver = NULL WHERE id = @vehicle", new { vehicle });
+        await DriverAsync(null);
         Assert.Matches("Mașina proprie\\s*· 2 comenzi", Card(await PageAsync("/warehouse/loading"), Trip));
-        await database.ExecuteAsync("DELETE FROM loads; DELETE FROM plan_items; DELETE FROM plans");
+        await database.ChangeAsync(async db =>
+        {
+            await db.Loads.ExecuteDeleteAsync();
+            await db.PlanItems.ExecuteDeleteAsync();
+            await db.Plans.ExecuteDeleteAsync();
+        });
         var none = await PageAsync("/warehouse/loading");
         Assert.Contains("Niciun plan confirmat încă.", none, StringComparison.Ordinal);
         Assert.Contains("value=\"\"", none, StringComparison.Ordinal);
@@ -196,6 +210,12 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
 
         return page[page.LastIndexOf("<section", start, StringComparison.Ordinal)..end];
     }
+
+    private Task DriverAsync(string? driver) =>
+        database.ChangeAsync(db => db.Vehicles.Where(v => v.Id == vehicle).ExecuteUpdateAsync(set => set.SetProperty(v => v.Driver, driver)));
+
+    private Task<long> PickIdAsync(string number) =>
+        database.QueryAsync(db => db.Picks.Where(p => p.OrderNumber == number).Select(p => p.Id).SingleAsync());
 
     private async Task<string> RefusedAsync(string date, string load)
     {

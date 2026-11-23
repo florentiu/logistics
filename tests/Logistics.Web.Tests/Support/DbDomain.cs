@@ -18,18 +18,18 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Logistics.Web.Tests.Support;
 
 /// <summary>
-/// Serviciile modulelor legate de baza de test, ca în aplicație, cu
+/// Serviciile logicii legate de contextul bazei de test, ca într-o cerere a aplicației, cu
 /// ceasul oprit la 18.11.2026, 17:00 și drumurile estimate (serverul de rutare nu e pornit).
 /// </summary>
-internal sealed class DbDomain(Database database)
+internal sealed class DbDomain(LogisticsDbContext context)
 {
     public PlanService Service(TimeProvider? clock = null)
     {
         clock ??= TestClock.At(TestData.Now);
 
         return new PlanService(
-            new DbOrderRepository(database, NullLogger<DbOrderRepository>.Instance),
-            new DbFleetRepository(database),
+            new DbOrderRepository(context, NullLogger<DbOrderRepository>.Instance),
+            new DbFleetRepository(context),
             Settings(),
             Plans,
             new EstimatedRoads(),
@@ -38,14 +38,14 @@ internal sealed class DbDomain(Database database)
             [Shipping(clock)]); // la confirmare: expedierile (ca modulul Expedieri)
     }
 
-    public DbPlanRepository Plans => new(database);
+    public DbPlanRepository Plans => new(context);
 
     public TransportLookup Lookup => new(Plans);
 
     public ShippingService Shipping(TimeProvider clock) =>
-        new(new DbShipmentRepository(database), database, HistoryOn(clock), clock, new FixedUser(InMemoryDomain.User), new Gateways(), new DbOrderRepository(database, NullLogger<DbOrderRepository>.Instance), Settings());
+        new(new DbShipmentRepository(context), new UnitOfWork(context), HistoryOn(clock), clock, new FixedUser(InMemoryDomain.User), new Gateways(), new DbOrderRepository(context, NullLogger<DbOrderRepository>.Instance), Settings());
 
-    private SettingsStore Settings() => new(new DbSettingsRepository(database));
+    private SettingsStore Settings() => new(new DbSettingsRepository(context));
 
-    private HistoryLog HistoryOn(TimeProvider clock) => new(new DbHistoryRepository(database), clock, new FixedUser(InMemoryDomain.User));
+    private HistoryLog HistoryOn(TimeProvider clock) => new(new DbHistoryRepository(context), clock, new FixedUser(InMemoryDomain.User));
 }

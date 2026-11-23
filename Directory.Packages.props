@@ -12,15 +12,15 @@
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.13" />
     <PackageVersion Include="QRCoder" Version="1.9.0" />
   </ItemGroup>
-  <!-- Infrastructura și web-ul: PostgreSQL (Npgsql, EF Core), interogările (Dapper), migrările schemei (DbUp),
-       verificarea bazei pentru /health/ready (AspNetCore.HealthChecks.NpgSql), intrarea prin
-       contul firmei (OpenID Connect) și comenzile din terminal (System.CommandLine) -->
+  <!-- Infrastructura și web-ul: baza de date prin EF Core (interogările, maparea și migrările sunt
+       standard; serverul, PostgreSQL, e ales doar în DatabaseServer, prin furnizorul lui), cheile
+       Data Protection în bază și verificarea bazei pentru /health/ready (tot prin EF Core),
+       intrarea prin contul firmei (OpenID Connect) și comenzile din terminal (System.CommandLine) -->
   <ItemGroup>
-    <PackageVersion Include="AspNetCore.HealthChecks.NpgSql" Version="9.0.0" />
-    <PackageVersion Include="Dapper" Version="2.1.89" />
-    <PackageVersion Include="dbup-postgresql" Version="7.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.13" />
-    <PackageVersion Include="Npgsql" Version="10.0.4" />
+    <PackageVersion Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="10.0.13" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.13" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageVersion Include="System.CommandLine" Version="2.0.14" />
   </ItemGroup>

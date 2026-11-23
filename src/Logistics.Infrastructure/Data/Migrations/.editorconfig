@@ -1,0 +1,3 @@
+# Migrările le scrie dotnet ef (migrations add): cod generat, fără regulile de stil ale proiectului
+[*.cs]
+generated_code = true

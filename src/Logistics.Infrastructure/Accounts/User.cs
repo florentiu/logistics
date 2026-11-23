@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Logistics.Domain.Shared;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Logistics.Infrastructure.Accounts;
 
@@ -95,4 +96,23 @@ public sealed partial class User(string name, string email, string role)
 
     [GeneratedRegex(@"[\s._@-]+")]
     private static partial Regex Separators();
+
+    /// <summary>Conturile (tabela users): emailul normalizat e unic.</summary>
+    internal sealed class Table : IEntityTypeConfiguration<User>
+    {
+        public void Configure(EntityTypeBuilder<User> user)
+        {
+            user.ToTable("users");
+            user.HasKey(account => account.Id);
+            user.Property(account => account.Id).HasConversion(id => (long)id, id => checked((int)id)).ValueGeneratedOnAdd();
+            user.Property(account => account.Name);
+            user.Property(account => account.Email);
+            user.Property(account => account.NormalizedEmail);
+            user.Property(account => account.Role).HasMaxLength(20);
+            user.Property(account => account.SecurityStamp);
+            user.Property(account => account.CreatedAt);
+            user.Property(account => account.UpdatedAt);
+            user.HasIndex(account => account.NormalizedEmail).IsUnique();
+        }
+    }
 }

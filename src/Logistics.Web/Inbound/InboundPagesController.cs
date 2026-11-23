@@ -42,13 +42,11 @@ public sealed class InboundPagesController(IArrivalRepository arrivals, InboundS
         Dictionary<int, Arrival> active = [];
         if (date == DateOnly.FromDateTime(now.DateTime))
         {
-            var docks = await Task.WhenAll(inbound.Rules.DockNumbers.Select(async dock =>
-                (Dock: dock, Arrival: await arrivals.UnloadingAtAsync(dock, cancellationToken).ConfigureAwait(false)))).ConfigureAwait(false);
-            foreach (var (dock, arrival) in docks)
+            foreach (var arrival in await arrivals.UnloadingAsync(cancellationToken).ConfigureAwait(false))
             {
-                if (arrival is not null)
+                if (inbound.Rules.DockNumbers.Contains(arrival.Dock!.Value))
                 {
-                    active.Add(dock, arrival);
+                    active.TryAdd(arrival.Dock.Value, arrival);
                 }
             }
         }

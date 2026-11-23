@@ -1,9 +1,12 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Logistics.Domain.Settings.Transport;
 using Logistics.Domain.Shared;
+using Logistics.Infrastructure.Orders;
 using Logistics.Web.Tests.Support;
+using Microsoft.EntityFrameworkCore;
 
 namespace Logistics.Web.Tests.Feature;
 
@@ -79,15 +82,20 @@ public sealed class OrdersPageTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(20, Rows(await PageAsync("/orders?date=2026-11-17&per_page=30")).Count); // doar 20, 50 sau 100
 
         // căutarea: în număr, client și localitate, fără să conteze literele mari
-        var client = await database.ValueAsync<string>("SELECT client FROM orders WHERE received_at::date = '2026-11-18' ORDER BY id LIMIT 1");
-        var byClient = await PageAsync("/orders?q=" + Uri.EscapeDataString(" " + client!.ToUpperInvariant() + " "));
-        Assert.Equal(await NumbersAsync("2026-11-18", "client ILIKE @like", client), Rows(byClient));
+        var (start, end) = Day("2026-11-18");
+        var first = await database.QueryAsync(db => db.Orders // prima comandă primită azi
+            .Where(order => order.ReceivedAt >= start && order.ReceivedAt < end)
+            .OrderBy(order => order.Id)
+            .FirstAsync());
+        var client = first.Client;
+        var byClient = await PageAsync("/orders?q=" + Uri.EscapeDataString(" " + client.ToUpperInvariant() + " "));
+        Assert.Equal(await NumbersAsync("2026-11-18", order => order.Client.Contains(client, StringComparison.OrdinalIgnoreCase)), Rows(byClient));
         Assert.Contains($"name=\"q\" value=\"{client.ToUpperInvariant()}\"", byClient, StringComparison.Ordinal);
 
         // zona; una necunoscută e ca lipsă
-        var zone = await database.ValueAsync<string>("SELECT zone FROM orders WHERE received_at::date = '2026-11-18' ORDER BY id LIMIT 1");
+        var zone = first.Zone;
         var byZone = await PageAsync($"/orders?zone={zone}&per_page=100");
-        Assert.Equal(await NumbersAsync("2026-11-18", "zone = @like", zone!), Rows(byZone));
+        Assert.Equal(await NumbersAsync("2026-11-18", order => order.Zone == zone), Rows(byZone));
         Assert.Contains($"<option value=\"{zone}\" selected=\"selected\">", byZone, StringComparison.Ordinal);
         Assert.Contains("href=\"/orders?date=2026-11-18&amp;per_page=100\">Resetează filtrele</a>", byZone, StringComparison.Ordinal);
         Assert.Equal(20, Rows(await PageAsync("/orders?zone=nicaieri")).Count);
@@ -108,7 +116,7 @@ public sealed class OrdersPageTest(TestDatabase database) : IAsyncLifetime
 
         // transportul, ca filtru: doar comenzile de pe mașinile proprii
         var byMethod = await PageAsync("/orders?method=flota&per_page=100");
-        var expected = await NumbersAsync("2026-11-18", "number = ANY(@numbers)", null, [.. fleet]);
+        var expected = await NumbersAsync("2026-11-18", order => fleet.Contains(order.Number));
         Assert.Equal(expected, Rows(byMethod));
         Assert.Contains("<option value=\"flota\" selected=\"selected\">Flota proprie</option>", byMethod, StringComparison.Ordinal);
         Assert.Contains(
@@ -149,13 +157,13 @@ public sealed class OrdersPageTest(TestDatabase database) : IAsyncLifetime
     public async Task EachRowHasTheOrderAndALinkToItsLabels()
     {
         var number = (await NumbersAsync("2026-11-18"))[0];
-        var order = (await database.RowsAsync("SELECT * FROM orders WHERE number = @number", new { number }))[0]!;
+        var order = await database.QueryAsync(db => db.Orders.SingleAsync(o => o.Number == number));
         var row = Row(await PageAsync("/orders"), number);
 
-        Assert.Contains($"<td class=\"d-none d-sm-table-cell\">{order["city"]}, {order["county"]}</td>", row, StringComparison.Ordinal);
-        Assert.Contains($"<td>{Logistics.Domain.Geo.Locations.Zones[order["zone"]!.GetValue<string>()]}</td>", row, StringComparison.Ordinal); // numele zonei, nu cheia
-        Assert.Contains($"<td class=\"num\">{RomanianFormat.Number(order["volume_m3"]!.GetValue<double>(), 1)} m³</td>", row, StringComparison.Ordinal);
-        Assert.Contains($"<td>{DateTime.Parse(order["received_at"]!.GetValue<string>(), System.Globalization.CultureInfo.InvariantCulture):HH:mm}</td>", row, StringComparison.Ordinal);
+        Assert.Contains($"<td class=\"d-none d-sm-table-cell\">{order.City}, {order.County}</td>", row, StringComparison.Ordinal);
+        Assert.Contains($"<td>{Logistics.Domain.Geo.Locations.Zones[order.Zone]}</td>", row, StringComparison.Ordinal); // numele zonei, nu cheia
+        Assert.Contains($"<td class=\"num\">{RomanianFormat.Number(order.VolumeM3, 1)} m³</td>", row, StringComparison.Ordinal);
+        Assert.Contains($"<td>{order.ReceivedAt:HH:mm}</td>", row, StringComparison.Ordinal); // ora României
         Assert.Contains($"href=\"/labels?parcel={number}-01\" title=\"Foi colete\" aria-label=\"Foi colete pentru {number}\"", row, StringComparison.Ordinal);
     }
 
@@ -188,16 +196,28 @@ public sealed class OrdersPageTest(TestDatabase database) : IAsyncLifetime
 
     private async Task<(int Count, long Parcels, double Volume)> TotalsAsync(string day)
     {
-        var row = (await database.RowsAsync("SELECT count(*)::int AS n, COALESCE(sum(parcels), 0)::bigint AS p, COALESCE(sum(volume_m3), 0)::float8 AS v FROM orders WHERE received_at::date = @day::date", new { day }))[0]!;
+        var (start, end) = Day(day);
 
-        return (row["n"]!.GetValue<int>(), row["p"]!.GetValue<long>(), row["v"]!.GetValue<double>());
+        return await database.QueryAsync(async db =>
+        {
+            var orders = db.Orders.Where(order => order.ReceivedAt >= start && order.ReceivedAt < end);
+
+            return (await orders.CountAsync(), await orders.SumAsync(order => (long)order.Parcels), await orders.SumAsync(order => order.VolumeM3));
+        });
     }
 
-    private async Task<List<string>> NumbersAsync(string day, string where = "TRUE", string? like = null, string[]? numbers = null) =>
-    [
-        .. (await database.RowsAsync(
-            $"SELECT number FROM orders WHERE received_at::date = @day::date AND ({where}) ORDER BY received_at DESC, id DESC",
-            new { day, like = where.Contains("ILIKE", StringComparison.Ordinal) ? $"%{like}%" : like, numbers = numbers ?? [] }))
-            .Select(r => r!["number"]!.GetValue<string>()),
-    ];
+    // numerele comenzilor zilei, cele mai noi întâi, care trec de filtru
+    private async Task<List<string>> NumbersAsync(string day, Func<OrderRow, bool>? where = null)
+    {
+        var (start, end) = Day(day);
+        var orders = await database.QueryAsync(db => db.Orders
+            .Where(order => order.ReceivedAt >= start && order.ReceivedAt < end)
+            .OrderByDescending(order => order.ReceivedAt).ThenByDescending(order => order.Id)
+            .ToListAsync());
+
+        return [.. orders.Where(where ?? (_ => true)).Select(order => order.Number)];
+    }
+
+    // ziua din România, ca în adresa paginii
+    private static (DateTimeOffset Start, DateTimeOffset End) Day(string day) => RomanianClock.Day(DateOnly.Parse(day, CultureInfo.InvariantCulture));
 }
