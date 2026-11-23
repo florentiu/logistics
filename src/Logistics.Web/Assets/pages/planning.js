@@ -1,4 +1,4 @@
-import { clearMoves, confirmPlan, getPlan, moveOrder, moveOrders, ready, refresh, subscribe } from "../app/store.js";
+import { clearMoves, confirmPlan, confirmedPlan, getPlan, moveOrder, moveOrders, ready, refresh, subscribe } from "../app/store.js";
 import { toast } from "../app/toast.js";
 import { visit } from "../navigator.js";
 import { icon } from "../app/icon.js";
@@ -10,6 +10,7 @@ import {
   METHODS,
   carrierIds,
   count,
+  dayText,
   km,
   lei,
   loadingUrl,
@@ -23,7 +24,8 @@ import {
 
 // Planificare: fiecare comandă de azi stă într-o coloană (metoda de transport).
 // Aplicația propune singură; dispecerul mută ce trebuie (tras între coloane sau prin butonul Mută)
-// și confirmă planul până la ora de sfârșit a planificării.
+// și confirmă planul până la ora de sfârșit a planificării. Altă zi (?date=) arată planul ei
+// confirmat, doar de citit: fără mutări și fără confirmare.
 
 export async function mount(root, page) {
   const els = refs(root);
@@ -33,6 +35,12 @@ export async function mount(root, page) {
   const scroll = new Map();
   // la un 409 (altcineva a schimbat planul între timp), planul se ia din nou
   const modal = actionModal(els.modal, page, { scrollable: true, reload: refresh });
+  // azi: planul în lucru (store.js, la zi singur); altă zi: planul ei confirmat, citit o dată
+  const live = root.dataset.live !== "false";
+  const day = root.dataset.day;
+  let other = null;
+  let failed = false;
+  const current = () => (live ? getPlan() : other);
 
   let view = "board";
   let group = null;
@@ -42,8 +50,12 @@ export async function mount(root, page) {
   // ---------- Afișare ----------
 
   function render() {
-    const state = getPlan();
+    const state = current();
     if (!state) {
+      if (!live && !failed) {
+        setHtml(els.board, html`<p class="board-empty board-no-plan" role="status">Planul din ${dayText(day)} nu e confirmat. Alege altă zi.</p>`);
+        return;
+      }
       els.confirmError.textContent = "Planul nu s-a putut încărca.";
       els.confirmError.hidden = false;
       return;
@@ -66,6 +78,11 @@ export async function mount(root, page) {
   }
 
   function renderToolbar(state) {
+    if (!live) {
+      const at = new Date(state.confirmedAt);
+      buttons.readonly.textContent = `Confirmat pe ${at.toLocaleDateString("ro-RO", { day: "2-digit", month: "2-digit" })} la ${at.toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })} · doar de citit`;
+      return;
+    }
     const blocked = !state.confirmedAt && (state.totals.neplanificat.count > 0 || state.vehicles.some((vehicle) => vehicle.overM3));
     const confirmLabel = state.confirmedAt
       ? `Plan confirmat la ${new Date(state.confirmedAt).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })}`
@@ -126,7 +143,9 @@ export async function mount(root, page) {
     }
 
     let actions = "";
-    if (method === "neplanificat" && list.length && carrierIds().length) {
+    if (!live) {
+      // planul confirmat al altei zile: fără mutări
+    } else if (method === "neplanificat" && list.length && carrierIds().length) {
       actions = html`<div class="board-col-actions">
              <div class="dropdown">
                <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Toate la …</button>
@@ -197,7 +216,7 @@ export async function mount(root, page) {
       : showReason && o.reason ? html`<div class="order-reason">${o.reason}</div>` : "";
 
     return html`
-      <article class="order-card" draggable="${!narrow.matches}" data-order="${o.id}">
+      <article class="order-card" draggable="${live && !narrow.matches}" data-order="${o.id}">
         <div class="order-card-top">
           <div class="order-identity">
             ${o.stop ? html`<span class="order-stop" title="Oprirea ${o.stop}">${o.stop}</span>` : ""}
@@ -206,10 +225,10 @@ export async function mount(root, page) {
             ${o.big ? html`<span class="order-tag is-big">mare</span>` : ""}
             ${o.onTheWay ? html`<span class="order-tag is-way" title="${o.reason}">pe drum</span>` : ""}
           </div>
-          <div class="order-actions">
+          ${live ? html`<div class="order-actions">
             ${o.method !== "neplanificat" ? html`<button type="button" class="btn btn-sm order-back d-none d-lg-inline-flex" data-move="neplanificat" title="Trimite înapoi în Neplanificate" aria-label="Trimite ${o.id} înapoi în Neplanificate">${icon("arrow-back-up")}</button>` : ""}
             <button type="button" class="btn btn-sm btn-outline-secondary order-move" data-open-move aria-haspopup="dialog" aria-label="Mută comanda ${o.id}">Mută</button>
-          </div>
+          </div>` : ""}
         </div>
         <div class="order-client"><span>${o.client}</span><span class="order-qty">${count(o.parcels, "colet", "colete")} · ${m3(o.m3)}</span></div>
         <div class="order-meta">${o.city}, ${o.county} · ${km(o.km)}${o.cost ? ` · ~${lei(o.cost)}` : ""}</div>
@@ -282,7 +301,7 @@ export async function mount(root, page) {
     routesMap.update(plan);
   }
 
-  const popup = (o) => assignPopup(o, plan, routesMap.colorOf);
+  const popup = (o) => assignPopup(o, plan, routesMap.colorOf, live);
 
   function setView(next) {
     view = next;
@@ -352,6 +371,10 @@ export async function mount(root, page) {
     },
   }));
 
+  // altă zi: pagina din nou, cu ?date= (navigatorul o deschide fără reîncărcare)
+  page.on(actions, "change", (event) => {
+    if (event.target.matches('input[type="date"]')) buttons.day.requestSubmit();
+  });
   page.on(actions, "click", delegate({
     "[data-view]": (button) => setView(button.dataset.view),
     '[data-action="clear-moves"]': () => {
@@ -379,7 +402,7 @@ export async function mount(root, page) {
 
   els.board.addEventListener("dragstart", (e) => {
     const cardEl = e.target.closest?.("[data-order]");
-    if (!cardEl || narrow.matches) return;
+    if (!cardEl || !live || narrow.matches) return;
     dragId = cardEl.dataset.order;
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", dragId);
@@ -420,7 +443,17 @@ export async function mount(root, page) {
 
   await ready;
   if (page.disposed) return;
-  page.cleanup(subscribe(render));
   page.cleanup(() => routesMap?.destroy());
+  if (live) {
+    page.cleanup(subscribe(render));
+  } else {
+    try {
+      other = await confirmedPlan(day);
+    } catch (error) {
+      failed = true;
+      toast(error.message, "danger");
+    }
+    if (page.disposed) return;
+  }
   render();
 }

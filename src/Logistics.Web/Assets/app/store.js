@@ -102,6 +102,21 @@ window.addEventListener("pageshow", (e) => {
   if (e.persisted) refresh();
 });
 
+/**
+ * Planul confirmat al altei zile decât azi (Curse și Planificare cu ?date=), doar de citit; null
+ * dacă ziua nu e confirmată. Nu intră în planul paginilor: bara de status și restul rămân pe azi.
+ */
+export async function confirmedPlan(day) {
+  try {
+    const data = await api("GET", `api/plan?date=${encodeURIComponent(day)}`);
+    setCarriers(data.settings?.carriers ?? []);
+    return data;
+  } catch (error) {
+    if (error.status === 404) return null;
+    throw error;
+  }
+}
+
 // ---------- Acțiuni ----------
 
 export const moveOrders = async (orders, target) => apply(await api("POST", "api/plan/moves", { orders, target }));

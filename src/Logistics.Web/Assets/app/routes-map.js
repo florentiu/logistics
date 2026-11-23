@@ -33,7 +33,7 @@ export function roadRoute(points) {
  * Fereastra unui colet pe hartă: datele lui și unde îl trimiți
  * (o dubă anume, un transportator, Neplanificat). Butoanele au data-move / data-order.
  */
-export function assignPopup(o, plan, colorOf) {
+export function assignPopup(o, plan, colorOf, editable = true) {
   const where = o.method === "flota" ? `vehicle:${o.vehicleId}` : o.method;
   const button = (value, dot, label, note = "") =>
     html`<button type="button" class="map-assign-btn${value.startsWith("vehicle:") ? " is-van" : ""}${where === value ? " is-active" : ""}" data-move="${value}" data-order="${o.id}">
@@ -54,13 +54,14 @@ export function assignPopup(o, plan, colorOf) {
       <div class="order-client">${o.client}</div>
       <div class="order-meta">${o.city}, ${o.county} · ${count(o.parcels, "colet", "colete")} · ${m3(o.m3)} · ${km(o.km)}</div>
       <div class="order-meta">${o.reason}</div>
-      <div class="map-assign-title">Trimite cu</div>
-      <div class="map-assign">
-        ${vans}
-        ${carrierIds().map((id) => button(id, methodDot(id), METHODS[id].one))}
-        ${button("neplanificat", methodDot("neplanificat"), "Neplanificat")}
-      </div>
-      ${o.manual && html`<button type="button" class="btn btn-link btn-sm p-0 mt-1" data-move="" data-order="${o.id}">Revino la propunerea automată</button>`}
+      ${editable && html`
+        <div class="map-assign-title">Trimite cu</div>
+        <div class="map-assign">
+          ${vans}
+          ${carrierIds().map((id) => button(id, methodDot(id), METHODS[id].one))}
+          ${button("neplanificat", methodDot("neplanificat"), "Neplanificat")}
+        </div>
+        ${o.manual && html`<button type="button" class="btn btn-link btn-sm p-0 mt-1" data-move="" data-order="${o.id}">Revino la propunerea automată</button>`}`}
     </div>`;
 }
 

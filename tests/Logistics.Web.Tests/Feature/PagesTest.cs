@@ -151,7 +151,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         using var browser = await LoginAsync("dispecer@example.com");
 
         var planning = await TextAsync(browser, "/planning");
-        Assert.Contains("<div class=\"board-page\" data-module=\"planning\">", planning);
+        Assert.Contains("<div class=\"board-page\" data-module=\"planning\" data-day=\"2026-11-18\" data-live=\"true\">", planning); // azi: planul în lucru
         var heading = Between(planning, "<div class=\"tabbar-heading\">", "<main");
         Assert.Contains("<h1 class=\"tabbar-title\">Planificare</h1>", heading);
         Assert.Contains("id=\"planning-actions\"", heading);
@@ -165,11 +165,25 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("<div class=\"board-map\" data-ref=\"map\" hidden></div>", planning);
 
         var trips = await TextAsync(browser, "/trips");
-        Assert.Contains("<div class=\"trips-page\" data-module=\"trips\">", trips);
+        Assert.Contains("<div class=\"trips-page\" data-module=\"trips\" data-day=\"2026-11-18\" data-live=\"true\">", trips);
         Assert.Contains("aria-label=\"Vizualizare curse\"", trips);
         Assert.Contains("id=\"trips-details\"", trips);
         Assert.Contains("<div class=\"trips-map\" data-ref=\"map\"></div>", trips);
         Assert.DoesNotContain("etransport", trips, StringComparison.OrdinalIgnoreCase); // fără e-Transport
+
+        // ziua: câmpul de dată sus; altă zi e planul ei confirmat, doar de citit (fără mutări și confirmare)
+        Assert.Contains("<input type=\"date\" id=\"planning-date\" name=\"date\" value=\"2026-11-18\"", heading);
+        Assert.Contains("<input type=\"date\" id=\"trips-date\" name=\"date\" value=\"2026-11-18\"", trips);
+        var past = await TextAsync(browser, "/planning?date=2026-11-17");
+        Assert.Contains("data-day=\"2026-11-17\" data-live=\"false\"", past);
+        Assert.Contains("value=\"2026-11-17\"", past);
+        Assert.Contains("Plan confirmat · doar de citit", past);
+        Assert.DoesNotContain("data-action=\"confirm\"", past);
+        Assert.DoesNotContain("data-action=\"clear-moves\"", past);
+        var pastTrips = await TextAsync(browser, "/trips?date=2026-11-17");
+        Assert.Contains("data-day=\"2026-11-17\" data-live=\"false\"", pastTrips);
+        Assert.Contains("Plan confirmat · doar de citit", pastTrips);
+        Assert.Contains("data-live=\"true\"", await TextAsync(browser, "/trips?date=2026-11-18")); // azi, și cu ziua în adresă
 
         // pagina Vehicule (încărcarea 3D) e acum în Depozit → Încărcare: adresa veche duce acolo
         Assert.Equal("/warehouse/loading/v1", (await browser.GetAsync("/vehicles?v=v1")).RedirectsTo);

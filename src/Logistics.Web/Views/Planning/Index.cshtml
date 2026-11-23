@@ -1,21 +1,36 @@
+@model Logistics.Web.Planning.PlanDayPage
+@* Planul zilei: azi se mută comenzi și se confirmă; altă zi (?date=) e planul ei confirmat, doar de citit. *@
 @section TitleActions {
     <div class="board-actions" id="planning-actions">
+      <form method="get" action="@Url.Content("~/planning")" class="plan-day" data-ref="day" aria-label="Ziua planului">
+        <label for="planning-date" class="visually-hidden">Ziua planului</label>
+        <date-field steps>
+          <input type="date" id="planning-date" name="date" value="@Model.Value" class="form-control form-control-sm">
+        </date-field>
+      </form>
       <div class="btn-group btn-group-sm" role="group" aria-label="Vizualizare">
         <button type="button" class="btn btn-outline-secondary active" data-view="board" aria-pressed="true"><span class="d-none d-lg-inline">Coloane</span><span class="d-lg-none">Grupuri</span></button>
         <button type="button" class="btn btn-outline-secondary" data-view="map" aria-pressed="false">Hartă</button>
       </div>
-      <button type="button" class="btn btn-sm btn-outline-secondary" data-action="clear-moves" data-ref="clear" aria-label="Anulează mutările" disabled>
-        <app-icon name="arrow-back-up" class="d-sm-none" />
-        <span class="d-none d-sm-inline">Anulează mutările</span>
-      </button>
-      <button type="button" class="btn btn-sm btn-primary" data-action="confirm" data-ref="confirm" aria-label="Confirmă planul" aria-describedby="planning-error" disabled>
-        <app-icon name="list-check" class="d-sm-none" />
-        <span class="d-none d-sm-inline" data-ref="confirm-label">Confirmă planul</span>
-      </button>
+      @if (Model.IsToday)
+      {
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="clear-moves" data-ref="clear" aria-label="Anulează mutările" disabled>
+          <app-icon name="arrow-back-up" class="d-sm-none" />
+          <span class="d-none d-sm-inline">Anulează mutările</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-primary" data-action="confirm" data-ref="confirm" aria-label="Confirmă planul" aria-describedby="planning-error" disabled>
+          <app-icon name="list-check" class="d-sm-none" />
+          <span class="d-none d-sm-inline" data-ref="confirm-label">Confirmă planul</span>
+        </button>
+      }
+      else
+      {
+        <span class="plan-readonly" data-ref="readonly">Plan confirmat · doar de citit</span>
+      }
     </div>
 }
 
-<div class="board-page" data-module="planning">
+<div class="board-page" data-module="planning" data-day="@Model.Value" data-live="@(Model.IsToday ? "true" : "false")">
   <p class="alert alert-danger board-confirm-error" id="planning-error" data-ref="confirm-error" role="alert" hidden></p>
 
   <div class="board-group-picker list-filter d-lg-none" data-ref="group-picker" hidden>

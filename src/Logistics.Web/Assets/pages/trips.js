@@ -1,9 +1,9 @@
-import { getPlan, moveOrder, ready, subscribe } from "../app/store.js";
+import { confirmedPlan, getPlan, moveOrder, ready, subscribe } from "../app/store.js";
 import { assignPopup, createRoutesMap, routeColor } from "../app/routes-map.js";
 import { icon } from "../app/icon.js";
 import { delegate, refs } from "../app/dom.js";
 import { toast } from "../app/toast.js";
-import { count, km, loadingUrl, m3, METHODS, num, progress, url } from "../app/format.js";
+import { count, dayText, km, loadingUrl, m3, METHODS, num, progress, url } from "../app/format.js";
 import { html, setHtml } from "../app/html.js";
 
 const hours = (minutes) => {
@@ -29,7 +29,7 @@ function vehicleRow(vehicle, color, selected) {
     </li>`;
 }
 
-function details(vehicle, color, plan) {
+function details(vehicle, color, plan, live) {
   const way = vehicle.orders.filter((order) => order.onTheWay).length;
   const stops = vehicle.orders.map((order) => html`
     <li>
@@ -43,7 +43,8 @@ function details(vehicle, color, plan) {
     </li>`);
   const id = encodeURIComponent(vehicle.id);
   const actions = [
-    html`<a class="btn btn-sm btn-outline-secondary" href="${url(`labels?trip=${id}`)}">${icon("tag")} Foi colete</a>`,
+    // foile coletelor se fac din planul de azi
+    ...(live ? [html`<a class="btn btn-sm btn-outline-secondary" href="${url(`labels?trip=${id}`)}">${icon("tag")} Foi colete</a>`] : []),
     // încărcarea e a planului confirmat: înainte de confirmare nu e nimic de încărcat
     ...(plan.confirmedAt
       ? [html`<a class="btn btn-sm btn-outline-secondary" href="${loadingUrl(vehicle, plan)}">${icon("truck-loading")} Încărcare 3D</a>`]
@@ -73,17 +74,24 @@ export async function mount(root, page) {
   const desktop = window.matchMedia("(min-width: 992px)");
   // ?v=: mașina cerută (din căutare sau de pe Panou); fără cursă, e marcată în „Fără cursă”
   let requested = new URLSearchParams(location.search).get("v");
+  // azi: planul în lucru (store.js, la zi singur); altă zi (?date=): planul ei confirmat, doar de citit
+  const live = root.dataset.live !== "false";
+  const day = root.dataset.day;
+  const actionBar = document.getElementById("trips-actions");
+  let other = null;
+  let failed = false;
+  const current = () => (live ? getPlan() : other);
   let selected = requested;
   let showMap = false;
   let map = null;
 
   function drawMap(focus = false) {
-    const plan = getPlan();
+    const plan = current();
     if (els.mapPanel.hidden || !plan) return;
 
     if (!map) {
       map = createRoutesMap(els.map, {
-        popup: (order) => assignPopup(order, getPlan(), map.colorOf),
+        popup: (order) => assignPopup(order, current(), map.colorOf, live),
         keepPopupInView: true,
         onPopupClick: delegate({
           "[data-move]": (button) => {
@@ -120,14 +128,16 @@ export async function mount(root, page) {
     const index = plan.vehicles.findIndex((vehicle) => vehicle.id === selected);
     const vehicle = plan.vehicles[index];
     els.detail.hidden = !vehicle;
-    if (vehicle) setHtml(els.detail, details(vehicle, routeColor(index), plan));
+    if (vehicle) setHtml(els.detail, details(vehicle, routeColor(index), plan, live));
     else els.detail.replaceChildren();
   }
 
   function render() {
-    const plan = getPlan();
+    const plan = current();
     if (!plan) {
-      setHtml(els.trips, html`<p class="trips-empty" role="alert">Planul nu s-a putut încărca.</p>`);
+      setHtml(els.trips, !live && !failed
+        ? html`<p class="trips-empty" role="status">Planul din ${dayText(day)} nu e confirmat. Alege altă zi.</p>`
+        : html`<p class="trips-empty" role="alert">Planul nu s-a putut încărca.</p>`);
       return;
     }
 
@@ -140,7 +150,7 @@ export async function mount(root, page) {
     const routes = plan.vehicles.flatMap((vehicle, index) =>
       (vehicle.orders.length ? [vehicleRow(vehicle, routeColor(index), selected)] : []));
     setHtml(els.trips, html`
-      ${routes.length ? html`<ul class="trips-routes" aria-label="Vehicule cu cursă">${routes}</ul>` : html`<p class="trips-empty">Nu sunt curse planificate pentru azi.</p>`}
+      ${routes.length ? html`<ul class="trips-routes" aria-label="Vehicule cu cursă">${routes}</ul>` : html`<p class="trips-empty">${live ? "Nu sunt curse planificate pentru azi." : `Planul din ${dayText(day)} nu are curse ale flotei.`}</p>`}
       ${idle.length ? html`<details class="trips-idle-group"${idleOpen ? html` open` : ""}>
         <summary>Fără cursă <span class="num">${num(idle.length)}</span></summary>
         <ul class="trips-idle">
@@ -155,7 +165,7 @@ export async function mount(root, page) {
   }
 
   function selectVehicle(id) {
-    const plan = getPlan();
+    const plan = current();
     if (!plan) return;
     selected = selected === id ? null : id;
     requested = null;
@@ -187,9 +197,28 @@ export async function mount(root, page) {
     drawMap(true);
   });
 
+  // altă zi: pagina din nou, cu ?date= (navigatorul o deschide fără reîncărcare)
+  page.on(actionBar, "change", (event) => {
+    if (event.target.matches('input[type="date"]')) event.target.form?.requestSubmit();
+  });
+
   await ready;
   if (page.disposed) return;
-  page.cleanup(subscribe(render));
+  if (live) {
+    page.cleanup(subscribe(render));
+  } else {
+    try {
+      other = await confirmedPlan(day);
+    } catch (error) {
+      failed = true;
+      toast(error.message, "danger");
+    }
+    if (page.disposed) return;
+    if (other) {
+      const at = new Date(other.confirmedAt);
+      refs(actionBar).readonly.textContent = `Confirmat pe ${at.toLocaleDateString("ro-RO", { day: "2-digit", month: "2-digit" })} la ${at.toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })} · doar de citit`;
+    }
+  }
   updateView();
   render();
   if (selected) drawMap(true); // mașina din ?v=: harta pe cursa ei

@@ -111,6 +111,9 @@ export function url(path = "") {
   return base.replace(/\/$/, "") + "/" + path.replace(/^\//, "");
 }
 
+/** O zi „2026-11-17” (din adresă sau din plan) ca pe ecran: „17.11.2026”. */
+export const dayText = (day) => String(day).split("-").reverse().join(".");
+
 /** Încărcarea 3D a unei mașini (Depozit → Încărcare), în ziua planului; are sens doar cu planul confirmat. */
 export const loadingUrl = (vehicle, plan) =>
   url(`warehouse/loading/${encodeURIComponent(vehicle.id)}?date=${encodeURIComponent(plan.planDate)}`);
