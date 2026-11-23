@@ -104,11 +104,10 @@ se schimbă. Ce se face din consolă apare pe numele „Sistem”.
 | Sosiri | avizele furnizorilor, poarta, rampele pe ore, recepția, neconformitățile (căutate după aviz, furnizor, număr auto) |
 | Depozit | stocul pe locații, depozitarea mărfii recepționate, culegerea pentru comenzi, rafturile (cu blocare), registrul mișcărilor (căutat după cod de produs sau locație) |
 | Comenzi | comenzile zilei (căutate după număr, client, localitate) |
-| Planificare | Planificare, Curse, panoul principal, rutarea, bara de status |
-| Vehicule | încărcarea 3D (căutate după număr auto, șofer) |
+| Planificare | Planificare, Curse (mașinile, căutate după număr auto, șofer), panoul principal, rutarea, bara de status |
 | Foi colete | foile, corecturile, printarea |
 | Expedieri | AWB-urile și stările lor, din planul confirmat (căutate după AWB) |
-| Încărcare | fiecare mașină și fiecare transportator din planul confirmat, cu comenzile în ordinea încărcării și ce e cules; se încarcă dintr-un clic |
+| Încărcare | fiecare mașină și fiecare transportator din planul confirmat, cu comenzile în ordinea încărcării și ce e cules; fiecare mașină și în 3D; se încarcă dintr-un clic |
 | Istoric | cine a făcut ce și când |
 | Setări | programul, depozitul, pragurile, transportatorii, firma |
 
@@ -135,8 +134,8 @@ Fiecare funcție are câte un folder cu același nume în fiecare proiect (de ex
 
 - Se intră prin contul firmei. IT-ul administrează accesul și rolurile la furnizorul de
   identitate, iar Logistics creează automat profilul la prima autentificare.
-- **dispecer:** sosiri, depozit, planificare, curse, vehicule, foi pentru colete, expedieri,
-  istoric. Setările le vede, dar nu le poate schimba.
+- **dispecer:** sosiri, depozit (cu încărcarea), planificare, curse, foi pentru colete,
+  expedieri, istoric. Setările le vede, dar nu le poate schimba.
 - **admin:** tot ce face dispecerul, plus Setările (permisiunea `setari.schimba`,
   `Permissions.ChangeSettings`).
 - Paginile cer autentificare și duc singure la login când sesiunea expiră; după intrare,
@@ -327,7 +326,7 @@ Fără bară laterală: pagina are toată lățimea, iar navigarea stă în dou�
   răspunsul.
 - **Scurtături:** G apoi litera: A Panou principal, O Sosiri, M Rampe, N Neconformități, K
   Stoc, D Depozitare, G Culegere, B Încărcare, L Locații, U Mișcări, C Comenzi, P Planificare,
-  R Curse, E Expedieri, F Foi colete, V Vehicule, I Istoric, S Setări.
+  R Curse, E Expedieri, F Foi colete, I Istoric, S Setări.
 - **Pe telefon** secțiunile trec în panoul cu toate paginile (butonul cu secțiunea curentă),
   iar taburile se derulează orizontal.
 - Codul: `Shell/Navigation.cs` (secțiunile, pagina și secțiunea de la o adresă) și
@@ -418,6 +417,14 @@ Legătura dintre Depozit și Transport (logica în `Logistics.Domain.Loading`). 
   comanda afectată. „Confirmă încărcarea” devine disponibil după culegerea comenzilor cu
   produse din depozit. Marfa culeasă iese atunci din stoc, iar încărcarea intră în istoric.
   Totul sau nimic: dacă un pas nu se poate face, nicio comandă a mașinii nu iese din stoc.
+- **Încărcarea 3D** (`/warehouse/loading/{mașina}`, cu aceeași `?date=`; butonul „Încărcare 3D”
+  de pe fiecare mașină): în stânga mașinile planului, cu starea și volumul; în mijloc duba, cu
+  coletele așezate în browser (`Assets/app/packing.js`); în dreapta opririle, în ordinea
+  încărcării sau a livrării, cu starea culegerii, și „Confirmă încărcarea”. Datele dubei vin în
+  pagină (`Loading/LoadResponse`). Planul e confirmat, deci coletele care nu încap în așezarea
+  calculată doar se arată sub dubă: se lămuresc la rampă, nu se mai mută din Planificare.
+- Din Curse și Planificare, „Încărcare 3D” apare după confirmarea planului. Căutarea unui număr
+  auto duce în Curse (`/trips?v=`), cu mașina aleasă. Vechea adresă `/vehicles` duce aici.
 
 ## Panoul principal
 
@@ -574,7 +581,8 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
   singurele forme traduse pe orice server.
 - **JSON există doar la margini.** Documentele tipizate (`SettingsDocument`, `Package`, `OrderLine`,
   răspunsurile Innoship și OSRM) folosesc System.Text.Json. Forma din API a vehiculului și a
-  planului zilnic este definită în web, în `Planning/VehicleResponse` și `Planning/DayPlanResponse`.
+  planului zilnic este definită în web, în `Planning/VehicleResponse` și `Planning/DayPlanResponse`,
+  iar cea a încărcării 3D în `Loading/LoadResponse`.
 - **Planul, odată făcut, doar se citește.** Tot ce ajunge din `DayPlan` e imuabil (`record` cu
   `init`, liste copiate), iar `PlanIsReadOnlyTest` verifică asta. Doar `Assignment` și `Route`
   se schimbă, în `Planner`, cât se face planul, apoi devin `PlannedOrder` și `Trip`.
