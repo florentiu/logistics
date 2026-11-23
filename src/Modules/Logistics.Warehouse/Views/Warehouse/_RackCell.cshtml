@@ -1,0 +1,38 @@
+@model Logistics.Warehouse.Http.RackCell
+@using System.Text.Json
+@using Logistics.Kernel
+@{
+    var location = Model.Location;
+    var occupied = Model.Stock.Count > 0;
+    var state = location.IsBlocked ? "Blocată" : occupied ? "Ocupată" : "Liberă";
+    var tone = location.IsBlocked ? "is-danger" : occupied ? "is-accent" : "";
+    var stock = JsonSerializer.Serialize(Model.Stock.Select(entry => new
+    {
+        code = entry.ProductCode,
+        name = entry.ProductName,
+        quantity = RomanianFormat.Quantity(entry.Quantity),
+        unit = entry.Unit,
+    }));
+}
+<button type="button" class="@Css.Classes("rack-cell", ("is-used", occupied), ("is-blocked", location.IsBlocked))"
+        data-action="location" data-code="@location.Code" data-blocked="@(location.IsBlocked ? "true" : "false")"
+        data-reason="@(location.BlockedReason ?? "")" data-stock="@stock"
+        aria-haspopup="dialog" aria-label="@($"Detalii raft {location.Code}, {state.ToLowerInvariant()}")">
+  <span class="rack-cell-head">
+    <span class="mono rack-code">@location.Code</span>
+    <span class="@Css.Classes("status-chip", (tone, tone.Length > 0))"><span class="statusbar-dot" aria-hidden="true"></span>@state</span>
+  </span>
+  @if (location.IsBlocked)
+  {
+    <span class="rack-what text-danger">@location.BlockedReason</span>
+  }
+  @if (Model.Preview is { } item)
+  {
+    <span class="rack-what">@item.ProductName</span>
+    <span class="rack-what"><span class="mono">@item.ProductCode</span> · @RomanianFormat.Quantity(item.Quantity) @item.Unit</span>
+  }
+  @if (Model.Stock.Count > 1)
+  {
+    <span class="rack-what">@(Model.Stock.Count == 2 ? "Încă un produs" : $"Încă {RomanianFormat.Count(Model.Stock.Count - 1)} produse")</span>
+  }
+</button>

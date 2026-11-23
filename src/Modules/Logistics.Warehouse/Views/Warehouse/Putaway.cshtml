@@ -1,0 +1,81 @@
+@model Logistics.Warehouse.Http.PutawayPage
+@using Logistics.Kernel
+@* Ce așteaptă în zona de recepție, cel mai vechi întâi, cu raftul sugerat (Assets/pages/warehouse.js: „Depozitează”). *@
+@{
+    var summary = Model.Query.Length > 0
+        ? $"{RomanianFormat.Count(Model.Items.Count)} din {RomanianFormat.Count(Model.Total)} produse de depozitat"
+        : Model.Total == 1
+            ? "Un produs așteaptă în zona de recepție"
+            : $"{RomanianFormat.Count(Model.Total)} produse așteaptă în zona de recepție";
+}
+<div class="putaway-page list-page" data-module="warehouse">
+  <section class="list-panel app-card" aria-label="Produse de depozitat">
+    <form method="get" action="@Url.Content("~/warehouse/putaway")" class="list-filters list-filters-inline" aria-label="Filtre pentru depozitare">
+      <div class="list-filter list-search">
+        <label for="putaway-query">Căutare</label>
+        <input type="search" id="putaway-query" name="q" value="@Model.Query" class="form-control form-control-sm" placeholder="Cod sau denumire produs">
+      </div>
+      <div class="list-filter-actions">
+        <button type="submit" class="btn btn-sm btn-primary">Caută</button>
+        @if (Model.Query.Length > 0)
+        {
+          <a class="btn btn-sm btn-outline-secondary" href="@Url.Content("~/warehouse/putaway")">Resetează filtrele</a>
+        }
+      </div>
+    </form>
+
+    <div class="list-table" role="region" aria-label="Tabel depozitare" tabindex="0">
+      <table class="table table-striped table-hover align-middle app-table putaway-table">
+        <thead>
+          <tr>
+            <th scope="col">Produs</th>
+            <th scope="col" class="num d-none d-sm-table-cell">Cantitate</th>
+            <th scope="col" class="d-none d-sm-table-cell">Raft sugerat</th>
+            <th scope="col" class="d-none d-sm-table-cell">În recepție de la</th>
+            <th scope="col" class="list-row-actions"><span class="visually-hidden">Acțiuni</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach (var item in Model.Items)
+          {
+            var suggested = Model.Suggestions.GetValueOrDefault(item.ProductCode);
+            var since = item.Since.Format("dd.MM HH:mm");
+            var quantity = $"{RomanianFormat.Quantity(item.Quantity)} {item.Unit}";
+            <tr data-product="@item.ProductCode" data-name="@item.ProductName" data-quantity="@(item.Quantity.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" data-unit="@item.Unit" data-suggested="@(suggested ?? "")">
+              <td>
+                <div class="quantity-product">
+                  <strong>@item.ProductName</strong>
+                  <span class="quantity-meta mono">@item.ProductCode</span>
+                  <span class="quantity-meta d-sm-none">Disponibil <strong>@quantity</strong></span>
+                  <span class="quantity-meta d-sm-none">@(suggested is null ? "Niciun raft liber" : $"Raft sugerat {suggested}")</span>
+                  <span class="quantity-meta d-sm-none">În recepție de la @since</span>
+                </div>
+              </td>
+              <td class="num d-none d-sm-table-cell">@quantity</td>
+              <td class="mono d-none d-sm-table-cell">@(suggested ?? "— niciun raft liber")</td>
+              <td class="mono d-none d-sm-table-cell">@since</td>
+              <td class="list-row-actions">
+                <button type="button" class="btn btn-sm btn-outline-secondary" aria-label="@($"Depozitează {item.ProductName} ({item.ProductCode})")" data-action="putaway">Depozitează</button>
+              </td>
+            </tr>
+          }
+          @if (Model.Items.Count == 0)
+          {
+            <tr><td colspan="5" class="list-empty text-center cell-muted py-4">
+              @(Model.Total == 0
+                ? "Nimic de depozitat. Marfa recepționată apare aici până o pui pe un raft."
+                : "Niciun produs de depozitat pentru căutarea aleasă.")
+            </td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (Model.Total > 0)
+    {
+      @await Html.PartialAsync("~/Views/Shared/_ListFooter.cshtml", (summary, (Pager?)null))
+    }
+  </section>
+
+  @await Html.PartialAsync("~/Views/Warehouse/_Modal.cshtml", Model.Racks)
+</div>

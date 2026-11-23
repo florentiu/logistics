@@ -1,11 +1,24 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/Logistics.Core/Logistics.Core.csproj" />
-    <Project Path="src/Logistics.Web/Logistics.Web.csproj" />
+    <Project Path="src/Logistics.Host/Logistics.Host.csproj" />
+    <Project Path="src/Logistics.Kernel/Logistics.Kernel.csproj" />
+    <Project Path="src/Logistics.Platform/Logistics.Platform.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/Logistics.Fleet/Logistics.Fleet.csproj" />
+    <Project Path="src/Modules/Logistics.History/Logistics.History.csproj" />
+    <Project Path="src/Modules/Logistics.Inbound/Logistics.Inbound.csproj" />
+    <Project Path="src/Modules/Logistics.Labels/Logistics.Labels.csproj" />
+    <Project Path="src/Modules/Logistics.Loading/Logistics.Loading.csproj" />
+    <Project Path="src/Modules/Logistics.Orders/Logistics.Orders.csproj" />
+    <Project Path="src/Modules/Logistics.Planning/Logistics.Planning.csproj" />
+    <Project Path="src/Modules/Logistics.Settings/Logistics.Settings.csproj" />
+    <Project Path="src/Modules/Logistics.Shipping/Logistics.Shipping.csproj" />
+    <Project Path="src/Modules/Logistics.Warehouse/Logistics.Warehouse.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/Logistics.Core.Tests/Logistics.Core.Tests.csproj" />
+    <Project Path="tests/Logistics.Domain.Tests/Logistics.Domain.Tests.csproj" />
+    <Project Path="tests/Logistics.Host.Tests/Logistics.Host.Tests.csproj" />
     <Project Path="tests/Logistics.Testing/Logistics.Testing.csproj" />
-    <Project Path="tests/Logistics.Web.Tests/Logistics.Web.Tests.csproj" />
   </Folder>
 </Solution>

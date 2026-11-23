@@ -6,7 +6,7 @@ node_modules
 **/obj
 **/TestResults
 tests
-src/Logistics.Web/wwwroot/build
+src/Logistics.Host/wwwroot/build
 docker/osrm/data
 docker/postgres/data
 .env

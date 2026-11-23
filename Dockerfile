@@ -7,25 +7,31 @@
 #     -e Logistics__DataProtection__CertificatePath=/run/secrets/logistics/dataprotection.pfx \
 #     -e Logistics__DataProtection__CertificatePassword=... logistics
 
-# --- interfața: src/Logistics.Web/wwwroot/build
+# --- interfața: src/Logistics.Host/wwwroot/build
 FROM node:22-bookworm-slim AS assets
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 COPY vite.config.js ./
-COPY src/Logistics.Web/Assets src/Logistics.Web/Assets
+COPY src/Logistics.Host/Assets src/Logistics.Host/Assets
 RUN npm run build
+
+# --- proiectele (.csproj și Directory.*.props din src), fără surse: restore-ul de mai jos rămâne
+#     în cache cât nu se schimbă niciun proiect, oricâte module ar fi
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS projects
+WORKDIR /src
+COPY src ./src
+RUN find src -type f ! -name '*.csproj' ! -name 'Directory.*.props' -delete
 
 # --- aplicația: dotnet publish (avertismentele sunt erori, ca în CI)
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
-COPY src/Logistics.Core/Logistics.Core.csproj src/Logistics.Core/
-COPY src/Logistics.Web/Logistics.Web.csproj src/Logistics.Web/
-RUN dotnet restore src/Logistics.Web/Logistics.Web.csproj
+COPY --from=projects /src/src ./src
+RUN dotnet restore src/Logistics.Host/Logistics.Host.csproj
 COPY src ./src
-COPY --from=assets /src/src/Logistics.Web/wwwroot/build src/Logistics.Web/wwwroot/build
-RUN dotnet publish src/Logistics.Web/Logistics.Web.csproj --configuration Release --no-restore --output /out
+COPY --from=assets /src/src/Logistics.Host/wwwroot/build src/Logistics.Host/wwwroot/build
+RUN dotnet publish src/Logistics.Host/Logistics.Host.csproj --configuration Release --no-restore --output /out
 
 # --- producție
 FROM mcr.microsoft.com/dotnet/aspnet:10.0

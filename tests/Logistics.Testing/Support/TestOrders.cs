@@ -1,6 +1,6 @@
-using Logistics.Geo;
-using Logistics.Orders;
-using Logistics.Shared;
+using Logistics.Kernel;
+using Logistics.Kernel.Geo;
+using Logistics.Orders.Domain;
 
 namespace Logistics.Tests.Support;
 

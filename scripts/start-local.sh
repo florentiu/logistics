@@ -2,10 +2,10 @@
 set -eu
 
 cd "$(dirname "$0")/.."
-project=src/Logistics.Web
+project=src/Logistics.Host
 
 export DOTNET_ENVIRONMENT=Development ASPNETCORE_ENVIRONMENT=Development
-ConnectionStrings__Logistics=$(node --print 'require("./src/Logistics.Web/appsettings.Development.json").ConnectionStrings.Logistics')
+ConnectionStrings__Logistics=$(node --print 'require("./src/Logistics.Host/appsettings.Development.json").ConnectionStrings.Logistics')
 export ConnectionStrings__Logistics
 
 docker compose up --wait --wait-timeout 60 postgres

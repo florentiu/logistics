@@ -1,0 +1,44 @@
+<!--
+  Aplicația: pornirea (Program.cs), modulele instalate (Modules/InstalledModules), conturile și
+  intrarea, fereastra paginilor, Setările (modulul platform), schema bazei și comenzile
+  instalării, plus interfața (Assets, wwwroot). Logica e în module (src/Modules).
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UserSecretsId>a4fc922a-a369-41e4-a4f6-ef17876fab4a</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Logistics.Kernel/Logistics.Kernel.csproj" />
+    <ProjectReference Include="../Logistics.Platform/Logistics.Platform.csproj" />
+    <ProjectReference Include="../Modules/Logistics.Fleet/Logistics.Fleet.csproj" />
+    <ProjectReference Include="../Modules/Logistics.History/Logistics.History.csproj" />
+    <ProjectReference Include="../Modules/Logistics.Inbound/Logistics.Inbound.csproj" />
+    <ProjectReference Include="../Modules/Logistics.Labels/Logistics.Labels.csproj" />
+    <ProjectReference Include="../Modules/Logistics.Loading/Logistics.Loading.csproj" />
+    <ProjectReference Include="../Modules/Logistics.Orders/Logistics.Orders.csproj" />
+    <ProjectReference Include="../Modules/Logistics.Planning/Logistics.Planning.csproj" />
+    <ProjectReference Include="../Modules/Logistics.Settings/Logistics.Settings.csproj" />
+    <ProjectReference Include="../Modules/Logistics.Shipping/Logistics.Shipping.csproj" />
+    <ProjectReference Include="../Modules/Logistics.Warehouse/Logistics.Warehouse.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AspNetCore.HealthChecks.NpgSql" />
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="dbup-postgresql" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="System.CommandLine" />
+  </ItemGroup>
+
+  <!-- Schema bazei: scripturile SQL, rulate o singură dată, în ordinea numelui (Migrator) -->
+  <ItemGroup>
+    <EmbeddedResource Include="Infrastructure/Schema/*.sql" LogicalName="Schema/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Logistics.Host.Tests" />
+  </ItemGroup>
+</Project>

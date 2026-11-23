@@ -1,0 +1,86 @@
+@model Logistics.Warehouse.Http.LocationsPage
+@using Logistics.Kernel
+@{
+    var blocked = Model.Blocked == 1 ? "O locație blocată" : $"{RomanianFormat.Count(Model.Blocked)} locații blocate";
+    var found = Model.Results.Count == 1 ? "O locație găsită" : $"{RomanianFormat.Count(Model.Results.Count)} locații găsite";
+}
+<div class="locations-page" data-module="warehouse">
+  <section class="app-card rack-toolbar" aria-label="Căutare locații">
+    <form method="get" action="@Url.Content("~/warehouse/locations")" class="list-filters" aria-label="Caută locații">
+      <div class="list-filter list-search">
+        <label for="rack-query">Căutare</label>
+        <input type="search" id="rack-query" name="q" value="@Model.Query" class="form-control form-control-sm" placeholder="Codul raftului sau produsul">
+      </div>
+      <div class="list-filter-actions">
+        <button type="submit" class="btn btn-sm btn-primary">Caută</button>
+        @if (Model.Query.Length > 0)
+        {
+          <a class="btn btn-sm btn-outline-secondary" href="@Url.Content("~/warehouse/locations")">Resetează căutarea</a>
+        }
+      </div>
+      @if (!Model.IsSearching)
+      {
+        <span class="list-tools small text-body-secondary">@blocked</span>
+      }
+    </form>
+  </section>
+
+  @if (Model.IsSearching)
+  {
+    if (Model.Results.Count == 0)
+    {
+      <p class="app-card text-center cell-muted m-0 p-4">Nicio locație pentru „@Model.Query”.</p>
+    }
+    else
+    {
+      <section class="app-card rack-row" aria-labelledby="rack-results-title">
+        <header class="app-card-head"><h2 id="rack-results-title">@found</h2></header>
+        <div class="rack-grid rack-results">
+          @foreach (var result in Model.Results)
+          {
+            @await Html.PartialAsync("~/Views/Warehouse/_RackCell.cshtml", Model.CellFor(result))
+          }
+        </div>
+      </section>
+    }
+  }
+  else
+  {
+    foreach (var row in Model.Rows)
+    {
+      var levels = row.Levels;
+      var columnsLabel = row.ColumnCount == 1 ? "O coloană" : $"{RomanianFormat.Count(row.ColumnCount)} coloane";
+      var levelsLabel = levels.Count == 1 ? "un nivel" : $"{RomanianFormat.Count(levels.Count)} niveluri";
+      <section class="app-card rack-row">
+        <header class="app-card-head">
+          <h2>Rândul @row.Name</h2>
+          <span class="ms-auto small text-body-secondary">@columnsLabel · @levelsLabel</span>
+        </header>
+        <div class="list-table" role="region" aria-label="@($"Rafturi din rândul {row.Name}")" tabindex="0">
+          <div class="rack-grid rack-map" style="--columns: @row.ColumnCount">
+            @foreach (var level in levels)
+            {
+              foreach (var location in row.At(level))
+              {
+                if (location is null)
+                {
+                  <span class="rack-cell is-none" aria-hidden="true"></span>
+                }
+                else
+                {
+                  @await Html.PartialAsync("~/Views/Warehouse/_RackCell.cshtml", Model.CellFor(location))
+                }
+              }
+            }
+          </div>
+        </div>
+      </section>
+    }
+    if (Model.Rows.Count == 0)
+    {
+      <div class="app-card p-4 text-center cell-muted">Depozitul nu are încă locații.</div>
+    }
+  }
+
+  @await Html.PartialAsync("~/Views/Shared/_ActionModal.cshtml")
+</div>

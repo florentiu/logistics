@@ -1,7 +1,7 @@
 <!--
   Ce folosesc toate testele .NET: instantaneele rezultatelor (tests/Support/snapshots) și datele
-  fixe (tests/Support/fixtures), ceasul de test, serverul HTTP simulat și nucleul construit în
-  memorie.
+  fixe (tests/Support/fixtures), ceasul de test, serverul HTTP simulat și modulele construite
+  în memorie (InMemoryDomain).
   O bibliotecă, nu un proiect de teste: nu are teste ale ei.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
@@ -12,7 +12,17 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../src/Logistics.Core/Logistics.Core.csproj" />
+    <ProjectReference Include="../../src/Logistics.Kernel/Logistics.Kernel.csproj" />
+    <ProjectReference Include="../../src/Modules/Logistics.Fleet/Logistics.Fleet.csproj" />
+    <ProjectReference Include="../../src/Modules/Logistics.History/Logistics.History.csproj" />
+    <ProjectReference Include="../../src/Modules/Logistics.Inbound/Logistics.Inbound.csproj" />
+    <ProjectReference Include="../../src/Modules/Logistics.Labels/Logistics.Labels.csproj" />
+    <ProjectReference Include="../../src/Modules/Logistics.Loading/Logistics.Loading.csproj" />
+    <ProjectReference Include="../../src/Modules/Logistics.Orders/Logistics.Orders.csproj" />
+    <ProjectReference Include="../../src/Modules/Logistics.Planning/Logistics.Planning.csproj" />
+    <ProjectReference Include="../../src/Modules/Logistics.Settings/Logistics.Settings.csproj" />
+    <ProjectReference Include="../../src/Modules/Logistics.Shipping/Logistics.Shipping.csproj" />
+    <ProjectReference Include="../../src/Modules/Logistics.Warehouse/Logistics.Warehouse.csproj" />
   </ItemGroup>
 
   <ItemGroup>

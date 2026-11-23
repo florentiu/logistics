@@ -1,0 +1,8 @@
+@* View-urile modulului. Layout-ul și parțialele comune (_Layout, _Pagination ...) sunt ale gazdei,
+   în Views/Shared; aici, ce aveau view-urile în gazdă fără @using: Microsoft.AspNetCore.Http
+   (QueryString, PathString), cadrul de module și ce dă Platform paginilor (Pager, Css, Vite, iconițele). *@
+@using Microsoft.AspNetCore.Http
+@using Microsoft.Extensions.DependencyInjection
+@using Logistics.Platform.Modules
+@using Logistics.Platform.Pages
+@addTagHelper Logistics.Platform.Pages.IconTagHelper, Logistics.Platform

@@ -1,0 +1,325 @@
+using System.Net;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Logistics.Host.Tests.Support;
+using Logistics.Inbound.Domain;
+using Logistics.Kernel;
+using Logistics.Platform.Modules;
+using Logistics.Warehouse.Domain;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Logistics.Host.Tests.Feature;
+
+/// <summary>
+/// Depozitul, prin HTTP: marfa recepționată la
+/// Sosiri intră în zona de recepție, se depozitează pe un raft (cel sugerat), iar mișcările
+/// rămân în registru; locațiile blocate nu primesc marfă; marfa uitată în recepție apare la
+/// „De rezolvat”. Fără modulul Depozit, recepția nu face stoc și paginile nu există. Și paginile
+/// Stoc, Depozitare, Locații și Mișcări; Culegerea e în <see cref="PickingTest"/>.
+/// </summary>
+[Collection(DatabaseTests.Name)]
+public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
+{
+    // recepțiile se fac la 13:50
+    private readonly TestApp app = new(start: new DateTime(2026, 11, 18, 13, 50, 0));
+
+    private TestBrowser browser = null!;
+
+    public async ValueTask InitializeAsync()
+    {
+        await database.ResetAsync();
+        await app.AddUsersAsync();
+        var warehouse = app.Services.GetRequiredService<IWarehouseRepository>();
+        foreach (var location in new[] { Location.Rack("A", 1, 1), Location.Rack("A", 1, 2), Location.Rack("B", 4, 2), Location.Receiving() })
+        {
+            await warehouse.SaveLocationAsync(location);
+        }
+        browser = app.Browser();
+        await browser.LoginAsync("dispecer@example.com");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        browser.Dispose();
+        await app.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task ReceivedGoodsArePutAwayOnTheSuggestedRack()
+    {
+        await ReceiveAsync("AVZ-7781", ("SKU-1", 96, 2), ("SKU-2", 30, 0));
+
+        Assert.Equal(94, await QuantityAsync("RECEPTIE", "SKU-1")); // fără cele deteriorate
+        Assert.Contains("SKU-1", await PageAsync("/warehouse"), StringComparison.Ordinal);
+        Assert.Contains(
+            "data-product=\"SKU-1\" data-name=\"Tricouri din bumbac\" data-quantity=\"94\" data-unit=\"BUC\" data-suggested=\"A-01-1\"",
+            await PageAsync("/warehouse/putaway"),
+            StringComparison.Ordinal);
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            Assert.Equal("A-01-1", (await scope.ServiceProvider.GetRequiredService<WarehouseService>().SuggestAsync("SKU-1"))?.Code);
+        }
+
+        Assert.Equal("Scrie cantitatea ca număr.", await RefusedAsync("/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = null, ["location"] = "A-01-1" }));
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.JsonAsync(HttpMethod.Post, "/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = "tot", ["location"] = "A-01-1" })).Status);
+        await RefusedAsync("/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 95, ["location"] = "A-01-1" }); // mai mult decât e
+        var put = await browser.JsonAsync(HttpMethod.Post, "/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 94, ["location"] = " a-01-1 " });
+        Assert.Equal("""{"move":{"product":"SKU-1","quantity":94,"unit":"BUC","to":"A-01-1"}}""", put.Text);
+
+        Assert.Equal(94, await QuantityAsync("A-01-1", "SKU-1"));
+        Assert.Equal(0, await QuantityAsync("RECEPTIE", "SKU-1"));
+        Assert.Contains("A-01-1</span> 94", await PageAsync("/warehouse"), StringComparison.Ordinal);
+        var moves = await PageAsync("/warehouse/moves?date=2026-11-18");
+        Assert.Contains("Intrare din recepție", moves, StringComparison.Ordinal);
+        Assert.Contains("Depozitare", moves, StringComparison.Ordinal);
+        Assert.Equal(
+            """[{"kind":"receipt"},{"kind":"receipt"},{"kind":"putaway"}]""",
+            (await database.RowsAsync("SELECT kind FROM stock_moves WHERE at::date = '2026-11-18' ORDER BY id")).ToJsonString());
+        Assert.Equal(1, await database.ValueAsync<int>("SELECT count(*) FROM history WHERE action = 'stock.putaway' AND subject = 'SKU-1' AND user_name = 'Ana Test'"));
+    }
+
+    [Fact]
+    public async Task ABlockedLocationTakesNothingUntilUnblocked()
+    {
+        await ReceiveAsync("AVZ-1", ("SKU-1", 10, 0));
+
+        await RefusedAsync("/api/locations/B-04-2/block", new JsonObject { ["reason"] = "" });
+        Assert.Equal(
+            """{"location":{"code":"B-04-2","blocked":"Raft deteriorat"}}""",
+            (await browser.JsonAsync(HttpMethod.Post, "/api/locations/B-04-2/block", new JsonObject { ["reason"] = "Raft deteriorat" })).Text);
+        Assert.Contains("Raft deteriorat", await PageAsync("/warehouse/locations"), StringComparison.Ordinal);
+        Assert.Equal(
+            "Locația B-04-2 e blocată: Raft deteriorat.",
+            await RefusedAsync("/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 10, ["location"] = "B-04-2" }));
+
+        Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Post, "/api/locations/B-04-2/unblock")).Status);
+        await RefusedAsync("/api/locations/B-04-2/unblock", null);
+        Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Post, "/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 10, ["location"] = "B-04-2" })).Status);
+    }
+
+    [Fact]
+    public async Task GoodsForgottenInReceivingNeedSomeoneAndCanBeFound()
+    {
+        await ReceiveAsync("AVZ-1", ("SKU-1", 10, 0)); // recepționată la 13:50
+        await browser.JsonAsync(HttpMethod.Post, "/api/locations/B-04-2/block", new JsonObject { ["reason"] = "Inventar în curs" });
+
+        app.Clock.Advance(TimeSpan.FromMinutes(70)); // 15:00
+        var items = await AttentionAsync();
+        Assert.False(items.ContainsKey("warehouse.putaway"), "sub două ore: încă normal");
+        Assert.Equal(("info", "Locația B-04-2 e blocată", "Inventar în curs."), (Text(items["warehouse.blocked"], "severity"), Text(items["warehouse.blocked"], "title"), Text(items["warehouse.blocked"], "detail")));
+
+        app.Clock.Advance(TimeSpan.FromMinutes(60)); // 16:00
+        var waiting = (await AttentionAsync())["warehouse.putaway"];
+        Assert.Equal(
+            ("warning", "Tricouri din bumbac așteaptă depozitarea", "warehouse/putaway", "În zona de recepție de peste 2 ore; cel mai vechi de la 18.11, 13:50."),
+            (Text(waiting, "severity"), Text(waiting, "title"), Text(waiting, "url"), Text(waiting, "detail")));
+
+        var product = await StockHitAsync("sku-1");
+        Assert.Equal(("SKU-1", "warehouse?q=SKU-1", "Tricouri din bumbac · recepție", "10 BUC"), (Text(product, "title"), Text(product, "url"), Text(product, "detail"), Text(product, "hint")));
+        var rack = await StockHitAsync("b-04");
+        Assert.Equal(("B-04-2", "warehouse/locations?q=B-04-2", "Locație", "blocată"), (Text(rack, "title"), Text(rack, "url"), Text(rack, "detail"), Text(rack, "hint")));
+    }
+
+    [Fact]
+    public async Task WithoutTheWarehouseModuleAReceiptMakesNoStock()
+    {
+        var choice = new ModuleChoice(database.Database);
+        await choice.SaveAsync(["inbound", "orders", "planning", "fleet", "history"]);
+
+        await ReceiveAsync("AVZ-1", ("SKU-1", 10, 0));
+
+        Assert.Equal(0, await database.ValueAsync<int>("SELECT count(*) FROM stock"));
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.JsonAsync(HttpMethod.Post, "/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 10, ["location"] = "A-01-1" })).Status);
+        foreach (var path in new[] { "/warehouse", "/warehouse/putaway", "/warehouse/picking", "/warehouse/locations", "/warehouse/moves" })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync(path)).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task TheStockPageAddsUpEachProduct()
+    {
+        Assert.Contains("Stocul e gol.", await PageAsync("/warehouse"), StringComparison.Ordinal);
+
+        await ReceiveAsync("AVZ-7781", ("SKU-1", 96, 2), ("SKU-2", 30, 0));
+        await PutAsync("SKU-1", 50, "A-01-1");
+        await PutAsync("SKU-1", 20, "B-04-2");
+
+        var stock = await PageAsync("/warehouse");
+        Assert.Contains("2 din 2 produse", stock, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"stock-total num fw-medium\" role=\"cell\">94", stock, StringComparison.Ordinal);
+        Assert.Contains("<a href=\"/warehouse/putaway?q=SKU-1\" class=\"status-chip is-warning\" title=\"De depozitat\"><span class=\"statusbar-dot\" aria-hidden=\"true\"></span><span class=\"d-sm-none\">În recepție</span> 24</a>", stock, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"stock-place\" href=\"/warehouse/locations?q=A-01-1\"><span class=\"mono\">A-01-1</span> 50</a>", stock, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"stock-place\" href=\"/warehouse/locations?q=B-04-2\"><span class=\"mono\">B-04-2</span> 20</a>", stock, StringComparison.Ordinal);
+        Assert.Contains("</span> 30</a>", stock, StringComparison.Ordinal); // prosoapele, toate în recepție
+        Assert.Equal(2, Regex.Count(stock, "class=\"stock-place\"")); // recepția nu e un raft
+        Assert.Equal(2, Regex.Count(stock, "<span class=\"cell-muted\">—</span>")); // nimic la expediere
+
+        // căutarea: codul, denumirea sau raftul, fără diacritice
+        var byRack = await PageAsync("/warehouse?q=+b-04+");
+        Assert.Contains("1 din 2 produse", byRack, StringComparison.Ordinal);
+        Assert.Contains("href=\"/warehouse\">Resetează filtrele</a>", byRack, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"stock-name\" role=\"cell\">Tricouri din bumbac</td>", byRack, StringComparison.Ordinal);
+        Assert.Contains("value=\"b-04\"", byRack, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"stock-name\" role=\"cell\">Prosoape din bumbac</td>", await PageAsync("/warehouse?q=prosoape"), StringComparison.Ordinal);
+        Assert.DoesNotContain("Tricouri", await PageAsync("/warehouse?q=prosoape"), StringComparison.Ordinal);
+        Assert.Contains("Niciun produs pentru căutarea aleasă.", await PageAsync("/warehouse?q=nimic"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ThePutawayPageSuggestsAFreeRack()
+    {
+        Assert.Contains("Nimic de depozitat.", await PageAsync("/warehouse/putaway"), StringComparison.Ordinal);
+
+        await ReceiveAsync("AVZ-1", ("SKU-1", 10, 0));
+        var one = await PageAsync("/warehouse/putaway");
+        Assert.Contains("Un produs așteaptă în zona de recepție", one, StringComparison.Ordinal);
+        Assert.Contains("În recepție de la 18.11 13:50", one, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"num d-none d-sm-table-cell\">10 BUC</td>", one, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"A-01-1\"></option>", one, StringComparison.Ordinal);
+        Assert.Contains("data-action=\"putaway\">Depozitează</button>", one, StringComparison.Ordinal);
+
+        foreach (var code in new[] { "A-01-1", "A-01-2", "B-04-2" })
+        {
+            await browser.JsonAsync(HttpMethod.Post, $"/api/locations/{code}/block", new JsonObject { ["reason"] = "Inventar" });
+        }
+        await ReceiveAsync("AVZ-2", ("SKU-2", 5, 0));
+        var none = await PageAsync("/warehouse/putaway");
+        Assert.Contains("2 produse așteaptă", none, StringComparison.Ordinal);
+        Assert.Contains("data-suggested=\"\"", none, StringComparison.Ordinal);
+        Assert.Contains("Niciun raft liber", none, StringComparison.Ordinal);
+        Assert.DoesNotContain("<option", none, StringComparison.Ordinal); // rafturile blocate nu se oferă
+
+        var filtered = await PageAsync("/warehouse/putaway?q=tr%C3%ADCOURI");
+        Assert.Contains("data-product=\"SKU-1\"", filtered, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-product=\"SKU-2\"", filtered, StringComparison.Ordinal);
+        Assert.Contains("1 din 2 produse de depozitat", filtered, StringComparison.Ordinal);
+        Assert.Contains("Niciun produs de depozitat pentru căutarea aleasă.", await PageAsync("/warehouse/putaway?q=nimic"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheLocationsPageShowsTheRacksByRow()
+    {
+        var warehouse = app.Services.GetRequiredService<IWarehouseRepository>();
+        await warehouse.SaveLocationAsync(Location.Rack("A", 2, 1));
+        await warehouse.SaveLocationAsync(Location.Rack("A", 2, 3));
+        await ReceiveAsync("AVZ-1", ("SKU-1", 10, 0), ("SKU-2", 5, 0));
+        await PutAsync("SKU-1", 10, "A-01-1");
+        await PutAsync("SKU-2", 5, "A-01-1");
+        await browser.JsonAsync(HttpMethod.Post, "/api/locations/B-04-2/block", new JsonObject { ["reason"] = "Raft deteriorat" });
+
+        var page = await PageAsync("/warehouse/locations");
+        Assert.Contains("O locație blocată", page, StringComparison.Ordinal);
+        Assert.Equal(["A", "B"], Regex.Matches(page, "<h2>Rândul ([^<]+)</h2>").Select(m => m.Groups[1].Value));
+        Assert.Contains("style=\"--columns: 2\"", page, StringComparison.Ordinal);
+        // nivelurile coboară de la 3 la 1, păstrând golurile din fiecare coloană
+        Assert.Equal(["-", "A-02-3", "A-01-2", "-", "A-01-1", "A-02-1", "B-04-2"], Regex.Matches(page, "data-code=\"([^\"]+)\"|rack-cell is-none").Select(m => m.Groups[1].Success ? m.Groups[1].Value : "-"));
+        Assert.Contains("data-code=\"A-01-1\" data-blocked=\"false\"", page, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"rack-what\"><span class=\"mono\">SKU-1</span> · 10 BUC</span>", page, StringComparison.Ordinal);
+        Assert.Contains("data-code=\"B-04-2\" data-blocked=\"true\"", page, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"rack-what text-danger\">Raft deteriorat</span>", page, StringComparison.Ordinal);
+
+        // căutarea afișează doar locațiile potrivite și arată produsul căutat pe card
+        var product = await PageAsync("/warehouse/locations?q=prosoape");
+        Assert.Equal(["A-01-1"], Regex.Matches(product, "data-code=\"([^\"]+)\"").Select(m => m.Groups[1].Value));
+        Assert.Contains("<span class=\"rack-what\">Prosoape din bumbac</span>", product, StringComparison.Ordinal);
+        var blocked = await PageAsync("/warehouse/locations?q=b-04");
+        Assert.Equal(["B-04-2"], Regex.Matches(blocked, "data-code=\"([^\"]+)\"").Select(m => m.Groups[1].Value));
+        Assert.Contains("Nicio locație pentru", await PageAsync("/warehouse/locations?q=inexistent"), StringComparison.Ordinal);
+
+        await database.ExecuteAsync("DELETE FROM locations");
+        Assert.Contains("Depozitul nu are încă locații.", await PageAsync("/warehouse/locations"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheMovesPageIsTheStockLogOfTheDay()
+    {
+        await ReceiveAsync("AVZ-7781", ("SKU-1", 96, 2));
+        app.Clock.Advance(TimeSpan.FromMinutes(10));
+        await PutAsync("SKU-1", 94, "A-01-1");
+
+        var moves = WebUtility.HtmlDecode(await PageAsync("/warehouse/moves"));
+        Assert.Contains("2 mișcări", moves, StringComparison.Ordinal);
+        Assert.Contains("value=\"2026-11-18\"", moves, StringComparison.Ordinal);
+        var rows = Regex.Matches(moves, "<td class=\"moves-kind\">\\s*<span class=\"fw-medium\">([^<]+)</span>\\s*<time [^>]+>(\\d\\d:\\d\\d)</time>")
+            .Select(m => (m.Groups[2].Value, m.Groups[1].Value));
+        Assert.Equal([("14:00", "Depozitare"), ("13:50", "Intrare din recepție")], rows); // cele mai noi întâi
+        Assert.Contains(">94 BUC</td>", moves, StringComparison.Ordinal);
+        Assert.Contains(">Exterior → Recepție</span>", moves, StringComparison.Ordinal);
+        Assert.Contains(">Recepție → A-01-1</span>", moves, StringComparison.Ordinal);
+        Assert.Contains(">AVZ-7781</span>", moves, StringComparison.Ordinal);
+        Assert.Contains(">Ana Test</span>", moves, StringComparison.Ordinal);
+
+        var filtered = await PageAsync("/warehouse/moves?date=2026-11-18&kind=putaway&q=a011");
+        Assert.Contains("1 din 2 afișate", filtered, StringComparison.Ordinal);
+        Assert.Contains("datetime=\"14:00\"", filtered, StringComparison.Ordinal);
+        Assert.DoesNotContain("datetime=\"13:50\"", filtered, StringComparison.Ordinal);
+        Assert.Contains("Nicio mișcare pentru filtrele alese.", await PageAsync("/warehouse/moves?kind=pick"), StringComparison.Ordinal);
+
+        Assert.Contains("Nicio mișcare de stoc în ziua aleasă.", await PageAsync("/warehouse/moves?date=2026-11-17"), StringComparison.Ordinal);
+        Assert.Contains("0 mișcări", await PageAsync("/warehouse/moves?date=2026-11-17"), StringComparison.Ordinal);
+        await app.Services.GetRequiredService<IWarehouseRepository>().RecordAsync(new StockMove(
+            At("2026-11-17 09:00:00"), MoveKind.Receipt, "SKU-9", "Halate", "BUC", 1, null, Location.ReceivingCode, "AVZ-9", "Ana Test"));
+        Assert.Contains("O mișcare", await PageAsync("/warehouse/moves?date=2026-11-17"), StringComparison.Ordinal);
+    }
+
+    private async Task PutAsync(string product, double quantity, string location)
+    {
+        var put = await browser.JsonAsync(HttpMethod.Post, "/api/stock/putaway", new JsonObject { ["product"] = product, ["quantity"] = quantity, ["location"] = location });
+        Assert.True(put.Status == HttpStatusCode.OK, put.Text);
+    }
+
+    private async Task<string> PageAsync(string path)
+    {
+        var page = await browser.GetAsync(path);
+        Assert.True(page.StatusCode == HttpStatusCode.OK, $"{path}: {page.StatusCode}");
+
+        return await page.Content.ReadAsStringAsync();
+    }
+
+    // o sosire trecută prin poartă, rampă și recepție (prin API), la ora ceasului
+    private async Task ReceiveAsync(string number, params (string Code, int Received, int Damaged)[] counts)
+    {
+        var arrival = await app.Services.GetRequiredService<IArrivalRepository>().SaveAsync(Arrival.Announce(
+            number, "Textil Prod SRL", null, At("2026-11-18 13:00:00"), 60, 1, null,
+            [.. counts.Select(c => new ArrivalLine(c.Code, c.Code == "SKU-1" ? "Tricouri din bumbac" : "Prosoape din bumbac", "BUC", 100))],
+            At("2026-11-17 15:00:00")));
+        var id = arrival.Id!.Value;
+
+        foreach (var (step, body) in new (string, JsonNode?)[]
+        {
+            ("check-in", new JsonObject { ["plate"] = "B 1 ABC" }),
+            ("dock", new JsonObject { ["dock"] = 1 }),
+            ("receive", new JsonObject
+            {
+                ["lines"] = new JsonObject(counts.Select(c => KeyValuePair.Create(c.Code, (JsonNode?)new JsonObject { ["received"] = c.Received, ["damaged"] = c.Damaged }))),
+            }),
+        })
+        {
+            var answer = await browser.JsonAsync(HttpMethod.Post, $"/api/arrivals/{id}/{step}", body);
+            Assert.True(answer.Status == HttpStatusCode.OK, $"{step}: {answer.Text}");
+        }
+    }
+
+    private Task<double> QuantityAsync(string location, string product) =>
+        database.ValueAsync<double>("SELECT COALESCE(SUM(quantity), 0)::float8 FROM stock WHERE location = @location AND product_code = @product", new { location, product });
+
+    private async Task<string> RefusedAsync(string path, JsonNode? body)
+    {
+        var answer = await browser.JsonAsync(HttpMethod.Post, path, body);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, answer.Status);
+
+        return answer.Body!["detail"]!.GetValue<string>();
+    }
+
+    private async Task<Dictionary<string, JsonNode?>> AttentionAsync() =>
+        (await browser.JsonAsync(HttpMethod.Get, "/api/attention")).Body!["items"]!.AsArray().ToDictionary(i => i!["key"]!.GetValue<string>(), i => i);
+
+    private async Task<JsonNode?> StockHitAsync(string query) =>
+        (await browser.JsonAsync(HttpMethod.Get, "/api/search?q=" + Uri.EscapeDataString(query))).Body!["groups"]!.AsArray()
+            .Single(g => g!["title"]!.GetValue<string>() == "Stoc")!["hits"]![0];
+
+    private static string Text(JsonNode? item, string field) => item![field]!.GetValue<string>();
+
+    private static DateTimeOffset At(string local) => RomanianClock.At(DateTime.Parse(local, System.Globalization.CultureInfo.InvariantCulture));
+}

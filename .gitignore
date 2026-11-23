@@ -1,6 +1,6 @@
 # Interfața (Vite)
 /node_modules/
-/src/Logistics.Web/wwwroot/build/
+/src/Logistics.Host/wwwroot/build/
 npm-debug.log
 
 # .NET

@@ -2,15 +2,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
-// Interfața aplicației (src/Logistics.Web/Assets), pentru paginile Razor. Le leagă
-// src/Logistics.Web/Infrastructure/Vite.cs:
-//  - `npm run build`: fișierele în src/Logistics.Web/wwwroot/build, cu manifest.json (ce fișiere are
+// Interfața aplicației (src/Logistics.Host/Assets), pentru paginile Razor. Le leagă
+// src/Logistics.Host/Infrastructure/Vite.cs:
+//  - `npm run build`: fișierele în src/Logistics.Host/wwwroot/build, cu manifest.json (ce fișiere are
 //    intrările aplicației, temei și loginului); aplicația le servește la /build.
 //  - `npm run dev`: serverul Vite, pe portul 5173. În Development, aplicația ia scripturile de
 //    aici (Vite:DevServer din appsettings.Development.json), cu reîncărcare la fiecare schimbare.
 
-const root = fileURLToPath(new URL("src/Logistics.Web/Assets", import.meta.url));
-const webroot = fileURLToPath(new URL("src/Logistics.Web/wwwroot", import.meta.url));
+const root = fileURLToPath(new URL("src/Logistics.Host/Assets", import.meta.url));
+const webroot = fileURLToPath(new URL("src/Logistics.Host/wwwroot", import.meta.url));
 const devServer = "http://localhost:5173";
 
 export default defineConfig(({ command }) => ({

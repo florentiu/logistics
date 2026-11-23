@@ -1,0 +1,99 @@
+@model Logistics.Inbound.Http.DocksPage
+@using System.Globalization
+@using Logistics.Inbound.Domain
+@using Logistics.Kernel
+@{
+    var day = Model.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var appointments = Model.Arrivals.Count == 1 ? "O sosire" : $"{RomanianFormat.Count(Model.Arrivals.Count)} {(Model.Arrivals.Count >= 20 ? "de sosiri" : "sosiri")}";
+    var availability = Model.Free == 1 ? "O rampă liberă acum" : $"{RomanianFormat.Count(Model.Free)} rampe libere acum";
+}
+<div class="docks-page" data-module="inbound">
+  <section class="app-card">
+    <form method="get" action="@Url.Content("~/inbound/docks")" class="list-filters dock-toolbar" data-ref="filters" aria-label="Alege ziua">
+      <div class="list-filter">
+        <label for="dock-day">Ziua</label>
+        <input type="date" name="date" id="dock-day" value="@day" class="form-control form-control-sm">
+      </div>
+      <div class="list-tools dock-summary">
+        @if (Model.IsToday)
+        {
+          <strong class="fw-medium">@availability</strong>
+        }
+        <span class="small text-body-secondary">@appointments · @Model.Start.Format("HH:mm")–@Model.End.Format("HH:mm")</span>
+      </div>
+    </form>
+    @if (Model.Arrivals.Count > 0)
+    {
+      <div class="dock-legend d-none d-md-flex">
+        <span class="dock-key is-scheduled">Programată</span>
+        <span class="dock-key is-late">Întârzie</span>
+        <span class="dock-key is-at_gate">La poartă</span>
+        <span class="dock-key is-unloading">În descărcare</span>
+        <span class="dock-key is-done">Recepționată / plecată</span>
+      </div>
+    }
+    <div class="list-table dock-scroll" role="region" aria-label="Programul rampelor" tabindex="0">
+      <div class="dock-board" style="--hours: @Model.Hours">
+        <div class="dock-row dock-hours" aria-hidden="true">
+          <div class="dock-name">Rampă</div>
+          <div class="dock-lane">
+            @for (var h = 0; h < Model.Hours; h++)
+            {
+              <span class="dock-hour" style="left: @(Model.HourLeft(h))%">@Model.Start.AddHours(h).Format("HH:mm")</span>
+            }
+            @if (Model.ShowsNow)
+            {
+              <span class="dock-now dock-now-label" style="left: @(Model.NowLeft)%"><span>@Model.Now.Format("HH:mm")</span></span>
+            }
+          </div>
+        </div>
+        @foreach (var lane in Model.Lanes)
+        {
+          var heading = $"dock-heading-{lane.Number}";
+          var label = lane.Number == 0 ? "Fără rampă" : $"Rampa {lane.Number}";
+          <section class="dock-row" aria-labelledby="@heading">
+            <header class="dock-name">
+              <h2 id="@heading">@label</h2>
+              @if (lane.Active is { } active)
+              {
+                <span class="status-chip is-accent"><span class="statusbar-dot" aria-hidden="true"></span>În descărcare</span>
+                <a class="mono dock-active" href="@Url.Content("~/inbound/receive/" + active.Id)" aria-label="@($"Recepție {active.Number}")" title="@active.Number">@active.Number</a>
+              }
+              else if (Model.IsToday && lane.Number > 0)
+              {
+                <span class="status-chip is-success"><span class="statusbar-dot" aria-hidden="true"></span>Liberă acum</span>
+              }
+            </header>
+            <div class="dock-lane" style="--tracks: @lane.Tracks">
+              @foreach (var slot in lane.Slots)
+              {
+                var arrival = slot.Arrival;
+                var state = Model.StateOf(arrival);
+                var status = state == "late" ? "Întârzie" : arrival.Status.Title;
+                var interval = $"{arrival.ExpectedAt.Format("HH:mm")}–{arrival.SlotEnd.Format("HH:mm")}";
+                var description = $"{arrival.Number} · {arrival.Supplier} · {interval} · {status}";
+                <a class="dock-slot is-@state" href="@Url.Content("~/inbound" + QueryString.Create(new Dictionary<string, string?> { ["date"] = day, ["q"] = arrival.Number }))"
+                   style="@slot.Style" title="@description" aria-label="@description">
+                  <span class="dock-slot-heading">
+                    <strong class="mono">@arrival.Number</strong>
+                    <span class="dock-slot-state">@status</span>
+                  </span>
+                  <span class="dock-slot-time mono">@interval</span>
+                  <span class="dock-slot-supplier">@arrival.Supplier</span>
+                </a>
+              }
+              @if (lane.Slots.Count == 0)
+              {
+                <p class="dock-empty">Nicio programare.</p>
+              }
+              @if (Model.ShowsNow)
+              {
+                <span class="dock-now" style="left: @(Model.NowLeft)%" aria-hidden="true"></span>
+              }
+            </div>
+          </section>
+        }
+      </div>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,9 @@
+<!-- Expedieri: AWB-urile și stările lor, din planul confirmat, prin integrările transportatorilor. -->
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <ItemGroup>
+    <ProjectReference Include="../Logistics.History/Logistics.History.csproj" />
+    <ProjectReference Include="../Logistics.Orders/Logistics.Orders.csproj" />
+    <ProjectReference Include="../Logistics.Planning/Logistics.Planning.csproj" />
+    <ProjectReference Include="../Logistics.Settings/Logistics.Settings.csproj" />
+  </ItemGroup>
+</Project>

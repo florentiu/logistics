@@ -1,0 +1,56 @@
+namespace Logistics.Warehouse.Domain;
+
+/// <summary>Locațiile depozitului, stocul pe locații și registrul mișcărilor.</summary>
+public interface IWarehouseRepository
+{
+    /// <summary>Toate, rafturile în ordinea codului, apoi zonele (recepție, expediere).</summary>
+    Task<IReadOnlyList<Location>> LocationsAsync(CancellationToken cancellationToken = default);
+
+    Task<Location?> LocationAsync(string code, CancellationToken cancellationToken = default);
+
+    Task SaveLocationAsync(Location location, CancellationToken cancellationToken = default);
+
+    /// <summary>Tot stocul, pe produs, apoi pe locație.</summary>
+    Task<IReadOnlyList<StockItem>> StockAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Stocul dintr-o locație.</summary>
+    Task<IReadOnlyList<StockItem>> StockAtAsync(string location, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Unde e un produs, locația cu marfa cea mai veche întâi (după <see cref="StockItem.Since"/>,
+    /// ora recepției): de acolo se culege întâi.
+    /// </summary>
+    Task<IReadOnlyList<StockItem>> StockOfAsync(string productCode, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Pune mișcarea în registru și schimbă stocul locațiilor (din From scade, în To crește;
+    /// null = în afara depozitului), deodată. Din From pleacă întâi marfa cea mai veche, iar în
+    /// To ajunge cu ora ei de recepție; o recepție (From null) aduce marfă cu ora mișcării.
+    /// </summary>
+    /// <exception cref="InvalidStockMoveException">
+    /// În From nu e cât se scoate: stocul nu iese niciodată negativ. Nu se schimbă nimic.
+    /// </exception>
+    Task RecordAsync(StockMove move, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Ține pe loc stocul produselor date până la sfârșitul unității de lucru
+    /// (<see cref="Kernel.IUnitOfWork"/>): alt caz de utilizare care le mută sau le alocă
+    /// așteaptă. Așa ce verifică serviciul (cât e pe raft, cât e promis altor liste) rămâne
+    /// adevărat până salvează.
+    /// </summary>
+    /// <remarks>
+    /// Se cere la începutul unității, o dată, cu toate produsele ei: blocările se iau mereu în
+    /// aceeași ordine, deci două unități nu se pot aștepta una pe alta.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">În afara unei unități de lucru, unde n-ar ține nimic.</exception>
+    Task LockAsync(IReadOnlyCollection<string> productCodes, CancellationToken cancellationToken = default);
+
+    /// <summary>Intrările din recepții între from (exclusiv) și to (inclusiv), în ordinea orei.</summary>
+    Task<IReadOnlyList<StockMove>> ReceiptsBetweenAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default);
+
+    /// <summary>A intrat deja în stoc produsul acesta de la avizul acesta?</summary>
+    Task<bool> HasReceiptAsync(string reference, string productCode, CancellationToken cancellationToken = default);
+
+    /// <summary>Mișcările dintr-o zi, cele mai noi întâi.</summary>
+    Task<IReadOnlyList<StockMove>> MovesOnAsync(DateOnly day, CancellationToken cancellationToken = default);
+}

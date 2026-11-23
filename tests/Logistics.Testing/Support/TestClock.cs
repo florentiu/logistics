@@ -1,4 +1,4 @@
-using Logistics.Shared;
+using Logistics.Kernel;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Logistics.Tests.Support;

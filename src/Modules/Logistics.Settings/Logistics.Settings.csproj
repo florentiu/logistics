@@ -1,0 +1,6 @@
+<!-- Setările firmei (programul, depozitul, pragurile, firma) și transportatorii ei. Le folosesc celelalte module; paginile Setărilor sunt în gazdă, la modulul platform. -->
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
+</Project>

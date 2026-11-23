@@ -1,0 +1,8 @@
+<!-- Depozit: stocul pe locații, depozitarea, culegerea, rafturile și registrul mișcărilor. -->
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <ItemGroup>
+    <ProjectReference Include="../Logistics.History/Logistics.History.csproj" />
+    <ProjectReference Include="../Logistics.Inbound/Logistics.Inbound.csproj" />
+    <ProjectReference Include="../Logistics.Orders/Logistics.Orders.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,5 +1,5 @@
-using Logistics.Shared;
-using Logistics.Warehouse;
+using Logistics.Kernel;
+using Logistics.Warehouse.Domain;
 
 namespace Logistics.Tests.Support.InMemory;
 

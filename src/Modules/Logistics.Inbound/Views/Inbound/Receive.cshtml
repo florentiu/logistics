@@ -1,0 +1,142 @@
+@model Logistics.Inbound.Domain.Arrival
+@using Logistics.Inbound.Domain
+@using Logistics.Kernel
+@* Recepția unei sosiri: câmpurile pentru cantități doar cât se descarcă (Assets/pages/inbound.js trimite recepția). *@
+@{
+    var arrival = Model;
+    var open = arrival.Status == ArrivalStatus.Unloading;
+    var back = Url.Content("~/inbound" + QueryString.Create("date", arrival.ExpectedAt.Format("yyyy-MM-dd")));
+    var tone = arrival.Status.Tone;
+    var hasDifferences = arrival.Lines.Any(line => line.HasIssue);
+}
+<div class="receive-page" data-module="inbound">
+  <div class="page-toolbar">
+    <a class="btn btn-sm btn-outline-secondary" href="@back">← Sosirile zilei</a>
+    <span class="ms-auto"><span class="@Css.Classes("status-chip", ("is-" + tone, tone != ""))"><span class="statusbar-dot" aria-hidden="true"></span>@arrival.Status.Title</span></span>
+  </div>
+
+  <section class="app-card receive-facts">
+    <dl>
+      <div><dt>Aviz</dt><dd class="mono fw-medium">@arrival.Number</dd></div>
+      <div><dt>Furnizor</dt><dd>@(arrival.Supplier)@if (arrival.SupplierCui is { Length: > 0 } cui) {<span class="receive-sub mono">CUI @cui</span>}</dd></div>
+      <div><dt>Programată</dt><dd>@arrival.ExpectedAt.Format("dd.MM.yyyy, HH:mm")–@arrival.SlotEnd.Format("HH:mm")</dd></div>
+      <div><dt>Rampa</dt><dd>@(arrival.Dock?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "—")</dd></div>
+      <div><dt>Nr. auto</dt><dd class="mono">@(arrival.Plate ?? "—")</dd></div>
+      <div><dt>La poartă · la rampă · recepție</dt><dd class="mono">@(arrival.ArrivedAt?.Format("HH:mm") ?? "—") · @(arrival.DockedAt?.Format("HH:mm") ?? "—") · @(arrival.ReceivedAt?.Format("HH:mm") ?? "—")</dd></div>
+    </dl>
+  </section>
+
+  @if (!open && arrival.ReceivedAt is null)
+  {
+    <div class="alert alert-info small">Recepția se face după ce camionul trage la rampă (@arrival.Status.Title acum).</div>
+  }
+  @if (arrival.ResolvedAt is { } resolvedAt)
+  {
+    <div class="alert alert-success small">Diferențe lămurite la @resolvedAt.Format("dd.MM HH:mm"): @arrival.Resolution</div>
+  }
+
+  @if (open)
+  {
+    <form class="app-card receive-entry" data-ref="receive-form" data-arrival="@arrival.Id" data-back="@back" novalidate>
+      <ul class="quantity-lines" role="list" aria-label="Produse de recepționat">
+        @foreach (var line in arrival.Lines)
+        {
+          <li class="quantity-line receive-line" tabindex="-1" data-line="@line.Code" data-expected="@(line.Expected.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" data-unit="@line.Unit">
+            <div class="quantity-product">
+              <strong>@line.Name</strong>
+              <span class="quantity-meta"><span class="mono">@line.Code</span> · Anunțat @RomanianFormat.Quantity(line.Expected) @line.Unit</span>
+            </div>
+            <div class="quantity-fields">
+              <label class="quantity-field">
+                <span>Primit</span>
+                <input type="number" inputmode="decimal" name="received" value="@(line.Expected.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" min="0" step="any" class="form-control" required aria-label="@("Primit: " + line.Name)">
+              </label>
+              <label class="quantity-field">
+                <span>Deteriorat</span>
+                <input type="number" inputmode="decimal" name="damaged" value="0" min="0" step="any" class="form-control" aria-label="@("Deteriorat: " + line.Name)">
+              </label>
+            </div>
+            <span class="receive-difference cell-muted" data-ref="issue">—</span>
+          </li>
+        }
+      </ul>
+      <div class="receive-actions quantity-actions">
+        <div class="receive-action-summary">
+          <span class="small text-body-secondary" data-ref="summary" role="status"></span>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-ref="next-issue" hidden>Vezi diferențele</button>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Confirmă recepția</button>
+      </div>
+    </form>
+  }
+  else
+  {
+    <section class="app-card" aria-labelledby="receipt-products-title">
+      <header class="app-card-head">
+        <h2 id="receipt-products-title">Produse</h2>
+        <span class="small text-body-secondary" data-ref="receipt-count" role="status" aria-label="Produse afișate">@RomanianFormat.Count(arrival.Lines.Count)</span>
+        @if (hasDifferences)
+        {
+          <label class="form-check form-switch receipt-filter ms-auto mb-0">
+            <input class="form-check-input" type="checkbox" role="switch" aria-controls="receipt-lines" data-ref="receipt-filter">
+            <span class="form-check-label">Doar diferențele</span>
+          </label>
+        }
+      </header>
+      @if (arrival.Lines.Count == 0)
+      {
+        <p class="text-center cell-muted m-0 p-4">Avizul nu are linii de produs.</p>
+      }
+      else
+      {
+        <div class="table-scroll" role="region" aria-label="Produsele avizului" tabindex="0">
+          <table class="table align-middle app-table receive-table">
+            <thead>
+              <tr>
+                <th scope="col" class="d-none d-sm-table-cell">Cod</th>
+                <th scope="col">Produs</th>
+                <th scope="col" class="d-none d-sm-table-cell">UM</th>
+                <th scope="col" class="num d-none d-sm-table-cell">Anunțat</th>
+                <th scope="col" class="num d-none d-sm-table-cell">Primit</th>
+                <th scope="col" class="num d-none d-sm-table-cell">Deteriorat</th>
+                <th scope="col" class="d-none d-sm-table-cell">Diferență</th>
+              </tr>
+            </thead>
+            <tbody id="receipt-lines">
+              @foreach (var line in arrival.Lines)
+              {
+                var expected = RomanianFormat.Quantity(line.Expected);
+                var received = line.Received is { } actual ? RomanianFormat.Quantity(actual) : "—";
+                var damaged = RomanianFormat.Quantity(line.Damaged);
+                var issue = line.HasIssue ? line.Issue() : null;
+                <tr data-line="@line.Code" data-expected="@(line.Expected.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" data-unit="@line.Unit" data-has-issue="@(issue is not null ? "true" : "false")">
+                  <td class="mono d-none d-sm-table-cell">@line.Code</td>
+                  <td>
+                    <span class="receipt-product-name">@line.Name</span>
+                    <div class="receipt-product-summary d-sm-none">
+                      <span class="quantity-meta mono">@line.Code</span>
+                      <dl class="receipt-quantities">
+                        <div><dt>Anunțat</dt><dd>@expected @line.Unit</dd></div>
+                        <div><dt>Primit</dt><dd>@(line.Received is not null ? $"{received} {line.Unit}" : "—")</dd></div>
+                        <div><dt>Deteriorat</dt><dd>@(line.Received is not null ? $"{damaged} {line.Unit}" : "—")</dd></div>
+                      </dl>
+                      @if (issue is not null)
+                      {
+                        <p class="receipt-issue text-danger">@issue</p>
+                      }
+                    </div>
+                  </td>
+                  <td class="d-none d-sm-table-cell">@line.Unit</td>
+                  <td class="num d-none d-sm-table-cell">@expected</td>
+                  <td class="num d-none d-sm-table-cell">@received</td>
+                  <td class="num d-none d-sm-table-cell">@damaged</td>
+                  <td class="d-none d-sm-table-cell @(issue is not null ? "text-danger" : "cell-muted")">@(issue ?? "—")</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

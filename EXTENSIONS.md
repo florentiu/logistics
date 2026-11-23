@@ -31,21 +31,23 @@ cineva îl folosește nu-l mai poți schimba ușor.
 
 - **Nivelul 1:**
   - Setările (`CompanySettings`, `PlanningRules`);
-  - modulele pornite sau oprite (`dotnet Logistics.Web.dll modules --enable/--disable`);
+  - modulele pornite sau oprite (`dotnet Logistics.Host.dll modules --enable/--disable`);
   - transportatorii configurabili.
 - **Contractul unui modul:**
-  [`Module`](src/Logistics.Web/Modules/Module.cs) descrie legăturile din DI, meniul, căutarea,
-  „De rezolvat” și permisiunile. Modulele sunt compilate în `Logistics.Web` și trecute de mână în
-  [`InstalledModules`](src/Logistics.Web/Modules/InstalledModules.cs).
+  [`Module`](src/Logistics.Platform/Modules/Module.cs) descrie legăturile din DI, meniul, căutarea,
+  „De rezolvat” și permisiunile. Fiecare modul e un proiect în `src/Modules`, compilat cu gazda și
+  trecut de mână în [`InstalledModules`](src/Logistics.Host/Modules/InstalledModules.cs).
 - **Doi observatori:**
-  - [`IPlanObserver`](src/Logistics.Core/Planning/IPlanObserver.cs): Expedieri, la confirmarea
+  - [`IPlanObserver`](src/Modules/Logistics.Planning/Domain/IPlanObserver.cs): Expedieri, la confirmarea
     planului (`ShipmentsOnConfirm`);
-  - [`IReceiptObserver`](src/Logistics.Core/Inbound/IReceiptObserver.cs): Depozit, la recepție
+  - [`IReceiptObserver`](src/Modules/Logistics.Inbound/Domain/IReceiptObserver.cs): Depozit, la recepție
     (`StockOnReceipt`).
 - **Integrările transportatorilor:** prin `ICarrierGateway`.
-- **Nucleul fără framework:** vorbește cu exteriorul doar prin interfețele lui
-  ([src/Logistics.Core/README.md](src/Logistics.Core/README.md)).
-- **Tipurile din nucleu:** 154 publice, 4 interne.
+- **Logica fără framework** (Kernel și `Domain/` din fiecare modul): vorbește cu exteriorul doar
+  prin interfețele ei ([src/Modules/README.md](src/Modules/README.md)).
+- **Modulele sunt proiecte separate** (modular monolith): un modul folosește altul doar prin
+  `Domain/`-ul lui, iar dependențele dintre ele sunt în `.csproj` și nu pot face cercuri.
+- **Tipurile din logică:** 158 publice, 4 interne.
 
 ## Ordinea
 
@@ -105,9 +107,9 @@ Evenimentele sunt de două feluri:
 **Scopul:** dezvoltatorul clientului nu are sursa bazei în proiectul lui. Ca să actualizeze, schimbă doar numărul versiunii.
 
 **Proiectele:**
-- `Logistics.Web` devine bibliotecă (Razor Class Library), cu `AddLogistics()` și `UseLogistics()`.
-- `Program.cs` se mută într-un proiect subțire, `Logistics.Host`. Acesta e produsul standard,
-  fără extensii.
+- Gazda, `Logistics.Host`, devine bibliotecă (Razor Class Library), cu `AddLogistics()` și
+  `UseLogistics()`. Modulele (`src/Modules`) sunt deja biblioteci separate.
+- `Program.cs` se mută într-un proiect subțire. Acesta e produsul standard, fără extensii.
 - Un client primește:
   - `ClientA.Host`: un `Program.cs` de câteva rânduri;
   - `ClientA.Extensions`: modulele lui.
@@ -126,7 +128,7 @@ Evenimentele sunt de două feluri:
 **Migrațiile:**
 - Fiecare extensie are scripturile ei SQL și jurnalul ei DbUp, adică un alt tabel decât cel al
   bazei. Scripturile extensiei rulează după cele ale bazei.
-- [`Migrator`](src/Logistics.Web/Infrastructure/Migrator.cs) rămâne strict pentru bază: refuză
+- [`Migrator`](src/Logistics.Host/Infrastructure/Migrator.cs) rămâne strict pentru bază: refuză
   în continuare scripturile pe care nu le cunoaște.
 
 **De rezolvat în fază:**
@@ -140,8 +142,8 @@ decizie înlocuită, o pagină și un script SQL.
 
 Se face odată cu faza 3, înainte ca prima extensie să ajungă la un client.
 
-- **Nucleul devine `internal` din oficiu.** `InternalsVisibleTo` rămâne pentru `Logistics.Web` și
-  pentru teste. Rămâne `public` doar ce e punct de extensie.
+- **Modulele devin `internal` din oficiu.** `InternalsVisibleTo` rămâne pentru teste. Rămâne
+  `public` doar ce folosesc celelalte module (din `Domain/`) și ce e punct de extensie.
 - **`Microsoft.CodeAnalysis.PublicApiAnalyzers`:** API-ul public e listat în
   `PublicAPI.Shipped.txt`, deci orice schimbare a lui apare în diff.
 - **Package validation din SDK** (`EnablePackageValidation`, comparat cu versiunea anterioară):

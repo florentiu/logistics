@@ -6,12 +6,14 @@ curier), cursele pe hartă, încărcarea dubelor în 3D, foile pentru colete și
 transportatori.
 
 - **O instalare e a unei singure firme**, cu o singură bază de date PostgreSQL.
-- **Nucleul** e în [`src/Logistics.Core`](src/Logistics.Core/README.md) (namespace `Logistics.`): C# simplu,
-  fără framework.
-- **Aplicația** e ASP.NET Core (.NET 10) în `src/Logistics.Web`: pagini Razor, API JSON,
-  autentificare prin contul firmei (OpenID Connect), EF Core pentru conturi
-  și Dapper pentru celelalte module. Ambele folosesc PostgreSQL prin Npgsql.
-- **Interfața** e în `src/Logistics.Web/Assets` (Vite, Bootstrap, Leaflet, three.js).
+- **Un modular monolith** (ASP.NET Core, .NET 10): un singur proces, împărțit în
+  [module](src/Modules/README.md). Fiecare modul e un proiect în `src/Modules/Logistics.<Nume>`,
+  cu logica în `Domain/` (C# simplu, fără framework), paginile Razor, API-ul JSON și
+  repository-urile lui.
+- **Gazda** e `src/Logistics.Host`: pornirea, autentificarea prin contul firmei (OpenID Connect,
+  EF Core pentru conturi), fereastra paginilor, Setările și schema bazei. Modulele folosesc
+  Dapper. Toate lucrează cu PostgreSQL prin Npgsql.
+- **Interfața** e în `src/Logistics.Host/Assets` (Vite, Bootstrap, Leaflet, three.js).
 
 ## Pornire locală
 
@@ -20,10 +22,10 @@ salvează setările cu .NET User Secrets. ASP.NET Core le încarcă automat în 
 Folosește ID-urile înregistrării de dezvoltare și câmpul **Value** al secretului ei.
 
 ```zsh
-dotnet user-secrets set --project src/Logistics.Web 'Logistics:Sso:Authority' 'https://login.microsoftonline.com/TENANT_ID/v2.0'
-dotnet user-secrets set --project src/Logistics.Web 'Logistics:Sso:ClientId' 'APPLICATION_CLIENT_ID'
+dotnet user-secrets set --project src/Logistics.Host 'Logistics:Sso:Authority' 'https://login.microsoftonline.com/TENANT_ID/v2.0'
+dotnet user-secrets set --project src/Logistics.Host 'Logistics:Sso:ClientId' 'APPLICATION_CLIENT_ID'
 read -rs 'logistics_entra_secret?Valoarea secretului Entra: '
-dotnet user-secrets set --project src/Logistics.Web 'Logistics:Sso:ClientSecret' "$logistics_entra_secret"
+dotnet user-secrets set --project src/Logistics.Host 'Logistics:Sso:ClientSecret' "$logistics_entra_secret"
 unset logistics_entra_secret
 ```
 
@@ -45,7 +47,7 @@ dacă lipsește, pregătește interfața și aplică migrările. Aplicația porn
 - Paginile iau interfața din `npm run build`. Cât lucrezi la ea, cu reîncărcare la fiecare
   schimbare din `Assets/`: `npm run dev` (serverul Vite, pe portul 5173) și aplicația pornită cu
   `Vite__DevServer=http://localhost:5173 npm start`. Pentru view-urile Razor și codul C# folosește
-  `ASPNETCORE_ENVIRONMENT=Development dotnet watch --project src/Logistics.Web` după pregătirea bazei.
+  `ASPNETCORE_ENVIRONMENT=Development dotnet watch --project src/Logistics.Host` după pregătirea bazei.
 - În Development, cheile Data Protection pot sta necriptate în bază (fără certificat); oriunde
   altundeva aplicația nu pornește fără certificat (vezi Instalare). Comanda `migrate` merge
   fără certificat și fără configurarea furnizorului de identitate.
@@ -66,7 +68,7 @@ dacă lipsește, pregătește interfața și aplică migrările. Aplicația porn
 | `Logistics__Innoship__ApiUrl`, `Logistics__Innoship__QueryUrl` | adresele Innoship (implicit cele de producție) |
 | `Logistics__Version` | versiunea din bara de status |
 
-Adresa implicită a bazei locale este în `src/Logistics.Web/appsettings.Development.json`.
+Adresa implicită a bazei locale este în `src/Logistics.Host/appsettings.Development.json`.
 
 ## Ora
 
@@ -96,8 +98,9 @@ se schimbă. Ce se face din consolă apare pe numele „Sistem”.
 
 ## Module
 
-Platforma e făcută din module (`src/Logistics.Web/Modules/<Nume>`). Fiecare declară într-o clasă
-(`<Nume>Module`, care extinde `Module`) tot ce ține de el: legăturile cu nucleul (`Register`),
+Platforma e făcută din module, fiecare cu proiectul lui (`src/Modules/Logistics.<Nume>`; cum
+sunt făcute: [src/Modules/README.md](src/Modules/README.md)). Fiecare declară într-o clasă
+(`<Nume>Module`, care extinde `Module`) tot ce ține de el: legăturile din DI (`Register`),
 paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de rezolvat în el
 (`Attention`), permisiunile, pagina principală (`Home`) și ce pune în bara de status.
 
@@ -114,23 +117,26 @@ paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de re
 | `loading` | Încărcare: fiecare mașină și fiecare transportator din planul confirmat, cu comenzile în ordinea încărcării și ce e cules; se încarcă dintr-un clic | `warehouse`, `planning` |
 | `history` | Istoric | |
 
-- **Ce module are firma:** `dotnet Logistics.Web.dll modules` le arată; `--disable history`
+- **Ce module are firma:** `dotnet Logistics.Host.dll modules` le arată; `--disable history`
   oprește unul; `--enable labels` pornește unul (cu tot ce îi trebuie); `--all` le pornește
   pe toate. O instalare nouă le are pe toate.
 - **Un modul oprit nu există:** paginile și API-ul răspund cu 404 și nu apare în navigare, în
   căutare sau în bara de status. Oprind un modul se opresc și cele care au nevoie de el.
   Tabelele lui rămân, deci pornit din nou își găsește datele.
-- **Un modul nou:** un folder `Modules/<Nume>` cu clasa modulului (și, după nevoie, `Http/`,
-  `Infrastructure/`, `Views/`), plus un rând în `InstalledModules`. Controllerele din folderul
-  lui sunt ale lui: cât e oprit, răspund cu 404. Tabelele țin de schema din `Infrastructure/Schema`.
-  După prima livrare, schimbările de schemă se adaugă ca scripturi noi. Navigatorul găsește paginile
-  JS în `Assets/pages/<nume>.js`, iar bara de status folosește `Assets/status/<nume>.js`.
-- **Modulele nu se folosesc între ele direct,** ci doar prin nucleu (`Logistics.`).
-  `ModuleArchitectureTest` pică dacă un modul folosește clasele altuia.
+- **Un modul nou:** un proiect `src/Modules/Logistics.<Nume>` cu clasa modulului (și, după
+  nevoie, `Domain/`, `Http/`, `Infrastructure/`, `Views/<Nume>/`), plus un rând în
+  `InstalledModules` (pașii: [src/Modules/README.md](src/Modules/README.md#un-modul-nou)).
+  Controllerele din proiectul lui sunt ale lui: cât e oprit, răspund cu 404. Tabelele țin de
+  schema din `src/Logistics.Host/Infrastructure/Schema`. După prima livrare, schimbările de schemă
+  se adaugă ca scripturi noi. Navigatorul găsește paginile JS în `Assets/pages/<nume>.js`, iar
+  bara de status folosește `Assets/status/<nume>.js`.
+- **Un modul folosește alt modul doar prin `Domain/`-ul lui,** iar ce module folosește se vede
+  în `.csproj`-ul lui (fără cercuri: le refuză compilatorul). `ModuleArchitectureTest` pică dacă
+  un modul folosește paginile, controllerele sau repository-urile altuia.
 - **Un caz de utilizare care scrie se salvează tot sau deloc,** chiar și peste module: la
   recepția unei sosiri, sosirea, istoricul și marfa intrată în stoc (modulul Depozit) sunt o
-  singură tranzacție. Serviciile din nucleu pun granița (`IUnitOfWork`), iar repository-urile
-  oricărui modul intră singure în ea (vezi [nucleul](src/Logistics.Core/README.md)).
+  singură tranzacție. Serviciile din `Domain/` pun granița (`IUnitOfWork`), iar repository-urile
+  oricărui modul intră singure în ea (vezi [modulele](src/Modules/README.md)).
 
 ## Utilizatori
 
@@ -224,7 +230,7 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   folosește toată lățimea ferestrei. Navigarea pe secțiuni și taburile stau deasupra titlului
   paginii (vezi „Navigare”).
 - Bara de sus și pagina de login afișează numele firmei din Setări.
-- Pictogramele Tabler Outline sunt în `src/Logistics.Web/wwwroot/icons/tabler.svg`. View-urile le
+- Pictogramele Tabler Outline sunt în `src/Logistics.Host/wwwroot/icons/tabler.svg`. View-urile le
   folosesc prin `<app-icon name="…" />`, iar paginile JavaScript prin `icon()` din `Assets/app/icon.js`.
 
 ## Expedieri
@@ -268,9 +274,9 @@ curierul și serviciul; fără curier, Innoship alege singur.
   răspuns) se lămurește cu el.
 - **Stările** vin pe două căi: prin webhook (adresa, cu tokenul ei, e în Setări, doar pentru
   administrator; o pui în contul Innoship) și prin urmărirea periodică, din aplicație, la 15
-  minute (`Logistics__Shipping__TrackEveryMinutes`; o dată, de mână: `dotnet Logistics.Web.dll
+  minute (`Logistics__Shipping__TrackEveryMinutes`; o dată, de mână: `dotnet Logistics.Host.dll
   shipments track`). Codurile Innoship (1 … 110) se traduc în stările noastre într-un singur loc
-  (`Logistics.Shipping.Innoship.InnoshipStatus`); o stare veche, venită târziu, se ignoră.
+  (`Logistics.Shipping.Domain.Innoship.InnoshipStatus`); o stare veche, venită târziu, se ignoră.
 - Testele folosesc un Innoship simulat (`FakeHttp`).
 - **Altă integrare** (un curier cu API propriu): o clasă care implementează
   `Logistics.Shipping.Gateway.ICarrierGateway` și o intrare în `Gateways`, în
@@ -337,7 +343,7 @@ Fără bară laterală: pagina are toată lățimea, iar navigarea stă în dou�
 
 ## Sosiri
 
-Marfa care vine de la furnizori (modulul `inbound`, nucleul `Logistics.Inbound`). O sosire e un aviz
+Marfa care vine de la furnizori (modulul `inbound`, logica în `Logistics.Inbound.Domain`). O sosire e un aviz
 al furnizorului (din ERP): ce produse vin, cât, când și pe ce rampă e programat camionul.
 
 - **Drumul unei sosiri:** Programată → La poartă (numărul auto) → În descărcare (la o rampă) →
@@ -361,7 +367,7 @@ al furnizorului (din ERP): ce produse vin, cât, când și pe ce rampă e progra
 
 ## Depozit
 
-Stocul pe locații (modulul `warehouse`, nucleul `Logistics.Warehouse`; are nevoie de Sosiri, de unde
+Stocul pe locații (modulul `warehouse`, logica în `Logistics.Warehouse.Domain`; are nevoie de Sosiri, de unde
 intră marfa, și de Comenzi, pentru care se culege).
 
 - **Drumul mărfii:** recepție (`RECEPTIE`) → raft → zona de expediere (`EXPEDIERE`) → încărcată
@@ -409,7 +415,7 @@ intră marfa, și de Comenzi, pentru care se culege).
 
 ## Încărcare
 
-Legătura dintre Depozit și Transport (modulul `loading`, nucleul `Logistics.Loading`; are nevoie de
+Legătura dintre Depozit și Transport (modulul `loading`, logica în `Logistics.Loading.Domain`; are nevoie de
 Depozit și de Planificare). Planul confirmat seara pleacă a doua zi dimineață.
 
 - **Încărcare** (`/warehouse/loading`, implicit ultimul plan confirmat, `?date=` pentru altă
@@ -442,7 +448,7 @@ widgeturile: De rezolvat, Pe metode de transport, Flota proprie și Pe zone.
   administratorul). Fără rând, sau cu o aranjare care nu mai e validă, panoul are aranjarea
   implicită (`DashboardLayout.Default`).
 - Un widget nou are nevoie de o intrare în `DashboardLayout.Kinds` și în `Default`, de conținutul
-  lui în `Modules/Planning/Views/Dashboard.cshtml` și de datele lui în `Assets/pages/dashboard.js`.
+  lui în `src/Modules/Logistics.Planning/Views/Planning/Dashboard.cshtml` și de datele lui în `Assets/pages/dashboard.js`.
 
 ## De rezolvat
 
@@ -480,10 +486,10 @@ pagină, pe `document` vine evenimentul `app:navigated`.
 ## Instalare
 
 ```sh
-npm ci && npm run build                          # interfața, în src/Logistics.Web/wwwroot/build
-dotnet publish src/Logistics.Web -c Release -o out
-dotnet out/Logistics.Web.dll migrate             # după fiecare actualizare
-dotnet out/Logistics.Web.dll                     # cu ConnectionStrings__Logistics, certificatul și Logistics__Sso__*
+npm ci && npm run build                          # interfața, în src/Logistics.Host/wwwroot/build
+dotnet publish src/Logistics.Host -c Release -o out
+dotnet out/Logistics.Host.dll migrate            # după fiecare actualizare
+dotnet out/Logistics.Host.dll                    # cu ConnectionStrings__Logistics, certificatul și Logistics__Sso__*
 ```
 
 - Certificatul instalării, o dată, apoi păstrat (cu el se citesc cheile din bază):
@@ -535,31 +541,37 @@ Un `main` roșu nu ajunge în producție. Dokploy nu mai pornește singur la pus
 ## Structura
 
 ```
-Logistics.slnx                  soluția
-global.json               SDK-ul .NET (10.0.4xx) și motorul de teste
-Directory.Build.props     setările comune: net10.0, nullable, avertismente = erori
-Directory.Packages.props  versiunile pachetelor NuGet, într-un singur loc
-src/Logistics.Core/             nucleul (straturile și convențiile în README.md)
-src/Logistics.Web/              aplicația: Infrastructure/ (baza, schema, setările; Keys/: cheile și
-                          secretele), Accounts/ (conturile, intrarea, sesiunea),
-                          Http/Controllers/ (API-ul, paginile platformei, erorile), Shell/
-                          (navigarea, fereastra paginilor), Views/ (Razor: layout-ul, bara de sus,
-                          loginul, erorile, Setările), Modules/ (cadrul și modulele; în fiecare:
-                          Http/, Infrastructure/ cu repository-urile, Views/ cu paginile), Search/,
-                          Attention/, Assets/ (interfața: JS, SCSS, scena 3D) și wwwroot/ (ce se
-                          servește ca atare; build/ îl face Vite)
-package.json, vite.config.js  interfața: Vite, Bootstrap, Leaflet, three.js
-tests/Logistics.Testing/        ce folosesc toate testele: instantaneele, datele fixe, ceasul, nucleul în memorie
-tests/Logistics.Core.Tests/     testele nucleului, în memorie
-tests/Logistics.Web.Tests/      testele aplicației, pe PostgreSQL
-tests/Support/            datele fixe (fixtures/) și instantaneele (snapshots/)
+Logistics.slnx                 soluția
+global.json                    SDK-ul .NET (10.0.4xx) și motorul de teste
+Directory.Build.props          setările comune: net10.0, nullable, avertismente = erori
+Directory.Packages.props       versiunile pachetelor NuGet, într-un singur loc
+src/Logistics.Kernel/          ce împart toate modulele, fără framework: ceasul, unitatea de lucru,
+                               cine face acțiunea, cantitățile, formatele, Geo/
+src/Logistics.Platform/        pe ce se construiesc modulele: Modules/ (contractul Module, meniul,
+                               pornit sau oprit), Data/ (baza: Database, DbSession), Search/,
+                               Attention/, Http/ și Pages/ (ce folosesc controllerele și paginile)
+src/Modules/                   modulele, câte un proiect (Logistics.<Nume>): Domain/ (logica),
+                               Http/, Infrastructure/ (repository-urile), Views/<Nume>/; regulile,
+                               dependențele și convențiile în README.md
+src/Logistics.Host/            aplicația: Program.cs, Modules/ (InstalledModules), Platform/ (modulul
+                               platform: Setările, căutarea, „De rezolvat”), Infrastructure/ (schema,
+                               migrările, comenzile instalării; Keys/: cheile și secretele), Accounts/
+                               (conturile, intrarea, sesiunea), Http/Controllers/ (paginile gazdei,
+                               erorile), Shell/ (navigarea, fereastra paginilor), Views/ (Razor:
+                               layout-ul, bara de sus, loginul, erorile, Setările), Assets/ (interfața:
+                               JS, SCSS, scena 3D) și wwwroot/ (ce se servește ca atare; build/ îl face Vite)
+package.json, vite.config.js   interfața: Vite, Bootstrap, Leaflet, three.js
+tests/Logistics.Testing/       ce folosesc toate testele: instantaneele, datele fixe, ceasul, modulele în memorie
+tests/Logistics.Domain.Tests/  testele logicii (Kernel și Domain/ din module), în memorie
+tests/Logistics.Host.Tests/    testele aplicației, pe PostgreSQL
+tests/Support/                 datele fixe (fixtures/) și instantaneele (snapshots/)
 ```
 
 ## Teste
 
 ```sh
 dotnet build          # cu analizoarele: avertismentele sunt erori
-dotnet test           # nucleul în memorie și aplicația pe PostgreSQL (baza logistics_dotnet_test
+dotnet test           # logica în memorie și aplicația pe PostgreSQL (baza logistics_dotnet_test
                       # din docker-compose, sau alta în LOGISTICS_TEST_DATABASE)
 npm run build         # interfața
 ```
@@ -569,14 +581,14 @@ npm run build         # interfața
 - Testele .NET folosesc date fixe: 3 dube și comenzile din 12–18.11.2026, în
   `tests/Support/fixtures/`, cu ceasul oprit la 18.11.2026, 17:00. Sunt doar pentru teste,
   aplicația nu le încarcă niciodată.
-- `tests/Logistics.Core.Tests`: nucleul în memorie (`Unit`), plus testele de arhitectură și cele cu
+- `tests/Logistics.Domain.Tests`: logica în memorie (`Unit`), plus testele de arhitectură și cele cu
   instantanee (`Snapshots`), care compară rezultatul întreg, ca JSON, cu
   `tests/Support/snapshots/{nume}.json`. La o diferență, testul spune primul rând diferit și
   scrie rezultatul în `{nume}.received.json` (ignorat de git). După o schimbare voită:
   `LOGISTICS_UPDATE_SNAPSHOTS=1 dotnet test`, apoi diferența se citește în git.
-- `tests/Logistics.Web.Tests`: aplicația pe PostgreSQL. `Integration` verifică repository-urile și
+- `tests/Logistics.Host.Tests`: aplicația pe PostgreSQL. `Integration` verifică repository-urile și
   unitatea de lucru (o cădere a bazei la ultimul pas nu lasă nimic pe jumătate), `Feature` face
   cereri HTTP pe aplicația pornită în memorie, inclusiv pentru instantaneele API-ului planului zilnic.
-  `Snapshots` are instantaneele citite din tabele (rutarea are același instantaneu ca în nucleu).
-- `tests/Logistics.Testing`: ce folosesc amândouă (datele fixe, ceasul, nucleul în memorie,
+  `Snapshots` are instantaneele citite din tabele (rutarea are același instantaneu ca în testele logicii).
+- `tests/Logistics.Testing`: ce folosesc amândouă (datele fixe, ceasul, modulele în memorie,
   instantaneele).
