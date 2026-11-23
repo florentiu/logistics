@@ -1,6 +1,5 @@
 using System.Globalization;
 using Logistics.Platform.Attention;
-using Logistics.Platform.Data;
 using Logistics.Platform.Modules;
 using Logistics.Shipping.Domain;
 
@@ -12,7 +11,7 @@ namespace Logistics.Shipping.Attention;
 /// zilele trecute rămase fără AWB, cele pe drum de la care nu mai vine nicio veste și
 /// retururile din ultimele zile.
 /// </summary>
-public sealed class ShipmentAttention(Database database, TimeProvider clock) : IAttentionSource
+public sealed class ShipmentAttention(IShipmentSearch shipments, TimeProvider clock) : IAttentionSource
 {
     /// <summary>După câte zile fără nicio stare nouă o expediere pe drum e „fără veste”.</summary>
     private const int SilentDays = 3;
@@ -24,12 +23,9 @@ public sealed class ShipmentAttention(Database database, TimeProvider clock) : I
     {
         var now = clock.GetLocalNow();
         List<AttentionItem> items = [];
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
 
         // ca CarrierRequest.IsUnanswered: apelul s-a terminat fără răspuns clar sau a trecut timpul de răspuns
-        var unanswered = await db.ValueAsync<int>(
-            "SELECT count(*) FROM shipments WHERE carrier_request IS NOT NULL AND (carrier_request_unknown OR carrier_request_at < @limit)",
-            new { limit = now - CarrierRequest.AnswerTime }).ConfigureAwait(false);
+        var unanswered = await shipments.UnansweredAsync(now - CarrierRequest.AnswerTime, cancellationToken).ConfigureAwait(false);
         if (unanswered > 0)
         {
             items.Add(new AttentionItem(
@@ -40,17 +36,10 @@ public sealed class ShipmentAttention(Database database, TimeProvider clock) : I
                 "shipments"));
         }
 
-        var issues = await CountAsync(db, [ShipmentStatus.Issue]).ConfigureAwait(false);
+        var issues = await shipments.CountAsync(new ShipmentQuery { Statuses = [ShipmentStatus.Issue] }, cancellationToken).ConfigureAwait(false);
         if (issues > 0)
         {
-            var last = await db.FirstOrDefaultAsync<(string Note, string OrderNumber)?>(
-                """
-                SELECT shipment_events.note, shipments.order_number FROM shipment_events
-                JOIN shipments ON shipments.id = shipment_events.shipment_id
-                WHERE shipments.status = @issue AND shipment_events.status = @issue AND shipment_events.note <> ''
-                ORDER BY shipment_events.at DESC LIMIT 1
-                """,
-                new { issue = ShipmentStatus.Issue.Value }).ConfigureAwait(false);
+            var last = await shipments.LastIssueAsync(cancellationToken).ConfigureAwait(false);
             items.Add(new AttentionItem(
                 "shipping.issue",
                 Severity.Critical,
@@ -60,9 +49,7 @@ public sealed class ShipmentAttention(Database database, TimeProvider clock) : I
         }
 
         var today = DateOnly.FromDateTime(now.DateTime);
-        var (count, oldest) = (await db.FirstOrDefaultAsync<(int Count, DateOnly? Oldest)>(
-            "SELECT count(*)::int, min(plan_date) FROM shipments WHERE status = @ready AND plan_date < @today",
-            new { ready = ShipmentStatus.Ready.Value, today }).ConfigureAwait(false));
+        var (count, oldest) = await shipments.ReadyBeforeAsync(today, cancellationToken).ConfigureAwait(false);
         if (count > 0 && oldest is { } day)
         {
             items.Add(new AttentionItem(
@@ -73,7 +60,13 @@ public sealed class ShipmentAttention(Database database, TimeProvider clock) : I
                 $"shipments?status={ShipmentStatus.Ready.Value}"));
         }
 
-        var silent = await CountAsync(db, [ShipmentStatus.Booked, ShipmentStatus.HandedOver, ShipmentStatus.InTransit, ShipmentStatus.OutForDelivery], before: now.AddDays(-SilentDays)).ConfigureAwait(false);
+        var silent = await shipments.CountAsync(
+            new ShipmentQuery
+            {
+                Statuses = [ShipmentStatus.Booked, ShipmentStatus.HandedOver, ShipmentStatus.InTransit, ShipmentStatus.OutForDelivery],
+                UpdatedBefore = now.AddDays(-SilentDays),
+            },
+            cancellationToken).ConfigureAwait(false);
         if (silent > 0)
         {
             items.Add(new AttentionItem(
@@ -84,7 +77,9 @@ public sealed class ShipmentAttention(Database database, TimeProvider clock) : I
                 "shipments"));
         }
 
-        var returned = await CountAsync(db, [ShipmentStatus.Returned], after: now.AddDays(-ReturnedDays)).ConfigureAwait(false);
+        var returned = await shipments.CountAsync(
+            new ShipmentQuery { Statuses = [ShipmentStatus.Returned], UpdatedSince = now.AddDays(-ReturnedDays) },
+            cancellationToken).ConfigureAwait(false);
         if (returned > 0)
         {
             items.Add(new AttentionItem(
@@ -97,16 +92,4 @@ public sealed class ShipmentAttention(Database database, TimeProvider clock) : I
 
         return items;
     }
-
-    private static Task<int> CountAsync(DbSession db, ShipmentStatus[] statuses, DateTimeOffset? before = null, DateTimeOffset? after = null) =>
-        db.ValueAsync<int>(
-            "SELECT count(*) FROM shipments WHERE status = ANY(@statuses)"
-                + (before is null ? "" : " AND updated_at < @before")
-                + (after is null ? "" : " AND updated_at >= @after"),
-            new
-            {
-                statuses = statuses.Select(s => s.Value).ToArray(),
-                before,
-                after,
-            });
 }

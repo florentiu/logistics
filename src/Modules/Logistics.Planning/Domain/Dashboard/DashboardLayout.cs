@@ -1,4 +1,4 @@
-namespace Logistics.Planning.Dashboard;
+namespace Logistics.Planning.Domain.Dashboard;
 
 /// <summary>Un widget pe care îl poate avea panoul principal.</summary>
 /// <param name="Id">Cheia lui, ca în aranjarea salvată („attention”).</param>

@@ -1,6 +1,7 @@
 using Logistics.Inbound.Attention;
 using Logistics.Inbound.Domain;
 using Logistics.Inbound.Infrastructure;
+using Logistics.Inbound.Search;
 using Logistics.Platform.Modules;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -20,6 +21,7 @@ public sealed class InboundModule : Module
     public override void Register(IServiceCollection services)
     {
         services.AddSingleton<IArrivalRepository, DbArrivalRepository>();
+        services.AddSingleton<IArrivalSearch, ArrivalSearch>();
         services.AddSingleton(InboundRules.Defaults);
         services.AddScoped<InboundService>();
     }

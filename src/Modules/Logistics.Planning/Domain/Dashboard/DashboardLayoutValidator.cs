@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace Logistics.Planning.Dashboard;
+namespace Logistics.Planning.Domain.Dashboard;
 
 /// <summary>
 /// Regulile unei aranjări (FluentValidation): widgeturi cunoscute, fiecare o dată, în grilă, nu mai

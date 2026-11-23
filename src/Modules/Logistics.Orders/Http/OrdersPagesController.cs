@@ -1,7 +1,6 @@
 using System.Globalization;
 using Logistics.Kernel.Geo;
 using Logistics.Orders.Domain;
-using Logistics.Orders.Infrastructure;
 using Logistics.Platform.Http;
 using Logistics.Platform.Modules;
 using Logistics.Platform.Pages;
@@ -16,7 +15,7 @@ namespace Logistics.Orders.Http;
 /// </summary>
 public sealed class OrdersPagesController(
     IOrderTransports transports,
-    OrderSearch search,
+    IOrderSearch search,
     EnabledModules modules,
     TimeProvider clock) : Controller
 {
@@ -47,11 +46,11 @@ public sealed class OrdersPagesController(
             var found = await today.NumbersWithAsync(chosenMethod, cancellationToken).ConfigureAwait(false);
             numbers = found.Count > 0 ? found : [""]; // niciuna: nicio comandă
         }
-        var filter = OrderSearch.Filter(date, text, chosenZone, numbers);
+        var query = new OrderQuery { Day = date, Text = text, Zone = chosenZone, Numbers = numbers };
 
-        var totals = await search.TotalsAsync(filter, cancellationToken).ConfigureAwait(false);
+        var totals = await search.TotalsAsync(query, cancellationToken).ConfigureAwait(false);
         var pager = new Pager(Pager.CurrentPage(Request), per, totals.Orders, Url.Content("~/orders"), Request.Query);
-        var rows = await search.FindAsync(filter, "received_at DESC, id DESC", per, offset: pager.Offset, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var rows = await search.FindAsync(query, OrderSort.Newest, per, offset: pager.Offset, cancellationToken: cancellationToken).ConfigureAwait(false);
         IReadOnlyList<OrderRow> orders = [.. rows.Select(OrderRow.From)];
 
         ViewData["Title"] = "Comenzi";

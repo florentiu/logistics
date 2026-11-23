@@ -1,10 +1,8 @@
-using Logistics.Shipping.Domain;
-
-namespace Logistics.Shipping.Infrastructure;
+namespace Logistics.Shipping.Domain;
 
 /// <summary>
-/// Un rând din tabela shipments; în lista paginii Expedieri, și cu clientul și localitatea
-/// comenzii (<see cref="ShipmentSearch"/>), dacă mai există comanda.
+/// O expediere cum e păstrată (un rând din tabela shipments); în lista paginii Expedieri, și cu
+/// clientul și localitatea comenzii (<see cref="IShipmentSearch"/>), dacă mai există comanda.
 /// </summary>
 public sealed record ShipmentRecord
 {

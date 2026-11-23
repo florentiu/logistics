@@ -1,5 +1,6 @@
 using Logistics.Fleet.Domain;
 using Logistics.Fleet.Infrastructure;
+using Logistics.Fleet.Search;
 using Logistics.Platform.Modules;
 using Microsoft.Extensions.DependencyInjection;
 

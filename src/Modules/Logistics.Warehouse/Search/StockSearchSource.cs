@@ -3,7 +3,7 @@ using Logistics.Kernel;
 using Logistics.Platform.Search;
 using Logistics.Warehouse.Domain;
 
-namespace Logistics.Warehouse.Infrastructure;
+namespace Logistics.Warehouse.Search;
 
 /// <summary>
 /// Stocul, în căutarea aplicației: produsele după cod sau denumire (cu totalul și locațiile lor)

@@ -1,4 +1,4 @@
-using Logistics.Planning.Dashboard;
+using Logistics.Planning.Domain.Dashboard;
 
 namespace Logistics.Host.Tests.Unit;
 

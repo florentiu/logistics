@@ -8,8 +8,8 @@ transportatori.
 - **O instalare e a unei singure firme**, cu o singură bază de date PostgreSQL.
 - **Un modular monolith** (ASP.NET Core, .NET 10): un singur proces, împărțit în
   [module](src/Modules/README.md). Fiecare modul e un proiect în `src/Modules/Logistics.<Nume>`,
-  cu logica în `Domain/` (C# simplu, fără framework), paginile Razor, API-ul JSON și
-  repository-urile lui.
+  în trei părți: logica (`Domain/`), infrastructura (`Infrastructure/`: baza, integrările) și
+  web-ul (`Http/`, paginile Razor, API-ul JSON).
 - **Gazda** e `src/Logistics.Host`: pornirea, autentificarea prin contul firmei (OpenID Connect,
   EF Core pentru conturi), fereastra paginilor, Setările și schema bazei. Modulele folosesc
   Dapper. Toate lucrează cu PostgreSQL prin Npgsql.
@@ -124,12 +124,15 @@ paginile din navigare (`Menu`), ce se poate căuta în el (`Search`), ce e de re
   căutare sau în bara de status. Oprind un modul se opresc și cele care au nevoie de el.
   Tabelele lui rămân, deci pornit din nou își găsește datele.
 - **Un modul nou:** un proiect `src/Modules/Logistics.<Nume>` cu clasa modulului (și, după
-  nevoie, `Domain/`, `Http/`, `Infrastructure/`, `Views/<Nume>/`), plus un rând în
-  `InstalledModules` (pașii: [src/Modules/README.md](src/Modules/README.md#un-modul-nou)).
+  nevoie, `Domain/`, `Infrastructure/`, `Http/`, `Search/`, `Attention/`, `Views/<Nume>/`), plus
+  un rând în `InstalledModules` (pașii: [src/Modules/README.md](src/Modules/README.md#un-modul-nou)).
   Controllerele din proiectul lui sunt ale lui: cât e oprit, răspund cu 404. Tabelele țin de
   schema din `src/Logistics.Host/Infrastructure/Schema`. După prima livrare, schimbările de schemă
   se adaugă ca scripturi noi. Navigatorul găsește paginile JS în `Assets/pages/<nume>.js`, iar
   bara de status folosește `Assets/status/<nume>.js`.
+- **Logica, infrastructura și web-ul unui modul sunt separate:** logica nu folosește web-ul sau
+  baza, iar web-ul nu folosește baza direct (`ArchitectureTest`; regulile în
+  [src/Modules/README.md](src/Modules/README.md#regulile)).
 - **Un modul folosește alt modul doar prin `Domain/`-ul lui,** iar ce module folosește se vede
   în `.csproj`-ul lui (fără cercuri: le refuză compilatorul). `ModuleArchitectureTest` pică dacă
   un modul folosește paginile, controllerele sau repository-urile altuia.
@@ -545,14 +548,14 @@ Logistics.slnx                 soluția
 global.json                    SDK-ul .NET (10.0.4xx) și motorul de teste
 Directory.Build.props          setările comune: net10.0, nullable, avertismente = erori
 Directory.Packages.props       versiunile pachetelor NuGet, într-un singur loc
-src/Logistics.Kernel/          ce împart toate modulele, fără framework: ceasul, unitatea de lucru,
+src/Logistics.Kernel/          ce împart toate modulele (logică): ceasul, unitatea de lucru,
                                cine face acțiunea, cantitățile, formatele, Geo/
 src/Logistics.Platform/        pe ce se construiesc modulele: Modules/ (contractul Module, meniul,
                                pornit sau oprit), Data/ (baza: Database, DbSession), Search/,
                                Attention/, Http/ și Pages/ (ce folosesc controllerele și paginile)
 src/Modules/                   modulele, câte un proiect (Logistics.<Nume>): Domain/ (logica),
-                               Http/, Infrastructure/ (repository-urile), Views/<Nume>/; regulile,
-                               dependențele și convențiile în README.md
+                               Infrastructure/ (baza), Http/, Search/, Attention/ și Views/<Nume>/
+                               (web); regulile, dependențele și convențiile în README.md
 src/Logistics.Host/            aplicația: Program.cs, Modules/ (InstalledModules), Platform/ (modulul
                                platform: Setările, căutarea, „De rezolvat”), Infrastructure/ (schema,
                                migrările, comenzile instalării; Keys/: cheile și secretele), Accounts/
@@ -581,7 +584,7 @@ npm run build         # interfața
 - Testele .NET folosesc date fixe: 3 dube și comenzile din 12–18.11.2026, în
   `tests/Support/fixtures/`, cu ceasul oprit la 18.11.2026, 17:00. Sunt doar pentru teste,
   aplicația nu le încarcă niciodată.
-- `tests/Logistics.Domain.Tests`: logica în memorie (`Unit`), plus testele de arhitectură și cele cu
+- `tests/Logistics.Domain.Tests`: logica în memorie (`Unit`) și testele cu
   instantanee (`Snapshots`), care compară rezultatul întreg, ca JSON, cu
   `tests/Support/snapshots/{nume}.json`. La o diferență, testul spune primul rând diferit și
   scrie rezultatul în `{nume}.received.json` (ignorat de git). După o schimbare voită:
@@ -590,5 +593,7 @@ npm run build         # interfața
   unitatea de lucru (o cădere a bazei la ultimul pas nu lasă nimic pe jumătate), `Feature` face
   cereri HTTP pe aplicația pornită în memorie, inclusiv pentru instantaneele API-ului planului zilnic.
   `Snapshots` are instantaneele citite din tabele (rutarea are același instantaneu ca în testele logicii).
+  `Unit` are și testele de arhitectură (`ArchitectureTest`: cele trei părți ale unui modul;
+  `ModuleArchitectureTest`: modulele între ele).
 - `tests/Logistics.Testing`: ce folosesc amândouă (datele fixe, ceasul, modulele în memorie,
   instantaneele).

@@ -1,5 +1,4 @@
 using Logistics.Platform.Data;
-using Logistics.Platform.Modules;
 using Logistics.Shipping.Domain;
 
 namespace Logistics.Shipping.Infrastructure;

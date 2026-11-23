@@ -4,7 +4,6 @@ using Logistics.Platform.Pages;
 using Logistics.Settings.Domain.Transport;
 using Logistics.Shipping.Domain;
 using Logistics.Shipping.Domain.Gateway;
-using Logistics.Shipping.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -15,7 +14,7 @@ namespace Logistics.Shipping.Http;
 /// (<c>?status=</c>, <c>?q=</c> comandă, client sau AWB, <c>?carrier=</c>) și paginare, randată pe
 /// server (<c>Assets/pages/shipments.js</c> face pașii prin <see cref="ShipmentsApiController"/>).
 /// </summary>
-public sealed class ShipmentsPagesController(ShippingService shipping, ShipmentSearch search, PlanService planning, Gateways gateways, TimeProvider clock) : Controller
+public sealed class ShipmentsPagesController(ShippingService shipping, IShipmentSearch search, PlanService planning, Gateways gateways, TimeProvider clock) : Controller
 {
     /// <summary>Câte expedieri are o pagină.</summary>
     public const int PerPage = 50;
@@ -28,9 +27,9 @@ public sealed class ShipmentsPagesController(ShippingService shipping, ShipmentS
         var chosenCarrier = carrier is not null && carriers.Ids.Contains(carrier) ? carrier : "";
         var text = (q ?? "").Trim();
 
-        var filter = ShipmentSearch.Filter(chosen?.Value, text, chosenCarrier);
-        var pager = new Pager(Pager.CurrentPage(Request), PerPage, await search.CountAsync(filter, cancellationToken).ConfigureAwait(false), Url.Content("~/shipments"), Request.Query);
-        var rows = await search.FindAsync(filter, PerPage, pager.Offset, cancellationToken).ConfigureAwait(false);
+        var query = new ShipmentQuery { Statuses = chosen is { } s ? [s] : null, Text = text, Carrier = chosenCarrier };
+        var pager = new Pager(Pager.CurrentPage(Request), PerPage, await search.CountAsync(query, cancellationToken).ConfigureAwait(false), Url.Content("~/shipments"), Request.Query);
+        var rows = await search.FindAsync(query, PerPage, pager.Offset, cancellationToken).ConfigureAwait(false);
 
         ViewData["Title"] = "Expedieri";
 

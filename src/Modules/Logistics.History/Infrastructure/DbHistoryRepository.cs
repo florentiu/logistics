@@ -2,12 +2,11 @@ using System.Text.Json;
 using Logistics.History.Domain;
 using Logistics.Kernel;
 using Logistics.Platform.Data;
-using Logistics.Platform.Modules;
 
 namespace Logistics.History.Infrastructure;
 
 /// <summary>Istoricul acțiunilor, în tabela history (detaliile ca document json).</summary>
-public sealed class DbHistoryRepository(Database database) : IHistoryRepository
+public sealed class DbHistoryRepository(Database database) : IHistoryRepository, IHistorySearch
 {
     private static readonly string[] KnownActions = Enum.GetValues<HistoryAction>().Select(action => action.Value).ToArray();
 
@@ -46,9 +45,8 @@ public sealed class DbHistoryRepository(Database database) : IHistoryRepository
         return ReadEntries(rows);
     }
 
-    /// <summary>O pagină din ziua aleasă și totalul filtrat, citite din aceeași stare a bazei.</summary>
     public async Task<(IReadOnlyList<Entry> Entries, int Total)> ReadPageAsync(
-        DateOnly day, string search, HistoryAction? action, int page, int perPage, CancellationToken cancellationToken)
+        DateOnly day, string search, HistoryAction? action, int page, int perPage, CancellationToken cancellationToken = default)
     {
         var (from, to) = RomanianClock.Day(day);
         var matching = search.Length > 0 ? " AND subject ILIKE @pattern" : "";

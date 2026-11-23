@@ -1,4 +1,4 @@
-using Logistics.Planning.Dashboard;
+using Logistics.Planning.Domain.Dashboard;
 using Logistics.Platform.Http;
 using Logistics.Platform.Modules;
 using Microsoft.AspNetCore.Authorization;

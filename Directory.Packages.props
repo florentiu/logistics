@@ -6,8 +6,8 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
-  <!-- Logica (Kernel și Domain/ din module): doar biblioteci independente de framework (vezi
-       ArchitectureTest): validarea formularelor (FluentValidation) și codurile QR (QRCoder) -->
+  <!-- Și în logică (Kernel și Domain/ din module, vezi ArchitectureTest.LogicLibraries): validarea
+       formularelor (FluentValidation) și codurile QR (QRCoder) -->
   <ItemGroup>
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="QRCoder" Version="1.9.0" />

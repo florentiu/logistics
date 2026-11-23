@@ -1,10 +1,12 @@
 using Logistics.Kernel;
 using Logistics.Kernel.Geo;
-using Logistics.Orders.Domain;
 
-namespace Logistics.Orders.Infrastructure;
+namespace Logistics.Orders.Domain;
 
-/// <summary>Un rând din tabela orders: comanda cum a venit din ERP, cu pachetele și liniile ca documente json.</summary>
+/// <summary>
+/// O comandă cum e păstrată (un rând din tabela orders): cum a venit din ERP, cu pachetele și
+/// liniile ca documente json. O dau căutarea (<see cref="IOrderSearch"/>) și repository-ul.
+/// </summary>
 public sealed record OrderRecord
 {
     public required string Number { get; init; }

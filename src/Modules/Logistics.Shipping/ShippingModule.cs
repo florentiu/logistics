@@ -7,6 +7,7 @@ using Logistics.Shipping.Domain;
 using Logistics.Shipping.Domain.Gateway;
 using Logistics.Shipping.Domain.Innoship;
 using Logistics.Shipping.Infrastructure;
+using Logistics.Shipping.Search;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -35,7 +36,7 @@ public sealed class ShippingModule : Module
         services.AddSingleton<IShipmentRepository, DbShipmentRepository>();
         services.AddScoped<ShippingService>();
         services.AddScoped<IPlanObserver, ShipmentsOnConfirm>(); // la confirmarea planului: expedierile
-        services.AddSingleton<ShipmentSearch>();
+        services.AddSingleton<IShipmentSearch, ShipmentSearch>();
         services.AddScoped<ShipmentTracker>();
         services.AddHostedService<ShipmentTracking>();
 

@@ -10,8 +10,8 @@ using Logistics.Shipping.Domain.Gateway;
 namespace Logistics.Tests.Support.InMemory;
 
 /// <summary>
-/// Serviciile modulelor (logica din Domain/) construite doar cu implementări în memorie (fără bază de date și fără framework),
-/// pe datele fixe din <see cref="TestData"/>, la 18.11.2026, 17:00. Acțiunile le face mereu
+/// Serviciile modulelor (logica din Domain/) construite doar cu implementări în memorie, fără
+/// bază de date, pe datele fixe din <see cref="TestData"/>, la 18.11.2026, 17:00. Acțiunile le face mereu
 /// același dispecer (<see cref="User"/>), iar istoricul e în <see cref="History"/>. Același
 /// obiect dă aceleași comenzi, planuri, setări, expedieri și istoric pentru tot testul.
 /// </summary>

@@ -1,7 +1,7 @@
 <!--
-  Ce împart toate modulele, fără framework: ceasul României, unitatea de lucru, cine face
-  acțiunea, cantitățile, formatele românești, transportul HTTP al integrărilor, punctele și
-  localitățile (Geo). Doar biblioteca standard .NET: ArchitectureTest pică dacă apare altceva.
+  Ce împart toate modulele (logică, ca Domain/ din module): ceasul României, unitatea de lucru,
+  cine face acțiunea, cantitățile, formatele românești, transportul HTTP al integrărilor, punctele
+  și localitățile (Geo). Fără web și fără bază de date (ArchitectureTest).
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 </Project>

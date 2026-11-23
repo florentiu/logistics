@@ -1,8 +1,9 @@
 using System.Text.Json.Nodes;
 using Logistics.Host.Tests.Support;
+using Logistics.Orders.Domain;
+using Logistics.Orders.Http;
 using Logistics.Orders.Infrastructure;
 using Logistics.Tests.Support;
-using SearchOfOrders = Logistics.Orders.Infrastructure.OrderSearch;
 
 namespace Logistics.Host.Tests.Snapshots;
 
@@ -21,18 +22,18 @@ public sealed class OrderSearchSnapshotTest(TestDatabase database) : IAsyncLifet
     [Fact]
     public async Task OrderSearch()
     {
-        var search = new SearchOfOrders(database.Database);
-        async Task<JsonArray> Numbers(OrderFilter filter) =>
-            new([.. (await search.FindAsync(filter, "id")).Select(r => (JsonNode?)r.Number)]);
-        var first = (await search.FindAsync(SearchOfOrders.Filter(null, null, null), "id", limit: 1))[0];
+        var search = new OrderSearch(database.Database);
+        async Task<JsonArray> Numbers(OrderQuery query) =>
+            new([.. (await search.FindAsync(query, OrderSort.Oldest)).Select(r => (JsonNode?)r.Number)]);
+        var first = (await search.FindAsync(new OrderQuery(), OrderSort.Oldest, limit: 1))[0];
 
         Snapshot.Matches("cautare-comenzi", new JsonObject
         {
-            ["day"] = await Numbers(SearchOfOrders.Filter(new DateOnly(2026, 11, 18), null, null)),
-            ["search"] = await Numbers(SearchOfOrders.Filter(null, "Bra", null)),
-            ["zone"] = await Numbers(SearchOfOrders.Filter(new DateOnly(2026, 11, 17), null, "banat")),
-            ["all"] = await Numbers(SearchOfOrders.Filter(new DateOnly(2026, 11, 16), "SRL", "muntenia")),
-            ["present"] = SearchOfOrders.Present(first),
+            ["day"] = await Numbers(new OrderQuery { Day = new DateOnly(2026, 11, 18) }),
+            ["search"] = await Numbers(new OrderQuery { Text = "Bra" }),
+            ["zone"] = await Numbers(new OrderQuery { Day = new DateOnly(2026, 11, 17), Zone = "banat" }),
+            ["all"] = await Numbers(new OrderQuery { Day = new DateOnly(2026, 11, 16), Text = "SRL", Zone = "muntenia" }),
+            ["present"] = OrderJson.Present(first),
         });
     }
 }

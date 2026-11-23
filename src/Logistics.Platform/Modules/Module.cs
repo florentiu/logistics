@@ -6,8 +6,8 @@ namespace Logistics.Platform.Modules;
 /// <summary>
 /// Un modul al platformei: o funcție a produsului (comenzi, planificare, foi colete ...), cu
 /// tot ce ține de ea, într-un proiect al lui (<c>src/Modules/Logistics.&lt;Nume&gt;</c>): logica
-/// în <c>Domain/</c>, fără framework, iar alături partea de ASP.NET. Clasa asta descrie partea de
-/// ASP.NET: legăturile (DI), meniul, căutarea, ce e de rezolvat și permisiunile.
+/// în <c>Domain/</c>, infrastructura în <c>Infrastructure/</c> și web-ul. Clasa asta le leagă:
+/// legăturile din DI, meniul, căutarea, ce e de rezolvat și permisiunile.
 /// </summary>
 /// <remarks>
 /// Un modul nou: un proiect <c>src/Modules/Logistics.&lt;Nume&gt;</c>, cu o clasă care extinde

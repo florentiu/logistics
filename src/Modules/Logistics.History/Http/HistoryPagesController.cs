@@ -1,6 +1,5 @@
 using System.Globalization;
 using Logistics.History.Domain;
-using Logistics.History.Infrastructure;
 using Logistics.Platform.Http;
 using Logistics.Platform.Modules;
 using Logistics.Platform.Pages;
@@ -10,7 +9,7 @@ using Microsoft.Extensions.Primitives;
 namespace Logistics.History.Http;
 
 /// <summary>Registrul acțiunilor din ziua aleasă, cu filtre după referință și tip de acțiune.</summary>
-public sealed class HistoryPagesController(DbHistoryRepository history, TimeProvider clock) : Controller
+public sealed class HistoryPagesController(IHistorySearch history, TimeProvider clock) : Controller
 {
     private const int PerPage = 50;
 

@@ -43,8 +43,9 @@ cineva îl folosește nu-l mai poți schimba ușor.
   - [`IReceiptObserver`](src/Modules/Logistics.Inbound/Domain/IReceiptObserver.cs): Depozit, la recepție
     (`StockOnReceipt`).
 - **Integrările transportatorilor:** prin `ICarrierGateway`.
-- **Logica fără framework** (Kernel și `Domain/` din fiecare modul): vorbește cu exteriorul doar
-  prin interfețele ei ([src/Modules/README.md](src/Modules/README.md)).
+- **Logica separată de infrastructură și de web** (Kernel și `Domain/` din fiecare modul): folosește
+  .NET și `Microsoft.Extensions.*`, dar vorbește cu baza și cu exteriorul doar prin interfețele ei
+  ([src/Modules/README.md](src/Modules/README.md)).
 - **Modulele sunt proiecte separate** (modular monolith): un modul folosește altul doar prin
   `Domain/`-ul lui, iar dependențele dintre ele sunt în `.csproj` și nu pot face cercuri.
 - **Tipurile din logică:** 158 publice, 4 interne.

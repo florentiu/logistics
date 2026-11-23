@@ -1,7 +1,6 @@
 using System.Text;
 using Logistics.Kernel;
 using Logistics.Platform.Data;
-using Logistics.Platform.Modules;
 using Logistics.Warehouse.Domain;
 
 namespace Logistics.Warehouse.Infrastructure;

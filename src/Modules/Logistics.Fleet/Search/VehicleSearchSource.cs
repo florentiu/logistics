@@ -3,7 +3,7 @@ using Logistics.Fleet.Domain;
 using Logistics.Kernel;
 using Logistics.Platform.Search;
 
-namespace Logistics.Fleet.Infrastructure;
+namespace Logistics.Fleet.Search;
 
 /// <summary>
 /// Vehiculele, în căutarea aplicației: după numărul de înmatriculare (fără spații, cratime sau

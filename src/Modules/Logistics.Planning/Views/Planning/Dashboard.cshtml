@@ -1,6 +1,6 @@
 @using System.Text.Json
 @using Logistics.Kernel
-@using Logistics.Planning.Dashboard
+@using Logistics.Planning.Domain.Dashboard
 @using Microsoft.AspNetCore.Authorization
 @inject DashboardLayouts Layouts
 @inject IAuthorizationService Authorization
@@ -13,7 +13,7 @@
     var sizes = DashboardLayout.Default.Widgets.ToDictionary(widget => widget.Id);
 }
 @* Panoul principal (/): indicatorii zilei pe un rând, apoi widgeturile, unde le-a pus administratorul
-   (Modules/Planning/Dashboard, PUT api/dashboard). Assets/pages/dashboard.js le umple din plan și,
+   (Domain/Dashboard, PUT api/dashboard). Assets/pages/dashboard.js le umple din plan și,
    la „Aranjează panoul”, le face mutabile și redimensionabile (GridStack). *@
 <div class="dash" data-module="dashboard">
   <section class="dash-activity" aria-labelledby="dash-activity">

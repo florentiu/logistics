@@ -17,6 +17,7 @@ public sealed class HistoryModule : Module
     {
         services.AddSingleton<DbHistoryRepository>();
         services.AddSingleton<IHistoryRepository>(services => services.GetRequiredService<DbHistoryRepository>());
+        services.AddSingleton<IHistorySearch>(services => services.GetRequiredService<DbHistoryRepository>());
         services.AddScoped<HistoryLog>();
     }
 

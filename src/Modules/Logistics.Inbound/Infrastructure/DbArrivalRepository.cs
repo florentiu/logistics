@@ -1,7 +1,6 @@
 using Logistics.Inbound.Domain;
 using Logistics.Kernel;
 using Logistics.Platform.Data;
-using Logistics.Platform.Modules;
 
 namespace Logistics.Inbound.Infrastructure;
 

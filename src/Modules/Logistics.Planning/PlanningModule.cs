@@ -1,8 +1,8 @@
 using Logistics.Kernel;
 using Logistics.Orders.Domain;
 using Logistics.Planning.Attention;
-using Logistics.Planning.Dashboard;
 using Logistics.Planning.Domain;
+using Logistics.Planning.Domain.Dashboard;
 using Logistics.Planning.Domain.Routing;
 using Logistics.Planning.Infrastructure;
 using Logistics.Platform.Modules;
@@ -46,6 +46,7 @@ public sealed class PlanningModule : Module
         services.AddScoped<TransportLookup>();
         services.AddScoped<IOrderTransports, PlannedOrderTransports>(); // pagina Comenzi
         services.AddSingleton<DashboardLayoutValidator>();
+        services.AddSingleton<IDashboardLayoutStore, DbDashboardLayoutStore>();
         services.AddScoped<DashboardLayouts>();
     }
 

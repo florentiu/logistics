@@ -1,5 +1,6 @@
 using Logistics.Orders.Domain;
 using Logistics.Orders.Infrastructure;
+using Logistics.Orders.Search;
 using Logistics.Platform.Modules;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,7 +16,7 @@ public sealed class OrdersModule : Module
     public override void Register(IServiceCollection services)
     {
         services.AddSingleton<IOrderRepository, DbOrderRepository>();
-        services.AddSingleton<OrderSearch>();
+        services.AddSingleton<IOrderSearch, OrderSearch>();
     }
 
     public override IReadOnlyList<MenuItem> Menu =>

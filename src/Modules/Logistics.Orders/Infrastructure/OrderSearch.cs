@@ -1,90 +1,83 @@
 using System.Globalization;
-using System.Text.Json.Nodes;
 using Dapper;
 using Logistics.Kernel;
+using Logistics.Orders.Domain;
 using Logistics.Platform.Data;
 
 namespace Logistics.Orders.Infrastructure;
 
-/// <summary>Filtrul comenzilor: condiția SQL și parametrii ei.</summary>
-public sealed record OrderFilter(string Where, DynamicParameters Parameters);
-
-/// <summary>Comenzile filtrate, pe toate paginile: câte sunt, câte colete au și ce volum (m³).</summary>
-public sealed record OrderTotals(int Orders, long Parcels, double VolumeM3);
-
-/// <summary>Căutarea din pagina Comenzi (și din Ctrl K) și forma comenzilor în <c>/api/orders</c>.</summary>
-public sealed class OrderSearch(Database database)
+/// <summary>Căutarea în comenzi (<see cref="IOrderSearch"/>), pe tabela orders.</summary>
+public sealed class OrderSearch(Database database) : IOrderSearch
 {
-    /// <summary>
-    /// Ziua primirii (<paramref name="date"/>, în ora României), textul căutat în număr, client și
-    /// localitate (fără să conteze literele mari), zona, și doar anumite numere (de exemplu după
-    /// transport). Un text gol nu filtrează.
-    /// </summary>
-    public static OrderFilter Filter(DateOnly? date, string? search, string? zone, IReadOnlyCollection<string>? numbers = null)
+    public async Task<IReadOnlyList<OrderRecord>> FindAsync(OrderQuery query, OrderSort sort, int? limit = null, long offset = 0, CancellationToken cancellationToken = default)
+    {
+        var (where, parameters) = Where(query);
+        var orderBy = sort switch
+        {
+            OrderSort.Newest => "received_at DESC, id DESC",
+            OrderSort.Oldest => "received_at, id",
+            OrderSort.ExactNumberFirst => "CASE WHEN LOWER(number) = LOWER(@exact) THEN 0 ELSE 1 END, received_at DESC, id DESC",
+            _ => throw new ArgumentOutOfRangeException(nameof(sort), sort, null),
+        };
+        parameters.Add("exact", query.Text ?? "");
+        var top = limit is { } n ? string.Create(CultureInfo.InvariantCulture, $" LIMIT {n}") : "";
+        var skip = offset > 0 ? string.Create(CultureInfo.InvariantCulture, $" OFFSET {offset}") : "";
+
+        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+        return await db.QueryAsync<OrderRecord>($"SELECT * FROM orders WHERE {where} ORDER BY {orderBy}{top}{skip}", parameters).ConfigureAwait(false);
+    }
+
+    public async Task<OrderTotals> TotalsAsync(OrderQuery query, CancellationToken cancellationToken = default)
+    {
+        var (where, parameters) = Where(query);
+
+        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+        // pe constructorul lui OrderTotals: coloanele cu numele parametrilor
+        return (await db.FirstOrDefaultAsync<OrderTotals>(
+            $"SELECT COUNT(*)::int AS orders, COALESCE(SUM(parcels), 0)::bigint AS parcels, COALESCE(SUM(volume_m3), 0) AS volumem3 FROM orders WHERE {where}",
+            parameters).ConfigureAwait(false))!;
+    }
+
+    // condiția SQL și parametrii ei; o condiție lipsă sau goală nu filtrează
+    private static (string Where, DynamicParameters Parameters) Where(OrderQuery query)
     {
         List<string> where = [];
         var parameters = new DynamicParameters();
-        if (date is { } day)
+        if (query.Day is { } day)
         {
             var (start, end) = RomanianClock.Day(day);
             where.Add("received_at >= @start AND received_at < @end");
             parameters.Add("start", start);
             parameters.Add("end", end);
         }
-        if (!string.IsNullOrEmpty(search))
+        if (query.From is { } from)
+        {
+            where.Add("received_at >= @from");
+            parameters.Add("from", from);
+        }
+        if (query.To is { } to)
+        {
+            where.Add("received_at < @to");
+            parameters.Add("to", to);
+        }
+        if (!string.IsNullOrEmpty(query.Text))
         {
             where.Add("(number ILIKE @pattern OR client ILIKE @pattern OR city ILIKE @pattern)");
-            parameters.Add("pattern", SqlText.Contains(search));
+            parameters.Add("pattern", SqlText.Contains(query.Text));
         }
-        if (!string.IsNullOrEmpty(zone))
+        if (!string.IsNullOrEmpty(query.Zone))
         {
             where.Add("zone = @zone");
-            parameters.Add("zone", zone);
+            parameters.Add("zone", query.Zone);
         }
-        if (numbers is not null)
+        if (query.Numbers is { } numbers)
         {
             where.Add("number = ANY(@numbers)");
             parameters.Add("numbers", numbers.ToArray());
         }
 
-        return new OrderFilter(where.Count > 0 ? string.Join(" AND ", where) : "TRUE", parameters);
+        return (where.Count > 0 ? string.Join(" AND ", where) : "TRUE", parameters);
     }
-
-    /// <summary>Comenzile filtrate, în ordinea dată, cel mult <paramref name="limit"/>, de la <paramref name="offset"/> (o pagină).</summary>
-    public async Task<IReadOnlyList<OrderRecord>> FindAsync(OrderFilter filter, string orderBy, int? limit = null, long offset = 0, CancellationToken cancellationToken = default)
-    {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var top = limit is { } n ? string.Create(CultureInfo.InvariantCulture, $" LIMIT {n}") : "";
-        var skip = offset > 0 ? string.Create(CultureInfo.InvariantCulture, $" OFFSET {offset}") : "";
-
-        return await db.QueryAsync<OrderRecord>($"SELECT * FROM orders WHERE {filter.Where} ORDER BY {orderBy}{top}{skip}", filter.Parameters).ConfigureAwait(false);
-    }
-
-    /// <summary>Câte comenzi sunt, cu câte colete și ce volum, pe toate paginile.</summary>
-    public async Task<OrderTotals> TotalsAsync(OrderFilter filter, CancellationToken cancellationToken = default)
-    {
-        await using var db = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-
-        // pe constructorul lui OrderTotals: coloanele cu numele parametrilor
-        return (await db.FirstOrDefaultAsync<OrderTotals>(
-            $"SELECT COUNT(*)::int AS orders, COALESCE(SUM(parcels), 0)::bigint AS parcels, COALESCE(SUM(volume_m3), 0) AS volumem3 FROM orders WHERE {filter.Where}",
-            filter.Parameters).ConfigureAwait(false))!;
-    }
-
-    /// <summary>Pentru API: pachetele ca listă, numerele ca numere, ora ca text.</summary>
-    public static JsonObject Present(OrderRecord order) => new()
-    {
-        ["number"] = order.Number,
-        ["received_at"] = order.ReceivedAt,
-        ["client"] = order.Client,
-        ["city"] = order.City,
-        ["county"] = order.County,
-        ["zone"] = order.Zone,
-        ["lat"] = order.Lat,
-        ["lng"] = order.Lng,
-        ["parcels"] = order.Parcels,
-        ["weight_kg"] = order.WeightKg,
-        ["volume_m3"] = order.VolumeM3,
-        ["packages"] = JsonNode.Parse(order.Packages),
-    };
 }

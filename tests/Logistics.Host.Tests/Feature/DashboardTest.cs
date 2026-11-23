@@ -2,7 +2,8 @@ using System.Net;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Logistics.Host.Tests.Support;
-using Logistics.Planning.Dashboard;
+using Logistics.Planning.Domain.Dashboard;
+using Logistics.Planning.Infrastructure;
 
 namespace Logistics.Host.Tests.Feature;
 
@@ -54,7 +55,7 @@ public sealed class DashboardTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, saved.Status);
         Assert.True(JsonNode.DeepEquals(layout, saved.Body));
         Assert.Equal("""{"widgets":[{"id":"zones","x":0,"y":0,"w":12,"h":8},{"id":"attention","x":0,"y":8,"w":4,"h":5},{"id":"methods","x":4,"y":8,"w":8,"h":5}]}""",
-            await database.ValueAsync<string>("SELECT value FROM settings WHERE name = @name", new { name = DashboardLayouts.Row }));
+            await database.ValueAsync<string>("SELECT value FROM settings WHERE name = @name", new { name = DbDashboardLayoutStore.Row }));
 
         using var dispatcher = await LoginAsync("dispecer@example.com");
         var home = await TextAsync(dispatcher, "/");
@@ -73,7 +74,7 @@ public sealed class DashboardTest(TestDatabase database) : IAsyncLifetime
 
         var refused = await dispatcher.JsonAsync(HttpMethod.Put, "/api/dashboard", Layout(("zones", 0, 0, 12, 8)));
         Assert.Equal(HttpStatusCode.Forbidden, refused.Status);
-        Assert.Equal(0, await database.ValueAsync<int>("SELECT count(*) FROM settings WHERE name = @name", new { name = DashboardLayouts.Row }));
+        Assert.Equal(0, await database.ValueAsync<int>("SELECT count(*) FROM settings WHERE name = @name", new { name = DbDashboardLayoutStore.Row }));
     }
 
     [Fact]
@@ -90,7 +91,7 @@ public sealed class DashboardTest(TestDatabase database) : IAsyncLifetime
         Assert.True(outside.Body!["errors"]!.AsObject().ContainsKey("widgets[0].w"));
 
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.JsonAsync(HttpMethod.Put, "/api/dashboard", new JsonObject())).Status); // fără listă: alt document
-        Assert.Equal(0, await database.ValueAsync<int>("SELECT count(*) FROM settings WHERE name = @name", new { name = DashboardLayouts.Row }));
+        Assert.Equal(0, await database.ValueAsync<int>("SELECT count(*) FROM settings WHERE name = @name", new { name = DbDashboardLayoutStore.Row }));
     }
 
     [Fact]
@@ -98,7 +99,7 @@ public sealed class DashboardTest(TestDatabase database) : IAsyncLifetime
     {
         await database.ExecuteAsync(
             "INSERT INTO settings (name, value) VALUES (@name, @value::json)",
-            new { name = DashboardLayouts.Row, value = """{"widgets":[{"id":"zones","x":0,"y":0,"w":8,"h":8},{"id":"methods","x":4,"y":4,"w":8,"h":8}]}""" });
+            new { name = DbDashboardLayoutStore.Row, value = """{"widgets":[{"id":"zones","x":0,"y":0,"w":8,"h":8},{"id":"methods","x":4,"y":4,"w":8,"h":8}]}""" });
         using var admin = await LoginAsync("admin@example.com");
 
         Assert.Equal(["attention", "methods", "fleet", "zones"], Widgets(await TextAsync(admin, "/")));

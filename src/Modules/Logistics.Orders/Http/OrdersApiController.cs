@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using Logistics.Kernel;
-using Logistics.Orders.Infrastructure;
+using Logistics.Orders.Domain;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -15,7 +15,7 @@ namespace Logistics.Orders.Http;
 /// cu fus (<c>2026-11-13T00:00:00+02:00</c>, <c>…Z</c>), momentul acela.
 /// </summary>
 [ApiController]
-public sealed class OrdersApiController(OrderSearch orders) : Controller
+public sealed class OrdersApiController(IOrderSearch orders) : Controller
 {
     [HttpGet("api/orders")]
     public async Task<IActionResult> IndexAsync([FromQuery] string? from, [FromQuery] string? to, CancellationToken cancellationToken)
@@ -27,10 +27,9 @@ public sealed class OrdersApiController(OrderSearch orders) : Controller
                 statusCode: StatusCodes.Status400BadRequest);
         }
 
-        var filter = new OrderFilter("received_at >= @from AND received_at < @to", new Dapper.DynamicParameters(new { from = start, to = end }));
-        var rows = await orders.FindAsync(filter, "received_at, id", cancellationToken: cancellationToken);
+        var rows = await orders.FindAsync(new OrderQuery { From = start, To = end }, OrderSort.Oldest, cancellationToken: cancellationToken);
 
-        return Json(new JsonArray([.. rows.Select(row => (JsonNode?)OrderSearch.Present(row))]));
+        return Json(new JsonArray([.. rows.Select(row => (JsonNode?)OrderJson.Present(row))]));
     }
 
     /// <summary>Un moment ISO 8601: fără fus, în ora României; cu fus (sau Z), momentul acela.</summary>

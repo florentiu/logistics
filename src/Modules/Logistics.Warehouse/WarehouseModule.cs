@@ -3,6 +3,7 @@ using Logistics.Platform.Modules;
 using Logistics.Warehouse.Attention;
 using Logistics.Warehouse.Domain;
 using Logistics.Warehouse.Infrastructure;
+using Logistics.Warehouse.Search;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Logistics.Warehouse;
