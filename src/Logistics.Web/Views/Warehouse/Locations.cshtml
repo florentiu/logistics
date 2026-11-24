@@ -10,25 +10,37 @@
     var sceneHref = query.Length > 0 ? $"{locationsUrl}?{query}&view=3d" : $"{locationsUrl}?view=3d";
     var labelsUrl = Url.Content("~/warehouse/labels");
 }
-<div class="@Css.Classes("locations-page", ("is-3d", Model.IsScene))" data-module="warehouse">
-  <section class="app-card rack-toolbar" aria-label="Căutare locații">
-    <form method="get" action="@locationsUrl" class="list-filters" aria-label="Caută locații">
-      @if (Model.IsScene)
-      {
-        <input type="hidden" name="view" value="3d">
-      }
-      <div class="list-filter list-search">
-        <label for="rack-query">Căutare</label>
-        <input type="search" id="rack-query" name="q" value="@Model.Query" class="form-control form-control-sm" placeholder="Codul raftului sau produsul">
-      </div>
-      <div class="list-filter-actions">
-        <button type="submit" class="btn btn-sm btn-primary">Caută</button>
-        @if (Model.Query.Length > 0)
+@{
+    // căutarea: pe hartă în bara de sus a paginii, în 3D în bara titlului (în dreapta)
+    void Search(string id)
+    {
+      <form method="get" action="@locationsUrl" class="@(Model.IsScene ? "locations-search" : "list-filters")" aria-label="Caută locații">
+        @if (Model.IsScene)
         {
-          <a class="btn btn-sm btn-outline-secondary" href="@(Model.IsScene ? $"{locationsUrl}?view=3d" : locationsUrl)">Resetează căutarea</a>
+          <input type="hidden" name="view" value="3d">
         }
-      </div>
-      <div class="list-tools">
+        <div class="@(Model.IsScene ? "locations-search-field" : "list-filter list-search")">
+          <label for="@id" class="@(Model.IsScene ? "visually-hidden" : null)">Căutare</label>
+          <input type="search" id="@id" name="q" value="@Model.Query" class="form-control form-control-sm" placeholder="Codul raftului sau produsul">
+        </div>
+        <div class="@(Model.IsScene ? "locations-search-actions" : "list-filter-actions")">
+          <button type="submit" class="btn btn-sm btn-primary">Caută</button>
+          @if (Model.Query.Length > 0)
+          {
+            <a class="btn btn-sm btn-outline-secondary" href="@(Model.IsScene ? $"{locationsUrl}?view=3d" : locationsUrl)">Resetează căutarea</a>
+          }
+        </div>
+        @if (!Model.IsScene)
+        {
+          Tools();
+        }
+      </form>
+    }
+
+    // câte locații sunt blocate (sau găsite), etichetele, inventarul și harta sau 3D-ul
+    void Tools()
+    {
+      <div class="@(Model.IsScene ? "locations-tools" : "list-tools")">
         <span class="small text-body-secondary">@(Model.IsSearching ? (Model.IsScene ? found : "") : blocked)</span>
         <a class="btn btn-sm btn-outline-secondary" href="@(query.Length > 0 ? $"{labelsUrl}?{query}" : labelsUrl)" target="_blank"
            title="@(Model.IsSearching ? "Etichetele locațiilor găsite" : "Etichetele tuturor locațiilor"), cu codul QR">Etichete</a>
@@ -38,14 +50,28 @@
           <a class="@Css.Classes("btn btn-outline-secondary", ("active", Model.IsScene))" href="@sceneHref" aria-current="@(Model.IsScene ? "page" : null)">3D</a>
         </div>
       </div>
-    </form>
-  </section>
+    }
+}
+@section TitleActions {
+  @if (Model.IsScene)
+  {
+    Search("rack-query");
+  }
+}
+<div class="@Css.Classes("locations-page", ("is-3d", Model.IsScene))" data-module="warehouse">
+  @if (!Model.IsScene)
+  {
+    <section class="app-card rack-toolbar" aria-label="Căutare locații">
+      @{ Search("rack-query"); }
+    </section>
+  }
 
   @if (Model.IsScene)
   {
     <div class="locations-3d">
       <section class="app-card locations-scene" aria-labelledby="locations-scene-title">
         <h2 class="visually-hidden" id="locations-scene-title">Depozitul în 3D</h2>
+        @* unghiurile, plimbarea, straturile și ecranul complet: plutesc sus, peste desen *@
         <div class="locations-camera">
           <div class="btn-group btn-group-sm" role="group" aria-label="Unghiul de vizualizare">
             <button type="button" class="btn btn-outline-secondary active" data-perspective="overview" aria-pressed="true" disabled>Ansamblu</button>
@@ -80,10 +106,14 @@
           </div>
         </div>
       </section>
-      <aside class="app-card locations-inspector" aria-labelledby="locations-inspector-title">
-        <header class="app-card-head"><h2 id="locations-inspector-title" data-ref="inspector-title">Depozitul</h2></header>
-        <div class="locations-inspector-body" data-ref="inspector" aria-live="polite"></div>
-      </aside>
+      @* în dreapta: etichetele, inventarul și harta sau 3D-ul, deasupra panoului locației *@
+      <div class="locations-side">
+        @{ Tools(); }
+        <aside class="app-card locations-inspector" aria-labelledby="locations-inspector-title">
+          <header class="app-card-head"><h2 id="locations-inspector-title" data-ref="inspector-title">Depozitul</h2></header>
+          <div class="locations-inspector-body" data-ref="inspector" aria-live="polite"></div>
+        </aside>
+      </div>
       <script type="application/json" data-ref="scene">@Html.Raw(Model.Scene)</script>
     </div>
   }
