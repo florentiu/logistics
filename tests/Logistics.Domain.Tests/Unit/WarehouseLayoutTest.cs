@@ -32,7 +32,7 @@ public sealed class WarehouseLayoutTest
         var user = new FixedUser(new Actor(9, "Dan Test"));
         var log = new HistoryLog(history, clock, user);
         service = new LayoutService(store, warehouse, validator, InboundRules.Defaults, new InMemoryUnitOfWork(), log, clock, user);
-        stock = new WarehouseService(warehouse, store, new InMemoryUnitOfWork(), log, clock, user);
+        stock = new WarehouseService(warehouse, store, new InMemoryPicks(), new InMemoryUnitOfWork(), log, clock, user);
     }
 
     // ---------- locațiile ----------

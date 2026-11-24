@@ -12,7 +12,7 @@ namespace Logistics.Web.Warehouse;
 /// {
 ///   layout:    configurația (forma din Assets/three/warehouse/layout.js),
 ///   version:   versiunea publicată, sau null: configurația de pornire, din locațiile de acum,
-///   locations: { "A-01-1": { blocked: motiv | null, class: id | null, stock: [{ code, name, quantity, unit }] } },
+///   locations: { "A-01-1": { blocked: motiv | null, class: id | null, stock: [{ code, name, quantity, amount, unit }] } },
 ///   outside:   locațiile de raft care nu sunt pe plan,
 ///   areas:     { receiving: produse în recepție, dispatch: produse la expediere },
 ///   matches:   codurile găsite de căutare, sau null fără căutare,
@@ -59,6 +59,7 @@ public static class LocationsScene
                     ["code"] = item.ProductCode,
                     ["name"] = item.ProductName,
                     ["quantity"] = RomanianFormat.Quantity(item.Quantity),
+                    ["amount"] = Quantities.Normalized(item.Quantity),
                     ["unit"] = item.Unit,
                 })]),
             };

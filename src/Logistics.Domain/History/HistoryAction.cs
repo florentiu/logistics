@@ -31,6 +31,7 @@ public enum HistoryAction
     PickLoaded,
     LoadDone,
     LayoutPublished,
+    StockRelocated,
 }
 
 public static class HistoryActionExtensions
@@ -62,6 +63,7 @@ public static class HistoryActionExtensions
             [HistoryAction.PickLoaded] = ("pick.loaded", "Comandă încărcată"),
             [HistoryAction.LoadDone] = ("load.done", "Încărcare"),
             [HistoryAction.LayoutPublished] = ("layout.published", "Configurație depozit publicată"),
+            [HistoryAction.StockRelocated] = ("stock.relocated", "Mutare între rafturi"),
         }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<string, HistoryAction> ByValue =

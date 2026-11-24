@@ -168,7 +168,7 @@ public sealed class WarehouseLayoutTest(TestDatabase database) : IAsyncLifetime
         Assert.Null(scene["version"]); // configurația de pornire, din locațiile de acum
         Assert.Equal(["A", "B"], Rows(scene["layout"]!));
         Assert.Equal(
-            """{"A-01-1":{"blocked":null,"class":null,"stock":[{"code":"SKU-1","name":"Tricouri din bumbac","quantity":"20","unit":"BUC"}]},"B-04-2":{"blocked":"Raft deteriorat","class":null,"stock":[]}}""",
+            """{"A-01-1":{"blocked":null,"class":null,"stock":[{"code":"SKU-1","name":"Tricouri din bumbac","quantity":"20","amount":20,"unit":"BUC"}]},"B-04-2":{"blocked":"Raft deteriorat","class":null,"stock":[]}}""",
             scene["locations"]!.ToJsonString());
         Assert.Equal(("[]", 0, null), (scene["outside"]!.ToJsonString(), scene["areas"]!["receiving"]!.GetValue<int>(), scene["matches"]));
 

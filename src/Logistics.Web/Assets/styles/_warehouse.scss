@@ -630,6 +630,11 @@
   }
 }
 
+// cu „Mută”: produsul, cantitatea și butonul, pe același rând
+.rack-stock-list .quantity-line:has([data-action="relocate"]) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
 .locations-actions {
   display: flex;
   flex-wrap: wrap;

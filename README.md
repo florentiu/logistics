@@ -389,8 +389,8 @@ al furnizorului (din ERP): ce produse vin, cât, când și pe ce rampă e progra
 Stocul pe locații (logica în `Logistics.Domain.Warehouse`; marfa intră din Sosiri și se culege
 pentru Comenzi).
 
-- **Drumul mărfii:** recepție (`RECEPTIE`) → raft → zona de expediere (`EXPEDIERE`) → încărcată
-  (iese din depozit). Fiecare pas e o mișcare în registru.
+- **Drumul mărfii:** recepție (`RECEPTIE`) → raft (→ alt raft) → zona de expediere (`EXPEDIERE`)
+  → încărcată (iese din depozit). Fiecare pas e o mișcare în registru.
 - **Întâi marfa cea mai veche (FIFO):** marfa își păstrează ora recepției oricât s-ar muta
   (stocul e ținut pe loturi de intrare). Dintr-o locație pleacă întâi marfa cea mai veche, iar
   o listă de culegere ia întâi de pe raftul cu marfa cea mai veche, și după ce din el s-a
@@ -421,6 +421,12 @@ pentru Comenzi).
   după care se trimite cât s-a cules.
 - **Stoc** (`/warehouse`): pe produs, totalul, cât e în recepție, cât e în zona de expediere și
   pe ce rafturi.
+- **Mutarea între rafturi** („Mută” la fiecare produs, în fereastra raftului din Locații și în
+  panoul din 3D; `POST /api/stock/relocate`): o cantitate dintr-un produs de pe un raft pe altul,
+  cu raftul sugerat după aceleași reguli ca la depozitare (`GET /api/stock/suggest`, fără raftul
+  de plecare). Marfa își păstrează ora recepției. Se poate goli și un raft blocat, dar nu se pune
+  pe unul blocat sau pe un rând exclusiv al altei clase, iar ce e promis listelor de culegere
+  rămâne pe raft. Mutarea e o mișcare în registru („Mutare între rafturi”) și intră în istoric.
 - **Locații** (`/warehouse/locations`): harta rafturilor pe rânduri și niveluri. Căutarea după
   codul raftului, codul produsului sau denumire afișează locațiile găsite. Deschide un raft pentru
   stoc, motivul blocării și acțiunea de blocare sau deblocare.
@@ -434,8 +440,8 @@ pentru Comenzi).
     scurt (ocuparea, clasele de marfă, ce s-a găsit). După o blocare, camera și locația aleasă
     rămân. Datele vin în pagină (`Warehouse/LocationsScene`); three.js se încarcă doar aici
     (`Assets/app/locations-3d.js`).
-- **Mișcări** (`/warehouse/moves`) afișează intrările din recepție, depozitările, culegerile și
-  încărcările, cu traseul, documentul și operatorul. Ziua și
+- **Mișcări** (`/warehouse/moves`) afișează intrările din recepție, depozitările, mutările între
+  rafturi, culegerile și încărcările, cu traseul, documentul și operatorul. Ziua și
   tipul se pot selecta, iar căutarea găsește produsul, locația, avizul sau comanda. Stocul se
   schimbă odată cu înregistrarea mișcării în registru.
 - **De rezolvat:** listele cu lipsuri care se pot completa acum din stoc, comenzile fără stoc
@@ -500,7 +506,7 @@ pentru Comenzi).
   pe raft, oricâte locații ar fi. Un clic alege locația (`onSelect`). Pagina de probă:
   `npm run dev`, apoi `http://localhost:5173/dev/depozit-3d.html` (nu intră în build; din adresă:
   `?view=dock`, `&heat=1`, `&q=C-`, `&click=x,y`).
-- Nu sunt încă: mutările între rafturi și inventarul.
+- Nu e încă: inventarul.
 
 ## Încărcare
 

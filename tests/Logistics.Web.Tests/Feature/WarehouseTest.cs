@@ -80,6 +80,27 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task GoodsMoveBetweenRacksAndTheMovesPageShowsIt()
+    {
+        await ReceiveAsync("AVZ-1", ("SKU-1", 10, 0));
+        await PutAsync("SKU-1", 10, "A-01-1");
+
+        // raftul sugerat nu e cel de pe care se mută
+        Assert.Equal("""{"location":"A-01-2"}""", (await browser.JsonAsync(HttpMethod.Get, "/api/stock/suggest?product=SKU-1&except=A-01-1")).Text);
+        var moved = await browser.JsonAsync(HttpMethod.Post, "/api/stock/relocate", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 4, ["from"] = "a-01-1", ["to"] = " b-04-2 " });
+        Assert.Equal("""{"move":{"product":"SKU-1","quantity":4,"unit":"BUC","from":"A-01-1","to":"B-04-2"}}""", moved.Text);
+        Assert.Equal((6, 4), (await QuantityAsync("A-01-1", "SKU-1"), await QuantityAsync("B-04-2", "SKU-1")));
+        Assert.Equal(
+            "Alege alt raft decât cel de pe care muți.",
+            await RefusedAsync("/api/stock/relocate", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 1, ["from"] = "A-01-1", ["to"] = "A-01-1" }));
+
+        var moves = await PageAsync("/warehouse/moves?date=2026-11-18&kind=relocate");
+        Assert.Contains("Mutare între rafturi", moves, StringComparison.Ordinal);
+        Assert.Contains("A-01-1 → B-04-2", moves, StringComparison.Ordinal);
+        Assert.Contains("&quot;amount&quot;:6", await PageAsync("/warehouse/locations"), StringComparison.Ordinal); // „Mută” are cantitatea ca număr
+    }
+
+    [Fact]
     public async Task ABlockedLocationTakesNothingUntilUnblocked()
     {
         await ReceiveAsync("AVZ-1", ("SKU-1", 10, 0));

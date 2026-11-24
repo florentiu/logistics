@@ -11,6 +11,7 @@
         code = entry.ProductCode,
         name = entry.ProductName,
         quantity = RomanianFormat.Quantity(entry.Quantity),
+        amount = Quantities.Normalized(entry.Quantity),
         unit = entry.Unit,
     }));
 }

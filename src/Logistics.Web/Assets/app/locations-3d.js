@@ -143,7 +143,7 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
       <p class="locations-where mono">Rândul ${slot?.row ?? "?"} · coloana ${String(slot?.column ?? 0).padStart(2, "0")} · nivelul ${slot?.level ?? "?"}</p>
       ${own ? html`<p class="locations-class"><span class="locations-swatch" style="--swatch: ${own.color}" aria-hidden="true"></span>Rând pentru ${own.name}${own.mode === "exclusive" ? " (doar ea)" : ""}</p>` : ""}
       ${goods && goods !== own && data.stock.length ? html`<p class="locations-class text-danger"><span class="locations-swatch" style="--swatch: ${goods.color}" aria-hidden="true"></span>Marfă ${goods.name}</p>` : ""}
-      ${details(data.stock, Boolean(data.blocked), data.blocked ?? "")}
+      ${details(data.stock, Boolean(data.blocked), data.blocked ?? "", code)}
       <div class="locations-actions">
         <button type="button" class="btn btn-sm btn-primary" data-action="open-location" aria-haspopup="dialog">${data.blocked ? "Deblochează raftul" : "Blochează raftul"}</button>
         <button type="button" class="btn btn-sm btn-outline-secondary" data-action="deselect">Înapoi la depozit</button>

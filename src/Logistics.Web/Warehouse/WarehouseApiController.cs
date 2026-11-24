@@ -8,6 +8,8 @@ namespace Logistics.Web.Warehouse;
 /// <summary>
 /// <code>
 /// POST /api/stock/putaway              { product, quantity, location }  din recepție pe raft
+/// POST /api/stock/relocate             { product, quantity, from, to }  de pe un raft pe altul
+/// GET  /api/stock/suggest?product=&amp;except=                         raftul sugerat (fără raftul except)
 /// POST /api/locations/{code}/block     { reason }                       raftul nu mai primește marfă
 /// POST /api/locations/{code}/unblock
 /// </code>
@@ -42,6 +44,39 @@ public sealed class WarehouseApiController(WarehouseService warehouse) : Control
             ["move"] = new JsonObject { ["product"] = move.ProductCode, ["quantity"] = move.Quantity, ["unit"] = move.Unit, ["to"] = move.To },
         });
     }
+
+    [HttpPost("api/stock/relocate")]
+    public async Task<IActionResult> RelocateAsync([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RelocateRequest? request, CancellationToken cancellationToken)
+    {
+        if (request?.Quantity is not { } quantity)
+        {
+            return Refused("Scrie cantitatea ca număr.");
+        }
+
+        StockMove move;
+        try
+        {
+            move = await warehouse.RelocateAsync(
+                request.Product ?? "",
+                quantity,
+                (request.From ?? "").Trim().ToUpperInvariant(),
+                (request.To ?? "").Trim().ToUpperInvariant(),
+                cancellationToken);
+        }
+        catch (InvalidStockMoveException exception)
+        {
+            return Refused(exception.Message);
+        }
+
+        return Json(new JsonObject
+        {
+            ["move"] = new JsonObject { ["product"] = move.ProductCode, ["quantity"] = move.Quantity, ["unit"] = move.Unit, ["from"] = move.From, ["to"] = move.To },
+        });
+    }
+
+    [HttpGet("api/stock/suggest")]
+    public async Task<IActionResult> SuggestAsync([FromQuery] string? product, [FromQuery] string? except, CancellationToken cancellationToken) =>
+        Json(new JsonObject { ["location"] = (await warehouse.SuggestAsync(product ?? "", except, cancellationToken))?.Code });
 
     [HttpPost("api/locations/{code}/block")]
     public async Task<IActionResult> BlockAsync(string code, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] BlockRequest? request, CancellationToken cancellationToken)
@@ -78,6 +113,9 @@ public sealed class WarehouseApiController(WarehouseService warehouse) : Control
 
 /// <summary>Marfa de pus pe raft: produsul, cantitatea și locația (fără ea, cea propusă).</summary>
 public sealed record PutawayRequest(string? Product, decimal? Quantity, string? Location);
+
+/// <summary>Marfa de mutat: produsul, cantitatea, raftul de plecare și cel de sosire.</summary>
+public sealed record RelocateRequest(string? Product, decimal? Quantity, string? From, string? To);
 
 /// <summary>De ce se blochează locația.</summary>
 public sealed record BlockRequest(string? Reason);

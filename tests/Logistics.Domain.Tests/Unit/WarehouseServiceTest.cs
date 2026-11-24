@@ -15,6 +15,7 @@ namespace Logistics.Tests.Unit;
 public sealed class WarehouseServiceTest : IAsyncLifetime
 {
     private readonly InMemoryWarehouse warehouse = new();
+    private readonly InMemoryPicks picks = new();
     private readonly InMemoryHistory history = new();
     private readonly WarehouseService service;
 
@@ -22,7 +23,7 @@ public sealed class WarehouseServiceTest : IAsyncLifetime
     {
         var clock = TestClock.At(new DateTime(2026, 11, 18, 12, 0, 0));
         var user = new FixedUser(new Actor(7, "Ana Test"));
-        service = new WarehouseService(warehouse, new InMemoryLayouts(), new InMemoryUnitOfWork(), new HistoryLog(history, clock, user), clock, user);
+        service = new WarehouseService(warehouse, new InMemoryLayouts(), picks, new InMemoryUnitOfWork(), new HistoryLog(history, clock, user), clock, user);
     }
 
     public async ValueTask InitializeAsync()
@@ -116,6 +117,67 @@ public sealed class WarehouseServiceTest : IAsyncLifetime
         }
         Assert.False((await service.UnblockAsync("A-01-2")).IsBlocked);
         Assert.Equal(MoveKind.Putaway, (await service.PutawayAsync("SKU-1", 1, "A-01-2")).Kind); // deblocată: se poate din nou
+    }
+
+    [Fact]
+    public async Task GoodsMoveFromRackToRackKeepingTheirReceiptTime()
+    {
+        await service.ReceiveAsync(Received(("SKU-1", 40, 0))); // recepționată la 10:50
+        await service.PutawayAsync("SKU-1", 30, "A-01-1");
+
+        var move = await service.RelocateAsync("SKU-1", 10, "A-01-1", "A-02-1");
+
+        Assert.Equal((MoveKind.Relocate, "A-01-1", "A-02-1", 10m, "Ana Test"), (move.Kind, move.From, move.To, move.Quantity, move.UserName));
+        Assert.Equal(20m, (await warehouse.StockAtAsync("A-01-1"))[0].Quantity);
+        var moved = (await warehouse.StockAtAsync("A-02-1"))[0];
+        Assert.Equal((10m, "10:50"), (moved.Quantity, moved.Since.ToString("HH:mm", CultureInfo.InvariantCulture))); // ora recepției, nu a mutării
+        Assert.Equal(["A-01-1", "A-02-1"], warehouse.LocationLocks[^1]);
+        var entry = history.All.Single(e => e.Action == HistoryAction.StockRelocated);
+        Assert.Equal(("SKU-1", "Tricouri: 10 BUC A-01-1 → A-02-1"), (entry.Subject, entry.Description()));
+        Assert.Equal("A-02-1", (await service.SuggestAsync("SKU-1", except: "A-01-1"))?.Code); // unde e deja, în afară de raftul de plecare
+    }
+
+    [Fact]
+    public async Task WhatCannotBeMoved()
+    {
+        await service.ReceiveAsync(Received(("SKU-1", 40, 0)));
+        await service.PutawayAsync("SKU-1", 30, "A-01-1");
+        await service.BlockAsync("A-01-2", "Inventar în curs");
+
+        var steps = new Dictionary<string, Func<Task>>
+        {
+            ["Alege alt raft"] = () => service.RelocateAsync("SKU-1", 1, "A-01-1", "A-01-1"),
+            ["Se mută doar de pe un raft"] = () => service.RelocateAsync("SKU-1", 1, "RECEPTIE", "A-02-1"),
+            ["e blocată: Inventar"] = () => service.RelocateAsync("SKU-1", 1, "A-01-1", "A-01-2"),
+            ["Nu există locația Z-99-9"] = () => service.RelocateAsync("SKU-1", 1, "A-01-1", "Z-99-9"),
+            ["nu e pe A-01-1"] = () => service.RelocateAsync("SKU-9", 1, "A-01-1", "A-02-1"),
+            ["poți muta cel mult 30 BUC"] = () => service.RelocateAsync("SKU-1", 31, "A-01-1", "A-02-1"),
+            ["cel mult 3 zecimale"] = () => service.RelocateAsync("SKU-1", 1.0005m, "A-01-1", "A-02-1"),
+        };
+        foreach (var (message, step) in steps)
+        {
+            var refused = await Assert.ThrowsAsync<InvalidStockMoveException>(step);
+            Assert.Contains(message, refused.Message, StringComparison.Ordinal);
+        }
+
+        // ce e promis unei liste de culegere rămâne pe raft
+        await picks.SaveAsync(Pick.Prepare("CMD-1", "Client", [new PickLine("SKU-1", "Tricouri", "BUC", 25, "A-01-1")], RomanianClock.At(new DateTime(2026, 11, 18, 12, 0, 0))));
+        var promised = await Assert.ThrowsAsync<InvalidStockMoveException>(() => service.RelocateAsync("SKU-1", 10, "A-01-1", "A-02-1"));
+        Assert.Equal("Pe A-01-1 sunt 30 BUC de Tricouri, dintre care 25 promise listelor de culegere: poți muta cel mult 5 BUC.", promised.Message);
+        Assert.Equal(MoveKind.Relocate, (await service.RelocateAsync("SKU-1", 5, "A-01-1", "A-02-1")).Kind);
+    }
+
+    [Fact]
+    public async Task ABlockedRackCanBeEmptied()
+    {
+        await service.ReceiveAsync(Received(("SKU-1", 40, 0)));
+        await service.PutawayAsync("SKU-1", 30, "A-01-1");
+        await service.BlockAsync("A-01-1", "Grindă îndoită");
+
+        await service.RelocateAsync("SKU-1", 30, "A-01-1", "A-02-1");
+
+        Assert.Empty(await warehouse.StockAtAsync("A-01-1"));
+        Assert.Equal(30m, (await warehouse.StockAtAsync("A-02-1"))[0].Quantity);
     }
 
     /// <summary>O sosire recepționată la 10:50, cu produsele date (cod, primit, deteriorat), din câte 100 anunțate.</summary>

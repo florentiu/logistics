@@ -14,6 +14,9 @@ public enum MoveKind
 
     /// <summary>Din zona de expediere în camion: iese din depozit.</summary>
     Dispatch,
+
+    /// <summary>De pe un raft pe altul (marfa își păstrează ora recepției).</summary>
+    Relocate,
 }
 
 public static class MoveKindExtensions
@@ -27,6 +30,7 @@ public static class MoveKindExtensions
             MoveKind.Putaway => "putaway",
             MoveKind.Pick => "pick",
             MoveKind.Dispatch => "dispatch",
+            MoveKind.Relocate => "relocate",
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
 
@@ -36,6 +40,7 @@ public static class MoveKindExtensions
             MoveKind.Putaway => "Depozitare",
             MoveKind.Pick => "Culegere",
             MoveKind.Dispatch => "Încărcare",
+            MoveKind.Relocate => "Mutare între rafturi",
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
     }
@@ -48,6 +53,7 @@ public static class MoveKindExtensions
             "putaway" => MoveKind.Putaway,
             "pick" => MoveKind.Pick,
             "dispatch" => MoveKind.Dispatch,
+            "relocate" => MoveKind.Relocate,
             _ => null,
         };
     }
