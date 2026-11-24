@@ -119,6 +119,25 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
   page.on(document, "fullscreenchange", showFullscreen);
   showFullscreen();
 
+  // ---------- cum se folosește: panoul din iconița de info ----------
+  const helpButton = root.querySelector('[data-action="help"]');
+  function help(open) {
+    els.help.hidden = !open;
+    helpButton.setAttribute("aria-expanded", String(open));
+    helpButton.classList.toggle("active", open);
+  }
+  // se închide la un clic în afara lui și la Esc (atunci Esc nu mai iese și din plimbare)
+  page.on(document, "pointerdown", (event) => {
+    if (!els.help.hidden && !event.target.closest(".locations-help")) help(false);
+  });
+  page.on(document, "keydown", (event) => {
+    if (event.key === "Escape" && !els.help.hidden) {
+      event.stopPropagation();
+      help(false);
+      helpButton.focus();
+    }
+  });
+
   els.sceneMessage.hidden = true;
   walkButton.disabled = false;
   fullButton.disabled = false;
@@ -230,6 +249,7 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
     },
     '[data-action="deselect"]': () => choose(null),
     '[data-action="walk"]': () => walking(!view.walking),
+    '[data-action="help"]': () => help(els.help.hidden),
     '[data-action="fullscreen"]': () => {
       if (document.fullscreenElement) document.exitFullscreen();
       else document.documentElement.requestFullscreen().catch(() => toast("Browserul n-a dat voie la ecran complet.", "warning"));

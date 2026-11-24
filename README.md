@@ -483,15 +483,18 @@ pentru Comenzi).
     rămân. Datele vin în pagină (`Warehouse/LocationsScene`); three.js se încarcă doar aici
     (`Assets/app/locations-3d.js`).
   - Bara de deasupra desenului: în stânga ce se vede (hala, etichetele, ocuparea, activitatea), la
-    mijloc unghiurile, în dreapta plimbarea (omul care merge) și ecranul complet, ca iconițe.
+    mijloc unghiurile, în dreapta iconițele: info (cum se folosește desenul și plimbarea, într-un
+    panou care se închide la un clic în afară sau la Esc), plimbarea (omul care merge) și ecranul
+    complet.
   - **Plimbare** (iconița cu omul care merge; `Assets/three/warehouse/walk.js`): prin depozit, la
     ochii unui om de 1,7 m. W/S sau săgețile sus/jos merg, A/D pășesc în lături, săgețile
     stânga/dreapta (sau Q/E) întorc, Shift aleargă, trasul cu mouse-ul (sau cu degetul) privește în
-    jur, Esc iese. Nu se trece prin rafturi, stâlpi, echipamente sau pereți. Cu o locație aleasă,
+    jur, Esc iese (tastele sunt și în panoul de info). Nu se trece prin rafturi, stâlpi, echipamente sau pereți. Cu o locație aleasă,
     plimbarea pornește în culoar, în fața ei; clicul pe un raft alege locația și în plimbare. Pe
     tabletă, mersul are butoane pe ecran. După o blocare, plimbarea continuă de unde era. Cu
     etichetele pornite, în plimbare ele sunt la nivelul omului: codul fiecărei locații din jur (cam
-    9 m) pe grinda ei (`walk-labels.js`), iar plăcuțele rândurilor coborâte la ochi.
+    9 m) pe grinda ei, fix pe fața raftului, ca etichetele adevărate (nu se întorc după om;
+    `walk-labels.js`), iar plăcuțele rândurilor coborâte la ochi.
   - **Ecran complet** (iconița din dreapta barei): desenul și panoul pe tot ecranul,
     fără barele aplicației (mesajele și ferestrele rămân, iar după o blocare pagina vine din nou
     tot pe ecran complet). Esc iese.

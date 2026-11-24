@@ -591,6 +591,52 @@
   }
 }
 
+// cum se folosește: panoul care se deschide din iconița de info, sub ea
+.locations-help {
+  position: relative;
+}
+
+.locations-help-panel {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  right: 0;
+  z-index: 3;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 0.75rem 0.875rem;
+  font-size: 0.8125rem;
+  color: $ink;
+  background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
+  box-shadow: 0 6px 20px rgb(15 23 42 / 0.16);
+
+  h3 {
+    margin: 0 0 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+
+    &:not(:first-child) {
+      margin-top: 0.625rem;
+    }
+  }
+
+  ul {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding-left: 1rem;
+    color: $ink-2;
+  }
+
+  kbd {
+    padding: 0 0.3rem;
+    font-size: 0.6875rem;
+    color: $ink;
+    background: $surface-2;
+    border: $border-width solid $line;
+  }
+}
+
 // plimbarea și ecranul complet: butoane cu iconiță, în dreapta barei
 .locations-camera-actions {
   display: flex;
@@ -667,25 +713,6 @@
   justify-content: space-between;
   gap: 0.5rem;
   pointer-events: none;
-}
-
-.walk-keys {
-  margin: 0;
-  padding: 0.25rem 0.625rem;
-  font-size: 0.75rem;
-  color: $ink;
-  background: color-mix(in srgb, #{$surface} 88%, transparent);
-  border: $border-width solid $line;
-  border-radius: $radius;
-
-  kbd {
-    padding: 0 0.3rem;
-    margin-right: 0.125rem;
-    font-size: 0.6875rem;
-    color: $ink;
-    background: $surface-2;
-    border: $border-width solid $line;
-  }
 }
 
 .walk-pad {

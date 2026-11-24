@@ -291,14 +291,14 @@ test("plimbarea: la ochii unui om, pornește dintr-un loc liber, merge și nu tr
   assert.deepEqual(camera.position.toArray(), [5, 20, 20]); // camera înapoi unde era
 });
 
-test("etichetele de plimbare: pe fața raftului, pe grinda locației, doar cele din jurul omului", () => {
+test("etichetele de plimbare: fixe pe fața raftului, pe grinda locației, doar cele din jurul omului", () => {
   const layout = normalizeLayout(hall(rack("A"), rack("B", { z: 5_000, rotation: 180, numbering: "forward" })));
   const { slots, byCode } = layoutSlots(layout);
   // A are fața spre nord (z mic): eticheta e la marginea de nord a raftului, sub grinda nivelului
   const a = labelPoint(byCode.get("A-01-2"));
-  assert.ok(Math.abs(a.z - (4.5 - 0.5 - 0.04)) < 1e-9 && Math.abs(a.y - (1.65 - 0.07)) < 1e-9, `A-01-2: z ${a.z}, y ${a.y}`);
+  assert.ok(Math.abs(a.z - (4.5 - 0.5 - 0.01)) < 1e-9 && Math.abs(a.y - (1.65 - 0.07)) < 1e-9, `A-01-2: z ${a.z}, y ${a.y}`);
   // B are fața spre sud: eticheta e pe latura de sud
-  assert.ok(Math.abs(labelPoint(byCode.get("B-01-1")).z - (5.5 + 0.5 + 0.04)) < 1e-9);
+  assert.ok(Math.abs(labelPoint(byCode.get("B-01-1")).z - (5.5 + 0.5 + 0.01)) < 1e-9);
   assert.equal(labelPoint(byCode.get("A-01-1")).y, 0.12); // nivelul de jos: nu sub podea
 
   // din culoarul de nord se văd etichetele lui A, nu și ale lui B (de partea cealaltă, mai departe de 2 m)

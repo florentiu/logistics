@@ -30,14 +30,29 @@
   }
 }
 
+// cât încape sub bara de sus; titlul rămâne, lista de dedesubt se derulează
 .attention-menu {
   width: 400px;
   max-width: calc(100vw - 1rem);
+  max-height: min(36rem, calc(100dvh - #{$shell-height} - 1rem));
   padding: 0;
   overflow: hidden;
+
+  &.show {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.attention-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .attention-menu-head {
+  flex: 0 0 auto;
   display: flex;
   align-items: baseline;
   justify-content: space-between;

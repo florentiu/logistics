@@ -1,10 +1,10 @@
 import * as THREE from "three";
 
-// Etichetele de plimbare: codul fiecărei locații din jurul omului (până la RADIUS metri), pe grinda
-// ei, în fața raftului, cum sunt etichetele adevărate de pe grinzi. Sunt plăcuțe (sprite) întoarse
-// mereu spre om, deci se citesc din orice unghi; un raft le ascunde pe cele din spatele lui. Se
-// fac doar pentru locațiile apropiate și se refolosesc: oricât de mare e depozitul, pe ecran sunt
-// cel mult MAX, iar texturile lor se eliberează când omul se îndepărtează.
+// Etichetele de plimbare: codul fiecărei locații din jurul omului (până la RADIUS metri), lipit pe
+// grinda ei, pe fața raftului, cu fața spre culoar, cum sunt etichetele adevărate de pe grinzi
+// (fixe: nu se întorc după om; din spatele raftului nu se văd). Se fac doar pentru locațiile
+// apropiate și se refolosesc: oricât de mare e depozitul, pe ecran sunt cel mult MAX, iar
+// texturile lor se eliberează când omul se îndepărtează.
 
 const RADIUS = 9; // m
 const MAX = 90;
@@ -45,7 +45,7 @@ function labelTexture(code) {
  * lângă linia locului (altfel ar pluti în aer deasupra unui loc gol).
  */
 export function labelPoint(slot) {
-  const out = slot.depth / 2 + 0.04; // fața raftului e spre -z în sistemul lui
+  const out = slot.depth / 2 + 0.01; // fața raftului e spre -z în sistemul lui; chiar în fața grinzii
   return {
     x: slot.x - Math.sin(slot.angle) * out,
     y: slot.type === "floor" ? 0.12 + (slot.level - 1) * 0.15 : Math.max(0.12, slot.y - 0.07),
@@ -67,30 +67,31 @@ export function nearbySlots(slots, x, z, { radius = RADIUS, max = MAX } = {}) {
 export function createWalkLabels() {
   const group = new THREE.Group();
   group.name = "walk-labels";
-  const made = new Map(); // cod → sprite
+  const made = new Map(); // cod → plăcuța
+  const plate = new THREE.PlaneGeometry(WIDTH, HEIGHT); // aceeași pentru toate
   let last = null;
 
-  function sprite(slot) {
-    let label = made.get(slot.code);
-    if (!label) {
-      const material = new THREE.SpriteMaterial({ map: labelTexture(slot.code), depthWrite: false, toneMapped: false });
-      label = new THREE.Sprite(material);
-      label.scale.set(WIDTH, HEIGHT, 1);
+  function label(slot) {
+    let mesh = made.get(slot.code);
+    if (!mesh) {
+      const material = new THREE.MeshBasicMaterial({ map: labelTexture(slot.code), toneMapped: false });
+      mesh = new THREE.Mesh(plate, material);
       const p = labelPoint(slot);
-      label.position.set(p.x, p.y, p.z);
-      label.renderOrder = 2;
-      group.add(label);
-      made.set(slot.code, label);
+      mesh.position.set(p.x, p.y, p.z);
+      // fața plăcii (+z) spre culoar: fața raftului e spre -z în sistemul lui, rotit cu angle
+      mesh.rotation.y = slot.angle + Math.PI;
+      group.add(mesh);
+      made.set(slot.code, mesh);
     }
-    return label;
+    return mesh;
   }
 
   function forget(code) {
-    const label = made.get(code);
-    if (!label) return;
-    label.removeFromParent();
-    label.material.map.dispose();
-    label.material.dispose();
+    const mesh = made.get(code);
+    if (!mesh) return;
+    mesh.removeFromParent();
+    mesh.material.map.dispose();
+    mesh.material.dispose();
     made.delete(code);
   }
 
@@ -107,7 +108,7 @@ export function createWalkLabels() {
       last = { x, z };
       const near = nearbySlots(slots, x, z);
       const shown = new Set(near.map((slot) => slot.code));
-      for (const slot of near) sprite(slot).visible = true;
+      for (const slot of near) label(slot).visible = true;
       for (const [code, label] of made) label.visible = shown.has(code);
       // cele departe nu mai țin textura (păstrăm câteva, pentru întoarceri)
       if (made.size > KEEP) {
@@ -124,6 +125,7 @@ export function createWalkLabels() {
     },
     dispose() {
       this.clear();
+      plate.dispose();
       group.removeFromParent();
     },
   };

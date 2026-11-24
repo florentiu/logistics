@@ -87,8 +87,27 @@
             <button type="button" class="btn btn-outline-secondary" data-perspective="dock" aria-pressed="false" disabled>Rampe</button>
           </div>
           <div class="locations-camera-actions">
+            @* cum se folosește desenul și plimbarea: un panou care se deschide din iconița de info *@
+            <div class="locations-help">
+              <button type="button" class="btn btn-sm btn-outline-secondary locations-icon" data-action="help" aria-expanded="false" aria-controls="locations-help" aria-label="Cum se folosește" title="Cum se folosește"><app-icon name="info-circle"></app-icon></button>
+              <div class="locations-help-panel" id="locations-help" data-ref="help" hidden>
+                <h3>Desenul</h3>
+                <ul>
+                  <li>Trage cu mouse-ul: rotești depozitul; cu butonul din dreapta: îl muți.</li>
+                  <li>Rotița: te apropii sau te depărtezi.</li>
+                  <li>Clic pe un raft: alegi locația (în panoul din dreapta).</li>
+                </ul>
+                <h3>Plimbarea</h3>
+                <ul>
+                  <li><kbd>W</kbd> <kbd>S</kbd> sau <kbd>↑</kbd> <kbd>↓</kbd>: mergi înainte, înapoi.</li>
+                  <li><kbd>A</kbd> <kbd>D</kbd>: un pas în lături; <kbd>←</kbd> <kbd>→</kbd> sau <kbd>Q</kbd> <kbd>E</kbd>: te întorci.</li>
+                  <li><kbd>Shift</kbd>: alergi. Trage cu mouse-ul: privești în jur.</li>
+                  <li><kbd>Esc</kbd>: ieși din plimbare (și din ecranul complet).</li>
+                </ul>
+              </div>
+            </div>
             <button type="button" class="btn btn-sm btn-outline-secondary locations-icon" data-action="walk" aria-pressed="false" aria-label="Plimbare" disabled
-                    title="Plimbare prin depozit, la ochii unui om: WASD sau săgețile, Shift aleargă, trage ca să privești, Esc iese"><app-icon name="walk"></app-icon></button>
+                    title="Plimbare prin depozit, la ochii unui om"><app-icon name="walk"></app-icon></button>
             <button type="button" class="btn btn-sm btn-outline-secondary locations-icon" data-action="fullscreen" aria-pressed="false" aria-label="Ecran complet" disabled hidden
                     title="Ecran complet: desenul și panoul pe tot ecranul (Esc iese)"><app-icon name="maximize" class="when-off"></app-icon><app-icon name="minimize" class="when-on"></app-icon></button>
           </div>
@@ -96,8 +115,7 @@
         <div class="viewport" data-ref="viewport">
           <p class="locations-3d-message" data-ref="scene-message" role="status">Se pregătește vederea 3D…</p>
           <div class="walk-help" data-ref="walk-help" hidden>
-            <p class="walk-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> sau săgețile · <kbd>Shift</kbd> aleargă · trage ca să privești · <kbd>Esc</kbd> iese</p>
-            @* pe tabletă, mersul din butoane *@
+            @* pe tabletă, mersul din butoane (instrucțiunile sunt în panoul de info, sus) *@
             <div class="walk-pad" role="group" aria-label="Mersul">
               <button type="button" class="btn btn-light" data-walk="turnLeft" aria-label="Întoarce la stânga">⟲</button>
               <button type="button" class="btn btn-light" data-walk="forward" aria-label="Înainte">▲</button>
