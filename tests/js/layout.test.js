@@ -513,12 +513,20 @@ test("marfa scoasă în evidență: cutiile cu paleții lor, cât e ocupat, cu u
   assert.ok(Math.abs(boxes[0].y - boxes[0].h / 2) < 1e-9, "de la grindă în sus, cu paletul");
   assert.equal(goodsBoxes(slot, 0.5).length, 1); // pe jumătate: un palet
 
-  const glow = createGoodsHighlight({ color: 0x0284c7, opacity: 0.2, pulse: 0.3, xray: true });
+  // la hover: stratul și conturul cutiilor
+  const hovered = createGoodsHighlight({ color: 0x38bdf8, opacity: 0.26 });
+  hovered.show(slot, null);
+  assert.equal(hovered.group.children.length, 2);
+  assert.equal(hovered.group.children[1].isLineSegments, true);
+  hovered.dispose();
+
+  // la locația aleasă: doar stratul, care pulsează, fără linii
+  const glow = createGoodsHighlight({ color: 0x0284c7, opacity: 0.26, pulse: 0.3, edges: false });
   glow.show(slot, null);
   assert.equal(glow.visible, true);
-  const [shell, lines] = glow.group.children;
+  assert.equal(glow.group.children.length, 1);
+  const [shell] = glow.group.children;
   assert.equal(shell.count, 2);
-  assert.equal(lines.material.depthTest, false); // conturul alesei se vede și prin rafturi
   const box = new THREE.Box3().setFromObject(shell);
   assert.ok(box.min.y < slot.y && box.max.y > slot.y + boxes[0].h, "acoperă marfa, cu paletul");
   const before = shell.material.opacity;

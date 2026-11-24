@@ -502,7 +502,8 @@ pentru Comenzi).
     pe rânduri, activitatea: culegerile din ultimele 30 de zile pe rânduri, cu cele mai folosite
     rânduri în panou). Sub mouse, o locație goală își arată conturul (unde ar sta marfa), iar una
     cu marfă își colorează marfa (cutiile cu paleții lor) în albastru deschis; locația aleasă are
-    marfa într-un albastru care pulsează, cu conturul văzut și prin rafturi (`highlight.js`). Un
+    marfa într-un albastru care pulsează, fără linii în jur (goală, doar conturul ei;
+    `highlight.js`). Un
     clic pe raft îl alege: alături, unde e, clasa rândului, ce e în el și
     blocarea sau deblocarea, din aceeași fereastră ca harta; fără o locație aleasă, depozitul pe
     scurt (ocuparea, clasele de marfă, ce s-a găsit). După o blocare, camera și locația aleasă

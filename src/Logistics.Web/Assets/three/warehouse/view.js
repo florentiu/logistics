@@ -172,7 +172,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   // marfa de sub mouse și cea a locației alese, scoase în evidență (highlight.js); pe o locație
   // goală, conturul ei (hover, selection)
   const hoverGoods = createGoodsHighlight({ color: COLORS.hover, opacity: 0.26 });
-  const chosenGoods = createGoodsHighlight({ color: COLORS.selection, opacity: 0.22, pulse: 0.26, xray: true });
+  const chosenGoods = createGoodsHighlight({ color: COLORS.selection, opacity: 0.26, pulse: 0.3, edges: false });
   scene.add(hoverGoods.group, chosenGoods.group);
   let fills = new Map(); // cod → ocuparea (1 = plină; null: nu se știe), doar locațiile cu marfă
   let hovered = null;
@@ -424,10 +424,14 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
       hoverOn(hovered ? byCode.get(hovered) : null);
       return;
     }
-    wrapSlot(selection, slot);
-    // cu marfă: marfa ei pulsează, cu conturul văzut și prin rafturi
-    if (fills.has(slot.code)) chosenGoods.show(slot, fills.get(slot.code));
-    else chosenGoods.hide();
+    // cu marfă: doar marfa ei, care pulsează; goală: conturul locației (unde ar sta marfa)
+    if (fills.has(slot.code)) {
+      selection.visible = false;
+      chosenGoods.show(slot, fills.get(slot.code));
+    } else {
+      wrapSlot(selection, slot);
+      chosenGoods.hide();
+    }
     hoverOn(hovered ? byCode.get(hovered) : null); // cea de sub mouse poate fi chiar ea, sau cea aleasă înainte
     if (focus) rig.focus(new THREE.Vector3(slot.x, slot.y + 0.4, slot.z));
   }
