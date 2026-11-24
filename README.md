@@ -488,6 +488,9 @@ pentru Comenzi).
     jur, Esc iese. Nu se trece prin rafturi, stâlpi, echipamente sau pereți. Cu o locație aleasă,
     plimbarea pornește în culoar, în fața ei; clicul pe un raft alege locația și în plimbare. Pe
     tabletă, mersul are butoane pe ecran. După o blocare, plimbarea continuă de unde era.
+  - **Ecran complet** (butonul din dreapta barei de unghiuri): desenul și panoul pe tot ecranul,
+    fără barele aplicației (mesajele și ferestrele rămân, iar după o blocare pagina vine din nou
+    tot pe ecran complet). Esc iese.
 - **Etichete de locație** (`/warehouse/labels`, „Etichete” lângă căutarea din Locații, la fiecare
   rând, la locația aleasă în 3D și la rândul ales în Configurație): codul mare, rândul, coloana și
   nivelul, clasa de marfă (dunga în culoarea ei și numele, citit și alb-negru) și codul QR. În QR e

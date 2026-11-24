@@ -544,6 +544,30 @@
   background: $surface-2;
 }
 
+// Ecran complet în Locații 3D: toată fereastra aplicației e pe ecran (mesajele și ferestrele rămân,
+// iar după o blocare pagina vine din nou tot pe ecran complet), dar fără bara de sus, taburi,
+// căutare și bara de status: doar desenul și panoul
+:root:fullscreen:has(.locations-page.is-3d) {
+  .app {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .shell,
+  .tabbar,
+  .statusbar,
+  .locations-page .rack-toolbar {
+    display: none;
+  }
+
+  .content {
+    padding: 0.5rem;
+  }
+
+  .locations-3d {
+    min-height: 0;
+  }
+}
+
 // plimbarea: tastele, jos peste desen (nu oprește clicurile pe desen), și butoanele de mers pe tabletă
 .walk-help {
   position: absolute;

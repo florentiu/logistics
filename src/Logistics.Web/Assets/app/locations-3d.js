@@ -2,6 +2,7 @@ import { createWarehouseView } from "../three/warehouse/view.js";
 import { delegate, refs } from "./dom.js";
 import { html, setHtml } from "./html.js";
 import { count, url } from "./format.js";
+import { toast } from "./toast.js";
 import { rackTypeOf } from "../three/warehouse/rack-types.js";
 
 // Locațiile în 3D (Views/Warehouse/Locations.cshtml, cu ?view=3d): depozitul desenat după
@@ -104,8 +105,21 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
     for (const type of ["pointerup", "pointerleave", "pointercancel"]) pad.addEventListener(type, hold(false));
   }
 
+  // ---------- ecranul complet: toată fereastra (mesajele și ferestrele rămân), fără barele aplicației ----------
+  const fullButton = root.querySelector('[data-action="fullscreen"]');
+  function showFullscreen() {
+    const on = document.fullscreenElement === document.documentElement;
+    fullButton.classList.toggle("active", on);
+    fullButton.setAttribute("aria-pressed", String(on));
+    fullButton.textContent = on ? "Ieși din ecran complet" : "Ecran complet";
+  }
+  fullButton.hidden = !document.fullscreenEnabled; // pe unele telefoane nu se poate
+  page.on(document, "fullscreenchange", showFullscreen);
+  showFullscreen();
+
   els.sceneMessage.hidden = true;
   walkButton.disabled = false;
+  fullButton.disabled = false;
   for (const button of [...perspectives, ...layerButtons]) button.disabled = false;
   for (const button of perspectives) button.hidden = !view.hasPerspective(button.dataset.perspective);
   press(layerButtons, (button) => layers[button.dataset.layer]);
@@ -214,6 +228,10 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
     },
     '[data-action="deselect"]': () => choose(null),
     '[data-action="walk"]': () => walking(!view.walking),
+    '[data-action="fullscreen"]': () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen().catch(() => toast("Browserul n-a dat voie la ecran complet.", "warning"));
+    },
   }));
 
   // după o căutare cu un singur rezultat, direct la el (camera rămâne doar dacă e aceeași locație,
