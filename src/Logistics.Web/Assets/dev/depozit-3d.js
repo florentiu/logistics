@@ -75,4 +75,15 @@ if (params.has("q")) {
   if (params.has("select")) view.select(params.get("select"));
 }
 
+// ?click=700,450: un clic simulat în desen (x, y în pixeli), ca să se vadă ce alege
+if (params.has("click")) {
+  const [x, y] = params.get("click").split(",").map(Number);
+  const canvas = document.querySelector("#scene canvas");
+  setTimeout(() => {
+    const at = { clientX: x, clientY: y, bubbles: true, pointerType: "mouse" };
+    canvas.dispatchEvent(new PointerEvent("pointerdown", at));
+    canvas.dispatchEvent(new PointerEvent("pointerup", at));
+  }, 500);
+}
+
 window.view = view; // pentru consola browserului

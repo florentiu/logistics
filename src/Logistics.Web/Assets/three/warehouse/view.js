@@ -400,6 +400,17 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
       const slot = byCode.get(code);
       if (slot) rig.focus(new THREE.Vector3(slot.x, slot.y + 0.4, slot.z));
     },
+    /** Unde e camera și unde privește (m), ca să fie pusă la loc după o reîncărcare a paginii. */
+    cameraState() {
+      return { position: camera.position.toArray(), target: controls.target.toArray() };
+    },
+    /** Pune camera unde era (cameraState()), pe loc. */
+    restoreCamera(state) {
+      if (!state) return;
+      rig.moveTo({ position: new THREE.Vector3(...state.position), target: new THREE.Vector3(...state.target) }, { instant: true });
+    },
+    /** Sunt rampe (unghiul „dock” există)? */
+    hasPerspective: (name) => Boolean(presets?.[name]),
     /** Urmărește un obiect (un AGV); null = oprește. */
     follow(object) {
       rig.follow(object);

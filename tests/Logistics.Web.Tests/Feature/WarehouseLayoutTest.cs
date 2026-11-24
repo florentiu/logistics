@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Logistics.Domain.Warehouse;
 using Logistics.Web.Tests.Support;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,8 @@ namespace Logistics.Web.Tests.Feature;
 /// <summary>
 /// Configurația depozitului, prin HTTP, pe baza de test: o citește oricine, o schimbă
 /// administratorul sau șeful de depozit; ciorna are revizie (409 peste una veche); publicarea face
-/// locațiile (pagina Locații le arată), le scoate doar pe cele goale și rămâne în istoric.
+/// locațiile (pagina Locații le arată), le scoate doar pe cele goale și rămâne în istoric. Și
+/// pagina Locații în 3D: configurația, cu stocul, blocările și căutarea pe ea.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class WarehouseLayoutTest(TestDatabase database) : IAsyncLifetime
@@ -150,6 +152,69 @@ public sealed class WarehouseLayoutTest(TestDatabase database) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadRequest, (await SaveAsync(new JsonObject { ["racks"] = new JsonArray() }, 1)).Status); // fără hală
     }
+
+    [Fact]
+    public async Task TheLocationsPageDrawsTheWarehouseIn3dWithItsStockAndSearch()
+    {
+        await PutAsync("SKU-1", "Tricouri din bumbac", 20, "A-01-1");
+        await browser.LoginAsync("dispecer@example.com");
+        await browser.JsonAsync(HttpMethod.Post, "/api/locations/B-04-2/block", new JsonObject { ["reason"] = "Raft deteriorat" });
+
+        var page = await PageAsync("/warehouse/locations?view=3d");
+        Assert.Contains("aria-current=\"page\">3D</a>", page, StringComparison.Ordinal);
+        Assert.Contains("<input type=\"hidden\" name=\"view\" value=\"3d\">", page, StringComparison.Ordinal); // căutarea rămâne în 3D
+        Assert.DoesNotContain("rack-cell", page, StringComparison.Ordinal); // fără harta rafturilor
+        var scene = Scene(page);
+        Assert.Null(scene["version"]); // configurația de pornire, din locațiile de acum
+        Assert.Equal(["A", "B"], Rows(scene["layout"]!));
+        Assert.Equal(
+            """{"A-01-1":{"blocked":null,"class":null,"stock":[{"code":"SKU-1","name":"Tricouri din bumbac","quantity":"20","unit":"BUC"}]},"B-04-2":{"blocked":"Raft deteriorat","class":null,"stock":[]}}""",
+            scene["locations"]!.ToJsonString());
+        Assert.Equal(("[]", 0, null), (scene["outside"]!.ToJsonString(), scene["areas"]!["receiving"]!.GetValue<int>(), scene["matches"]));
+
+        var found = Scene(await PageAsync("/warehouse/locations?view=3d&q=sku-1"));
+        Assert.Equal("""["A-01-1"]""", found["matches"]!.ToJsonString());
+        Assert.Equal("[]", Scene(await PageAsync("/warehouse/locations?view=3d&q=nimic"))["matches"]!.ToJsonString());
+
+        var map = await PageAsync("/warehouse/locations");
+        Assert.Contains("aria-current=\"page\">Hartă</a>", map, StringComparison.Ordinal);
+        Assert.Contains("rack-cell", map, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-ref=\"scene\"", map, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task In3dTheGoodsShowTheirClassAndEmptyRacksTheClassOfTheirRow()
+    {
+        await browser.LoginAsync("depozit@example.com");
+        var layout = Layout();
+        layout["storageClasses"] = new JsonArray(
+            new JsonObject { ["id"] = "farma", ["name"] = "Farma", ["color"] = "#0d9488", ["prefixes"] = new JsonArray("PH-") },
+            new JsonObject { ["id"] = "retail", ["name"] = "Retail", ["color"] = "#92400e", ["mode"] = "exclusive" });
+        layout["racks"]![0]!["storageClass"] = "retail";
+        layout["racks"]![1]!["storageClass"] = "retail";
+        await SaveAsync(layout, 0);
+        await browser.JsonAsync(HttpMethod.Post, "/api/warehouse/layout/publish", new JsonObject { ["revision"] = 1 });
+        await PutAsync("PH-104", "Vitamina C", 3, "A-02-1");
+        await browser.JsonAsync(HttpMethod.Post, "/api/locations/B-04-2/block", new JsonObject { ["reason"] = "Inventar" });
+
+        var scene = Scene(await PageAsync("/warehouse/locations?view=3d"));
+
+        Assert.Equal(1, scene["version"]!.GetValue<int>());
+        Assert.Equal("farma", scene["locations"]!["A-02-1"]!["class"]!.GetValue<string>()); // marfa, nu rândul
+        Assert.Equal("retail", scene["locations"]!["B-04-2"]!["class"]!.GetValue<string>()); // goală: clasa rândului
+        Assert.Equal("exclusive", scene["layout"]!["storageClasses"]![1]!["mode"]!.GetValue<string>());
+    }
+
+    private async Task PutAsync(string product, string name, decimal quantity, string location)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IWarehouseRepository>().RecordAsync(
+            new StockMove(app.Clock.GetLocalNow(), MoveKind.Receipt, product, name, "BUC", quantity, null, location, "AVZ-1", "Ana Test"));
+    }
+
+    /// <summary>JSON-ul scenei 3D din pagină (Warehouse/LocationsScene).</summary>
+    private static JsonNode Scene(string page) =>
+        JsonNode.Parse(Regex.Match(page, """<script type="application/json" data-ref="scene">(.*?)</script>""", RegexOptions.Singleline).Groups[1].Value)!;
 
     private Task<JsonAnswer> SaveAsync(JsonNode layout, int revision) =>
         browser.JsonAsync(HttpMethod.Put, "/api/warehouse/layout/draft", new JsonObject { ["layout"] = layout.DeepClone(), ["revision"] = revision });

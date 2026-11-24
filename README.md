@@ -417,6 +417,15 @@ pentru Comenzi).
 - **Locații** (`/warehouse/locations`): harta rafturilor pe rânduri și niveluri. Căutarea după
   codul raftului, codul produsului sau denumire afișează locațiile găsite. Deschide un raft pentru
   stoc, motivul blocării și acțiunea de blocare sau deblocare.
+  - **3D** (`?view=3d`, butonul „3D” de lângă căutare): depozitul desenat după configurația
+    publicată (fără ea, cea de pornire), cu stocul pe locații (dunga în culoarea clasei mărfii) și
+    locațiile blocate în roșu. Căutarea lasă pline doar locațiile găsite; cu una singură, camera
+    merge la ea. Unghiuri (ansamblu, plan, rafturi, rampe) și straturi (hala, etichetele, ocuparea
+    pe rânduri). Un clic pe raft îl alege: alături, unde e, clasa rândului, ce e în el și
+    blocarea sau deblocarea, din aceeași fereastră ca harta; fără o locație aleasă, depozitul pe
+    scurt (ocuparea, clasele de marfă, ce s-a găsit). După o blocare, camera și locația aleasă
+    rămân. Datele vin în pagină (`Warehouse/LocationsScene`); three.js se încarcă doar aici
+    (`Assets/app/locations-3d.js`).
 - **Mișcări** (`/warehouse/moves`) afișează intrările din recepție, depozitările, culegerile și
   încărcările, cu traseul, documentul și operatorul. Ziua și
   tipul se pot selecta, iar căutarea găsește produsul, locația, avizul sau comanda. Stocul se
@@ -458,9 +467,9 @@ pentru Comenzi).
   locații (o cutie pe fiecare locație ocupată, cu dunga în culoarea clasei de marfă; cele blocate,
   roșii). Piesele statice sunt unite, iar stocul e desenat cu instanțe: câteva apeluri de desenare
   pe raft, oricâte locații ar fi. Un clic alege locația (`onSelect`). Pagina de probă:
-  `npm run dev`, apoi `http://localhost:5173/dev/depozit-3d.html` (nu intră în build).
-- Nu sunt încă: mutările între rafturi, inventarul, editorul configurației și vederea 3D a
-  locațiilor.
+  `npm run dev`, apoi `http://localhost:5173/dev/depozit-3d.html` (nu intră în build; din adresă:
+  `?view=dock`, `&heat=1`, `&q=C-`, `&click=x,y`).
+- Nu sunt încă: mutările între rafturi, inventarul și editorul configurației.
 
 ## Încărcare
 

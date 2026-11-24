@@ -1,4 +1,5 @@
 using Logistics.Domain.Warehouse;
+using Logistics.Domain.Warehouse.Layout;
 using Logistics.Web.Http;
 using Logistics.Web.Search;
 using Microsoft.AspNetCore.Mvc;
@@ -58,14 +59,23 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
         return View("~/Views/Warehouse/Picking.cshtml", page);
     }
 
-    /// <summary>Rafturile, pe rânduri, cu ce e în fiecare și care sunt blocate (<c>?q=</c> cod sau produs).</summary>
+    /// <summary>
+    /// Rafturile, pe rânduri, cu ce e în fiecare și care sunt blocate (<c>?q=</c> cod sau produs);
+    /// cu <c>?view=3d</c>, depozitul desenat după configurația publicată (sau cea de pornire), cu
+    /// stocul pe el și rezultatele căutării scoase în evidență.
+    /// </summary>
     [HttpGet("warehouse/locations")]
-    public async Task<IActionResult> LocationsAsync([FromQuery] string? q, CancellationToken cancellationToken)
+    public async Task<IActionResult> LocationsAsync([FromServices] LayoutService layouts, [FromQuery] string? q, [FromQuery] string? view, CancellationToken cancellationToken)
     {
-        var page = LocationsPage.Of(
-            await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false),
-            await warehouse.StockAsync(cancellationToken).ConfigureAwait(false),
-            (q ?? "").Trim());
+        var locations = await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false);
+        var stock = await warehouse.StockAsync(cancellationToken).ConfigureAwait(false);
+        var page = LocationsPage.Of(locations, stock, (q ?? "").Trim());
+        if (view == "3d")
+        {
+            var published = await layouts.PublishedAsync(cancellationToken).ConfigureAwait(false);
+            var layout = published?.Layout ?? await layouts.CurrentAsync(cancellationToken).ConfigureAwait(false);
+            page = page.In3d(layout, published?.Number, locations, stock);
+        }
 
         ViewData["Title"] = "Locații";
 

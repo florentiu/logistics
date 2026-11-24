@@ -6,7 +6,8 @@ import { actionModal, step } from "../app/action-modal.js";
 // Depozit: paginile vin gata de pe server. Aici: filtrele (ziua) se aplică singure;
 // depozitarea pe un raft, culegerea unei comenzi și blocarea sau deblocarea unei
 // locații trec printr-o fereastră; listele de culegere, completarea lipsurilor și
-// încărcarea, direct.
+// încărcarea, direct. Locațiile în 3D (cu ?view=3d) le desenează app/locations-3d.js,
+// încărcat doar atunci (three.js e mare).
 
 function rackDetails(items, blocked, reason) {
   const state = blocked ? "Blocată" : items.length ? "Ocupată" : "Liberă";
@@ -34,6 +35,40 @@ export function mount(root, page) {
 
   if (!els.modal) return;
   const modal = actionModal(els.modal, page, { scrollable: root.matches(".locations-page, .picking-page, .putaway-page") });
+
+  // o locație: ce e în ea, motivul blocării și blocarea sau deblocarea (din hartă sau din 3D)
+  function openLocation({ code, blocked, reason = "", stock = [] }, from) {
+    const details = rackDetails(stock, blocked, reason);
+    const editor = blocked ? "" : html`<div class="mt-3">
+      <label class="form-label" for="rack-reason">Motivul blocării</label>
+      <input type="text" class="form-control" id="rack-reason" name="reason" minlength="3" maxlength="120"
+             aria-describedby="rack-reason-help" required>
+      <p class="form-text mb-0" id="rack-reason-help">Blocarea împiedică depozitarea și culegerea de pe acest raft.</p>
+    </div>`;
+    const action = blocked ? "unblock" : "block";
+    modal.open({
+      title: `Raftul ${code}`,
+      body: html`${details}${editor}`,
+      submit: blocked ? "Deblochează raftul" : "Blochează raftul",
+      focus: ".btn-close", // întâi se citește ce e în raft; motivul se scrie doar dacă blochezi
+      from,
+      onSubmit: (data) => modal.send(
+        api("POST", `api/locations/${encodeURIComponent(code)}/${action}`, blocked ? undefined : { reason: data.get("reason") }),
+        `${code} ${blocked ? "deblocată" : "blocată"}.`,
+      ),
+    });
+  }
+
+  if (els.scene) {
+    import("../app/locations-3d.js")
+      .then(({ mountLocations3d }) => {
+        if (!page.disposed) mountLocations3d(root, page, { scene: JSON.parse(els.scene.textContent), openLocation, details: rackDetails });
+      })
+      .catch((error) => {
+        console.error(error);
+        if (els.sceneMessage) els.sceneMessage.textContent = "Vederea 3D nu s-a putut încărca. Încearcă din nou sau folosește harta.";
+      });
+  }
 
   root.addEventListener("click", delegate({
     '[data-action="prepare"]': (button) => step(button, api("POST", "api/picks/prepare"),
@@ -123,26 +158,7 @@ export function mount(root, page) {
     },
     '[data-action="location"]': (button) => {
       const { code, reason, stock } = button.dataset;
-      const blocked = button.dataset.blocked === "true";
-      const details = rackDetails(JSON.parse(stock), blocked, reason);
-      const editor = blocked ? "" : html`<div class="mt-3">
-        <label class="form-label" for="rack-reason">Motivul blocării</label>
-        <input type="text" class="form-control" id="rack-reason" name="reason" minlength="3" maxlength="120"
-               aria-describedby="rack-reason-help" required>
-        <p class="form-text mb-0" id="rack-reason-help">Blocarea împiedică depozitarea și culegerea de pe acest raft.</p>
-      </div>`;
-      const action = blocked ? "unblock" : "block";
-      modal.open({
-        title: `Raftul ${code}`,
-        body: html`${details}${editor}`,
-        submit: blocked ? "Deblochează raftul" : "Blochează raftul",
-        focus: ".btn-close", // întâi se citește ce e în raft; motivul se scrie doar dacă blochezi
-        from: button,
-        onSubmit: (data) => modal.send(
-          api("POST", `api/locations/${encodeURIComponent(code)}/${action}`, blocked ? undefined : { reason: data.get("reason") }),
-          `${code} ${blocked ? "deblocată" : "blocată"}.`,
-        ),
-      });
+      openLocation({ code, reason, blocked: button.dataset.blocked === "true", stock: JSON.parse(stock) }, button);
     },
   }));
 }

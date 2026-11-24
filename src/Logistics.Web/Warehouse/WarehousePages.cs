@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Logistics.Domain.Orders;
 using Logistics.Domain.Warehouse;
+using Logistics.Domain.Warehouse.Layout;
 using Logistics.Web.Search;
 
 namespace Logistics.Web.Warehouse;
@@ -117,6 +118,11 @@ public sealed class LocationsPage
 
     public IReadOnlyList<RackRow> Rows { get; }
 
+    /// <summary>JSON-ul vederii 3D (<see cref="LocationsScene"/>); null = harta rafturilor.</summary>
+    public string? Scene { get; private init; }
+
+    public bool IsScene => Scene is not null;
+
     /// <summary>Câte locații sunt blocate (oricare, nu doar rafturile).</summary>
     public int Blocked { get; }
 
@@ -124,7 +130,7 @@ public sealed class LocationsPage
 
     public bool IsSearching => needle.Length > 0;
 
-    public IReadOnlyList<Location> Results { get; }
+    public IReadOnlyList<Location> Results { get; private init; }
 
     public static LocationsPage Of(IReadOnlyList<Location> locations, IReadOnlyList<StockItem> stock, string query)
     {
@@ -150,6 +156,13 @@ public sealed class LocationsPage
 
         return new LocationsPage([.. rows.Values], racks, byLocation, locations.Count(l => l.IsBlocked), query);
     }
+
+    /// <summary>Aceeași pagină, în 3D: configurația depozitului, cu stocul și rezultatele căutării pe ea.</summary>
+    public LocationsPage In3d(WarehouseLayout layout, int? version, IReadOnlyList<Location> locations, IReadOnlyList<StockItem> stock) => new(Rows, [], this.stock, Blocked, Query)
+    {
+        Results = this.Results,
+        Scene = LocationsScene.Json(layout, version, locations, stock, IsSearching ? this.Results : null),
+    };
 
     public RackCell CellFor(Location location)
     {
