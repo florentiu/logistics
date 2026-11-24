@@ -97,6 +97,12 @@ internal sealed class LogisticsDbContext(DbContextOptions<LogisticsDbContext> op
 
     public DbSet<LayoutRow> Layouts => Set<LayoutRow>();
 
+    public DbSet<StockCountRow> StockCounts => Set<StockCountRow>();
+
+    public DbSet<StockCountLocationRow> StockCountLocations => Set<StockCountLocationRow>();
+
+    public DbSet<StockCountLineRow> StockCountLines => Set<StockCountLineRow>();
+
     public DbSet<StockRow> Stock => Set<StockRow>();
 
     public DbSet<StockMoveRow> StockMoves => Set<StockMoveRow>();

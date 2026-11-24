@@ -31,6 +31,7 @@
         <span class="small text-body-secondary">@(Model.IsSearching ? (Model.IsScene ? found : "") : blocked)</span>
         <a class="btn btn-sm btn-outline-secondary" href="@(query.Length > 0 ? $"{labelsUrl}?{query}" : labelsUrl)" target="_blank"
            title="@(Model.IsSearching ? "Etichetele locațiilor găsite" : "Etichetele tuturor locațiilor"), cu codul QR">Etichete</a>
+        <a class="btn btn-sm btn-outline-secondary" href="@Url.Content("~/warehouse/locations/counts")" title="Numărarea rafturilor: cele în lucru și unul nou">Inventar</a>
         <div class="btn-group btn-group-sm" role="group" aria-label="Vederea locațiilor">
           <a class="@Css.Classes("btn btn-outline-secondary", ("active", !Model.IsScene))" href="@mapHref" aria-current="@(Model.IsScene ? null : "page")">Hartă</a>
           <a class="@Css.Classes("btn btn-outline-secondary", ("active", Model.IsScene))" href="@sceneHref" aria-current="@(Model.IsScene ? "page" : null)">3D</a>

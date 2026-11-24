@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Logistics.Domain.History;
 using Logistics.Domain.Inbound;
 using Logistics.Domain.Shared;
+using Logistics.Domain.Warehouse.Counts;
 using Logistics.Domain.Warehouse.Layout;
 
 namespace Logistics.Domain.Warehouse;
@@ -170,6 +171,10 @@ public sealed class WarehouseService(
                 {
                     throw new InvalidStockMoveException("Se mută doar de pe un raft: din recepție se depozitează, din expediere se încarcă.");
                 }
+                if (StockCount.Holds(source))
+                {
+                    throw new InvalidStockMoveException($"Raftul {from} e la inventar ({source.BlockedReason}): marfa rămâne pe loc până se închide inventarul.");
+                }
                 var target = await TargetAsync(to, productCode, cancellationToken).ConfigureAwait(false);
                 var item = (await warehouse.StockAtAsync(from, cancellationToken).ConfigureAwait(false)).FirstOrDefault(i => i.ProductCode == productCode)
                     ?? throw new InvalidStockMoveException($"Produsul {productCode} nu e pe {from}.");
@@ -206,7 +211,9 @@ public sealed class WarehouseService(
         unitOfWork.RunAsync(
             async () =>
             {
-                var location = (await GetAsync(code, cancellationToken).ConfigureAwait(false)).Block(reason);
+                var current = await GetAsync(code, cancellationToken).ConfigureAwait(false);
+                Counting(current);
+                var location = current.Block(reason);
                 await warehouse.SaveLocationAsync(location, cancellationToken).ConfigureAwait(false);
                 await history.RecordAsync(HistoryAction.LocationBlocked, location.Code, new JsonObject { ["reason"] = location.BlockedReason }, cancellationToken).ConfigureAwait(false);
 
@@ -219,6 +226,7 @@ public sealed class WarehouseService(
             async () =>
             {
                 var location = await GetAsync(code, cancellationToken).ConfigureAwait(false);
+                Counting(location);
                 if (!location.IsBlocked)
                 {
                     throw new InvalidStockMoveException($"Locația {code} nu e blocată.");
@@ -250,6 +258,15 @@ public sealed class WarehouseService(
         }
 
         return target;
+    }
+
+    /// <summary>Un raft la inventar rămâne blocat de el până se închide (sau se anulează) inventarul.</summary>
+    private static void Counting(Location location)
+    {
+        if (StockCount.Holds(location))
+        {
+            throw new InvalidStockMoveException($"Raftul {location.Code} e la inventar ({location.BlockedReason}): se deblochează când se închide inventarul.");
+        }
     }
 
     private async Task<Location> GetAsync(string code, CancellationToken cancellationToken) =>

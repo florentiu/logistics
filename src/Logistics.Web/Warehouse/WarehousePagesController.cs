@@ -1,5 +1,6 @@
 using Logistics.Domain.Inbound;
 using Logistics.Domain.Warehouse;
+using Logistics.Domain.Warehouse.Counts;
 using Logistics.Domain.Warehouse.Layout;
 using Logistics.Web.Accounts;
 using Logistics.Web.Http;
@@ -144,6 +145,34 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
             : LocationLabelsPage.Of(await labels.ForAsync(wanted, List(rows), cancellationToken).ConfigureAwait(false), chosen, Request);
 
         return View("~/Views/Warehouse/Labels.cshtml", page);
+    }
+
+    /// <summary>Inventarele: cele în lucru (cu cât s-a numărat), ultimele închise sau anulate și rândurile de ales pentru unul nou.</summary>
+    [HttpGet("warehouse/locations/counts")]
+    public async Task<IActionResult> CountsAsync([FromServices] StockCountService counts, CancellationToken cancellationToken)
+    {
+        var page = CountsPage.Of(
+            await counts.OpenAsync(cancellationToken).ConfigureAwait(false),
+            await counts.RecentAsync(10, cancellationToken).ConfigureAwait(false),
+            await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false));
+
+        ViewData["Title"] = "Inventar";
+
+        return View("~/Views/Warehouse/Counts.cshtml", page);
+    }
+
+    /// <summary>Foaia unui inventar: rafturile în ordinea drumului, de numărat unul câte unul (<c>Assets/pages/counts.js</c>).</summary>
+    [HttpGet("warehouse/locations/counts/{id:int}")]
+    public async Task<IActionResult> CountAsync([FromServices] StockCountService counts, int id, CancellationToken cancellationToken)
+    {
+        if (await counts.FindAsync(id, cancellationToken).ConfigureAwait(false) is not { } count)
+        {
+            return this.ErrorView(StatusCodes.Status404NotFound, "Nu există inventarul.");
+        }
+
+        ViewData["Title"] = $"Inventar {count.Number}";
+
+        return View("~/Views/Warehouse/Count.cshtml", new CountSheetPage(count, CountJson.Count(count).ToJsonString()));
     }
 
     /// <summary>Registrul de stoc al unei zile, filtrat după produs, locație, document sau tip.</summary>

@@ -449,8 +449,27 @@ pentru Comenzi).
   o foaie A4, 70 × 37 mm, pentru grinzi; implicit), `roll` (100 × 50 mm, câte una, pentru imprimanta
   de etichete) și `rows` (plăcuțele rândurilor, A4 culcat, pentru capătul raftului). Logica:
   `Logistics.Domain.Warehouse.LocationLabels`.
+- **Inventar** (`/warehouse/locations/counts`, „Inventar” lângă căutarea din Locații; logica în
+  `Logistics.Domain.Warehouse.Counts`): numărarea rafturilor.
+  - **Pornirea** („Inventar nou”): rândurile alese sau tot depozitul, eventual cu numărătoare
+    oarbă (cine numără nu vede cât ar trebui să fie; nici în sursa paginii). Rafturile se
+    blochează cu motivul „Inventar INV-0001”: nu se depozitează, nu se culege și nu se mută marfă
+    pe ele sau de pe ele, iar blocarea nu se ridică de mână. Ce era pe fiecare raft se păstrează
+    ca la pornire. Nu intră un raft cu marfă promisă unei liste de culegere (se culege întâi);
+    rafturile deja la alt inventar rămân la el.
+  - **Numărarea** (foaia inventarului, rafturile în ordinea drumului de culegere): pe fiecare
+    raft, cât s-a găsit din fiecare produs, plus produsele găsite în plus (codul; numele și
+    unitatea vin din stoc, dacă produsul e știut). „Gol” înseamnă zero din toate. Un raft se
+    poate număra din nou cât e deschis inventarul. Câmpul de sus primește codul scanat de pe
+    eticheta raftului și duce la el; „Doar ce e de numărat” ascunde rafturile gata.
+  - **Închiderea** arată întâi diferențele și cere toate rafturile numărate. Fiecare diferență
+    față de stocul de acum devine o mișcare „Ajustare inventar” (cu numărul inventarului:
+    „A-01-1 → lipsă la inventar” sau „găsit în plus → A-01-2”), apoi rafturile se deblochează
+    (cele blocate dinainte rămân blocate, cu motivul lor). **Anularea** deblochează rafturile și
+    lasă stocul cum era. Pornirea, închiderea și anularea intră în istoric.
+  - Publicarea configurației nu scoate un raft aflat la inventar.
 - **Mișcări** (`/warehouse/moves`) afișează intrările din recepție, depozitările, mutările între
-  rafturi, culegerile și încărcările, cu traseul, documentul și operatorul. Ziua și
+  rafturi, culegerile, încărcările și ajustările de inventar, cu traseul, documentul și operatorul. Ziua și
   tipul se pot selecta, iar căutarea găsește produsul, locația, avizul sau comanda. Stocul se
   schimbă odată cu înregistrarea mișcării în registru.
 - **De rezolvat:** listele cu lipsuri care se pot completa acum din stoc, comenzile fără stoc
@@ -515,7 +534,6 @@ pentru Comenzi).
   pe raft, oricâte locații ar fi. Un clic alege locația (`onSelect`). Pagina de probă:
   `npm run dev`, apoi `http://localhost:5173/dev/depozit-3d.html` (nu intră în build; din adresă:
   `?view=dock`, `&heat=1`, `&q=C-`, `&click=x,y`).
-- Nu e încă: inventarul.
 
 ## Încărcare
 

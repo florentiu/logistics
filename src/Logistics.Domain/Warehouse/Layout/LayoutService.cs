@@ -125,6 +125,11 @@ public sealed class LayoutService(
                 var leaving = LayoutLocations.Change(draft.Layout, current, []).Removed.Select(location => location.Code).ToList();
                 await warehouse.LockLocationsAsync(leaving, cancellationToken).ConfigureAwait(false);
                 var change = LayoutLocations.Change(draft.Layout, current, await warehouse.StockAsync(cancellationToken).ConfigureAwait(false));
+                var counting = change.Removed.Where(Counts.StockCount.Holds).Select(location => location.Code).ToList();
+                if (counting.Count > 0)
+                {
+                    throw new InvalidLayoutException($"Configurația nu s-a publicat: rafturile scoase {string.Join(", ", counting.Take(5))} sunt la inventar. Închide sau anulează întâi inventarul.");
+                }
                 if (change.InUse.Count > 0)
                 {
                     var codes = string.Join(", ", change.InUse.Take(5).Select(location => location.Code));

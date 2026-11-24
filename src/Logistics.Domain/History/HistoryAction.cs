@@ -32,6 +32,9 @@ public enum HistoryAction
     LoadDone,
     LayoutPublished,
     StockRelocated,
+    CountStarted,
+    CountClosed,
+    CountCancelled,
 }
 
 public static class HistoryActionExtensions
@@ -64,6 +67,9 @@ public static class HistoryActionExtensions
             [HistoryAction.LoadDone] = ("load.done", "Încărcare"),
             [HistoryAction.LayoutPublished] = ("layout.published", "Configurație depozit publicată"),
             [HistoryAction.StockRelocated] = ("stock.relocated", "Mutare între rafturi"),
+            [HistoryAction.CountStarted] = ("count.started", "Inventar început"),
+            [HistoryAction.CountClosed] = ("count.closed", "Inventar închis"),
+            [HistoryAction.CountCancelled] = ("count.cancelled", "Inventar anulat"),
         }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<string, HistoryAction> ByValue =

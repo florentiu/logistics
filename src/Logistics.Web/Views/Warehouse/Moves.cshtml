@@ -54,7 +54,10 @@
         <tbody>
           @foreach (var move in Model.Moves)
           {
-            var route = $"{(move.From is null ? "Exterior" : Location.TitleOf(move.From))} → {Location.TitleOf(move.To)}";
+            // la inventar, ce lipsește nu pleacă undeva și ce e în plus nu vine de undeva
+            var route = move.Kind == MoveKind.Adjust
+                ? (move.To is null ? $"{move.From} → lipsă la inventar" : $"găsit în plus → {move.To}")
+                : $"{(move.From is null ? "Exterior" : Location.TitleOf(move.From))} → {Location.TitleOf(move.To)}";
             var time = move.At.Format("HH:mm");
             <tr>
               <td class="moves-kind">

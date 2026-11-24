@@ -7,6 +7,7 @@ using Logistics.Domain.Planning.Dashboard;
 using Logistics.Domain.Settings;
 using Logistics.Domain.Shipping;
 using Logistics.Domain.Warehouse;
+using Logistics.Domain.Warehouse.Counts;
 using Logistics.Domain.Warehouse.Layout;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -32,6 +33,7 @@ public static class DomainServices
             services.AddScoped<WarehouseService>();
             services.AddScoped<PickingService>();
             services.AddScoped<LocationLabels>();
+            services.AddScoped<StockCountService>(); // inventarul: rafturile blocate cât se numără
             services.AddScoped<IReceiptObserver, StockOnReceipt>(); // la recepție: marfa bună intră în stoc
             services.AddSingleton<LayoutValidator>();
             services.AddScoped<LayoutService>(); // configurația depozitului: din ea, locațiile de raft

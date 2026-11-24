@@ -43,6 +43,7 @@ public sealed class NavigationTest
         Assert.Equal("labels", navigation.PageAt("labels/order/CMD-1")?.Url); // ce e sub pagină ține de pagină
         Assert.Equal("inbound/docks", navigation.PageAt("inbound/docks")?.Url); // nu „inbound”, pagina de deasupra
         Assert.Equal("inbound", navigation.PageAt("inbound/receive/7")?.Url);
+        Assert.Equal("warehouse/locations", navigation.PageAt("warehouse/locations/counts/3")?.Url); // inventarul ține de locații
         Assert.Null(navigation.SectionOf("/")); // panoul principal nu e în nicio secțiune
         Assert.Null(navigation.SectionOf("nu-exista"));
     }

@@ -1062,6 +1062,148 @@ namespace Logistics.Infrastructure.Data.Migrations
                     b.ToTable("picks", (string)null);
                 });
 
+            modelBuilder.Entity("Logistics.Infrastructure.Warehouse.StockCountLineRow", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CountLocationId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("count_location_id");
+
+                    b.Property<decimal?>("Counted")
+                        .HasPrecision(14, 3)
+                        .HasColumnType("numeric(14,3)")
+                        .HasColumnName("counted");
+
+                    b.Property<decimal>("Expected")
+                        .HasPrecision(14, 3)
+                        .HasColumnType("numeric(14,3)")
+                        .HasColumnName("expected");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("ProductCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("product_code");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("product_name");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("unit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CountLocationId");
+
+                    b.ToTable("stock_count_lines", (string)null);
+                });
+
+            modelBuilder.Entity("Logistics.Infrastructure.Warehouse.StockCountLocationRow", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("CountId")
+                        .HasColumnType("integer")
+                        .HasColumnName("count_id");
+
+                    b.Property<DateTime?>("CountedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("counted_at");
+
+                    b.Property<string>("CountedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("counted_by");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("location");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("PreviousBlock")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("previous_block");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CountId", "Location")
+                        .IsUnique();
+
+                    b.ToTable("stock_count_locations", (string)null);
+                });
+
+            modelBuilder.Entity("Logistics.Infrastructure.Warehouse.StockCountRow", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Blind")
+                        .HasColumnType("boolean")
+                        .HasColumnName("blind");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<string>("ClosedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("closed_by");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("StartedBy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("started_by");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("stock_counts", (string)null);
+                });
+
             modelBuilder.Entity("Logistics.Infrastructure.Warehouse.StockMoveRow", b =>
                 {
                     b.Property<long>("Id")
@@ -1261,6 +1403,24 @@ namespace Logistics.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Logistics.Infrastructure.Warehouse.StockCountLineRow", b =>
+                {
+                    b.HasOne("Logistics.Infrastructure.Warehouse.StockCountLocationRow", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("CountLocationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Logistics.Infrastructure.Warehouse.StockCountLocationRow", b =>
+                {
+                    b.HasOne("Logistics.Infrastructure.Warehouse.StockCountRow", null)
+                        .WithMany("Locations")
+                        .HasForeignKey("CountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Logistics.Infrastructure.Inbound.ArrivalRow", b =>
                 {
                     b.Navigation("Lines");
@@ -1269,6 +1429,16 @@ namespace Logistics.Infrastructure.Data.Migrations
             modelBuilder.Entity("Logistics.Infrastructure.Warehouse.PickRow", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Logistics.Infrastructure.Warehouse.StockCountLocationRow", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Logistics.Infrastructure.Warehouse.StockCountRow", b =>
+                {
+                    b.Navigation("Locations");
                 });
 #pragma warning restore 612, 618
         }

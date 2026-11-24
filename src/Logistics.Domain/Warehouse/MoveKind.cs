@@ -17,6 +17,9 @@ public enum MoveKind
 
     /// <summary>De pe un raft pe altul (marfa își păstrează ora recepției).</summary>
     Relocate,
+
+    /// <summary>Diferența găsită la inventar: în plus (din afara depozitului pe raft) sau lipsă (de pe raft afară).</summary>
+    Adjust,
 }
 
 public static class MoveKindExtensions
@@ -31,6 +34,7 @@ public static class MoveKindExtensions
             MoveKind.Pick => "pick",
             MoveKind.Dispatch => "dispatch",
             MoveKind.Relocate => "relocate",
+            MoveKind.Adjust => "adjust",
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
 
@@ -41,6 +45,7 @@ public static class MoveKindExtensions
             MoveKind.Pick => "Culegere",
             MoveKind.Dispatch => "Încărcare",
             MoveKind.Relocate => "Mutare între rafturi",
+            MoveKind.Adjust => "Ajustare inventar",
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
     }
@@ -54,6 +59,7 @@ public static class MoveKindExtensions
             "pick" => MoveKind.Pick,
             "dispatch" => MoveKind.Dispatch,
             "relocate" => MoveKind.Relocate,
+            "adjust" => MoveKind.Adjust,
             _ => null,
         };
     }
