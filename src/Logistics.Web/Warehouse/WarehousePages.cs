@@ -5,6 +5,7 @@ using Logistics.Domain.Warehouse;
 using Logistics.Domain.Warehouse.Counts;
 using Logistics.Domain.Warehouse.Layout;
 using Logistics.Domain.Warehouse.Products;
+using Logistics.Domain.Warehouse.Rotation;
 using Logistics.Web.Search;
 
 namespace Logistics.Web.Warehouse;
@@ -87,6 +88,15 @@ public sealed record PutawayPage(IReadOnlyList<StockItem> Items, IReadOnlyDictio
 public sealed record ProductsPage(IReadOnlyList<ProductEntry> Products, int Total, int Found, int Missing, string Query, bool OnlyMissing)
 {
     public const int Shown = 500;
+
+    /// <summary>Regula de rotație a produselor fără una pe fișă (din Setări).</summary>
+    public RotationRule Default { get; init; } = StockRotation.Default;
+
+    /// <summary>Regulile de rotație, de ales în fișă (JSON: cheia, numele, ce fac).</summary>
+    public static string RotationsJson => Settings.SettingsController.Rotations().ToJsonString();
+
+    /// <summary>Regula unui produs, pentru tabel: a fișei, altfel cea implicită (și dacă e implicită).</summary>
+    public (RotationRule Rule, bool Own) RotationOf(ProductSheet sheet) => sheet.RotationRule is { } own ? (own, true) : (Default, false);
 
     public static ProductsPage Of(IReadOnlyList<ProductEntry> all, string query, bool onlyMissing)
     {

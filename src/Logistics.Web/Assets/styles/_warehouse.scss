@@ -1048,6 +1048,15 @@
     grid-column: 1 / -1;
     max-width: 14rem;
   }
+
+  // regula de rotație: pe tot rândul, cu explicația dedesubt
+  .products-rotation {
+    grid-column: 1 / -1;
+  }
+
+  + .layout-note {
+    margin-top: 0.75rem;
+  }
 }
 
 .products-size {

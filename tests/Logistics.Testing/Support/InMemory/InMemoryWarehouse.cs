@@ -1,5 +1,6 @@
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
+using Logistics.Domain.Warehouse.Rotation;
 
 namespace Logistics.Tests.Support.InMemory;
 
@@ -115,7 +116,7 @@ public sealed class InMemoryWarehouse : IWarehouseRepository
         }
         foreach (var group in taken.GroupBy(lot => (lot.Batch, lot.Expires)))
         {
-            moves.Add(move with { Quantity = group.Sum(lot => lot.Quantity), Batch = group.Key.Batch, Expires = group.Key.Expires });
+            moves.Add(move with { Quantity = group.Sum(lot => lot.Quantity), Batch = group.Key.Batch, Expires = group.Key.Expires, Rotation = null }); // ca în bază: regula nu rămâne în registru
         }
 
         return Task.CompletedTask;
@@ -160,7 +161,7 @@ public sealed class InMemoryWarehouse : IWarehouseRepository
 
     private List<(DateTimeOffset Since, string Batch, DateOnly? Expires, decimal Quantity)> Take(string location, StockMove move)
     {
-        var here = Fefo(lots.Where(l => l.Location == location && l.ProductCode == move.ProductCode && (!move.HasLot || (l.Batch == move.Batch && l.Expires == move.Expires)))).ToList();
+        var here = move.InOrder(Fefo(lots.Where(l => l.Location == location && l.ProductCode == move.ProductCode && (!move.HasLot || (l.Batch == move.Batch && l.Expires == move.Expires)))), LotFacts.Of).ToList();
         var usable = move.FreshOn is { } today ? [.. here.Where(l => !l.IsExpired(today))] : here;
         var available = usable.Sum(l => l.Quantity);
         if (available < move.Quantity)

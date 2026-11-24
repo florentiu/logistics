@@ -5,6 +5,7 @@ using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse.Counts;
 using Logistics.Domain.Warehouse.Layout;
 using Logistics.Domain.Warehouse.Products;
+using Logistics.Domain.Warehouse.Rotation;
 
 namespace Logistics.Domain.Warehouse;
 
@@ -27,6 +28,7 @@ public sealed class WarehouseService(
     ILayoutStore layouts,
     IProductRepository products,
     IPickRepository picks,
+    RotationPolicy rotation,
     IUnitOfWork unitOfWork,
     HistoryLog history,
     TimeProvider clock,
@@ -209,7 +211,8 @@ public sealed class WarehouseService(
                 await FitsAsync(target, plan, item, quantity, cancellationToken).ConfigureAwait(false);
 
                 var move = new StockMove(clock.GetLocalNow(), MoveKind.Putaway, item.ProductCode, item.ProductName, item.Unit, quantity, Location.ReceivingCode, target.Code, "", user.Actor.Name);
-                await warehouse.RecordAsync(move, cancellationToken).ConfigureAwait(false);
+                // din recepție pleacă loturile în ordinea regulii produsului
+                await warehouse.RecordAsync(move with { Rotation = await rotation.ForAsync(item.ProductCode, cancellationToken).ConfigureAwait(false) }, cancellationToken).ConfigureAwait(false);
                 await history.RecordAsync(HistoryAction.StockPutaway, item.ProductCode, new JsonObject
                 {
                     ["name"] = item.ProductName,
@@ -223,8 +226,8 @@ public sealed class WarehouseService(
             cancellationToken);
 
     /// <summary>
-    /// Mută o cantitate dintr-un produs de pe un raft pe altul. Marfa își păstrează ora recepției
-    /// (pleacă întâi cea mai veche). Se poate goli și un raft blocat; raftul-țintă e ales după
+    /// Mută o cantitate dintr-un produs de pe un raft pe altul. Marfa își păstrează ora recepției;
+    /// loturile pleacă în ordinea regulii de rotație a produsului. Se poate goli și un raft blocat; raftul-țintă e ales după
     /// aceleași reguli ca la depozitare (neblocat, nu un rând exclusiv al altei clase). Ce e promis
     /// listelor de culegere de pe raftul de plecare nu se mută.
     /// </summary>
@@ -268,7 +271,7 @@ public sealed class WarehouseService(
                 await FitsAsync(target, plan, item, quantity, cancellationToken).ConfigureAwait(false);
 
                 var move = new StockMove(clock.GetLocalNow(), MoveKind.Relocate, item.ProductCode, item.ProductName, item.Unit, quantity, source.Code, target.Code, "", user.Actor.Name);
-                await warehouse.RecordAsync(move, cancellationToken).ConfigureAwait(false);
+                await warehouse.RecordAsync(move with { Rotation = await rotation.ForAsync(item.ProductCode, cancellationToken).ConfigureAwait(false) }, cancellationToken).ConfigureAwait(false);
                 await history.RecordAsync(HistoryAction.StockRelocated, item.ProductCode, new JsonObject
                 {
                     ["name"] = item.ProductName,

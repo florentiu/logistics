@@ -1,6 +1,7 @@
 using FluentValidation;
 using Logistics.Domain.Geo;
 using Logistics.Domain.Settings.Transport;
+using Logistics.Domain.Warehouse.Rotation;
 
 namespace Logistics.Domain.Settings;
 
@@ -21,6 +22,7 @@ public sealed partial class SettingsValidator : AbstractValidator<SettingsDocume
                 .When(s => TimePattern().IsMatch(s.Cutoff))
                 .WithMessage("Trebuie să fie după ora limită pentru comenzi."));
         RuleFor(s => s.Depot).Must(depot => Locations.City(depot) is not null).WithMessage("Alege o localitate din listă.");
+        RuleFor(s => s.Rotation).Must(rotation => StockRotation.Find(rotation) is not null).WithMessage("Alege o regulă din listă.");
 
         // un câmp gol vine null: trebuie completat, nu luat drept 0
         RuleFor(s => s.BigParcels).NotNull().WithMessage(Positive).GreaterThanOrEqualTo(0).WithMessage(Positive);

@@ -1,5 +1,6 @@
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
+using Logistics.Domain.Warehouse.Rotation;
 using Logistics.Infrastructure.Data;
 
 namespace Logistics.Infrastructure.Warehouse;
@@ -178,7 +179,7 @@ internal sealed class DbWarehouseRepository(LogisticsDbContext context) : IWareh
         [.. (await items.ToListAsync(cancellationToken).ConfigureAwait(false)).Select(item => new StockItem(item.Location, item.ProductCode, item.ProductName, item.Unit, item.Quantity, item.Since, item.Expires))];
 
     /// <summary>
-    /// Scoate cantitatea mișcării din locație, după FEFO (ce expiră întâi, apoi cea mai veche marfă;
+    /// Scoate cantitatea mișcării din locație, în ordinea regulii de rotație a mișcării (implicit FEFO;
     /// o mișcare cu lot, doar din lotul ei; cu FreshOn, doar marfă neexpirată), și dă înapoi loturile:
     /// cât s-a luat din fiecare, cu ora, numărul și data lui. Un lot golit dispare. Ce ar lăsa locația
     /// pe minus e refuzat: nu se scoate ce nu e.
@@ -190,7 +191,8 @@ internal sealed class DbWarehouseRepository(LogisticsDbContext context) : IWareh
         {
             query = query.Where(lot => lot.Batch == move.Batch && lot.Expires == move.Expires);
         }
-        var rows = await Fefo(query).ToListAsync(cancellationToken).ConfigureAwait(false);
+        // ordinea, din regula de rotație (în domeniu); la egalitate, ca înainte
+        var rows = move.InOrder(await Fefo(query).ToListAsync(cancellationToken).ConfigureAwait(false), row => new LotFacts(row.Expires, row.Since, row.Batch)).ToList();
         var usable = move.FreshOn is { } today ? [.. rows.Where(row => !Lots.IsExpired(row.Expires, today))] : rows;
         var available = usable.Sum(row => row.Quantity);
         if (available < move.Quantity)

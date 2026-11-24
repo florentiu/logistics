@@ -1,4 +1,5 @@
 using Logistics.Domain.Warehouse.Products;
+using Logistics.Domain.Warehouse.Rotation;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Logistics.Infrastructure.Warehouse;
@@ -26,6 +27,9 @@ internal sealed class ProductSheetRow
 
     public string? UpdatedBy { get; set; }
 
+    /// <summary>Cheia regulii de rotație a stocului; null: cea implicită din Setări.</summary>
+    public string? Rotation { get; set; }
+
     public static ProductSheetRow From(ProductSheet sheet) => new()
     {
         Code = sheet.Code,
@@ -38,6 +42,7 @@ internal sealed class ProductSheetRow
         PerPallet = sheet.PerPallet,
         UpdatedAt = sheet.UpdatedAt,
         UpdatedBy = sheet.UpdatedBy,
+        Rotation = sheet.Rotation,
     };
 
     public void Update(ProductSheet sheet)
@@ -51,9 +56,10 @@ internal sealed class ProductSheetRow
         PerPallet = sheet.PerPallet;
         UpdatedAt = sheet.UpdatedAt;
         UpdatedBy = sheet.UpdatedBy;
+        Rotation = sheet.Rotation;
     }
 
-    public ProductSheet ToSheet() => new(Code, Name, Unit, Length, Width, Height, Weight, PerPallet, UpdatedAt, UpdatedBy);
+    public ProductSheet ToSheet() => new(Code, Name, Unit, Length, Width, Height, Weight, PerPallet, UpdatedAt, UpdatedBy, Rotation);
 
     internal sealed class Table : IEntityTypeConfiguration<ProductSheetRow>
     {
@@ -66,6 +72,7 @@ internal sealed class ProductSheetRow
             sheet.Property(row => row.Unit).HasMaxLength(ProductSheet.UnitMaxLength);
             sheet.Property(row => row.Weight).HasPrecision(14, 3);
             sheet.Property(row => row.UpdatedBy).HasMaxLength(120);
+            sheet.Property(row => row.Rotation).HasMaxLength(StockRotation.KeyMaxLength);
         }
     }
 }

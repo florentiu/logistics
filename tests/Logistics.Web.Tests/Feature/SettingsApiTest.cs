@@ -31,7 +31,7 @@ public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
         using var browser = await LoginAsync("admin@example.com");
 
         var data = (await browser.JsonAsync(HttpMethod.Get, "/api/settings")).Body!.AsObject();
-        Assert.Equal(["settings", "cities", "zones", "fleet", "carrier"], data.Select(p => p.Key));
+        Assert.Equal(["settings", "cities", "zones", "rotations", "fleet", "carrier"], data.Select(p => p.Key));
         Assert.Equal(["name", "cui", "street", "number", "postalCode"], data["settings"]!["company"]!.AsObject().Select(p => p.Key));
         var vehicle = data["fleet"]!.AsArray().Select(v => v!.AsObject()).Single(v => v["id"]!.GetValue<string>() == "v1");
         Assert.Equal(["id", "plate", "type", "cargo", "driver"], vehicle.Select(p => p.Key));

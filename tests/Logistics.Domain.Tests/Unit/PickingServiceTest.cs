@@ -2,8 +2,11 @@ using System.Globalization;
 using System.Text.Json;
 using Logistics.Domain.History;
 using Logistics.Domain.Orders;
+using Logistics.Domain.Settings;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
+using Logistics.Domain.Warehouse.Products;
+using Logistics.Domain.Warehouse.Rotation;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
 
@@ -21,6 +24,8 @@ public sealed class PickingServiceTest : IAsyncLifetime
     private readonly InMemoryWarehouse warehouse = new();
     private readonly InMemoryPicks picks = new();
     private readonly InMemoryHistory history = new();
+    private readonly InMemoryProducts products = new();
+    private readonly InMemorySettings settings = new();
     private readonly InMemoryOrders orders = new(
     [
         OrderRow("CMD-1", "2026-11-17 09:00:00", ("SKU-1", 5)),                // mai veche de 2 zile
@@ -263,12 +268,55 @@ public sealed class PickingServiceTest : IAsyncLifetime
         Assert.Equal(new DateOnly(2026, 11, 19), (await warehouse.StockAtAsync("A-02-1")).Single(i => i.ProductCode == "SKU-2").Expires); // prima expirare
     }
 
-    private PickingService Service()
+    /// <param name="lists">Listele (implicit cele ale testului; altele, ca o comandă să primească încă o listă).</param>
+    private PickingService Service(InMemoryPicks? lists = null)
     {
         var clock = TestClock.At(Now);
         var user = new FixedUser(new Actor(7, "Ana Test"));
+        var rotation = new RotationPolicy(products, new SettingsStore(settings), new InMemoryLayouts());
 
-        return new PickingService(warehouse, picks, orders, new InMemoryUnitOfWork(), new HistoryLog(history, clock, user), clock, user);
+        return new PickingService(warehouse, lists ?? picks, orders, rotation, new InMemoryUnitOfWork(), new HistoryLog(history, clock, user), clock, user);
+    }
+
+    [Fact]
+    public async Task EachProductIsTakenAfterItsOwnRotationRule()
+    {
+        // SKU-1: 30 pe A-01-1 (16.11), 50 pe A-02-1 (18.11), B-01-1 blocat; CMD-4 cere 40
+        async Task<List<(string, string?, decimal)>> Taken() => Lines((await Service(new InMemoryPicks()).PrepareAsync(await Order("CMD-4"))).Lines);
+        Task Rule(string? rotation) => products.SaveAsync([new ProductSheet("SKU-1", "Tricouri", "BUC", Rotation: rotation)]);
+
+        Assert.Equal([("SKU-1", "A-01-1", 30m), ("SKU-1", "A-02-1", 10m)], await Taken()); // FEFO (implicit): fără date, cea mai veche întâi
+        await Rule("lifo");
+        Assert.Equal([("SKU-1", "A-02-1", 40m)], await Taken()); // cea mai nouă
+        await Rule("fewest-stops");
+        Assert.Equal([("SKU-1", "A-02-1", 40m)], await Taken()); // un singur raft, cel care are tot
+        await Rule("empty-first");
+        Assert.Equal([("SKU-1", "A-01-1", 30m), ("SKU-1", "A-02-1", 10m)], await Taken()); // întâi raftul cu mai puțin, care se golește
+        await Rule("fifo");
+        Assert.Equal([("SKU-1", "A-01-1", 30m), ("SKU-1", "A-02-1", 10m)], await Taken());
+
+        // fără regulă pe fișă: cea din Setări
+        await Rule(null);
+        await new SettingsStore(settings).SaveAsync(CompanySettings.Defaults() with { Rotation = StockRotation.Lifo });
+        Assert.Equal([("SKU-1", "A-02-1", 40m)], await Taken());
+    }
+
+    [Fact]
+    public async Task TheLotsLeaveTheRackInTheOrderOfTheRule()
+    {
+        // pe A-01-1: un lot vechi care expiră târziu și unul nou care expiră curând
+        await ShelveLot("SKU-2", 5, "A-01-1", new DateTime(2026, 11, 1, 10, 0, 0), "L-VECHI", new DateOnly(2027, 6, 30));
+        await ShelveLot("SKU-2", 5, "A-01-1", new DateTime(2026, 11, 18, 10, 0, 0), "L-NOU", new DateOnly(2026, 12, 31));
+        await products.SaveAsync([new ProductSheet("SKU-2", "Prosoape", "BUC", Rotation: "fifo")]);
+
+        var pick = await Service().PrepareAsync(await Order("CMD-2")); // 4 de SKU-2
+        await Service().PickAsync(pick.Id!.Value);
+
+        // FIFO: din lotul cel mai vechi, deși expiră mai târziu (cu FEFO ar fi plecat L-NOU)
+        Assert.Equal([("L-VECHI", 4m)], (await warehouse.LotsOfAsync("SKU-2")).Where(l => l.Location == Location.DispatchCode).Select(l => (l.Batch, l.Quantity)));
+        Assert.Equal(
+            [("A-01-1", "L-VECHI", 4m)],
+            (await warehouse.MovesOnAsync(new DateOnly(2026, 11, 20))).Where(m => m.Kind == MoveKind.Pick && m.ProductCode == "SKU-2").Select(m => (m.From, m.Batch, m.Quantity)));
     }
 
     private async Task<Order> Order(string number) =>

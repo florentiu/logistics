@@ -1,8 +1,10 @@
 using System.Globalization;
 using Logistics.Domain.History;
 using Logistics.Domain.Inbound;
+using Logistics.Domain.Settings;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
+using Logistics.Domain.Warehouse.Rotation;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
 
@@ -23,7 +25,7 @@ public sealed class WarehouseServiceTest : IAsyncLifetime
     {
         var clock = TestClock.At(new DateTime(2026, 11, 18, 12, 0, 0));
         var user = new FixedUser(new Actor(7, "Ana Test"));
-        service = new WarehouseService(warehouse, new InMemoryLayouts(), new InMemoryProducts(), picks, new InMemoryUnitOfWork(), new HistoryLog(history, clock, user), clock, user);
+        service = new WarehouseService(warehouse, new InMemoryLayouts(), new InMemoryProducts(), picks, new RotationPolicy(new InMemoryProducts(), new SettingsStore(new InMemorySettings()), new InMemoryLayouts()), new InMemoryUnitOfWork(), new HistoryLog(history, clock, user), clock, user);
     }
 
     public async ValueTask InitializeAsync()

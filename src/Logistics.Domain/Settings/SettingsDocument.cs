@@ -24,6 +24,9 @@ public sealed record SettingsDocument
     /// <summary>Localitatea depozitului.</summary>
     public string Depot { get; init; } = Settings.Depot.DefaultCity; // tipul Depot, nu proprietatea cu același nume
 
+    /// <summary>Regula de rotație a stocului pentru produsele fără una pe fișă (cheia, <see cref="Warehouse.Rotation.StockRotation"/>).</summary>
+    public string Rotation { get; init; } = Warehouse.Rotation.StockRotation.Default.Key;
+
     /// <summary>Comandă mare de la atâtea cutii …</summary>
     public double? BigParcels { get; init; } = 8;
 

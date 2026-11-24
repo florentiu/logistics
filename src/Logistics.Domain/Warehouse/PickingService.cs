@@ -2,6 +2,8 @@ using System.Text.Json.Nodes;
 using Logistics.Domain.History;
 using Logistics.Domain.Orders;
 using Logistics.Domain.Shared;
+using Logistics.Domain.Warehouse.Layout;
+using Logistics.Domain.Warehouse.Rotation;
 
 namespace Logistics.Domain.Warehouse;
 
@@ -9,8 +11,9 @@ namespace Logistics.Domain.Warehouse;
 /// Culegerea comenzilor din depozit.
 /// </summary>
 /// <remarks>
-/// Lista unei comenzi ia fiecare produs de pe rafturile unde e (cel mai vechi stoc întâi, fără
-/// rafturile blocate și fără ce e promis deja altor liste); ce nu ajunge rămâne „lipsă stoc”,
+/// Lista unei comenzi ia fiecare produs de pe rafturile unde e (în ordinea regulii lui de rotație,
+/// <see cref="RotationPolicy"/>: implicit FEFO; fără rafturile blocate și fără ce e promis deja
+/// altor liste); ce nu ajunge rămâne „lipsă stoc”,
 /// până când marfa intră și lista se completează (refill). Culegerea mută marfa de pe raft în
 /// zona de expediere, încărcarea o scoate din depozit. Totul prin registrul de stoc;
 /// culegerea, completarea și încărcarea, și în istoric.
@@ -34,6 +37,7 @@ public sealed class PickingService(
     IWarehouseRepository warehouse,
     IPickRepository picks,
     IOrderRepository orders,
+    RotationPolicy rotation,
     IUnitOfWork unitOfWork,
     HistoryLog history,
     TimeProvider clock,
@@ -278,10 +282,10 @@ public sealed class PickingService(
         new(await picks.ReservedAsync(cancellationToken).ConfigureAwait(false));
 
     /// <summary>
-    /// De pe ce rafturi se ia o cantitate dintr-un produs: întâi raftul cu marfa care expiră mai
-    /// repede, apoi cu cea mai veche (FEFO), doar marfa neexpirată, fără rafturile blocate și fără
-    /// ce e promis deja (<paramref name="reserved"/>, completat aici). Ce nu ajunge e un rând fără
-    /// raft (lipsă).
+    /// De pe ce rafturi se ia o cantitate dintr-un produs: în ordinea regulii de rotație a produsului
+    /// (<see cref="RotationPolicy"/>; implicit FEFO: întâi raftul cu marfa care expiră mai repede,
+    /// apoi cu cea mai veche), doar marfa neexpirată, fără rafturile blocate și fără ce e promis deja
+    /// (<paramref name="reserved"/>, completat aici). Ce nu ajunge e un rând fără raft (lipsă).
     /// </summary>
     private async Task<List<PickLine>> AllocateAsync(
         string sku,
@@ -291,33 +295,35 @@ public sealed class PickingService(
         Dictionary<(string Location, string Sku), decimal> reserved,
         CancellationToken cancellationToken)
     {
+        var rule = await rotation.ForAsync(sku, cancellationToken).ConfigureAwait(false);
+        var plan = rule.UsesRoute ? await rotation.PlanAsync(cancellationToken).ConfigureAwait(false) : LayoutPlan.Empty;
         var today = Today();
         var lots = await warehouse.LotsOfAsync(sku, cancellationToken).ConfigureAwait(false);
         unit = lots.Count > 0 ? lots[0].Unit : unit;
-        // pe raft: marfa neexpirată, cu raftul ordonat după primul lui lot bun (FEFO)
-        var stock = lots
-            .Where(lot => !lot.IsExpired(today))
-            .GroupBy(lot => lot.Location, StringComparer.Ordinal)
-            .Select(group => (Location: group.Key, Quantity: group.Sum(lot => lot.Quantity), First: group.Min(lot => Lots.Order(lot.Expires, lot.Since))))
-            .OrderBy(item => item.First)
-            .ThenBy(item => item.Location, StringComparer.Ordinal);
+
+        // de unde se poate lua: rafturile neblocate, cu marfa lor neexpirată, fără ce e promis
+        var sources = new List<StockSource>();
+        foreach (var group in lots.Where(lot => !lot.IsExpired(today)).GroupBy(lot => lot.Location, StringComparer.Ordinal))
+        {
+            var location = await warehouse.LocationAsync(group.Key, cancellationToken).ConfigureAwait(false);
+            var free = group.Sum(lot => lot.Quantity) - reserved.GetValueOrDefault((group.Key, sku));
+            if (location is not { IsRack: true, IsBlocked: false } || free <= 0)
+            {
+                continue;
+            }
+            sources.Add(new StockSource(group.Key, free, [.. group.Select(LotFacts.Of)], plan.RouteIndex(group.Key), location.Level));
+        }
+
         var lines = new List<PickLine>();
-        foreach (var item in stock)
+        foreach (var source in rule.OrderSources(sources, need))
         {
             if (need <= 0)
             {
                 break;
             }
-            var location = await warehouse.LocationAsync(item.Location, cancellationToken).ConfigureAwait(false);
-            var key = (item.Location, sku);
-            var free = item.Quantity - reserved.GetValueOrDefault(key);
-            if (location is not { IsRack: true, IsBlocked: false } || free <= 0)
-            {
-                continue;
-            }
-            var take = Math.Min(need, free);
-            lines.Add(new PickLine(sku, name, unit, take, item.Location));
-            reserved[key] = reserved.GetValueOrDefault(key) + take;
+            var take = Math.Min(need, source.Free);
+            lines.Add(new PickLine(sku, name, unit, take, source.Location));
+            reserved[(source.Location, sku)] = reserved.GetValueOrDefault((source.Location, sku)) + take;
             need -= take;
         }
         if (need > 0)
@@ -364,13 +370,14 @@ public sealed class PickingService(
     private static List<string> Missing(IEnumerable<PickLine> lines) => [.. lines.Where(l => l.IsMissing).Select(l => l.Name)];
 
     // la culegere, doar marfă neexpirată (FEFO); la încărcare, ce e la expediere
-    private Task MoveAsync(MoveKind kind, PickLine line, string from, string? to, Pick pick, CancellationToken cancellationToken) =>
-        warehouse.RecordAsync(
+    private async Task MoveAsync(MoveKind kind, PickLine line, string from, string? to, Pick pick, CancellationToken cancellationToken) =>
+        await warehouse.RecordAsync(
             new StockMove(clock.GetLocalNow(), kind, line.Sku, line.Name, line.Unit, line.Picked ?? 0, from, to, pick.OrderNumber, user.Actor.Name)
             {
                 FreshOn = kind == MoveKind.Pick ? Today() : null,
+                Rotation = await rotation.ForAsync(line.Sku, cancellationToken).ConfigureAwait(false), // loturile pleacă în ordinea regulii produsului
             },
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
 
     private DateOnly Today() => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 

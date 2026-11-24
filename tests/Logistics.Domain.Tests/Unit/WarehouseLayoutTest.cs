@@ -1,9 +1,11 @@
 using System.Text.Json;
 using Logistics.Domain.History;
 using Logistics.Domain.Inbound;
+using Logistics.Domain.Settings;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
 using Logistics.Domain.Warehouse.Layout;
+using Logistics.Domain.Warehouse.Rotation;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
 using RackType = Logistics.Domain.Warehouse.Layout.Rack;
@@ -32,7 +34,7 @@ public sealed class WarehouseLayoutTest
         var user = new FixedUser(new Actor(9, "Dan Test"));
         var log = new HistoryLog(history, clock, user);
         service = new LayoutService(store, warehouse, validator, InboundRules.Defaults, new InMemoryUnitOfWork(), log, clock, user);
-        stock = new WarehouseService(warehouse, store, new InMemoryProducts(), new InMemoryPicks(), new InMemoryUnitOfWork(), log, clock, user);
+        stock = new WarehouseService(warehouse, store, new InMemoryProducts(), new InMemoryPicks(), new RotationPolicy(new InMemoryProducts(), new SettingsStore(new InMemorySettings()), store), new InMemoryUnitOfWork(), log, clock, user);
     }
 
     // ---------- locațiile ----------

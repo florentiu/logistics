@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Logistics.Domain.History;
 using Logistics.Domain.Shared;
+using Logistics.Domain.Warehouse.Rotation;
 
 namespace Logistics.Domain.Warehouse.Products;
 
@@ -66,6 +67,7 @@ public sealed class ProductService(
                     Code = sent.Code.Trim(),
                     Name = Text(sent.Name) ?? known?.Name ?? "",
                     Unit = (Text(sent.Unit) ?? known?.Unit ?? "").ToUpperInvariant(),
+                    Rotation = StockRotation.Find(sent.Rotation)?.Key ?? Text(sent.Rotation),
                 });
                 if (sheet.Problems() is { Count: > 0 } problems)
                 {
@@ -119,7 +121,8 @@ public sealed class ProductService(
                         row.Width ?? before?.Width,
                         row.Height ?? before?.Height,
                         row.Weight ?? before?.Weight,
-                        row.PerPallet ?? before?.PerPallet));
+                        row.PerPallet ?? before?.PerPallet,
+                        Rotation: row.Rotation is null ? before?.Rotation : row.Rotation.Length == 0 ? null : row.Rotation));
                     if (sheet.Problems() is { Count: > 0 } wrong)
                     {
                         problems.Add($"Rândul {row.Line} ({row.Code}): {string.Join(" ", wrong)}");
@@ -163,6 +166,10 @@ public sealed class ProductService(
         if (sheet.PerPallet is { } per)
         {
             parts.Add($"{RomanianFormat.Count(per)} pe palet");
+        }
+        if (sheet.RotationRule is { } rule)
+        {
+            parts.Add(rule.Title);
         }
 
         return parts.Count > 0 ? string.Join(" · ", parts) : "fără măsuri";

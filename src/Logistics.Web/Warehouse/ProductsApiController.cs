@@ -9,7 +9,8 @@ namespace Logistics.Web.Warehouse;
 /// <summary>
 /// Fișele produselor (<see cref="ProductService"/>), pentru capacitatea locațiilor:
 /// <code>
-/// PUT  /api/products/{code}     { name, unit, length, width, height, weight, perPallet }   fișa (nouă sau peste cea veche)
+/// PUT  /api/products/{code}     { name, unit, length, width, height, weight, perPallet,   fișa (nouă sau peste cea veche)
+///                                 rotation }   rotation: cheia regulii (StockRotation) sau null (implicită)
 /// POST /api/products/import     { csv }   multe fișe deodată (ProductCsv), toate sau niciuna
 /// </code>
 /// Fișele le completează oricine lucrează în depozit (ca stocul); configurația depozitului rămâne a administratorului.
@@ -25,7 +26,7 @@ public sealed class ProductsApiController(ProductService products) : Controller
         StepAsync(async () =>
         {
             var sheet = await products.SaveAsync(
-                new ProductSheet(code, request?.Name ?? "", request?.Unit ?? "", request?.Length, request?.Width, request?.Height, request?.Weight, request?.PerPallet),
+                new ProductSheet(code, request?.Name ?? "", request?.Unit ?? "", request?.Length, request?.Width, request?.Height, request?.Weight, request?.PerPallet, Rotation: request?.Rotation),
                 cancellationToken);
 
             return new JsonObject { ["product"] = Json(sheet) };
@@ -56,6 +57,7 @@ public sealed class ProductsApiController(ProductService products) : Controller
         ["height"] = sheet.Height,
         ["weight"] = sheet.Weight is { } weight ? Quantities.Normalized(weight) : null,
         ["perPallet"] = sheet.PerPallet,
+        ["rotation"] = sheet.Rotation,
         ["summary"] = ProductService.Summary(sheet),
     };
 
@@ -78,8 +80,8 @@ public sealed class ProductsApiController(ProductService products) : Controller
     }
 }
 
-/// <summary>Fișa unui produs: denumirea și unitatea (goale: cele știute), laturile (mm), greutatea (kg) și bucățile pe palet.</summary>
-public sealed record ProductRequest(string? Name, string? Unit, int? Length, int? Width, int? Height, decimal? Weight, int? PerPallet);
+/// <summary>Fișa unui produs: denumirea și unitatea (goale: cele știute), laturile (mm), greutatea (kg), bucățile pe palet și regula de rotație (null: implicită).</summary>
+public sealed record ProductRequest(string? Name, string? Unit, int? Length, int? Width, int? Height, decimal? Weight, int? PerPallet, string? Rotation = null);
 
 /// <summary>Textul fișierului CSV.</summary>
 public sealed record ImportRequest(string? Csv);

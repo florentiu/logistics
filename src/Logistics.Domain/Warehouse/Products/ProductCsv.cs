@@ -1,25 +1,31 @@
 using System.Globalization;
 using System.Text;
 using Logistics.Domain.Shared;
+using Logistics.Domain.Warehouse.Rotation;
 
 namespace Logistics.Domain.Warehouse.Products;
 
 /// <summary>
 /// Un rând din importul fișelor (<see cref="ProductCsv.Read"/>): rândul din fișier (de la 1, cu
 /// antetul) și ce s-a dat în el, ca în <see cref="ProductSheet"/>; null = celula lipsește sau e goală.
+/// La rotație, gol ("") înseamnă „înapoi la cea implicită” (în fișier: „implicit”).
 /// </summary>
-public sealed record ProductRow(int Line, string Code, string? Name, string? Unit, int? Length, int? Width, int? Height, decimal? Weight, int? PerPallet);
+public sealed record ProductRow(int Line, string Code, string? Name, string? Unit, int? Length, int? Width, int? Height, decimal? Weight, int? PerPallet, string? Rotation = null);
 
 /// <summary>
 /// Fișele produselor ca CSV, pentru Excel și ERP: antetul
-/// <c>cod;denumire;um;lungime_mm;latime_mm;inaltime_mm;greutate_kg;buc_pe_palet</c>, cu „;” și
-/// virgula zecimală (cum le scrie Excel în română); se citește și cu „,” (atunci zecimalele cu
+/// <c>cod;denumire;um;lungime_mm;latime_mm;inaltime_mm;greutate_kg;buc_pe_palet;rotatie</c>, cu „;”
+/// și virgula zecimală (cum le scrie Excel în română); se citește și cu „,” (atunci zecimalele cu
 /// punct). Coloanele se recunosc după nume, în orice ordine; lipsește doar „cod” nu se poate. O
-/// celulă goală nu șterge ce era în fișă.
+/// celulă goală nu șterge ce era în fișă. La „rotatie”, cheia regulii (fefo, fifo …,
+/// <see cref="StockRotation"/>) sau „implicit” (regula din Setări).
 /// </summary>
 public static class ProductCsv
 {
-    public static readonly string[] Columns = ["cod", "denumire", "um", "lungime_mm", "latime_mm", "inaltime_mm", "greutate_kg", "buc_pe_palet"];
+    public static readonly string[] Columns = ["cod", "denumire", "um", "lungime_mm", "latime_mm", "inaltime_mm", "greutate_kg", "buc_pe_palet", "rotatie"];
+
+    /// <summary>În coloana „rotatie”: regula implicită (din Setări).</summary>
+    public const string DefaultRotation = "implicit";
 
     /// <summary>Cel mult atâtea rânduri într-un import.</summary>
     public const int MaxRows = 20_000;
@@ -35,6 +41,7 @@ public static class ProductCsv
         ["inaltime_mm"] = "inaltime_mm", ["inaltime"] = "inaltime_mm",
         ["greutate_kg"] = "greutate_kg", ["greutate"] = "greutate_kg",
         ["buc_pe_palet"] = "buc_pe_palet", ["pe_palet"] = "buc_pe_palet", ["buc_palet"] = "buc_pe_palet",
+        ["rotatie"] = "rotatie", ["rotatia"] = "rotatie", ["rotation"] = "rotatie", ["regula_rotatie"] = "rotatie",
     };
 
     /// <summary>Fișele, cu antetul, pentru Excel.</summary>
@@ -54,6 +61,7 @@ public static class ProductCsv
                 Whole(sheet.Height),
                 sheet.Weight is { } weight ? Quantities.Normalized(weight).ToString("0.###", RomanianFormat.Culture) : "",
                 Whole(sheet.PerPallet),
+                sheet.Rotation ?? "",
             ];
             text.Append(string.Join(';', cells.Select(Quote))).Append("\r\n");
         }
@@ -83,7 +91,7 @@ public static class ProductCsv
         }
         if (!at.ContainsKey("cod"))
         {
-            return ([], ["Antetul nu are coloana „cod” (cod;denumire;um;lungime_mm;latime_mm;inaltime_mm;greutate_kg;buc_pe_palet)."]);
+            return ([], [$"Antetul nu are coloana „cod” ({string.Join(';', Columns)})."]);
         }
 
         List<ProductRow> rows = [];
@@ -130,7 +138,8 @@ public static class ProductCsv
                 Integer("latime_mm"),
                 Integer("inaltime_mm"),
                 Weight(Cell("greutate_kg"), decimals, problems),
-                Integer("buc_pe_palet"));
+                Integer("buc_pe_palet"),
+                Rotation(Cell("rotatie"), problems));
             if (code.Length == 0)
             {
                 problems.Add("lipsește codul");
@@ -152,6 +161,25 @@ public static class ProductCsv
         }
 
         return (rows, errors);
+    }
+
+    /// <summary>Cheia regulii („FIFO” → „fifo”), "" pentru „implicit”, null pentru o celulă goală.</summary>
+    private static string? Rotation(string? cell, List<string> problems)
+    {
+        if (cell is null)
+        {
+            return null;
+        }
+        if (string.Equals(cell, DefaultRotation, StringComparison.OrdinalIgnoreCase))
+        {
+            return "";
+        }
+        if (StockRotation.Find(cell) is { } rule)
+        {
+            return rule.Key;
+        }
+        problems.Add($"„{cell}” la rotatie nu e o regulă ({StockRotation.Keys} sau {DefaultRotation})");
+        return null;
     }
 
     private static decimal? Weight(string? cell, CultureInfo culture, List<string> problems)

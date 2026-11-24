@@ -137,6 +137,7 @@ export async function mount(form, page) {
       cutoff: value("cutoff"),
       planningEnd: value("planningEnd"),
       depot: value("depot"),
+      rotation: value("rotation"),
       ...Object.fromEntries(numeric.map((name) => [name, amount(value(name))])),
       carriers: carriersInForm(),
       company: Object.fromEntries(company.map((name) => [name, value(`company.${name}`)])),
@@ -186,7 +187,7 @@ export async function mount(form, page) {
   }
 
   function render() {
-    const { settings: s, cities, zones, fleet } = data;
+    const { settings: s, cities, zones, fleet, rotations = [] } = data;
     const fields = (body) => html`<div class="app-card-body settings-fields">${body}</div>`;
 
     setHtml(els.cards, html`
@@ -195,6 +196,9 @@ export async function mount(form, page) {
         ${field("planningEnd", "Planul se confirmă până la", time("planningEnd", s.planningEnd))}
         ${field("depot", "Depozit (de unde pleacă mașinile)",
           html`<select class="form-select" id="f-depot" name="depot">${cities.map((city) => html`<option${city === s.depot ? html` selected` : ""}>${city}</option>`)}</select>`)}
+        ${field("rotation", "Rotația stocului",
+          html`<select class="form-select" id="f-rotation" name="rotation">${rotations.map((rule) => html`<option value="${rule.key}"${rule.key === s.rotation ? html` selected` : ""}>${rule.title}</option>`)}</select>`,
+          html`Din ce lot și de pe ce raft se culege întâi, pentru produsele fără o regulă pe fișă (Depozit → Produse). <span data-ref="rotation-help">${rotations.find((rule) => rule.key === s.rotation)?.description ?? ""}</span>`)}
       `))}
       ${section("firma", "Firmă", fields(html`
         ${field("company.name", "Denumirea firmei", text("company.name", s.company.name, html`required`))}
@@ -395,6 +399,11 @@ export async function mount(form, page) {
     '[data-action="carrier-color"]': editable((select) => {
       refs(select.closest("[data-carrier]")).dot.className = `method-dot lane-carrier-${select.value}`;
     }),
+    // ce face regula de rotație aleasă
+    '[name="rotation"]': (select) => {
+      const help = form.querySelector('[data-ref="rotation-help"]');
+      if (help) help.textContent = data.rotations?.find((rule) => rule.key === select.value)?.description ?? "";
+    },
   }));
 
   page.guard(() => dirty ? "Ai modificări nesalvate la setări. Pleci fără să le salvezi?" : null);

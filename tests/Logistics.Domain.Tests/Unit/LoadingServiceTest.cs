@@ -9,6 +9,7 @@ using Logistics.Domain.Settings;
 using Logistics.Domain.Settings.Transport;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
+using Logistics.Domain.Warehouse.Rotation;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
 using Microsoft.Extensions.Time.Testing;
@@ -157,7 +158,7 @@ public sealed class LoadingServiceTest : IAsyncLifetime
         return new LoadingService(plans, orders, picks, Picking(), fleet, settings, loads, new InMemoryUnitOfWork(), HistoryLog(), clock, User());
     }
 
-    private PickingService Picking() => new(warehouse, picks, orders, new InMemoryUnitOfWork(), HistoryLog(), clock, User());
+    private PickingService Picking() => new(warehouse, picks, orders, new RotationPolicy(new InMemoryProducts(), new SettingsStore(new InMemorySettings()), new InMemoryLayouts()), new InMemoryUnitOfWork(), HistoryLog(), clock, User());
 
     private HistoryLog HistoryLog() => new(history, clock, User());
 

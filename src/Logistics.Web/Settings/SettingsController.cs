@@ -5,6 +5,7 @@ using Logistics.Domain.Planning;
 using Logistics.Domain.Settings;
 using Logistics.Domain.Settings.Transport;
 using Logistics.Domain.Shared;
+using Logistics.Domain.Warehouse.Rotation;
 using Logistics.Web.Accounts;
 using Logistics.Web.Http;
 using Logistics.Web.Planning;
@@ -42,6 +43,7 @@ public sealed class SettingsController(PlanService planning, ISecrets secrets, S
             ["settings"] = current.ToJson(),
             ["cities"] = new JsonArray([.. Locations.CityNames().Select(c => (JsonNode?)c)]),
             ["zones"] = new JsonObject(Locations.Zones.Select(z => KeyValuePair.Create(z.Key, (JsonNode?)z.Value))),
+            ["rotations"] = Rotations(),
             ["fleet"] = JsonSerializer.SerializeToNode(fleet.Select(VehicleResponse.From), JsonSerializerOptions.Web),
             ["carrier"] = new JsonObject
             {
@@ -98,4 +100,8 @@ public sealed class SettingsController(PlanService planning, ISecrets secrets, S
 
         return await ShowAsync(cancellationToken);
     }
+
+    /// <summary>Regulile de rotație a stocului, de ales: cheia, numele și ce fac.</summary>
+    public static JsonArray Rotations() =>
+        new([.. StockRotation.All.Select(rule => (JsonNode)new JsonObject { ["key"] = rule.Key, ["title"] = rule.Title, ["description"] = rule.Description })]);
 }

@@ -8,6 +8,7 @@
         "cutoff": "16:00",
         "planningEnd": "19:00",
         "depot": "București",
+        "rotation": "fefo",
         "bigParcels": 8,
         "bigM3": 0.6,
         "maxRouteKm": 800,

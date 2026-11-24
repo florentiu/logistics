@@ -411,9 +411,9 @@ pentru Comenzi).
   primește apoi alt raft. Ce nu încape e refuzat, cu cât mai încape.
 - **Culegere** (`/warehouse/picking`): comenzile cu produse din ultimele 2 zile primesc o
   **listă de culegere** (butonul „Fă listele de culegere”). Se culeg doar liniile comenzii cu
-  cod de produs (SKU) din ERP. Lista ia fiecare produs de pe rafturi: întâi marfa care expiră
-  mai repede, apoi cea mai veche (FEFO), doar marfă neexpirată, fără rafturile blocate și fără ce
-  e promis deja altor liste. Ce nu ajunge rămâne
+  cod de produs (SKU) din ERP. Lista ia fiecare produs de pe rafturi în ordinea **regulii lui de
+  rotație** (mai jos; implicit FEFO: întâi marfa care expiră mai repede, apoi cea mai veche), doar
+  marfă neexpirată, fără rafturile blocate și fără ce e promis deja altor liste. Ce nu ajunge rămâne
   **lipsă stoc**. Când marfa care lipsea intră între timp, lista se completează din stoc, după
   aceleași reguli: „Caută în stoc” pe listă sau „Completează lipsurile” pentru toate (cele mai
   vechi întâi). „Culeasă” (cu cantitatea luată de pe fiecare raft, implicit tot) mută marfa în
@@ -433,13 +433,28 @@ pentru Comenzi).
   primi lotul (numărul de la furnizor) și data expirării, amândouă opționale; „+ Alt lot” o
   împarte pe mai multe loturi, cu cantitatea fiecăruia (adunate, cât marfa bună).
   - Lotul rămâne pe marfă la depozitare, mutare, culegere și încărcare. Dintr-o locație pleacă
-    întâi ce expiră mai repede, apoi cea mai veche marfă (**FEFO**); marfa fără dată, la urmă.
+    loturile în ordinea regulii de rotație a produsului (implicit **FEFO**: întâi ce expiră mai
+    repede, apoi cea mai veche marfă; marfa fără dată, la urmă).
   - Marfa expirată nu se culege: lista de culegere o ocolește, iar culegerea de pe un raft cu
     marfă expirată ia doar ce e bun. Se poate muta (deoparte, în carantină) sau scoate la inventar.
   - În registru rămâne câte un rând pe lot (căutarea din Mișcări găsește și lotul): se vede unde a
     plecat fiecare lot. Fereastra raftului (hartă și 3D) arată loturile fiecărui produs, cu cele
     expirate în roșu și cele care expiră în 30 de zile în galben.
   - Marfa de dinainte rămâne fără lot.
+- **Rotația stocului** (`Logistics.Domain.Warehouse.Rotation`, în nucleu): din ce lot și de pe ce
+  raft pleacă întâi marfa unui produs. Fiecare produs are regula lui (pe fișă, în Produse sau în
+  CSV); fără ea, cea implicită din **Setări** (Program și depozit; de la început FEFO).
+  - Regulile: **FEFO** (întâi ce expiră), **FIFO** (întâi ce a intrat primul), **LIFO** (întâi ce
+    a intrat ultimul), **Cât mai puține opriri** (o locație care are toată cantitatea, altfel cele
+    mai pline), **Golește rafturile** (întâi locațiile cu cea mai puțină marfă) și **La îndemână**
+    (nivelurile de jos, apoi ordinea drumului de culegere). Ultimele trei iau loturile dintr-o
+    locație după FEFO.
+  - O regulă face două lucruri (`RotationRule`): ordinea loturilor dintr-o locație (o mișcare
+    fără lot — culegere, depozitare, mutare, încărcare — ia din ele așa, și în bază) și ordinea
+    locațiilor de unde ia lista de culegere. Marfa expirată nu se culege, oricare ar fi regula.
+  - Cine alege regula unui produs: `RotationPolicy` (fișa, altfel Setările). O regulă nouă se
+    face din `RotationRule` și se adaugă în `StockRotation.All`; cheia ei merge apoi în fișă, CSV
+    și Setări.
 - **Capacitatea locațiilor** (`Logistics.Domain.Warehouse.Capacity`): cât încape pe o locație
   iese din spațiul ei, din configurația publicată (`LocationSpace`: lățimea coloanei, adâncimea,
   înălțimea liberă până la nivelul de deasupra, felul raftului și sarcina pe locație, în kg),
@@ -458,12 +473,15 @@ pentru Comenzi).
     jumătate din paleți sau colete (un palet din doi pe o coloană de 1,8 m) ori cutia mai joasă.
 - **Produse** (`/warehouse/products`, „Produse” pe pagina Stoc; logica în
   `Logistics.Domain.Warehouse.Products`): fișa fiecărui produs (laturile unei bucăți în mm,
-  greutatea în kg, câte bucăți intră pe un palet), pentru cele din stoc și cele importate.
+  greutatea în kg, câte bucăți intră pe un palet) și regula de rotație a stocului (coloana
+  „Rotație”; „(implicit)” când e cea din Setări), pentru cele din stoc și cele importate.
   - O completează oricine lucrează în depozit, din „Fișa” (o celulă goală: nu se știe) sau din
     **CSV**: „Exportă CSV” dă toate produsele (cu „;” și virgula zecimală, pentru Excel), iar
     „Importă CSV” le ia înapoi, toate sau niciunul. Antetul:
-    `cod;denumire;um;lungime_mm;latime_mm;inaltime_mm;greutate_kg;buc_pe_palet` (coloanele în
-    orice ordine; trebuie doar „cod”); o celulă goală lasă ce era. Așa vin și din ERP.
+    `cod;denumire;um;lungime_mm;latime_mm;inaltime_mm;greutate_kg;buc_pe_palet;rotatie` (coloanele
+    în orice ordine; trebuie doar „cod”); o celulă goală lasă ce era. La „rotatie”: cheia regulii
+    (`fefo`, `fifo`, `lifo`, `fewest-stops`, `empty-first`, `at-hand`) sau `implicit`. Așa vin și
+    din ERP.
   - „Doar fără măsuri” arată ce mai e de completat. Fiecare salvare și fiecare import intră în
     istoric.
 - **Mutarea între rafturi** („Mută” la fiecare produs, în fereastra raftului din Locații și în

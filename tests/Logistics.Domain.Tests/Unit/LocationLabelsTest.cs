@@ -1,7 +1,9 @@
 using Logistics.Domain.History;
+using Logistics.Domain.Settings;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
 using Logistics.Domain.Warehouse.Layout;
+using Logistics.Domain.Warehouse.Rotation;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
 
@@ -23,7 +25,7 @@ public sealed class LocationLabelsTest : IAsyncLifetime
     {
         var clock = TestClock.At(Now.DateTime);
         var user = new FixedUser(new Actor(9, "Ana Test"));
-        var stock = new WarehouseService(warehouse, layouts, new InMemoryProducts(), new InMemoryPicks(), new InMemoryUnitOfWork(), new HistoryLog(new InMemoryHistory(), clock, user), clock, user);
+        var stock = new WarehouseService(warehouse, layouts, new InMemoryProducts(), new InMemoryPicks(), new RotationPolicy(new InMemoryProducts(), new SettingsStore(new InMemorySettings()), layouts), new InMemoryUnitOfWork(), new HistoryLog(new InMemoryHistory(), clock, user), clock, user);
         labels = new LocationLabels(warehouse, stock);
     }
 

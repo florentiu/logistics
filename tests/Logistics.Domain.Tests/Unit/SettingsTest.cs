@@ -15,7 +15,7 @@ public sealed class SettingsTest
 
         JsonAssert.Equal(JsonSerializer.SerializeToNode(new SettingsDocument(), SettingsDocument.Json)!, settings.ToJson());
         Assert.Equal(
-            ["cutoff", "planningEnd", "depot", "bigParcels", "bigM3", "maxRouteKm", "maxDetourKm", "maxDetourBigKm", "costPerKm", "carriers", "company", "smallByZone"],
+            ["cutoff", "planningEnd", "depot", "rotation", "bigParcels", "bigM3", "maxRouteKm", "maxDetourKm", "maxDetourBigKm", "costPerKm", "carriers", "company", "smallByZone"],
             settings.ToJson().Select(p => p.Key));
         Assert.Equal("București", settings.Depot.Name);
         Assert.Equal("curier", settings.Rules.SmallCarrierFor("dobrogea").Id);

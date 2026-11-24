@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Logistics.Domain.Settings.Transport;
+using Logistics.Domain.Warehouse.Rotation;
 
 namespace Logistics.Domain.Settings;
 
@@ -17,6 +18,9 @@ namespace Logistics.Domain.Settings;
 /// <param name="Company">Firma.</param>
 public sealed record CompanySettings(string Cutoff, string PlanningEnd, Depot Depot, PlanningRules Rules, Company Company)
 {
+    /// <summary>Regula de rotație a stocului pentru produsele fără una pe fișă.</summary>
+    public RotationRule Rotation { get; init; } = StockRotation.Default;
+
     private static readonly SettingsDocument Implicit = new();
 
     /// <summary>Valorile implicite (până se salvează ceva din Setări).</summary>
@@ -36,7 +40,10 @@ public sealed record CompanySettings(string Cutoff, string PlanningEnd, Depot De
             CostPerKm: document.CostPerKm ?? Implicit.CostPerKm!.Value,
             Carriers: new Carriers(document.Carriers.Select(c => c.ToCarrier())),
             SmallByZone: new ReadOnlyDictionary<string, string>(new Dictionary<string, string>(document.SmallByZone))),
-        Company: document.Company);
+        Company: document.Company)
+    {
+        Rotation = StockRotation.Find(document.Rotation) ?? StockRotation.Default,
+    };
 
     /// <summary>[început, sfârșit) pentru planul zilei: de ieri la ora limită până în ziua aceea la ora limită.</summary>
     public (DateTime From, DateTime To) WindowFor(DateOnly day)
@@ -55,6 +62,7 @@ public sealed record CompanySettings(string Cutoff, string PlanningEnd, Depot De
         Cutoff = Cutoff,
         PlanningEnd = PlanningEnd,
         Depot = Depot.Name,
+        Rotation = Rotation.Key,
         BigParcels = Rules.BigParcels,
         BigM3 = Rules.BigM3,
         MaxRouteKm = Rules.MaxRouteKm,

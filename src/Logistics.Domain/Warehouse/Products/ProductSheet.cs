@@ -1,4 +1,5 @@
 using Logistics.Domain.Shared;
+using Logistics.Domain.Warehouse.Rotation;
 
 namespace Logistics.Domain.Warehouse.Products;
 
@@ -6,7 +7,8 @@ namespace Logistics.Domain.Warehouse.Products;
 /// Fișa unui produs, pentru capacitatea locațiilor: cât ocupă o bucată (lungime, lățime, înălțime,
 /// în mm), cât cântărește (kg) și câte bucăți intră pe un palet. Fiecare e opțională: ce lipsește
 /// nu se socotește (un produs fără fișă încape oriunde, ca înainte). O completează omul sau
-/// importul din ERP (<see cref="ProductCsv"/>).
+/// importul din ERP (<see cref="ProductCsv"/>). Tot pe fișă stă regula de rotație a stocului
+/// produsului (FEFO, FIFO …, <see cref="StockRotation"/>); fără ea, cea implicită din Setări.
 /// </summary>
 /// <param name="Code">Codul produsului (ca în stoc și pe avize).</param>
 /// <param name="Name">Denumirea.</param>
@@ -18,6 +20,7 @@ namespace Logistics.Domain.Warehouse.Products;
 /// <param name="PerPallet">Câte bucăți intră pe un palet.</param>
 /// <param name="UpdatedAt">Când s-a schimbat fișa ultima oară.</param>
 /// <param name="UpdatedBy">Cine a schimbat-o.</param>
+/// <param name="Rotation">Cheia regulii de rotație (<see cref="StockRotation"/>); null: cea implicită.</param>
 public sealed record ProductSheet(
     string Code,
     string Name,
@@ -28,7 +31,8 @@ public sealed record ProductSheet(
     decimal? Weight = null,
     int? PerPallet = null,
     DateTimeOffset? UpdatedAt = null,
-    string? UpdatedBy = null)
+    string? UpdatedBy = null,
+    string? Rotation = null)
 {
     public const int CodeMaxLength = 40;
 
@@ -53,6 +57,9 @@ public sealed record ProductSheet(
 
     /// <summary>Are tot: laturile, greutatea și bucățile pe palet.</summary>
     public bool IsComplete => Volume is not null && PerPallet is not null && Weight is not null;
+
+    /// <summary>Regula de rotație a fișei; null: cea implicită (sau o cheie pe care n-o știe nimeni, vezi <see cref="Problems"/>).</summary>
+    public RotationRule? RotationRule => StockRotation.Find(Rotation);
 
     /// <summary>„1.200 × 800 × 600 mm”, sau null dacă lipsește o latură.</summary>
     public string? SizeText => Length is { } l && Width is { } w && Height is { } h
@@ -97,6 +104,10 @@ public sealed record ProductSheet(
         if (PerPallet is < 1 or > MaxPerPallet)
         {
             problems.Add($"Pe un palet intră între 1 și {RomanianFormat.Count(MaxPerPallet)} de bucăți.");
+        }
+        if (Rotation is not null && RotationRule is null)
+        {
+            problems.Add($"Regula de rotație „{Rotation}” nu există (una dintre: {StockRotation.Keys}).");
         }
 
         return problems;

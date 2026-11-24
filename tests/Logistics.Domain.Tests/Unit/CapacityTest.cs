@@ -1,9 +1,11 @@
 using Logistics.Domain.History;
 using Logistics.Domain.Inbound;
+using Logistics.Domain.Settings;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
 using Logistics.Domain.Warehouse.Layout;
 using Logistics.Domain.Warehouse.Products;
+using Logistics.Domain.Warehouse.Rotation;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
 using RackType = Logistics.Domain.Warehouse.Layout.Rack;
@@ -37,7 +39,7 @@ public sealed class CapacityTest : IAsyncLifetime
         var clock = TestClock.At(Now.DateTime);
         var user = new FixedUser(new Actor(9, "Ana Test"));
         var log = new HistoryLog(history, clock, user);
-        service = new WarehouseService(warehouse, layouts, products, new InMemoryPicks(), new InMemoryUnitOfWork(), log, clock, user);
+        service = new WarehouseService(warehouse, layouts, products, new InMemoryPicks(), new RotationPolicy(products, new SettingsStore(new InMemorySettings()), layouts), new InMemoryUnitOfWork(), log, clock, user);
         sheets = new ProductService(products, warehouse, new InMemoryUnitOfWork(), log, clock, user);
 
         // A: paletizare, coloanele de 1,8 și 2,7 m, 1.000 kg pe locație (600 la nivelul 2);
@@ -189,7 +191,7 @@ public sealed class CapacityTest : IAsyncLifetime
 
         var wrong = await Assert.ThrowsAsync<InvalidProductException>(() => sheets.ImportAsync("cod;greutate_kg\nX;abc\n;1\nX;2"));
         Assert.Equal(["Rândul 2: „abc” la greutate nu e un număr (zecimalele cu virgulă).", "Rândul 3: lipsește codul.", "Rândul 4: codul X apare de două ori."], wrong.Errors);
-        Assert.Equal("Antetul nu are coloana „cod” (cod;denumire;um;lungime_mm;latime_mm;inaltime_mm;greutate_kg;buc_pe_palet).", (await Assert.ThrowsAsync<InvalidProductException>(() => sheets.ImportAsync("produs;greutate\nX;1"))).Errors[0]);
+        Assert.Equal("Antetul nu are coloana „cod” (cod;denumire;um;lungime_mm;latime_mm;inaltime_mm;greutate_kg;buc_pe_palet;rotatie).", (await Assert.ThrowsAsync<InvalidProductException>(() => sheets.ImportAsync("produs;greutate\nX;1"))).Errors[0]);
         Assert.Equal(2, history.All.Count(e => e.Action == HistoryAction.ProductsImported));
         Assert.Equal("2 fișe · 2 produse noi", history.All.First(e => e.Action == HistoryAction.ProductsImported).Description());
     }
@@ -199,7 +201,7 @@ public sealed class CapacityTest : IAsyncLifetime
     {
         var csv = ProductCsv.Write([Sku1 with { Weight = 10.5m }, new ProductSheet("X;1", "A \"bun\"", "KG")]);
 
-        Assert.Equal("cod;denumire;um;lungime_mm;latime_mm;inaltime_mm;greutate_kg;buc_pe_palet\r\nSKU-1;Tricouri;BUC;300;200;150;10,5;40\r\n\"X;1\";\"A \"\"bun\"\"\";KG;;;;;\r\n", csv);
+        Assert.Equal("cod;denumire;um;lungime_mm;latime_mm;inaltime_mm;greutate_kg;buc_pe_palet;rotatie\r\nSKU-1;Tricouri;BUC;300;200;150;10,5;40;\r\n\"X;1\";\"A \"\"bun\"\"\";KG;;;;;;\r\n", csv);
         var (rows, errors) = ProductCsv.Read(csv);
         Assert.Empty(errors);
         Assert.Equal([new ProductRow(2, "SKU-1", "Tricouri", "BUC", 300, 200, 150, 10.5m, 40), new ProductRow(3, "X;1", "A \"bun\"", "KG", null, null, null, null, null)], rows);

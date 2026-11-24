@@ -10,6 +10,7 @@ using Logistics.Domain.Warehouse;
 using Logistics.Domain.Warehouse.Counts;
 using Logistics.Domain.Warehouse.Layout;
 using Logistics.Domain.Warehouse.Products;
+using Logistics.Domain.Warehouse.Rotation;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Logistics.Domain;
@@ -31,6 +32,7 @@ public static class DomainServices
             services.AddSingleton(InboundRules.Defaults);
             services.AddScoped<InboundService>();
 
+            services.AddScoped<RotationPolicy>(); // regula de rotație a stocului a fiecărui produs (FEFO, FIFO …)
             services.AddScoped<WarehouseService>();
             services.AddScoped<PickingService>();
             services.AddScoped<LocationLabels>();

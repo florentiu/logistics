@@ -1,8 +1,10 @@
 using System.Globalization;
 using Logistics.Domain.History;
+using Logistics.Domain.Settings;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
 using Logistics.Domain.Warehouse.Counts;
+using Logistics.Domain.Warehouse.Rotation;
 using Logistics.Tests.Support;
 using Logistics.Tests.Support.InMemory;
 
@@ -28,7 +30,7 @@ public sealed class StockCountTest : IAsyncLifetime
         var clock = TestClock.At(new DateTime(2026, 11, 24, 9, 0, 0));
         var user = new FixedUser(new Actor(9, "Ana Test"));
         var log = new HistoryLog(history, clock, user);
-        stock = new WarehouseService(warehouse, new InMemoryLayouts(), new InMemoryProducts(), picks, new InMemoryUnitOfWork(), log, clock, user);
+        stock = new WarehouseService(warehouse, new InMemoryLayouts(), new InMemoryProducts(), picks, new RotationPolicy(new InMemoryProducts(), new SettingsStore(new InMemorySettings()), new InMemoryLayouts()), new InMemoryUnitOfWork(), log, clock, user);
         service = new StockCountService(counts, warehouse, picks, stock, new InMemoryUnitOfWork(), log, clock, user);
     }
 

@@ -2,8 +2,8 @@
 @using Logistics.Web.Warehouse
 @model Logistics.Web.Warehouse.ProductsPage
 @* Produsele și fișele lor: laturile unei bucăți, greutatea și câte intră pe un palet, din care se
-   socotește cât încape pe o locație. Fișa se schimbă din fereastră, multe deodată prin CSV
-   (Assets/pages/products.js, cu ProductsApiController). *@
+   socotește cât încape pe o locație, și regula de rotație a stocului (FEFO, FIFO …). Fișa se
+   schimbă din fereastră, multe deodată prin CSV (Assets/pages/products.js, cu ProductsApiController). *@
 @{
     var summary = Model.Found == Model.Total
         ? $"{RomanianFormat.Count(Model.Total)} produse"
@@ -14,7 +14,7 @@
   <a class="btn btn-sm btn-outline-secondary" href="@Url.Content("~/warehouse/products.csv")" download title="Toate produsele, de completat în Excel și de importat înapoi">Exportă CSV</a>
   <button type="button" class="btn btn-sm btn-primary" data-action="import" aria-haspopup="dialog">Importă CSV</button>
 }
-<div class="products-page list-page" data-module="products">
+<div class="products-page list-page" data-module="products" data-rotations="@ProductsPage.RotationsJson" data-default-rotation="@Model.Default.Key">
   <section class="list-panel app-card" aria-label="Lista produselor">
     <form method="get" action="@productsUrl" class="list-filters list-filters-inline" data-ref="filters" aria-label="Filtre pentru produse">
       <div class="list-filter list-search">
@@ -43,6 +43,7 @@
             <th scope="col" class="d-none d-md-table-cell">O bucată</th>
             <th scope="col" class="num d-none d-md-table-cell">Greutate</th>
             <th scope="col" class="num d-none d-md-table-cell">Pe palet</th>
+            <th scope="col" class="d-none d-lg-table-cell" title="Din ce lot și de pe ce raft se culege întâi">Rotație</th>
             <th scope="col" class="num d-none d-sm-table-cell">În stoc</th>
             <th scope="col" class="list-row-actions"><span class="visually-hidden">Acțiuni</span></th>
           </tr>
@@ -63,6 +64,15 @@
               <td class="d-none d-md-table-cell">@(sheet.SizeText ?? "—")</td>
               <td class="num d-none d-md-table-cell">@(sheet.Weight is { } kg ? $"{RomanianFormat.Quantity(kg)} kg" : "—")</td>
               <td class="num d-none d-md-table-cell">@(sheet.PerPallet is { } per ? RomanianFormat.Count(per) : "—")</td>
+              @{ var (rule, own) = Model.RotationOf(sheet); }
+              <td class="d-none d-lg-table-cell" title="@rule.Title">@if (own)
+                {
+                  <span class="status-chip is-accent"><span class="statusbar-dot" aria-hidden="true"></span>@rule.Label</span>
+                }
+                else
+                {
+                  <span class="cell-muted">@rule.Label (implicit)</span>
+                }</td>
               <td class="num d-none d-sm-table-cell">@(entry.InStock > 0 ? RomanianFormat.Quantity(entry.InStock) : "—")</td>
               <td class="list-row-actions">
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-action="edit" aria-haspopup="dialog" aria-label="@($"Fișa produsului {sheet.Name} ({sheet.Code})")">Fișa</button>
@@ -71,7 +81,7 @@
           }
           @if (Model.Products.Count == 0)
           {
-            <tr><td colspan="7" class="list-empty text-center cell-muted py-4">
+            <tr><td colspan="8" class="list-empty text-center cell-muted py-4">
               @(Model.Total == 0
                 ? "Niciun produs încă: apar aici cele din stoc și cele importate din CSV."
                 : "Niciun produs pentru filtrele alese.")

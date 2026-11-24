@@ -64,7 +64,7 @@ public sealed class CapacityTest(TestDatabase database) : IAsyncLifetime
 
         var sheet = await browser.JsonAsync(HttpMethod.Put, "/api/products/SKU-1", new JsonObject { ["length"] = 300, ["width"] = 200, ["height"] = 150, ["weight"] = 10, ["perPallet"] = 40 });
         Assert.Equal(
-            """{"code":"SKU-1","name":"Tricouri din bumbac","unit":"BUC","length":300,"width":200,"height":150,"weight":10,"perPallet":40,"summary":"300 × 200 × 150 mm · 10 kg · 40 pe palet"}""",
+            """{"code":"SKU-1","name":"Tricouri din bumbac","unit":"BUC","length":300,"width":200,"height":150,"weight":10,"perPallet":40,"rotation":null,"summary":"300 × 200 × 150 mm · 10 kg · 40 pe palet"}""",
             sheet.Body!["product"]!.ToJsonString(new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
         var wrong = await browser.JsonAsync(HttpMethod.Put, "/api/products/SKU-1", new JsonObject { ["perPallet"] = 0 });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, wrong.Status);
@@ -84,7 +84,7 @@ public sealed class CapacityTest(TestDatabase database) : IAsyncLifetime
         var bytes = await csv.Content.ReadAsByteArrayAsync();
         Assert.Equal([0xEF, 0xBB, 0xBF], bytes[..3]); // BOM, pentru Excel
         Assert.Equal(
-            "cod;denumire;um;lungime_mm;latime_mm;inaltime_mm;greutate_kg;buc_pe_palet\r\nNOU-1;Sosete;PER;;;;0,25;\r\nSKU-1;Tricouri din bumbac;BUC;300;200;150;10;40\r\n",
+            "cod;denumire;um;lungime_mm;latime_mm;inaltime_mm;greutate_kg;buc_pe_palet;rotatie\r\nNOU-1;Sosete;PER;;;;0,25;;\r\nSKU-1;Tricouri din bumbac;BUC;300;200;150;10;40;\r\n",
             System.Text.Encoding.UTF8.GetString(bytes[3..]));
         Assert.Equal(1, await database.QueryAsync(db => db.History.CountAsync(h => h.Action == "product.updated" && h.Subject == "SKU-1")));
     }

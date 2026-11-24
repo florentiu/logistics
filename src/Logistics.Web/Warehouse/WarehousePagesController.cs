@@ -3,6 +3,7 @@ using Logistics.Domain.Warehouse;
 using Logistics.Domain.Warehouse.Counts;
 using Logistics.Domain.Warehouse.Layout;
 using Logistics.Domain.Warehouse.Products;
+using Logistics.Domain.Warehouse.Rotation;
 using Logistics.Web.Accounts;
 using Logistics.Web.Http;
 using Logistics.Web.Shell;
@@ -33,11 +34,14 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
     /// locațiilor: <c>?q=</c> cod sau denumire, <c>?missing=1</c> doar cele fără măsuri.
     /// </summary>
     [HttpGet("warehouse/products")]
-    public async Task<IActionResult> ProductsAsync([FromServices] ProductService products, [FromQuery] string? q, [FromQuery] string? missing, CancellationToken cancellationToken)
+    public async Task<IActionResult> ProductsAsync([FromServices] ProductService products, [FromServices] RotationPolicy rotation, [FromQuery] string? q, [FromQuery] string? missing, CancellationToken cancellationToken)
     {
         ViewData["Title"] = "Produse";
 
-        return View("~/Views/Warehouse/Products.cshtml", ProductsPage.Of(await products.AllAsync(cancellationToken).ConfigureAwait(false), (q ?? "").Trim(), missing == "1"));
+        return View("~/Views/Warehouse/Products.cshtml", ProductsPage.Of(await products.AllAsync(cancellationToken).ConfigureAwait(false), (q ?? "").Trim(), missing == "1") with
+        {
+            Default = await rotation.DefaultAsync(cancellationToken).ConfigureAwait(false),
+        });
     }
 
     /// <summary>Toate produsele ca CSV (pentru Excel sau ERP), de completat și de importat înapoi.</summary>

@@ -1095,6 +1095,11 @@ namespace Logistics.Infrastructure.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("per_pallet");
 
+                    b.Property<string>("Rotation")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("rotation");
+
                     b.Property<string>("Unit")
                         .IsRequired()
                         .HasMaxLength(10)
