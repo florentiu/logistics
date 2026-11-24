@@ -17,6 +17,7 @@ import { createKit } from "../../src/Logistics.Web/Assets/three/warehouse/kit.js
 import { FORKLIFT, buildTimeline, floorGrid, planRoute, poseAt, stopTime } from "../../src/Logistics.Web/Assets/three/warehouse/route.js";
 import { arrowGeometry, pointerLift, pointerScale, pointerSpots } from "../../src/Logistics.Web/Assets/three/warehouse/pointers.js";
 import { createFly, flySpeed } from "../../src/Logistics.Web/Assets/three/warehouse/fly.js";
+import { createGoodsHighlight, goodsBoxes } from "../../src/Logistics.Web/Assets/three/warehouse/highlight.js";
 import * as THREE from "three";
 
 const fixture = JSON.parse(readFileSync(new URL("../Support/fixtures/warehouse-layout.json", import.meta.url), "utf8"));
@@ -500,4 +501,32 @@ test("zborul peste depozit: WASD pe direcția camerei, la aceeași înălțime, 
   run(1);
   assert.deepEqual(controls.target.toArray(), before.toArray());
   fly.dispose();
+});
+
+test("marfa scoasă în evidență: cutiile cu paleții lor, cât e ocupat, cu un strat puțin mai mare", () => {
+  const layout = normalizeLayout(hall(rack("A")));
+  const { byCode } = layoutSlots(layout);
+  const slot = byCode.get("A-02-1"); // coloană de 1,8 m: doi paleți
+  const boxes = goodsBoxes(slot);
+  assert.equal(boxes.length, 2);
+  assert.equal(boxes[0].w, 0.8); // lat cât paletul (cutia e mai îngustă)
+  assert.ok(Math.abs(boxes[0].y - boxes[0].h / 2) < 1e-9, "de la grindă în sus, cu paletul");
+  assert.equal(goodsBoxes(slot, 0.5).length, 1); // pe jumătate: un palet
+
+  const glow = createGoodsHighlight({ color: 0x0284c7, opacity: 0.2, pulse: 0.3, xray: true });
+  glow.show(slot, null);
+  assert.equal(glow.visible, true);
+  const [shell, lines] = glow.group.children;
+  assert.equal(shell.count, 2);
+  assert.equal(lines.material.depthTest, false); // conturul alesei se vede și prin rafturi
+  const box = new THREE.Box3().setFromObject(shell);
+  assert.ok(box.min.y < slot.y && box.max.y > slot.y + boxes[0].h, "acoperă marfa, cu paletul");
+  const before = shell.material.opacity;
+  glow.update(0.4); // pulsează
+  assert.notEqual(shell.material.opacity, before);
+  glow.show(slot, null); // același loc: nu se reface
+  assert.equal(glow.group.children[0], shell);
+  glow.hide();
+  assert.equal(glow.visible, false);
+  glow.dispose();
 });

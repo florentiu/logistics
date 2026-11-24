@@ -16,6 +16,7 @@ import { createWalk } from "./walk.js";
 import { createWalkLabels } from "./walk-labels.js";
 import { createPointers, pointerSpots } from "./pointers.js";
 import { createFly } from "./fly.js";
+import { createGoodsHighlight } from "./highlight.js";
 
 // Scena unui depozit, din configurația lui (layout.js): hala, zonele, rafturile, rampele și
 // echipamentele, cu stocul pe locații deasupra. Pagina îi dă documentul (setLayout), stocul
@@ -94,6 +95,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
         rig?.update(dt);
       }
       pointers.update(dt, camera);
+      chosenGoods.update(dt);
       if (walk && walk.active !== eyeLevel) atEyeLevel(walk.active);
       const inside = Boolean(walk?.active) && layers.structure;
       if (inside !== indoors) goIndoors(inside);
@@ -166,6 +168,14 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   const selection = outlineBox(COLORS.selection);
   const hover = outlineBox(COLORS.hover, 0.85);
   scene.add(stock.group, selection, hover);
+
+  // marfa de sub mouse și cea a locației alese, scoase în evidență (highlight.js); pe o locație
+  // goală, conturul ei (hover, selection)
+  const hoverGoods = createGoodsHighlight({ color: COLORS.hover, opacity: 0.26 });
+  const chosenGoods = createGoodsHighlight({ color: COLORS.selection, opacity: 0.22, pulse: 0.26, xray: true });
+  scene.add(hoverGoods.group, chosenGoods.group);
+  let fills = new Map(); // cod → ocuparea (1 = plină; null: nu se știe), doar locațiile cu marfă
+  let hovered = null;
 
   // săgețile roșii deasupra rafturilor cu ce s-a căutat (pointers.js)
   const pointers = createPointers();
@@ -313,6 +323,24 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     }
     const blocked = stockState.blocked.map((code) => byCode.get(code)).filter(Boolean);
     stock.set(occupied, blocked, filter);
+    fills = new Map(occupied.map(({ slot, fill }) => [slot.code, fill]));
+    // marfa s-a schimbat: și evidențierile
+    if (selected) select(selected);
+    hoverOn(hovered ? byCode.get(hovered) : null);
+  }
+
+  /** Sub mouse: marfa locației, dacă are; altfel conturul ei. Locația aleasă e deja în evidență. */
+  function hoverOn(slot) {
+    hovered = slot?.code ?? null;
+    const other = slot && slot.code !== selected;
+    if (other && fills.has(slot.code)) {
+      hoverGoods.show(slot, fills.get(slot.code));
+      hover.visible = false;
+    } else {
+      hoverGoods.hide();
+      if (other) wrapSlot(hover, slot);
+      else hover.visible = false;
+    }
   }
 
   /**
@@ -392,9 +420,15 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     selected = slot ? code : null;
     if (!slot) {
       selection.visible = false;
+      chosenGoods.hide();
+      hoverOn(hovered ? byCode.get(hovered) : null);
       return;
     }
     wrapSlot(selection, slot);
+    // cu marfă: marfa ei pulsează, cu conturul văzut și prin rafturi
+    if (fills.has(slot.code)) chosenGoods.show(slot, fills.get(slot.code));
+    else chosenGoods.hide();
+    hoverOn(hovered ? byCode.get(hovered) : null); // cea de sub mouse poate fi chiar ea, sau cea aleasă înainte
     if (focus) rig.focus(new THREE.Vector3(slot.x, slot.y + 0.4, slot.z));
   }
 
@@ -470,14 +504,13 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     pending = requestAnimationFrame(() => {
       pending = null;
       const hit = hitAt(event);
-      if (hit?.type === "location") wrapSlot(hover, hit.slot);
-      else hover.visible = false;
+      hoverOn(hit?.type === "location" ? hit.slot : null);
       element.style.cursor = hit ? "pointer" : "";
       onHover?.(hit);
     });
   };
   const onLeave = () => {
-    hover.visible = false;
+    hoverOn(null);
     element.style.cursor = "";
   };
   element.addEventListener("pointerdown", onDown);
@@ -576,6 +609,8 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
       walk.dispose();
       walkLabels.dispose();
       pointers.dispose();
+      hoverGoods.dispose();
+      chosenGoods.dispose();
       fly?.dispose();
       tickers.clear();
       rig.dispose();

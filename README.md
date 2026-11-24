@@ -500,7 +500,10 @@ pentru Comenzi).
     umbra ei pe raft; de departe e mai mare, dar nu trece de acoperiș; `pointers.js`); cu o
     singură locație găsită, camera merge la ea. Unghiuri (ansamblu, plan, rafturi, rampe) și straturi (hala, etichetele, ocuparea
     pe rânduri, activitatea: culegerile din ultimele 30 de zile pe rânduri, cu cele mai folosite
-    rânduri în panou). Un clic pe raft îl alege: alături, unde e, clasa rândului, ce e în el și
+    rânduri în panou). Sub mouse, o locație goală își arată conturul (unde ar sta marfa), iar una
+    cu marfă își colorează marfa (cutiile cu paleții lor) în albastru deschis; locația aleasă are
+    marfa într-un albastru care pulsează, cu conturul văzut și prin rafturi (`highlight.js`). Un
+    clic pe raft îl alege: alături, unde e, clasa rândului, ce e în el și
     blocarea sau deblocarea, din aceeași fereastră ca harta; fără o locație aleasă, depozitul pe
     scurt (ocuparea, clasele de marfă, ce s-a găsit). După o blocare, camera și locația aleasă
     rămân. Datele vin în pagină (`Warehouse/LocationsScene`); three.js se încarcă doar aici

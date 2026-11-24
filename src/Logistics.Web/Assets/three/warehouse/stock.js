@@ -55,7 +55,7 @@ function edgesFor(matrices, material) {
  * Cât din locație se vede plin, după ocupare (1 = plină; null: nu se știe, se vede plină): din
  * mai multe piese (colete, paleți la sol), atâtea câte sunt ocupate; dintr-una, mai joasă.
  */
-function filled(pieces, fill) {
+export function filled(pieces, fill) {
   if (fill == null) return pieces;
   const ratio = Math.min(1, Math.max(0, fill));
   if (pieces.length > 1) return pieces.slice(0, Math.max(1, Math.ceil(pieces.length * ratio - 1e-9)));

@@ -1,0 +1,108 @@
+import * as THREE from "three";
+import { loadPieces } from "./layout.js";
+import { filled } from "./stock.js";
+
+// Marfa unei locații scoasă în evidență: un strat colorat, puțin mai mare decât cutiile (cu paleții
+// lor), și conturul lor. La hover, un albastru deschis; la locația aleasă, un albastru care pulsează,
+// cu conturul văzut și prin rafturi. Pe o locație goală nu e marfă: acolo rămâne conturul locației
+// (view.js).
+
+const unit = new THREE.BoxGeometry(1, 1, 1);
+const unitEdges = new THREE.EdgesGeometry(unit, 15);
+const PAD = 0.05; // m peste cutie, pe fiecare latură
+const PULSE = 1.6; // s
+const _matrix = new THREE.Matrix4();
+const _place = new THREE.Matrix4();
+const _piece = new THREE.Matrix4();
+const _up = new THREE.Vector3(0, 1, 0);
+const _v = new THREE.Vector3();
+
+/**
+ * Cutiile dintr-o locație, cum se văd în stoc (după ocupare, cu paleții lor): [{ x, y, z, w, h, d }]
+ * în sistemul locației (m; y = mijlocul cutiei, de la grindă în sus).
+ */
+export function goodsBoxes(slot, fill = null) {
+  return filled(loadPieces(slot), fill).map((piece) => {
+    const top = piece.y + piece.h;
+    return { x: piece.x, y: top / 2, z: piece.z, w: Math.max(piece.w, piece.pallet?.w ?? 0), h: top, d: Math.max(piece.d, piece.pallet?.d ?? 0) };
+  });
+}
+
+/**
+ * @param {{ color: number, opacity?: number, pulse?: number, xray?: boolean }} style culoarea, cât de
+ *        acoperitor e stratul, cât pulsează (0: deloc) și dacă conturul se vede prin rafturi
+ */
+export function createGoodsHighlight({ color, opacity = 0.3, pulse = 0, xray = false }) {
+  const group = new THREE.Group();
+  group.visible = false;
+  const shellMaterial = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, toneMapped: false });
+  const lineMaterial = new THREE.LineBasicMaterial({ color, depthTest: !xray, toneMapped: false });
+  let shell = null;
+  let lines = null;
+  let time = 0;
+  let shown = null; // codul locației și ocuparea, ca să nu se refacă la fiecare mișcare a mouse-ului
+
+  function clear() {
+    shell?.removeFromParent();
+    shell?.dispose();
+    lines?.removeFromParent();
+    lines?.geometry.dispose();
+    shell = null;
+    lines = null;
+  }
+
+  return {
+    group,
+    /** Marfa locației (cu ocuparea ei: 1 = plină; null: plină). */
+    show(slot, fill = null) {
+      const key = `${slot.code}:${fill}`;
+      group.visible = true;
+      if (shown === key) return;
+      shown = key;
+      clear();
+      const boxes = goodsBoxes(slot, fill);
+      _place.makeRotationAxis(_up, slot.angle).setPosition(slot.x, slot.y, slot.z);
+      const matrices = boxes.map((b) => _matrix.multiplyMatrices(_place, _piece.makeTranslation(b.x, b.y, b.z)).multiply(new THREE.Matrix4().makeScale(b.w + PAD * 2, b.h + PAD, b.d + PAD * 2)).clone());
+
+      shell = new THREE.InstancedMesh(unit, shellMaterial, boxes.length);
+      matrices.forEach((m, i) => shell.setMatrixAt(i, m));
+      shell.renderOrder = 9;
+      shell.computeBoundingSphere();
+
+      const source = unitEdges.attributes.position;
+      const positions = new Float32Array(matrices.length * source.count * 3);
+      let offset = 0;
+      for (const m of matrices) {
+        for (let i = 0; i < source.count; i++) {
+          _v.fromBufferAttribute(source, i).applyMatrix4(m);
+          positions[offset++] = _v.x;
+          positions[offset++] = _v.y;
+          positions[offset++] = _v.z;
+        }
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      lines = new THREE.LineSegments(geometry, lineMaterial);
+      lines.renderOrder = 10;
+      group.add(shell, lines);
+    },
+    hide() {
+      group.visible = false;
+    },
+    get visible() {
+      return group.visible;
+    },
+    /** Pulsul (la fiecare cadru). */
+    update(dt) {
+      if (!pulse || !group.visible) return;
+      time += dt;
+      shellMaterial.opacity = opacity + pulse * (0.5 + 0.5 * Math.sin((time / PULSE) * Math.PI * 2));
+    },
+    dispose() {
+      clear();
+      group.removeFromParent();
+      shellMaterial.dispose();
+      lineMaterial.dispose();
+    },
+  };
+}
