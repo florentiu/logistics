@@ -491,7 +491,10 @@ pentru Comenzi).
     stânga/dreapta (sau Q/E) întorc, Shift aleargă, trasul cu mouse-ul (sau cu degetul) privește în
     jur, Esc iese (tastele sunt și în panoul de info). Nu se trece prin rafturi, stâlpi, echipamente sau pereți. Cu o locație aleasă,
     plimbarea pornește în culoar, în fața ei; clicul pe un raft alege locația și în plimbare. Pe
-    tabletă, mersul are butoane pe ecran. După o blocare, plimbarea continuă de unde era. Cu
+    tabletă, mersul are butoane pe ecran. După o blocare, plimbarea continuă de unde era. Cu stratul
+    „Hala” pornit, în plimbare hala e închisă (`hall-shell.js`): pereți din panouri pe soclu de
+    beton, cu golurile ușilor de la rampe, acoperișul peste ferme și lămpi atârnate cam la 6 m una
+    de alta (nu deasupra rafturilor prea înalte), cu lumina lor, albă, de sus. Cu
     etichetele pornite, în plimbare ele sunt la nivelul omului: codul fiecărei locații din jur (cam
     9 m) pe grinda ei, fix pe fața raftului, ca etichetele adevărate (nu se întorc după om;
     `walk-labels.js`), iar plăcuțele rândurilor coborâte la ochi.

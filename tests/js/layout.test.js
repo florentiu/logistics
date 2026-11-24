@@ -12,6 +12,8 @@ import {
 import { RACK_TYPES, rackTypes } from "../../src/Logistics.Web/Assets/three/warehouse/rack-types.js";
 import { EYE, createWalk, walkObstacles } from "../../src/Logistics.Web/Assets/three/warehouse/walk.js";
 import { labelPoint, nearbySlots } from "../../src/Logistics.Web/Assets/three/warehouse/walk-labels.js";
+import { createHallShell, lampSpots, solidSpans, wallOpenings } from "../../src/Logistics.Web/Assets/three/warehouse/hall-shell.js";
+import { createKit } from "../../src/Logistics.Web/Assets/three/warehouse/kit.js";
 import * as THREE from "three";
 
 const fixture = JSON.parse(readFileSync(new URL("../Support/fixtures/warehouse-layout.json", import.meta.url), "utf8"));
@@ -305,4 +307,30 @@ test("etichetele de plimbare: fixe pe fața raftului, pe grinda locației, doar 
   const near = nearbySlots(slots, 5.7, 2.5, { radius: 2 });
   assert.ok(near.length > 0 && near.every((slot) => slot.row === "A"));
   assert.equal(nearbySlots(slots, 5.7, 2.5, { radius: 50, max: 3 }).length, 3);
+});
+
+test("hala închisă din plimbare: pereții cu golurile rampelor, lămpile deasupra culoarelor", () => {
+  const docks = [
+    { id: "d1", number: 1, wall: "E", offset: 5_000, width: 3_500 },
+    { id: "d2", number: 2, wall: "N", offset: 10_000, width: 3_000 },
+  ];
+  const layout = normalizeLayout({ ...hall(rack("A", { z: 3_000, height: 7_000 })), docks });
+  const openings = wallOpenings(layout);
+  assert.deepEqual(openings.E, [{ from: 3.25, to: 6.75, height: 4.4 }]); // ușa, cât pentru un camion
+  assert.deepEqual([openings.N.length, openings.S.length, openings.W.length], [1, 0, 0]);
+  assert.deepEqual(solidSpans(0, 20, openings.E), [{ from: 0, to: 3.25 }, { from: 6.75, to: 20 }]);
+  // golurile care se suprapun sau ies din perete
+  assert.deepEqual(solidSpans(0, 10, [{ from: -1, to: 2 }, { from: 1, to: 4 }, { from: 9, to: 12 }]), [{ from: 4, to: 9 }]);
+
+  // un caroiaj de 6 m sub acoperiș; deasupra raftului de 7 m (sub lampa de la 7,2 m) nu e loc
+  const { y, spots } = lampSpots(layout);
+  assert.equal(y, 7.2);
+  assert.equal(spots.length, 14);
+  assert.ok(!spots.some((spot) => spot.x === 3 && spot.z < 4));
+  assert.equal(lampSpots(normalizeLayout(hall(rack("A", { z: 3_000 })))).spots.length, 15);
+
+  const kit = createKit();
+  const box = new THREE.Box3().setFromObject(createHallShell(kit, layout));
+  assert.ok(box.min.x < 0 && box.min.z < 0 && box.max.x > 30 && box.max.z > 20 && box.max.y > 8.4, "închide hala, cu acoperișul peste ferme");
+  kit.dispose();
 });

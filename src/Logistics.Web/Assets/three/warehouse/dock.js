@@ -10,6 +10,9 @@ import { MM, dockFrame } from "./layout.js";
 
 export const TRUCK_OFFSET = 0.3;
 
+/** Înălțimea ușii rampei (m): cât pentru un camion, dar sub ferme. */
+export const doorHeight = (building) => Math.min(4.4, building.height * MM - 0.6);
+
 /**
  * @param {ReturnType<import("./kit.js").createKit>} kit
  * @param {import("./layout.js").Dock} dock
@@ -17,7 +20,7 @@ export const TRUCK_OFFSET = 0.3;
  */
 export function createDock(kit, dock, building) {
   const W = dock.width * MM;
-  const H = Math.min(4.4, building.height * MM - 0.6);
+  const H = doorHeight(building);
   const yellow = kit.material(COLORS.accentYellow);
 
   const structure = new THREE.Group();

@@ -5,6 +5,7 @@ import { COLORS, hexColor } from "./palette.js";
 import { MM, layoutBounds, layoutSlots, normalizeLayout, piecesBounds, rackFrame, rackLength, rackToWorld, dockFrame } from "./layout.js";
 import { createGround, createZones } from "./floor.js";
 import { createHallFloor, createHallStructure } from "./hall.js";
+import { createHallShell } from "./hall-shell.js";
 import { createRack } from "./rack.js";
 import { TRUCK_OFFSET, createDock } from "./dock.js";
 import { createTruck } from "./truck.js";
@@ -88,6 +89,8 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
         rig?.update(dt);
       }
       if (walk && walk.active !== eyeLevel) atEyeLevel(walk.active);
+      const inside = Boolean(walk?.active) && layers.structure;
+      if (inside !== indoors) goIndoors(inside);
       for (const tick of tickers) tick(dt);
     },
   });
@@ -115,13 +118,38 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
   controls.dampingFactor = 0.06;
   controls.maxPolarAngle = Math.PI / 2 - 0.02;
 
-  // lumina de studio: cerul, soarele cu umbre și o lumină rece din partea opusă
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xdbeafe, 1.08));
+  // lumina de studio: cerul, soarele cu umbre și o lumină rece din partea opusă. În plimbare, hala e
+  // închisă (pereți, acoperiș, lămpi: hall-shell.js) și lumina e a lămpilor: albă, de sus, cu
+  // umbrele drept sub rafturi, iar podeaua de beton o întoarce, gri.
+  const sky = new THREE.HemisphereLight(0xffffff, 0xdbeafe, 1.08);
   const sun = new THREE.DirectionalLight(0xffffff, 0.9);
   sun.castShadow = true;
   sun.shadow.bias = -0.0006;
   const fill = new THREE.DirectionalLight(0xe0f2fe, 0.35);
-  scene.add(sun, sun.target, fill, fill.target, root);
+  scene.add(sky, sun, sun.target, fill, fill.target, root);
+  const LIGHTS = {
+    outdoors: { sky: 0xffffff, ground: 0xdbeafe, skyIntensity: 1.08, sun: new THREE.Vector3(-15, 36, 25).normalize(), sunIntensity: 0.9, fill: 0.35 },
+    indoors: { sky: 0xfff8ef, ground: 0xc9ced6, skyIntensity: 2.1, sun: new THREE.Vector3(-0.22, 1, 0.16).normalize(), sunIntensity: 1.1, fill: 0.25 },
+  };
+  let indoors = false;
+  const lit = { cx: 0, cz: 0, radius: 10 };
+
+  /** Lumina după loc: afară (ansamblul) sau înăuntru (plimbarea). */
+  function aimLights() {
+    const look = indoors ? LIGHTS.indoors : LIGHTS.outdoors;
+    sky.color.set(look.sky);
+    sky.groundColor.set(look.ground);
+    sky.intensity = look.skyIntensity;
+    sun.intensity = look.sunIntensity;
+    fill.intensity = look.fill;
+    sun.position.set(lit.cx, 0, lit.cz).addScaledVector(look.sun, lit.radius * 1.7);
+  }
+
+  function goIndoors(on) {
+    indoors = on;
+    if (parts?.shell) parts.shell.visible = on;
+    aimLights();
+  }
 
   const stock = createStockLayer();
   const selection = outlineBox(COLORS.selection);
@@ -136,8 +164,9 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
     const cx = (bounds.minX + bounds.maxX) / 2;
     const cz = (bounds.minZ + bounds.maxZ) / 2;
     const radius = Math.max(10, Math.hypot(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ) / 2);
+    Object.assign(lit, { cx, cz, radius });
     sun.target.position.set(cx, 0, cz);
-    sun.position.set(cx, 0, cz).addScaledVector(new THREE.Vector3(-15, 36, 25).normalize(), radius * 1.7);
+    aimLights();
     const shadow = sun.shadow.camera;
     const reach = radius * 1.25;
     Object.assign(shadow, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: radius * 4 });
@@ -204,6 +233,9 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
     parts.structure = createHallStructure(kit, layout.building);
     parts.structure.visible = layers.structure;
     root.add(parts.structure);
+    parts.shell = createHallShell(kit, layout);
+    parts.shell.visible = indoors;
+    root.add(parts.shell);
 
     const zones = createZones(kit, layout.zones);
     root.add(zones.group);

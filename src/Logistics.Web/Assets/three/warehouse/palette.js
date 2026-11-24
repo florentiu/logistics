@@ -18,6 +18,10 @@ export const COLORS = {
   shelfPanel: 0xe5e7eb, // polițele raftului pentru colete
   floorMark: 0xeab308, // locurile de stivuire marcate pe podea
   hallSteel: 0xdbe3ee,
+  wallPanel: 0xe9edf2, // panourile pereților, în plimbare
+  wallPlinth: 0xc4cbd5, // soclul de beton de sub ele
+  roofPanel: 0xd3dae4,
+  lampBody: 0x475569,
 
   trailerWhite: 0xffffff,
   trailerFloor: 0xe2e8f0,
