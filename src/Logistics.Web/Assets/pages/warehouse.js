@@ -23,8 +23,10 @@ function rackDetails(items, blocked, reason, location = null, fill = "", ratio =
   ${fill ? html`<p class="rack-fill-text">${fill}</p>` : ""}`;
   if (items.length === 0) return html`${status}<p class="text-body-secondary">Niciun produs în raft.</p>`;
 
-  const rows = items.map(({ code, name, quantity, amount, unit }) => html`<li class="quantity-line">
-    <div class="quantity-product"><strong>${name}</strong><span class="quantity-meta mono">${code}</span></div>
+  // loturile produsului: numărul, data expirării (expirat în roșu, curând în galben) și cât
+  const lotLine = (lot) => html`<span class="${lot.state === "expired" ? "text-danger" : lot.state === "soon" ? "text-warning" : ""}">${lot.title} · ${lot.quantity}${lot.state === "expired" ? " · expirat" : ""}</span>`;
+  const rows = items.map(({ code, name, quantity, amount, unit, lots = [] }) => html`<li class="quantity-line">
+    <div class="quantity-product"><strong>${name}</strong><span class="quantity-meta mono">${code}</span>${lots.length ? html`<span class="quantity-meta rack-lots">${lots.map(lotLine)}</span>` : ""}</div>
     <span class="stock-quantity">${quantity} ${unit}</span>
     ${location ? html`<button type="button" class="btn btn-sm btn-outline-secondary" data-action="relocate" data-from="${location}"
       data-product="${code}" data-name="${name}" data-amount="${amount}" data-unit="${unit}" aria-haspopup="dialog" aria-label="Mută ${name} de pe ${location}">Mută</button>` : ""}

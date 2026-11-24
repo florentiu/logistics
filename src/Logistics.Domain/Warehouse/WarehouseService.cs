@@ -38,7 +38,7 @@ public sealed class WarehouseService(
 
     /// <summary>
     /// Recepția unei sosiri: marfa bună (primită, fără cea deteriorată) intră în zona de
-    /// recepție, toată sau deloc. Un produs al unui aviz intră o singură dată, oricâte ori s-ar
+    /// recepție, cu loturile ei (numărul și data expirării), toată sau deloc. Un produs al unui aviz intră o singură dată, oricâte ori s-ar
     /// cere. Pornită din recepția sosirii, face parte din unitatea ei de lucru.
     /// </summary>
     /// <returns>Câte produse au intrat.</returns>
@@ -50,14 +50,19 @@ public sealed class WarehouseService(
                 var count = 0;
                 foreach (var line in arrival.Lines)
                 {
-                    var good = (line.Received ?? 0) - line.Damaged;
+                    var good = line.Good;
                     if (good <= 0 || await warehouse.HasReceiptAsync(arrival.Number, line.Code, cancellationToken).ConfigureAwait(false))
                     {
                         continue;
                     }
-                    await warehouse.RecordAsync(new StockMove(
-                        arrival.ReceivedAt ?? clock.GetLocalNow(), MoveKind.Receipt, line.Code, line.Name, line.Unit, good,
-                        null, Location.ReceivingCode, arrival.Number, user.Actor.Name), cancellationToken).ConfigureAwait(false);
+                    // câte o intrare pe lot (fără loturi, una)
+                    IReadOnlyList<LineBatch> lots = line.Lots.Count > 0 ? line.Lots : [new LineBatch("", null, good)];
+                    foreach (var lot in lots)
+                    {
+                        await warehouse.RecordAsync(new StockMove(
+                            arrival.ReceivedAt ?? clock.GetLocalNow(), MoveKind.Receipt, line.Code, line.Name, line.Unit, lot.Quantity,
+                            null, Location.ReceivingCode, arrival.Number, user.Actor.Name, lot.Number, lot.Expires), cancellationToken).ConfigureAwait(false);
+                    }
                     count++;
                 }
 

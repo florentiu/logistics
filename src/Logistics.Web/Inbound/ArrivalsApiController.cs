@@ -39,7 +39,22 @@ public sealed class ArrivalsApiController(InboundService inbound) : Controller
             {
                 return Problem(detail: "Scrie cantitățile ca numere.", statusCode: StatusCodes.Status422UnprocessableEntity);
             }
-            counts[code] = new LineCount(received, count.Damaged ?? 0);
+            // loturile marfii bune (fără: marfa n-are lot); un singur lot fără cantitate e toată marfa bună
+            List<LineBatch> batches = [];
+            foreach (var batch in count.Batches ?? [])
+            {
+                DateOnly? expires = null;
+                if (!string.IsNullOrWhiteSpace(batch.Expires))
+                {
+                    if (!DateOnly.TryParseExact(batch.Expires, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var date))
+                    {
+                        return Problem(detail: "Scrie data expirării ca dată (zz.ll.aaaa).", statusCode: StatusCodes.Status422UnprocessableEntity);
+                    }
+                    expires = date;
+                }
+                batches.Add(new LineBatch(batch.Number ?? "", expires, batch.Quantity ?? 0));
+            }
+            counts[code] = new LineCount(received, count.Damaged ?? 0, batches.Count > 0 ? batches : null);
         }
 
         return await AttemptAsync(() => inbound.ReceiveAsync(id, counts, cancellationToken));
@@ -95,10 +110,13 @@ public sealed record CheckInRequest(string? Plate);
 /// <summary>Rampa la care trage camionul.</summary>
 public sealed record DockRequest(int? Dock);
 
-/// <summary>Ce s-a primit: cod produs → cât a venit și cât e deteriorat.</summary>
+/// <summary>Ce s-a primit: cod produs → cât a venit, cât e deteriorat și loturile marfii bune.</summary>
 public sealed record ReceiveRequest(IReadOnlyDictionary<string, LineCountRequest>? Lines);
 
-public sealed record LineCountRequest(decimal? Received, decimal? Damaged);
+public sealed record LineCountRequest(decimal? Received, decimal? Damaged, IReadOnlyList<BatchRequest>? Batches = null);
+
+/// <summary>Un lot: numărul (gol: fără), data expirării (aaaa-ll-zz; goală: nu expiră) și cât (lipsă la un singur lot: toată marfa bună).</summary>
+public sealed record BatchRequest(string? Number, string? Expires, decimal? Quantity);
 
 /// <summary>Cum s-au lămurit diferențele.</summary>
 public sealed record ResolveRequest(string? Note);

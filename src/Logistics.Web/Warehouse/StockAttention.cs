@@ -9,7 +9,7 @@ namespace Logistics.Web.Warehouse;
 /// care nu au stoc destul, listele de culegere rămase nefăcute, marfa care stă în zona de
 /// recepție de prea mult timp (ocupă spațiul de la rampe și nu se poate culege), comenzile fără
 /// listă, marfa de pe rânduri exclusive ale altei clase de marfă, locațiile cu mai mult decât
-/// încape în ele și locațiile blocate.
+/// încape în ele, loturile expirate sau care expiră curând și locațiile blocate.
 /// </summary>
 public sealed class StockAttention(
     WarehouseService service,
@@ -124,6 +124,33 @@ public sealed class StockAttention(
                     ? $"Ar fi {over[0].Value.Worst()}: mută o parte pe alt raft."
                     : $"{string.Join(", ", over.Take(5).Select(pair => $"{pair.Key} ({pair.Value.Percent}%)"))}{(over.Count > 5 ? " …" : "")}.",
                 over.Count == 1 ? $"warehouse/locations?view=3d&q={Uri.EscapeDataString(over[0].Key)}" : "warehouse/locations"));
+        }
+
+        // loturile expirate (nu se mai culeg) și cele care expiră curând
+        var today = DateOnly.FromDateTime(now.DateTime);
+        var lots = (await warehouse.LotsAsync(cancellationToken).ConfigureAwait(false)).Where(lot => lot.Expires is not null).OrderBy(lot => lot.Expires).ThenBy(lot => lot.Location, StringComparer.Ordinal).ToList();
+        var expired = lots.Where(lot => lot.IsExpired(today)).ToList();
+        if (expired.Count > 0)
+        {
+            var first = expired[0];
+            items.Add(new AttentionItem(
+                "warehouse.expired",
+                Severity.Warning,
+                expired.Count == 1 ? $"{first.ProductName} a expirat pe {Location.TitleOf(first.Location)}" : $"{expired.Count} loturi expirate în depozit",
+                expired.Count == 1
+                    ? $"{Lots.Title(first.Batch, first.Expires)} · {Logistics.Domain.Shared.RomanianFormat.Quantity(first.Quantity)} {first.Unit}. Nu se mai culege: mut-o deoparte (carantină) sau scoate-o la inventar."
+                    : $"{string.Join(", ", expired.Take(5).Select(lot => $"{lot.Location} ({lot.ProductCode})"))}{(expired.Count > 5 ? " …" : "")}. Nu se mai culeg.",
+                expired.Count == 1 ? $"warehouse/locations?q={Uri.EscapeDataString(first.Location)}" : "warehouse"));
+        }
+        var soon = lots.Where(lot => Lots.IsSoon(lot.Expires, today)).ToList();
+        if (soon.Count > 0)
+        {
+            items.Add(new AttentionItem(
+                "warehouse.expiring",
+                Severity.Info,
+                soon.Count == 1 ? $"{soon[0].ProductName} expiră pe {Lots.Date(soon[0].Expires!.Value)}" : $"{soon.Count} loturi expiră în {Lots.SoonDays} de zile",
+                $"{string.Join(", ", soon.Take(5).Select(lot => $"{lot.ProductCode} pe {lot.Location} ({Lots.Date(lot.Expires!.Value)})"))}{(soon.Count > 5 ? " …" : "")}.",
+                "warehouse"));
         }
 
         var blocked = (await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false)).Where(l => l.IsBlocked).ToList();

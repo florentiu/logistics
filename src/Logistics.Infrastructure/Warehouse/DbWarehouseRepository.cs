@@ -73,24 +73,43 @@ internal sealed class DbWarehouseRepository(LogisticsDbContext context) : IWareh
         ItemsAsync(Items(context.Stock.Where(lot => lot.Location == location)).OrderBy(item => item.ProductCode), cancellationToken);
 
     public Task<IReadOnlyList<StockItem>> StockOfAsync(string productCode, CancellationToken cancellationToken = default) =>
-        // cea mai veche marfă întâi
-        ItemsAsync(Items(context.Stock.Where(lot => lot.ProductCode == productCode)).OrderBy(item => item.Since).ThenBy(item => item.Location), cancellationToken);
+        // ce expiră întâi (fără dată la urmă), apoi cea mai veche marfă
+        ItemsAsync(
+            Items(context.Stock.Where(lot => lot.ProductCode == productCode))
+                .OrderBy(item => item.Expires == null).ThenBy(item => item.Expires).ThenBy(item => item.Since).ThenBy(item => item.Location),
+            cancellationToken);
+
+    public async Task<IReadOnlyList<StockLot>> LotsAsync(CancellationToken cancellationToken = default) =>
+        [.. (await Fefo(context.Stock).ToListAsync(cancellationToken).ConfigureAwait(false)).OrderBy(row => row.ProductCode, StringComparer.Ordinal).ThenBy(row => row.Location, StringComparer.Ordinal).Select(ToLot)];
+
+    public async Task<IReadOnlyList<StockLot>> LotsOfAsync(string productCode, CancellationToken cancellationToken = default) =>
+        [.. (await Fefo(context.Stock.Where(lot => lot.ProductCode == productCode)).ToListAsync(cancellationToken).ConfigureAwait(false)).Select(ToLot)];
 
     public Task RecordAsync(StockMove move, CancellationToken cancellationToken = default) =>
         context.WriteAsync(
             async () =>
             {
-                // o recepție aduce un lot nou, de acum; altfel marfa pleacă de undeva, cu loturile ei
+                // o recepție aduce un lot nou, de acum, cu lotul mișcării; altfel marfa pleacă de undeva, cu loturile ei
                 IReadOnlyList<Lot> lots = move.From is { } from
                     ? await TakeAsync(from, move, cancellationToken).ConfigureAwait(false)
-                    : [new Lot(move.At, move.Quantity)];
+                    : [new Lot(move.At, move.Batch, move.Expires, move.Quantity)];
                 if (move.To is { } to)
                 {
                     await PutAsync(to, move, lots, cancellationToken).ConfigureAwait(false);
                 }
-                context.StockMoves.Add(StockMoveRow.From(move));
+                // în registru, câte un rând pe lot
+                foreach (var group in lots.GroupBy(lot => (lot.Batch, lot.Expires)))
+                {
+                    context.StockMoves.Add(StockMoveRow.From(move with { Quantity = group.Sum(lot => lot.Quantity), Batch = group.Key.Batch, Expires = group.Key.Expires }));
+                }
             },
             cancellationToken);
+
+    /// <summary>Loturile în ordinea în care pleacă: ce expiră întâi (fără dată la urmă), apoi cea mai veche marfă.</summary>
+    private static IQueryable<StockRow> Fefo(IQueryable<StockRow> lots) =>
+        lots.OrderBy(lot => lot.Expires == null).ThenBy(lot => lot.Expires).ThenBy(lot => lot.Since).ThenBy(lot => lot.Location).ThenBy(lot => lot.Batch);
+
+    private static StockLot ToLot(StockRow row) => new(row.Location, row.ProductCode, row.ProductName, row.Unit, row.Batch, row.Expires, row.Quantity, row.Since);
 
     public Task<bool> HasReceiptAsync(string reference, string productCode, CancellationToken cancellationToken = default)
     {
@@ -152,32 +171,38 @@ internal sealed class DbWarehouseRepository(LogisticsDbContext context) : IWareh
             Unit = item.OrderByDescending(lot => lot.Since).Select(lot => lot.Unit).First(),
             Quantity = item.Sum(lot => lot.Quantity),
             Since = item.Min(lot => lot.Since),
+            Expires = item.Min(lot => lot.Expires),
         });
 
     private static async Task<IReadOnlyList<StockItem>> ItemsAsync(IQueryable<Item> items, CancellationToken cancellationToken) =>
-        [.. (await items.ToListAsync(cancellationToken).ConfigureAwait(false)).Select(item => new StockItem(item.Location, item.ProductCode, item.ProductName, item.Unit, item.Quantity, item.Since))];
+        [.. (await items.ToListAsync(cancellationToken).ConfigureAwait(false)).Select(item => new StockItem(item.Location, item.ProductCode, item.ProductName, item.Unit, item.Quantity, item.Since, item.Expires))];
 
     /// <summary>
-    /// Scoate cantitatea mișcării din locație, din loturile cele mai vechi întâi, și le dă înapoi:
-    /// cât s-a luat din fiecare, cu ora lui de recepție. Un lot golit dispare. Ce ar lăsa locația
+    /// Scoate cantitatea mișcării din locație, după FEFO (ce expiră întâi, apoi cea mai veche marfă;
+    /// o mișcare cu lot, doar din lotul ei; cu FreshOn, doar marfă neexpirată), și dă înapoi loturile:
+    /// cât s-a luat din fiecare, cu ora, numărul și data lui. Un lot golit dispare. Ce ar lăsa locația
     /// pe minus e refuzat: nu se scoate ce nu e.
     /// </summary>
     private async Task<List<Lot>> TakeAsync(string location, StockMove move, CancellationToken cancellationToken)
     {
-        var rows = await context.Stock.AsTracking()
-            .Where(lot => lot.Location == location && lot.ProductCode == move.ProductCode)
-            .OrderBy(lot => lot.Since)
-            .ToListAsync(cancellationToken).ConfigureAwait(false);
-        var available = rows.Sum(row => row.Quantity);
+        var query = context.Stock.AsTracking().Where(lot => lot.Location == location && lot.ProductCode == move.ProductCode);
+        if (move.HasLot)
+        {
+            query = query.Where(lot => lot.Batch == move.Batch && lot.Expires == move.Expires);
+        }
+        var rows = await Fefo(query).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var usable = move.FreshOn is { } today ? [.. rows.Where(row => !Lots.IsExpired(row.Expires, today))] : rows;
+        var available = usable.Sum(row => row.Quantity);
         if (available < move.Quantity)
         {
+            var what = move.HasLot ? $" din {Lots.Title(move.Batch, move.Expires)}" : usable.Count < rows.Count ? " neexpirate" : "";
             throw new InvalidStockMoveException(
-                $"Pe {location} sunt doar {RomanianFormat.Quantity(available)} {move.Unit} de {move.ProductName}: nu se pot scoate {RomanianFormat.Quantity(move.Quantity)}.");
+                $"Pe {location} sunt doar {RomanianFormat.Quantity(available)} {move.Unit} de {move.ProductName}{what}: nu se pot scoate {RomanianFormat.Quantity(move.Quantity)}.");
         }
 
         var taken = new List<Lot>();
         var need = move.Quantity;
-        foreach (var row in rows)
+        foreach (var row in usable)
         {
             if (need <= 0)
             {
@@ -192,7 +217,7 @@ internal sealed class DbWarehouseRepository(LogisticsDbContext context) : IWareh
             {
                 row.Quantity -= take;
             }
-            taken.Add(new Lot(row.Since, take));
+            taken.Add(new Lot(row.Since, row.Batch, row.Expires, take));
             need -= take;
         }
         await SaveStockAsync(location, move, cancellationToken).ConfigureAwait(false);
@@ -200,13 +225,13 @@ internal sealed class DbWarehouseRepository(LogisticsDbContext context) : IWareh
         return taken;
     }
 
-    /// <summary>Pune loturile în locație, fiecare cu ora lui de recepție: lângă un lot de aceeași oră se adună.</summary>
+    /// <summary>Pune loturile în locație, fiecare cu ora, numărul și data lui: lângă un lot la fel se adună.</summary>
     private async Task PutAsync(string location, StockMove move, IReadOnlyList<Lot> lots, CancellationToken cancellationToken)
     {
-        foreach (var (since, quantity) in lots.Where(lot => lot.Quantity > 0))
+        foreach (var (since, batch, expires, quantity) in lots.Where(lot => lot.Quantity > 0))
         {
             var present = await context.Stock.AsTracking()
-                .FirstOrDefaultAsync(lot => lot.Location == location && lot.ProductCode == move.ProductCode && lot.Since == since, cancellationToken)
+                .FirstOrDefaultAsync(lot => lot.Location == location && lot.ProductCode == move.ProductCode && lot.Since == since && lot.Batch == batch && lot.Expires == expires, cancellationToken)
                 .ConfigureAwait(false);
             if (present is null)
             {
@@ -218,6 +243,8 @@ internal sealed class DbWarehouseRepository(LogisticsDbContext context) : IWareh
                     Unit = move.Unit,
                     Quantity = quantity,
                     Since = since,
+                    Batch = batch,
+                    Expires = expires,
                 });
             }
             else
@@ -244,8 +271,8 @@ internal sealed class DbWarehouseRepository(LogisticsDbContext context) : IWareh
         }
     }
 
-    /// <summary>Marfa unui lot luată dintr-o locație: ora recepției ei și cât.</summary>
-    private readonly record struct Lot(DateTimeOffset Since, decimal Quantity);
+    /// <summary>Marfa unui lot luată dintr-o locație: ora recepției ei, numărul lotului, data expirării și cât.</summary>
+    private readonly record struct Lot(DateTimeOffset Since, string Batch, DateOnly? Expires, decimal Quantity);
 
     /// <summary>Un produs dintr-o locație, adunat din loturile lui (<see cref="Items"/>).</summary>
     private sealed class Item
@@ -261,5 +288,7 @@ internal sealed class DbWarehouseRepository(LogisticsDbContext context) : IWareh
         public decimal Quantity { get; init; }
 
         public DateTimeOffset Since { get; init; }
+
+        public DateOnly? Expires { get; init; }
     }
 }

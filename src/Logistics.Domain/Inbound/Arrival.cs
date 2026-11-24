@@ -78,7 +78,7 @@ public sealed partial record Arrival(
         IReadOnlyList<ArrivalLine> lines =
         [
             .. Lines.Select(line => counts.TryGetValue(line.Code, out var count)
-                ? line.WithReceipt(count.Received, count.Damaged)
+                ? line.WithReceipt(count.Received, count.Damaged, count.Batches)
                 : throw new InvalidArrivalStepException($"Lipsește cantitatea primită pentru {line.Name}.")),
         ];
 

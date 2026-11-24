@@ -4,7 +4,8 @@ namespace Logistics.Infrastructure.Warehouse;
 
 /// <summary>
 /// Un lot (tabela stock): marfa unui produs dintr-o locație, intrată în depozit la aceeași oră
-/// (<see cref="Since"/> = ora recepției), ca să se culeagă întâi marfa cea mai veche.
+/// (<see cref="Since"/> = ora recepției), cu același număr de lot și aceeași dată de expirare, ca
+/// să plece întâi ce expiră mai repede, apoi marfa cea mai veche (FEFO).
 /// </summary>
 /// <remarks>
 /// Stocul nu e niciodată negativ: <see cref="DbWarehouseRepository"/> refuză mișcarea și șterge
@@ -27,6 +28,12 @@ internal sealed class StockRow
 
     public DateTimeOffset Since { get; set; }
 
+    /// <summary>Numărul lotului de la furnizor; gol: fără lot.</summary>
+    public string Batch { get; set; } = "";
+
+    /// <summary>Data expirării lotului; null: nu expiră.</summary>
+    public DateOnly? Expires { get; set; }
+
     internal sealed class Table : IEntityTypeConfiguration<StockRow>
     {
         public void Configure(EntityTypeBuilder<StockRow> lot)
@@ -37,7 +44,9 @@ internal sealed class StockRow
             lot.Property(row => row.ProductName).HasMaxLength(120);
             lot.Property(row => row.Unit).HasMaxLength(10);
             lot.Property(row => row.Quantity).HasPrecision(14, 3).IsConcurrencyToken();
-            lot.HasIndex(row => new { row.Location, row.ProductCode, row.Since }).IsUnique();
+            lot.Property(row => row.Batch).HasMaxLength(40);
+            // un lot = produsul dintr-o locație, de la o recepție, cu un număr și o dată (null e o valoare ca oricare)
+            lot.HasIndex(row => new { row.Location, row.ProductCode, row.Since, row.Batch, row.Expires }).IsUnique().AreNullsDistinct(false);
             lot.HasIndex(row => row.ProductCode);
         }
     }

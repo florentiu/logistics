@@ -231,6 +231,38 @@ public sealed class PickingServiceTest : IAsyncLifetime
         Assert.Equal(["SKU-1,SKU-2", "SKU-1,SKU-2", "SKU-1,SKU-2"], warehouse.Locks.Select(l => string.Join(",", l)));
     }
 
+    [Fact]
+    public async Task TheListTakesWhatExpiresFirstAndNeverExpiredGoods()
+    {
+        // azi e 20.11.2026: pe A-01-1, un lot expirat ieri și unul care expiră în ianuarie; pe A-02-1, unul din decembrie
+        await ShelveLot("SKU-2", 3, "A-01-1", new DateTime(2026, 11, 1, 10, 0, 0), "L-OLD", new DateOnly(2026, 11, 19));
+        await ShelveLot("SKU-2", 10, "A-01-1", new DateTime(2026, 11, 10, 10, 0, 0), "L-JAN", new DateOnly(2027, 1, 31));
+        await ShelveLot("SKU-2", 10, "A-02-1", new DateTime(2026, 11, 18, 10, 0, 0), "L-DEC", new DateOnly(2026, 12, 15));
+
+        var pick = await Service().PrepareAsync(await Order("CMD-2"));
+        Assert.Contains(("SKU-2", "A-02-1", 4m), Lines(pick.Lines)); // ce expiră primul, nu marfa mai veche de pe A-01-1
+        await Service().PickAsync(1);
+        Assert.Equal([("L-DEC", 4m)], (await warehouse.LotsOfAsync("SKU-2")).Where(l => l.Location == Location.DispatchCode).Select(l => (l.Batch, l.Quantity)));
+        Assert.Equal(
+            [("A-02-1", "L-DEC", 4m)],
+            (await warehouse.MovesOnAsync(new DateOnly(2026, 11, 20))).Where(m => m.Kind == MoveKind.Pick && m.ProductCode == "SKU-2").Select(m => (m.From, m.Batch, m.Quantity)));
+
+        // de pe A-01-1 se culege doar marfă neexpirată: întâi L-JAN, iar L-OLD rămâne
+        var fresh = new DateOnly(2026, 11, 20);
+        await warehouse.RecordAsync(new StockMove(RomanianClock.At(Now), MoveKind.Pick, "SKU-2", ProductName("SKU-2"), "BUC", 5, "A-01-1", Location.DispatchCode, "CMD-9", "Ana Test") { FreshOn = fresh });
+        Assert.Equal([("L-OLD", 3m), ("L-JAN", 5m)], (await warehouse.LotsOfAsync("SKU-2")).Where(l => l.Location == "A-01-1").Select(l => (l.Batch, l.Quantity)));
+        var refused = await Assert.ThrowsAsync<InvalidStockMoveException>(() => warehouse.RecordAsync(
+            new StockMove(RomanianClock.At(Now), MoveKind.Pick, "SKU-2", ProductName("SKU-2"), "BUC", 6, "A-01-1", Location.DispatchCode, "CMD-9", "Ana Test") { FreshOn = fresh }));
+        Assert.Equal($"Pe A-01-1 sunt doar 5 BUC de {ProductName("SKU-2")} neexpirate: nu se pot scoate 6.", refused.Message);
+
+        // o mutare ia întâi ce expiră (și ce a expirat), cu lotul lui
+        await warehouse.RecordAsync(new StockMove(RomanianClock.At(Now), MoveKind.Relocate, "SKU-2", ProductName("SKU-2"), "BUC", 4, "A-01-1", "A-02-1", "", "Ana Test"));
+        Assert.Equal(
+            [("A-01-1", "L-JAN", 4m), ("A-02-1", "L-OLD", 3m), ("A-02-1", "L-DEC", 6m), ("A-02-1", "L-JAN", 1m)],
+            (await warehouse.LotsOfAsync("SKU-2")).Where(l => l.Location != Location.DispatchCode).Select(l => (l.Location, l.Batch, l.Quantity)).OrderBy(l => l.Location).ThenBy(l => l.Batch == "L-OLD" ? 0 : l.Batch == "L-DEC" ? 1 : 2));
+        Assert.Equal(new DateOnly(2026, 11, 19), (await warehouse.StockAtAsync("A-02-1")).Single(i => i.ProductCode == "SKU-2").Expires); // prima expirare
+    }
+
     private PickingService Service()
     {
         var clock = TestClock.At(Now);
@@ -247,6 +279,13 @@ public sealed class PickingServiceTest : IAsyncLifetime
     {
         await ReceiveOnly(sku, quantity, at);
         await warehouse.RecordAsync(new StockMove(RomanianClock.At(at), MoveKind.Putaway, sku, ProductName(sku), "BUC", quantity, Location.ReceivingCode, rack, "AVZ-1", "Ana Test"));
+    }
+
+    /// <summary>Un lot (numărul și data expirării) intrat în recepție și pus pe raft la ora dată.</summary>
+    private async Task ShelveLot(string sku, decimal quantity, string rack, DateTime at, string batch, DateOnly expires)
+    {
+        await warehouse.RecordAsync(new StockMove(RomanianClock.At(at), MoveKind.Receipt, sku, ProductName(sku), "BUC", quantity, null, Location.ReceivingCode, "AVZ-2", "Ana Test", batch, expires));
+        await warehouse.RecordAsync(new StockMove(RomanianClock.At(at), MoveKind.Putaway, sku, ProductName(sku), "BUC", quantity, Location.ReceivingCode, rack, "", "Ana Test", batch, expires));
     }
 
     private Task ReceiveOnly(string sku, decimal quantity, DateTime? at = null) =>

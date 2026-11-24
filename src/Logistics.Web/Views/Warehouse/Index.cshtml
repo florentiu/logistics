@@ -41,7 +41,7 @@
           {
             <tr role="row">
               <td class="stock-code mono fw-medium" role="cell">@p.Code</td>
-              <td class="stock-name" role="cell">@p.Name</td>
+              <td class="stock-name" role="cell">@p.Name@if (Model.Expiry(p) is { } expiry) {<span class="@Css.Classes("stock-expiry", (expiry.Tone, true))">@expiry.Text</span>}</td>
               <td class="d-none d-sm-table-cell" role="cell">@p.Unit</td>
               <td class="stock-total num fw-medium" role="cell">@RomanianFormat.Quantity(p.Total)<span class="d-sm-none text-body-secondary fw-normal"> @p.Unit</span></td>
               <td class="@Css.Classes("stock-balance num", ("d-none d-sm-table-cell", p.Receiving <= 0))" role="cell">

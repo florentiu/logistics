@@ -1,8 +1,10 @@
+using System.Text.Json;
+using Logistics.Domain.Inbound;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Logistics.Infrastructure.Inbound;
 
-/// <summary>Un produs al unei sosiri (tabela arrival_lines): cât e așteptat, cât a venit și cât e deteriorat.</summary>
+/// <summary>Un produs al unei sosiri (tabela arrival_lines): cât e așteptat, cât a venit, cât e deteriorat și loturile.</summary>
 internal sealed class ArrivalLineRow
 {
     public long Id { get; set; }
@@ -22,6 +24,15 @@ internal sealed class ArrivalLineRow
     public decimal? Received { get; set; }
 
     public decimal Damaged { get; set; }
+
+    /// <summary>Loturile marfii bune, ca JSON (<c>[{ number, expires, quantity }]</c>); null: fără lot.</summary>
+    public string? Batches { get; set; }
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public static string? Write(IReadOnlyList<LineBatch> batches) => batches.Count == 0 ? null : JsonSerializer.Serialize(batches, Json);
+
+    public IReadOnlyList<LineBatch>? Read() => Batches is { Length: > 0 } json ? JsonSerializer.Deserialize<List<LineBatch>>(json, Json) : null;
 
     internal sealed class Table : IEntityTypeConfiguration<ArrivalLineRow>
     {

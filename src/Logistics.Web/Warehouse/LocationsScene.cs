@@ -12,7 +12,7 @@ namespace Logistics.Web.Warehouse;
 /// {
 ///   layout:    configurația (forma din Assets/three/warehouse/layout.js),
 ///   version:   versiunea publicată, sau null: configurația de pornire, din locațiile de acum,
-///   locations: { "A-01-1": { blocked: motiv | null, class: id | null, fill: ocuparea (1 = plină) | null, fillText, stock: [{ code, name, quantity, amount, unit }] } },
+///   locations: { "A-01-1": { blocked: motiv | null, class: id | null, fill: ocuparea (1 = plină) | null, fillText, stock: [{ code, name, quantity, amount, unit, lots: LotJson }] } },
 ///   outside:   locațiile de raft care nu sunt pe plan,
 ///   areas:     { receiving: produse în recepție, dispatch: produse la expediere },
 ///   matches:   codurile găsite de căutare, sau null fără căutare,
@@ -35,7 +35,9 @@ public static class LocationsScene
         IReadOnlyList<StockItem> stock,
         IReadOnlyList<Location>? matches,
         IReadOnlyDictionary<string, int>? activity = null,
-        IReadOnlyDictionary<string, LocationFill>? fills = null)
+        IReadOnlyDictionary<string, LocationFill>? fills = null,
+        ILookup<string, StockLot>? lots = null,
+        DateOnly today = default)
     {
         var byLocation = stock.ToLookup(item => item.Location, StringComparer.Ordinal);
         var rows = layout.Racks.ToDictionary(rack => rack.Row, StringComparer.Ordinal);
@@ -65,6 +67,7 @@ public static class LocationsScene
                     ["quantity"] = RomanianFormat.Quantity(item.Quantity),
                     ["amount"] = Quantities.Normalized(item.Quantity),
                     ["unit"] = item.Unit,
+                    ["lots"] = LotJson.Of(lots?[location.Code].Where(lot => lot.ProductCode == item.ProductCode) ?? [], today),
                 })]),
             };
         }

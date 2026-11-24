@@ -13,7 +13,7 @@
     <form method="get" action="@Url.Content("~/warehouse/moves")" class="list-filters" data-ref="filters" aria-label="Filtre pentru mișcări">
       <div class="list-filter list-search">
         <label for="moves-query">Căutare</label>
-        <input type="search" id="moves-query" name="q" value="@Model.Query" class="form-control form-control-sm" placeholder="Produs, locație, aviz sau comandă">
+        <input type="search" id="moves-query" name="q" value="@Model.Query" class="form-control form-control-sm" placeholder="Produs, locație, aviz, comandă sau lot">
       </div>
       <div class="list-filter">
         <label for="moves-date">Ziua</label>
@@ -67,6 +67,10 @@
               <td>
                 <span class="fw-medium">@move.ProductName</span>
                 <span class="moves-detail mono">@move.ProductCode</span>
+                @if (move.HasLot)
+                {
+                  <span class="moves-detail">@Lots.Title(move.Batch, move.Expires)</span>
+                }
                 <span class="moves-route d-md-none">@route</span>
                 @if (move.Reference.Length > 0)
                 {

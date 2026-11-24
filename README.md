@@ -374,7 +374,8 @@ al furnizorului (din ERP): ce produse vin, cât, când și pe ce rampă e progra
 - **Rampe** (`/inbound/docks`) afișează programările pe ore, cu intervalele suprapuse pe rânduri
   separate. Pe telefon, programările sunt listate pe rampă. Pentru ziua curentă se văd rampele
   libere și avizele aflate în descărcare. O rampă primește un singur camion odată.
-- **Recepția** (`/inbound/receive/{id}`): cantitățile pe produs, cu diferența calculată pe loc.
+- **Recepția** (`/inbound/receive/{id}`): cantitățile pe produs, cu diferența calculată pe loc,
+  și, dacă marfa le are, **lotul și data expirării** (vezi **Loturi și expirare** la Depozit).
 - **Neconformități** (`/inbound/issues`) afișează avizele cu lipsuri, surplusuri sau marfă
   deteriorată. Căutarea găsește avizele după număr, furnizor sau produs. Dialogul arată diferențele
   în timp ce scrii nota, iar nota salvată se vede în recepție.
@@ -410,8 +411,9 @@ pentru Comenzi).
   primește apoi alt raft. Ce nu încape e refuzat, cu cât mai încape.
 - **Culegere** (`/warehouse/picking`): comenzile cu produse din ultimele 2 zile primesc o
   **listă de culegere** (butonul „Fă listele de culegere”). Se culeg doar liniile comenzii cu
-  cod de produs (SKU) din ERP. Lista ia fiecare produs de pe rafturi: întâi stocul cel mai
-  vechi, fără rafturile blocate și fără ce e promis deja altor liste. Ce nu ajunge rămâne
+  cod de produs (SKU) din ERP. Lista ia fiecare produs de pe rafturi: întâi marfa care expiră
+  mai repede, apoi cea mai veche (FEFO), doar marfă neexpirată, fără rafturile blocate și fără ce
+  e promis deja altor liste. Ce nu ajunge rămâne
   **lipsă stoc**. Când marfa care lipsea intră între timp, lista se completează din stoc, după
   aceleași reguli: „Caută în stoc” pe listă sau „Completează lipsurile” pentru toate (cele mai
   vechi întâi). „Culeasă” (cu cantitatea luată de pe fiecare raft, implicit tot) mută marfa în
@@ -422,8 +424,19 @@ pentru Comenzi).
   după culoar, de la nord la sud, fiecare parcurs în sensul invers celui dinainte (drumul în S),
   iar într-un loc de jos în sus; lipsurile la urmă. Fiecare rând își păstrează poziția din listă,
   după care se trimite cât s-a cules.
-- **Stoc** (`/warehouse`): pe produs, totalul, cât e în recepție, cât e în zona de expediere și
-  pe ce rafturi.
+- **Stoc** (`/warehouse`): pe produs, totalul, cât e în recepție, cât e în zona de expediere,
+  pe ce rafturi și prima dată de expirare („expirat”, „în 5 zile”).
+- **Loturi și expirare** (`StockLot`, `Lots`): la recepție, marfa bună a fiecărui produs poate
+  primi lotul (numărul de la furnizor) și data expirării, amândouă opționale; „+ Alt lot” o
+  împarte pe mai multe loturi, cu cantitatea fiecăruia (adunate, cât marfa bună).
+  - Lotul rămâne pe marfă la depozitare, mutare, culegere și încărcare. Dintr-o locație pleacă
+    întâi ce expiră mai repede, apoi cea mai veche marfă (**FEFO**); marfa fără dată, la urmă.
+  - Marfa expirată nu se culege: lista de culegere o ocolește, iar culegerea de pe un raft cu
+    marfă expirată ia doar ce e bun. Se poate muta (deoparte, în carantină) sau scoate la inventar.
+  - În registru rămâne câte un rând pe lot (căutarea din Mișcări găsește și lotul): se vede unde a
+    plecat fiecare lot. Fereastra raftului (hartă și 3D) arată loturile fiecărui produs, cu cele
+    expirate în roșu și cele care expiră în 30 de zile în galben.
+  - Marfa de dinainte rămâne fără lot.
 - **Capacitatea locațiilor** (`Logistics.Domain.Warehouse.Capacity`): cât încape pe o locație
   iese din spațiul ei, din configurația publicată (`LocationSpace`: lățimea coloanei, adâncimea,
   înălțimea liberă până la nivelul de deasupra, felul raftului și sarcina pe locație, în kg),
@@ -499,13 +512,14 @@ pentru Comenzi).
   - Publicarea configurației nu scoate un raft aflat la inventar.
 - **Mișcări** (`/warehouse/moves`) afișează intrările din recepție, depozitările, mutările între
   rafturi, culegerile, încărcările și ajustările de inventar, cu traseul, documentul și operatorul. Ziua și
-  tipul se pot selecta, iar căutarea găsește produsul, locația, avizul sau comanda. Stocul se
+  tipul se pot selecta, iar căutarea găsește produsul, locația, avizul, comanda sau lotul. Stocul se
   schimbă odată cu înregistrarea mișcării în registru.
 - **De rezolvat:** listele cu lipsuri care se pot completa acum din stoc, comenzile fără stoc
   destul, listele neculese de peste 3 ore, marfa care stă în recepție de peste 2 ore, comenzile
   fără listă de culegere, marfa de pe un rând exclusiv al altei clase (pusă înainte ca rândul să
   fie al clasei; duce la ea în Locații 3D), locațiile cu mai mult decât încape (după o fișă sau o
-  sarcină schimbată) și locațiile blocate.
+  sarcină schimbată), loturile expirate (nu se mai culeg) și cele care expiră în 30 de zile, și
+  locațiile blocate.
 - **Configurația depozitului** (`/warehouse/layout`, „Configurație”; logica în
   `Logistics.Domain.Warehouse.Layout`): hala (dimensiunile, stâlpii), rafturile (felul, rândul, coloanele cu lățimile lor,
   nivelurile cu înălțimile lor, adâncimea, rotația, celulele fără locație, sarcina pe locație,

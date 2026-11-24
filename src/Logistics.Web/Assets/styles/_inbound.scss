@@ -372,6 +372,38 @@
   overflow-wrap: anywhere;
 }
 
+// lotul și data expirării, pe tot rândul, sub cantități
+.receive-lots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.375rem 0.75rem;
+  grid-column: 1 / -1;
+}
+
+.receive-lot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+
+  .quantity-field {
+    width: 9.5rem;
+  }
+
+  .receive-lot-number {
+    width: 11rem;
+  }
+}
+
+.receive-add-lot {
+  padding-inline: 0;
+}
+
+.receipt-lot {
+  display: block;
+}
+
 // Lasă loc pentru confirmare când browserul aduce un câmp în vedere.
 .content:has(.receive-entry) {
   padding-bottom: 0;

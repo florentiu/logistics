@@ -180,6 +180,34 @@ public sealed class WarehouseServiceTest : IAsyncLifetime
         Assert.Equal(30m, (await warehouse.StockAtAsync("A-02-1"))[0].Quantity);
     }
 
+    [Fact]
+    public async Task AReceiptBringsTheBatchesOfTheGoodGoodsIntoStock()
+    {
+        var at = RomanianClock.At(new DateTime(2026, 11, 18, 10, 0, 0));
+        var docked = Arrival.Announce("AVZ-9", "Farm SRL", null, at, 60, 1, null, [new ArrivalLine("PH-1", "Paracetamol", "CUT", 100)], at.AddDays(-1))
+            .CheckIn("B 1 ABC", at)
+            .DockAt(1, at.AddMinutes(5));
+        LineCount Count(params LineBatch[] lots) => new(96, 2, lots);
+
+        // marfa bună (94) pe două loturi: unul cu număr și dată, unul doar cu dată
+        var arrival = docked.Receive(new Dictionary<string, LineCount> { ["PH-1"] = Count(new LineBatch(" L-1 ", new DateOnly(2027, 3, 12), 60), new LineBatch("", new DateOnly(2027, 1, 1), 34)) }, at.AddMinutes(50));
+        Assert.Equal(1, await service.ReceiveAsync(arrival)); // un produs, două loturi
+        Assert.Equal(
+            [("", new DateOnly(2027, 1, 1), 34m), ("L-1", new DateOnly(2027, 3, 12), 60m)], // ce expiră primul, întâi
+            (await warehouse.LotsOfAsync("PH-1")).Select(l => (l.Batch, l.Expires, l.Quantity)));
+        Assert.Equal(new DateOnly(2027, 1, 1), (await warehouse.StockAtAsync(Location.ReceivingCode))[0].Expires);
+        Assert.Equal(2, (await warehouse.MovesOnAsync(new DateOnly(2026, 11, 18))).Count(m => m.Kind == MoveKind.Receipt)); // câte o intrare pe lot
+
+        // un singur lot fără cantitate: toată marfa bună
+        Assert.Equal(94m, docked.Receive(new Dictionary<string, LineCount> { ["PH-1"] = Count(new LineBatch("L-2", null, 0)) }, at).Lines[0].Lots[0].Quantity);
+        string Refused(params LineBatch[] lots) =>
+            Assert.Throws<Logistics.Domain.Inbound.InvalidArrivalStepException>(() => docked.Receive(new Dictionary<string, LineCount> { ["PH-1"] = Count(lots) }, at)).Message;
+        Assert.Equal("Paracetamol: loturile au 90 CUT, iar marfa bună e 94 CUT.", Refused(new LineBatch("L-1", null, 60), new LineBatch("L-2", null, 30)));
+        Assert.Equal("Paracetamol: un lot n-are nici număr, nici dată de expirare.", Refused(new LineBatch(" ", null, 94)));
+        Assert.Equal("Paracetamol: un lot apare de două ori.", Refused(new LineBatch("L-1", null, 47), new LineBatch("L-1", null, 47)));
+        Assert.Null(docked.Receive(new Dictionary<string, LineCount> { ["PH-1"] = new(96, 2) }, at).Lines[0].Batches); // fără loturi, ca înainte
+    }
+
     /// <summary>O sosire recepționată la 10:50, cu produsele date (cod, primit, deteriorat), din câte 100 anunțate.</summary>
     private static Arrival Received(params (string Code, decimal Received, decimal Damaged)[] counts)
     {

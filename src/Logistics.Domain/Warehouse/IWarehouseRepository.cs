@@ -28,10 +28,18 @@ public interface IWarehouseRepository
     /// </summary>
     Task<IReadOnlyList<StockItem>> StockOfAsync(string productCode, CancellationToken cancellationToken = default);
 
+    /// <summary>Toate loturile, pe produs, locație și ordinea FEFO.</summary>
+    Task<IReadOnlyList<StockLot>> LotsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Loturile unui produs, în ordinea în care pleacă (FEFO: ce expiră întâi, apoi cea mai veche marfă).</summary>
+    Task<IReadOnlyList<StockLot>> LotsOfAsync(string productCode, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Pune mișcarea în registru și schimbă stocul locațiilor (din From scade, în To crește;
-    /// null = în afara depozitului), deodată. Din From pleacă întâi marfa cea mai veche, iar în
-    /// To ajunge cu ora ei de recepție; o recepție (From null) aduce marfă cu ora mișcării.
+    /// null = în afara depozitului), deodată. Din From pleacă întâi ce expiră mai repede, apoi
+    /// marfa cea mai veche (FEFO; o mișcare cu lot, doar din lotul ei; cu FreshOn, doar marfă
+    /// neexpirată), iar în To ajunge cu lotul și ora ei de recepție; o recepție (From null) aduce
+    /// marfă cu ora mișcării și lotul mișcării. În registru rămâne câte un rând pe lot.
     /// </summary>
     /// <exception cref="InvalidStockMoveException">
     /// În From nu e cât se scoate: stocul nu iese niciodată negativ. Nu se schimbă nimic.

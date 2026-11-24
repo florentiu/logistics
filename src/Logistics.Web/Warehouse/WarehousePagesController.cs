@@ -25,7 +25,7 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
     {
         ViewData["Title"] = "Stoc";
 
-        return View("~/Views/Warehouse/Index.cshtml", StockPage.Of(await warehouse.StockAsync(cancellationToken).ConfigureAwait(false), (q ?? "").Trim()));
+        return View("~/Views/Warehouse/Index.cshtml", StockPage.Of(await warehouse.StockAsync(cancellationToken).ConfigureAwait(false), (q ?? "").Trim(), Today()));
     }
 
     /// <summary>
@@ -99,7 +99,8 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
         var stock = await warehouse.StockAsync(cancellationToken).ConfigureAwait(false);
         var published = await layouts.PublishedAsync(cancellationToken).ConfigureAwait(false);
         var fills = await service.FillAsync(cancellationToken).ConfigureAwait(false);
-        var page = LocationsPage.Of(locations, stock, (q ?? "").Trim()).WithLayout(published?.Layout, fills);
+        var page = LocationsPage.Of(locations, stock, (q ?? "").Trim()).WithLayout(published?.Layout, fills)
+            .WithLots(await warehouse.LotsAsync(cancellationToken).ConfigureAwait(false), Today());
         if (view == "3d")
         {
             var layout = published?.Layout ?? await layouts.CurrentAsync(cancellationToken).ConfigureAwait(false);
@@ -212,4 +213,6 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
 
         return View("~/Views/Warehouse/Moves.cshtml", MovesPage.Of(moves, day, MoveKind.TryFrom(kind ?? ""), (q ?? "").Trim()));
     }
+
+    private DateOnly Today() => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 }

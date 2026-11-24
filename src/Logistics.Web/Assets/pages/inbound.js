@@ -2,7 +2,7 @@ import { api } from "../app/store.js";
 import { count } from "../app/format.js";
 import { delegate, refs } from "../app/dom.js";
 import { actionModal, step } from "../app/action-modal.js";
-import { html, raw } from "../app/html.js";
+import { appendHtml, html, raw } from "../app/html.js";
 import { fitEditorViewport } from "../app/editor-viewport.js";
 import { toast } from "../app/toast.js";
 import { visit } from "../navigator.js";
@@ -156,13 +156,51 @@ function receiving(form, els, page) {
   form.addEventListener("input", update);
   update();
 
+  // „+ Alt lot”: încă un rând de lot; cu mai multe, fiecare are cantitatea lui
+  form.addEventListener("click", (event) => {
+    const add = event.target.closest('[data-action="add-lot"]');
+    const remove = event.target.closest('[data-action="remove-lot"]');
+    if (add) {
+      const lots = add.closest("[data-lots]");
+      const first = lots.querySelector("[data-lot]");
+      const copy = first.cloneNode(true);
+      for (const input of copy.querySelectorAll("input")) input.value = "";
+      appendHtml(copy, html`<button type="button" class="btn btn-sm btn-outline-secondary receive-remove-lot" data-action="remove-lot" aria-label="Scoate lotul">×</button>`);
+      add.before(copy);
+      showQuantities(lots);
+      copy.querySelector('[name="batch"]').focus();
+    } else if (remove) {
+      const lots = remove.closest("[data-lots]");
+      remove.closest("[data-lot]").remove();
+      showQuantities(lots);
+    }
+  });
+
+  function showQuantities(lots) {
+    const many = lots.querySelectorAll("[data-lot]").length > 1;
+    for (const field of lots.querySelectorAll("[data-lot-quantity]")) field.hidden = !many;
+  }
+
+  // loturile unui produs: cele cu număr sau dată; la unul singur, fără cantitate (e toată marfa bună)
+  function batches(row) {
+    const lots = [...row.querySelectorAll("[data-lot]")]
+      .map((lot) => ({
+        number: lot.querySelector('[name="batch"]').value.trim().toUpperCase(),
+        expires: lot.querySelector('[name="expires"]').value || null,
+        quantity: lot.querySelector('[name="lotQuantity"]').value === "" ? null : Number(lot.querySelector('[name="lotQuantity"]').value),
+      }))
+      .filter((lot) => lot.number || lot.expires);
+    if (lots.length === 1) lots[0].quantity = null;
+    return lots;
+  }
+
   let saved = false;
   // cantitățile scrise de mână (altele decât cele anunțate) nu se pierd fără întrebare
   page.guard(() => (!saved && rows.some((row) => difference(row).length) ? "Recepția nu e confirmată. Pleci fără să o confirmi?" : null));
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const lines = Object.fromEntries(rows.map((row) => [row.dataset.line, { received: value(row, "received"), damaged: value(row, "damaged") }]));
+    const lines = Object.fromEntries(rows.map((row) => [row.dataset.line, { received: value(row, "received"), damaged: value(row, "damaged"), batches: batches(row) }]));
     const button = form.querySelector('[type="submit"]');
     button.disabled = true;
     try {

@@ -16,6 +16,7 @@
         quantity = RomanianFormat.Quantity(entry.Quantity),
         amount = Quantities.Normalized(entry.Quantity),
         unit = entry.Unit,
+        lots = Model.LotsOf(entry.ProductCode),
     }));
 }
 <button type="button" class="@Css.Classes("rack-cell", ("is-used", occupied), ("is-blocked", location.IsBlocked))"
@@ -38,6 +39,10 @@
   {
     <span class="rack-what">@item.ProductName</span>
     <span class="rack-what"><span class="mono">@item.ProductCode</span> · @RomanianFormat.Quantity(item.Quantity) @item.Unit</span>
+  }
+  @if (Model.HasExpired)
+  {
+    <span class="rack-what text-danger">Marfă expirată</span>
   }
   @if (Model.Stock.Count > 1)
   {

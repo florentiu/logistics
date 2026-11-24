@@ -57,6 +57,15 @@
               </label>
             </div>
             <span class="receive-difference cell-muted" data-ref="issue">—</span>
+            @* lotul și data expirării, dacă marfa le are; „+ Alt lot” împarte marfa bună pe loturi *@
+            <div class="receive-lots" data-lots>
+              <div class="receive-lot" data-lot>
+                <label class="quantity-field receive-lot-number"><span>Lot</span><input type="text" name="batch" class="form-control mono" maxlength="40" autocapitalize="characters" spellcheck="false" aria-label="@("Lotul: " + line.Name)"></label>
+                <label class="quantity-field"><span>Expiră</span><input type="date" name="expires" class="form-control" aria-label="@("Data expirării: " + line.Name)"></label>
+                <label class="quantity-field" data-lot-quantity hidden><span>Cantitate</span><input type="number" inputmode="decimal" name="lotQuantity" min="0" step="any" class="form-control" aria-label="@("Cantitatea lotului: " + line.Name)"></label>
+              </div>
+              <button type="button" class="btn btn-sm btn-link receive-add-lot" data-action="add-lot">+ Alt lot</button>
+            </div>
           </li>
         }
       </ul>
@@ -113,6 +122,10 @@
                   <td class="mono d-none d-sm-table-cell">@line.Code</td>
                   <td>
                     <span class="receipt-product-name">@line.Name</span>
+                    @foreach (var lot in line.Lots)
+                    {
+                      <span class="receipt-lot quantity-meta">@Logistics.Domain.Warehouse.Lots.Title(lot.Number, lot.Expires) · @RomanianFormat.Quantity(lot.Quantity) @line.Unit</span>
+                    }
                     <div class="receipt-product-summary d-sm-none">
                       <span class="quantity-meta mono">@line.Code</span>
                       <dl class="receipt-quantities">

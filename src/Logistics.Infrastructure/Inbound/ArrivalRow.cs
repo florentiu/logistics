@@ -69,6 +69,7 @@ internal sealed class ArrivalRow
             Expected = line.Expected,
             Received = line.Received,
             Damaged = line.Damaged,
+            Batches = ArrivalLineRow.Write(line.Lots),
         })],
     };
 
@@ -84,7 +85,7 @@ internal sealed class ArrivalRow
                 SlotMinutes: SlotMinutes,
                 Dock: Dock,
                 Plate: Plate,
-                Lines: [.. Lines.OrderBy(line => line.Position).Select(line => new ArrivalLine(line.Code, line.Name, line.Unit, line.Expected, line.Received, line.Damaged))],
+                Lines: [.. Lines.OrderBy(line => line.Position).Select(line => new ArrivalLine(line.Code, line.Name, line.Unit, line.Expected, line.Received, line.Damaged, line.Read()))],
                 Status: status,
                 AnnouncedAt: AnnouncedAt,
                 ArrivedAt: ArrivedAt,

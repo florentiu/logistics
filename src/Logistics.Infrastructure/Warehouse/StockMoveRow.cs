@@ -28,6 +28,11 @@ internal sealed class StockMoveRow
 
     public required string UserName { get; set; }
 
+    /// <summary>Lotul mutat (gol: fără lot) și data lui de expirare.</summary>
+    public string Batch { get; set; } = "";
+
+    public DateOnly? Expires { get; set; }
+
     public static StockMoveRow From(StockMove move) => new()
     {
         At = move.At,
@@ -40,12 +45,14 @@ internal sealed class StockMoveRow
         ToLocation = move.To,
         Reference = move.Reference,
         UserName = move.UserName,
+        Batch = move.Batch,
+        Expires = move.Expires,
     };
 
     /// <summary>Mișcarea din domeniu; null pentru un fel de mișcare pe care aplicația n-o cunoaște.</summary>
     public StockMove? ToMove() =>
         MoveKind.TryFrom(Kind) is { } kind
-            ? new StockMove(At, kind, ProductCode, ProductName, Unit, Quantity, FromLocation, ToLocation, Reference, UserName)
+            ? new StockMove(At, kind, ProductCode, ProductName, Unit, Quantity, FromLocation, ToLocation, Reference, UserName, Batch, Expires)
             : null;
 
     internal sealed class Table : IEntityTypeConfiguration<StockMoveRow>
@@ -61,6 +68,7 @@ internal sealed class StockMoveRow
             move.Property(row => row.FromLocation).HasMaxLength(20);
             move.Property(row => row.ToLocation).HasMaxLength(20);
             move.Property(row => row.Reference).HasMaxLength(40);
+            move.Property(row => row.Batch).HasMaxLength(40);
             move.HasIndex(row => row.At);
             move.HasIndex(row => row.ProductCode);
             move.HasIndex(row => new { row.Reference, row.ProductCode });

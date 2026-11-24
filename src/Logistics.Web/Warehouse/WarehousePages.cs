@@ -17,16 +17,18 @@ namespace Logistics.Web.Warehouse;
 /// <param name="Receiving">Cât așteaptă în zona de recepție.</param>
 /// <param name="Dispatch">Cât e cules și așteaptă încărcarea, în zona de expediere.</param>
 /// <param name="Racks">Raft → cantitate, în ordinea locațiilor.</param>
-public sealed record StockProduct(string Code, string Name, string Unit, decimal Total, decimal Receiving, decimal Dispatch, IReadOnlyDictionary<string, decimal> Racks);
+/// <param name="Expires">Cea mai apropiată dată de expirare a produsului, oriunde ar fi (null: nu expiră).</param>
+public sealed record StockProduct(string Code, string Name, string Unit, decimal Total, decimal Receiving, decimal Dispatch, IReadOnlyDictionary<string, decimal> Racks, DateOnly? Expires = null);
 
 /// <summary>Pagina Stoc: produsele, după căutare.</summary>
 /// <param name="Products">Produsele care se potrivesc cu căutarea.</param>
 /// <param name="Total">Câte produse are stocul, fără căutare.</param>
 /// <param name="Query">Ce s-a căutat.</param>
-public sealed record StockPage(IReadOnlyList<StockProduct> Products, int Total, string Query)
+/// <param name="Today">Ziua de azi, pentru marfa expirată sau care expiră curând.</param>
+public sealed record StockPage(IReadOnlyList<StockProduct> Products, int Total, string Query, DateOnly Today = default)
 {
     /// <summary>Stocul adunat pe produse, în ordinea stocului; căutarea e după cod, denumire sau raft, fără diacritice.</summary>
-    public static StockPage Of(IReadOnlyList<StockItem> stock, string query)
+    public static StockPage Of(IReadOnlyList<StockItem> stock, string query, DateOnly today = default)
     {
         // un produs are cel mult un rând pe locație (cheia unică din bază)
         IReadOnlyList<StockProduct> products =
@@ -40,7 +42,8 @@ public sealed record StockPage(IReadOnlyList<StockProduct> Products, int Total, 
                 items.Where(i => i.Location == Location.DispatchCode).Sum(i => i.Quantity),
                 new OrderedDictionary<string, decimal>(items
                     .Where(i => i.Location is not (Location.ReceivingCode or Location.DispatchCode))
-                    .Select(i => KeyValuePair.Create(i.Location, i.Quantity))))),
+                    .Select(i => KeyValuePair.Create(i.Location, i.Quantity))),
+                items.Min(i => i.Expires))),
         ];
 
         var needle = AppSearch.Normalize(query);
@@ -50,8 +53,17 @@ public sealed record StockPage(IReadOnlyList<StockProduct> Products, int Total, 
                 || AppSearch.Normalize($"{p.Code} {p.Name} {string.Join(' ', p.Racks.Keys)}").Contains(needle, StringComparison.Ordinal)),
         ];
 
-        return new StockPage(shown, products.Count, query);
+        return new StockPage(shown, products.Count, query, today);
     }
+
+    /// <summary>„exp. 12.03.2027”, cu „expirat” sau „în 5 zile” când e cazul, și tonul (danger, warning, muted).</summary>
+    public (string Text, string Tone)? Expiry(StockProduct product) => product.Expires is { } date
+        ? Lots.IsExpired(date, Today) ? ($"exp. {Lots.Date(date)} · expirat", "text-danger")
+            : Lots.IsSoon(date, Today) ? ($"exp. {Lots.Date(date)} · {Days(date.DayNumber - Today.DayNumber)}", "text-warning")
+            : ($"exp. {Lots.Date(date)}", "cell-muted")
+        : null;
+
+    private static string Days(int days) => days switch { 0 => "azi", 1 => "mâine", _ => $"în {days} zile" };
 }
 
 /// <summary>Pagina Depozitare: ce așteaptă în recepție, raftul sugerat și rafturile în care se poate pune.</summary>
@@ -211,7 +223,14 @@ public sealed record CountSheetPage(StockCount Count, string Json);
 /// <summary>Pagina Configurație: dacă omul o poate schimba și starea editorului (<see cref="LayoutJson.StateAsync"/>), ca JSON.</summary>
 public sealed record LayoutPage(bool CanEdit, string State);
 
-public sealed record RackCell(Location Location, IReadOnlyList<StockItem> Stock, StockItem? Preview, LocationFill? Fill = null);
+public sealed record RackCell(Location Location, IReadOnlyList<StockItem> Stock, StockItem? Preview, LocationFill? Fill = null, IReadOnlyList<StockLot>? Lots = null, DateOnly Today = default)
+{
+    /// <summary>Loturile unui produs din locație, ca JSON pentru fereastra raftului.</summary>
+    public System.Text.Json.Nodes.JsonArray LotsOf(string productCode) => LotJson.Of((Lots ?? []).Where(lot => lot.ProductCode == productCode), Today);
+
+    /// <summary>Are marfă expirată?</summary>
+    public bool HasExpired => (Lots ?? []).Any(lot => lot.IsExpired(Today));
+}
 
 /// <summary>Pagina Locații: rafturile pe rânduri, ce e în fiecare, câte sunt blocate și ce se potrivește cu căutarea.</summary>
 public sealed class LocationsPage
@@ -254,6 +273,23 @@ public sealed class LocationsPage
     /// <summary>Câte locații sunt pline sau peste ce iau.</summary>
     public int Full => Fills.Values.Count(fill => fill.IsFull);
 
+    /// <summary>Loturile, după locație (pentru fereastra raftului).</summary>
+    public ILookup<string, StockLot> Lots { get; private init; } = Array.Empty<StockLot>().ToLookup(lot => lot.Location);
+
+    /// <summary>Ziua de azi (marfa expirată sau care expiră curând).</summary>
+    public DateOnly Today { get; private init; }
+
+    /// <summary>Aceeași pagină, cu loturile (numărul și data expirării) din fiecare locație.</summary>
+    public LocationsPage WithLots(IReadOnlyList<StockLot> lots, DateOnly today) => new(Rows, [], stock, Blocked, Query)
+    {
+        Results = Results,
+        Racks = Racks,
+        Fills = Fills,
+        Scene = Scene,
+        Lots = lots.ToLookup(lot => lot.Location, StringComparer.Ordinal),
+        Today = today,
+    };
+
     public Rack? RackOf(string row) => Racks.GetValueOrDefault(row);
 
     public static LocationsPage Of(IReadOnlyList<Location> locations, IReadOnlyList<StockItem> stock, string query)
@@ -295,7 +331,9 @@ public sealed class LocationsPage
         Results = this.Results,
         Racks = Racks,
         Fills = Fills,
-        Scene = LocationsScene.Json(layout, version, locations, stock, IsSearching ? this.Results : null, activity, fills),
+        Lots = Lots,
+        Today = Today,
+        Scene = LocationsScene.Json(layout, version, locations, stock, IsSearching ? this.Results : null, activity, fills, Lots, Today),
     };
 
     public RackCell CellFor(Location location)
@@ -306,7 +344,7 @@ public sealed class LocationsPage
         }
 
         var preview = IsSearching ? items.Find(MatchesProduct) : null;
-        return new RackCell(location, items, preview ?? items[0], Fills.GetValueOrDefault(location.Code));
+        return new RackCell(location, items, preview ?? items[0], Fills.GetValueOrDefault(location.Code), [.. Lots[location.Code]], Today);
     }
 
     private bool Matches(Location location) =>
@@ -335,7 +373,7 @@ public sealed record MovesPage(IReadOnlyList<StockMove> Moves, int Total, DateOn
         IReadOnlyList<StockMove> shown =
         [
             .. moves.Where(move => (kind is null || move.Kind == kind)
-                && (needle.Length == 0 || AppSearch.Normalize($"{move.ProductCode} {move.ProductName} {move.From} {move.To} {move.Reference}")
+                && (needle.Length == 0 || AppSearch.Normalize($"{move.ProductCode} {move.ProductName} {move.From} {move.To} {move.Reference} {move.Batch}")
                     .Contains(needle, StringComparison.Ordinal))),
         ];
         return new MovesPage(shown, moves.Count, date, kind, query);

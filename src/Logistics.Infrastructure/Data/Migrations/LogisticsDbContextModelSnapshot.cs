@@ -233,6 +233,10 @@ namespace Logistics.Infrastructure.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("arrival_id");
 
+                    b.Property<string>("Batches")
+                        .HasColumnType("text")
+                        .HasColumnName("batches");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -1271,6 +1275,16 @@ namespace Logistics.Infrastructure.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("at");
 
+                    b.Property<string>("Batch")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("batch");
+
+                    b.Property<DateOnly?>("Expires")
+                        .HasColumnType("date")
+                        .HasColumnName("expires");
+
                     b.Property<string>("FromLocation")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
@@ -1341,6 +1355,16 @@ namespace Logistics.Infrastructure.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("Batch")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("batch");
+
+                    b.Property<DateOnly?>("Expires")
+                        .HasColumnType("date")
+                        .HasColumnName("expires");
+
                     b.Property<string>("Location")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -1379,8 +1403,10 @@ namespace Logistics.Infrastructure.Data.Migrations
 
                     b.HasIndex("ProductCode");
 
-                    b.HasIndex("Location", "ProductCode", "Since")
+                    b.HasIndex("Location", "ProductCode", "Since", "Batch", "Expires")
                         .IsUnique();
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("Location", "ProductCode", "Since", "Batch", "Expires"), false);
 
                     b.ToTable("stock", null, t =>
                         {

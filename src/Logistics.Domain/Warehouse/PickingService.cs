@@ -183,10 +183,14 @@ public sealed class PickingService(
                 var taken = pick.Lines.Where(l => l.Location is not null && (l.Picked ?? 0) > 0).ToList();
                 foreach (var line in taken)
                 {
-                    var onShelf = (await warehouse.StockAtAsync(line.Location!, cancellationToken).ConfigureAwait(false)).FirstOrDefault(i => i.ProductCode == line.Sku);
-                    if (onShelf is null || onShelf.Quantity < line.Picked)
+                    // se culege doar marfă neexpirată
+                    var lots = (await warehouse.LotsOfAsync(line.Sku, cancellationToken).ConfigureAwait(false)).Where(lot => lot.Location == line.Location).ToList();
+                    var fresh = lots.Where(lot => !lot.IsExpired(Today())).Sum(lot => lot.Quantity);
+                    if (fresh < line.Picked)
                     {
-                        throw new InvalidStockMoveException($"Pe {line.Location} sunt doar {RomanianFormat.Quantity(onShelf?.Quantity ?? 0)} {line.Unit} de {line.Name}.");
+                        var expired = lots.Sum(lot => lot.Quantity) - fresh;
+                        throw new InvalidStockMoveException($"Pe {line.Location} sunt doar {RomanianFormat.Quantity(fresh)} {line.Unit} de {line.Name}"
+                            + (expired > 0 ? $" neexpirate ({RomanianFormat.Quantity(expired)} au expirat)." : "."));
                     }
                 }
                 foreach (var line in taken)
@@ -245,9 +249,10 @@ public sealed class PickingService(
         new(await picks.ReservedAsync(cancellationToken).ConfigureAwait(false));
 
     /// <summary>
-    /// De pe ce rafturi se ia o cantitate dintr-un produs: întâi stocul cel mai vechi, fără
-    /// rafturile blocate și fără ce e promis deja (<paramref name="reserved"/>, completat aici).
-    /// Ce nu ajunge e un rând fără raft (lipsă).
+    /// De pe ce rafturi se ia o cantitate dintr-un produs: întâi raftul cu marfa care expiră mai
+    /// repede, apoi cu cea mai veche (FEFO), doar marfa neexpirată, fără rafturile blocate și fără
+    /// ce e promis deja (<paramref name="reserved"/>, completat aici). Ce nu ajunge e un rând fără
+    /// raft (lipsă).
     /// </summary>
     private async Task<List<PickLine>> AllocateAsync(
         string sku,
@@ -257,8 +262,16 @@ public sealed class PickingService(
         Dictionary<(string Location, string Sku), decimal> reserved,
         CancellationToken cancellationToken)
     {
-        var stock = await warehouse.StockOfAsync(sku, cancellationToken).ConfigureAwait(false);
-        unit = stock.Count > 0 ? stock[0].Unit : unit;
+        var today = Today();
+        var lots = await warehouse.LotsOfAsync(sku, cancellationToken).ConfigureAwait(false);
+        unit = lots.Count > 0 ? lots[0].Unit : unit;
+        // pe raft: marfa neexpirată, cu raftul ordonat după primul lui lot bun (FEFO)
+        var stock = lots
+            .Where(lot => !lot.IsExpired(today))
+            .GroupBy(lot => lot.Location, StringComparer.Ordinal)
+            .Select(group => (Location: group.Key, Quantity: group.Sum(lot => lot.Quantity), First: group.Min(lot => Lots.Order(lot.Expires, lot.Since))))
+            .OrderBy(item => item.First)
+            .ThenBy(item => item.Location, StringComparer.Ordinal);
         var lines = new List<PickLine>();
         foreach (var item in stock)
         {
@@ -267,7 +280,7 @@ public sealed class PickingService(
                 break;
             }
             var location = await warehouse.LocationAsync(item.Location, cancellationToken).ConfigureAwait(false);
-            var key = (item.Location, item.ProductCode);
+            var key = (item.Location, sku);
             var free = item.Quantity - reserved.GetValueOrDefault(key);
             if (location is not { IsRack: true, IsBlocked: false } || free <= 0)
             {
@@ -321,10 +334,16 @@ public sealed class PickingService(
     /// <summary>Produsele care lipsesc.</summary>
     private static List<string> Missing(IEnumerable<PickLine> lines) => [.. lines.Where(l => l.IsMissing).Select(l => l.Name)];
 
+    // la culegere, doar marfă neexpirată (FEFO); la încărcare, ce e la expediere
     private Task MoveAsync(MoveKind kind, PickLine line, string from, string? to, Pick pick, CancellationToken cancellationToken) =>
         warehouse.RecordAsync(
-            new StockMove(clock.GetLocalNow(), kind, line.Sku, line.Name, line.Unit, line.Picked ?? 0, from, to, pick.OrderNumber, user.Actor.Name),
+            new StockMove(clock.GetLocalNow(), kind, line.Sku, line.Name, line.Unit, line.Picked ?? 0, from, to, pick.OrderNumber, user.Actor.Name)
+            {
+                FreshOn = kind == MoveKind.Pick ? Today() : null,
+            },
             cancellationToken);
+
+    private DateOnly Today() => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 
     /// <summary>
     /// Lista pe care o schimbă pasul, cu stocul produselor ei ținut pe loc până la sfârșitul

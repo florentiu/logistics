@@ -48,6 +48,10 @@
                 <div class="quantity-product">
                   <strong>@item.ProductName</strong>
                   <span class="quantity-meta mono">@item.ProductCode</span>
+                  @if (item.Expires is { } expires)
+                  {
+                    <span class="quantity-meta">expiră @Logistics.Domain.Warehouse.Lots.Date(expires)</span>
+                  }
                   <span class="quantity-meta d-sm-none">Disponibil <strong>@quantity</strong></span>
                   <span class="quantity-meta d-sm-none">@(suggested is null ? "Niciun raft liber" : $"Raft sugerat {suggested}{fits}")</span>
                   <span class="quantity-meta d-sm-none">În recepție de la @since</span>
