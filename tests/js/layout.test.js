@@ -574,3 +574,52 @@ test("rafturile din fundal: aproape transparente, fără umbre, cu materialele �
   assert.equal(steel.transparent, false); // originalul nu s-a atins
   ghosts.dispose();
 });
+
+test("plimbarea și rotița: înainte mărește, înapoi micșorează, apoi urcă lin în ansamblu, deasupra omului", () => {
+  const layout = normalizeLayout(hall(rack("A")));
+  const camera = new THREE.PerspectiveCamera(36);
+  const controls = { target: new THREE.Vector3(15, 0, 10), enabled: true, update() {} };
+  camera.position.set(15, 30, 40);
+  const element = new EventTarget();
+  let exited = 0;
+  const walk = createWalk({ camera, controls, element, keys: new EventTarget(), onExit: () => exited++ });
+  walk.start(layout, { at: { x: 5, z: 2 }, facing: { x: 25, z: 2 } }); // pe culoarul de nord, cu fața spre est
+  const wheel = (deltaY) => {
+    const event = Object.assign(new Event("wheel", { cancelable: true }), { deltaY, deltaMode: 0 });
+    element.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  const run = (seconds) => { for (let t = 0; t < seconds; t += 0.05) walk.update(0.05); };
+  assert.equal(camera.fov, 70);
+
+  assert.equal(wheel(-100), true); // pagina nu derulează
+  wheel(-100);
+  run(1);
+  assert.ok(Math.abs(camera.fov - 70 * 0.85 ** 2) < 0.1, `mărit: ${camera.fov}`);
+  for (let i = 0; i < 20; i++) wheel(-100);
+  run(1);
+  assert.ok(Math.abs(camera.fov - 17) < 0.1, "cel mult ~×4");
+
+  // înapoi: întâi micșorează până la vederea întreagă, fără să iasă
+  for (let i = 0; i < 10; i++) wheel(100);
+  run(1);
+  assert.ok(Math.abs(camera.fov - 70) < 0.1);
+  assert.equal(walk.active, true);
+  assert.equal(walk.leaving, false);
+
+  // încă înapoi: urcă lin deasupra omului (nu se întoarce unde era camera înainte)
+  wheel(100);
+  wheel(100);
+  assert.equal(walk.leaving, true);
+  run(0.5);
+  assert.equal(walk.active, true); // pe drum
+  assert.ok(camera.position.y > EYE + 1);
+  run(1);
+  assert.equal(walk.active, false);
+  assert.equal(exited, 1);
+  assert.equal(controls.enabled, true);
+  assert.equal(camera.fov, 36); // unghiul de ansamblu
+  assert.ok(Math.abs(controls.target.x - 7.5) < 1e-6 && Math.abs(controls.target.z - 2) < 1e-6, `privește locul de lângă om: ${controls.target.toArray()}`);
+  assert.ok(Math.abs(camera.position.y - 12) < 1e-6 && camera.position.x < controls.target.x, "de sus, din spatele lui");
+  assert.equal(wheel(100), false); // după ieșire, rotița e iar a orbitei
+});

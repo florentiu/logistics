@@ -524,7 +524,9 @@ pentru Comenzi).
   - **Plimbare** (iconița cu omul care merge; `Assets/three/warehouse/walk.js`): prin depozit, la
     ochii unui om de 1,7 m. W/S sau săgețile sus/jos merg, A/D pășesc în lături, săgețile
     stânga/dreapta (sau Q/E) întorc, Shift aleargă, trasul cu mouse-ul (sau cu degetul) privește în
-    jur, Esc iese (tastele sunt și în panoul de info). Nu se trece prin rafturi, stâlpi, echipamente sau pereți. Cu o locație aleasă,
+    jur, Esc iese (tastele sunt și în panoul de info). Rotița, ca în Street View: înainte mărește
+    (până la ~×4), înapoi micșorează la loc, iar de acolo încă puțin înapoi ridică lin camera
+    deasupra locului unde e omul, în vederea obișnuită (nu unde era camera înainte de plimbare). Nu se trece prin rafturi, stâlpi, echipamente sau pereți. Cu o locație aleasă,
     plimbarea pornește în culoar, în fața ei; clicul pe un raft alege locația și în plimbare. Pe
     tabletă, mersul are butoane pe ecran. După o blocare, plimbarea continuă de unde era. Cu stratul
     „Hala” pornit, în plimbare hala e închisă (`hall-shell.js`): pereți din panouri pe soclu de

@@ -7,6 +7,8 @@ import { boundsOf } from "./edit.js";
 // înapoi, A/D pășesc în lături, săgețile stânga/dreapta (sau Q/E) întorc, Shift aleargă; trasul cu
 // mouse-ul (sau cu degetul) privește în jur. Nu se trece prin rafturi, stâlpi, echipamente sau
 // pereții halei. Camera merge singură (controalele de orbită sunt oprite cât ține plimbarea).
+// Rotița, ca în Street View: înainte mărește (zoom, până la ~×4), înapoi micșorează la loc, iar de
+// acolo încă puțin înapoi ridică lin camera deasupra locului unde e omul, în vederea obișnuită.
 
 /** Ochii unui om de 1,7 m (m). */
 export const EYE = 1.6;
@@ -18,6 +20,11 @@ const TURN = 1.9; // rad/s, cu săgețile
 const LOOK = 0.0035; // rad pe pixel, cu mouse-ul
 const PITCH = 1.3; // cât poate privi în sus sau în jos (rad)
 const FOV = 70; // unghiul de vedere al unui om (camera de ansamblu are unul îngust)
+const ZOOM_FOV = 17; // cel mai mărit (≈ ×4)
+const ZOOM_STEP = 0.85; // un clic de rotiță: unghiul de vedere ori atât
+const EXIT_PULL = 140; // cât se mai trage înapoi de la vederea întreagă ca să iasă (deltaY, ~un clic și jumătate)
+const EXIT_TIME = 1.1; // s: ridicarea până deasupra
+const AERIAL = { ahead: 2.5, back: 12, up: 12 }; // m: unde ajunge camera, față de om
 
 const KEYS = {
   KeyW: "forward", ArrowUp: "forward",
@@ -56,6 +63,11 @@ export function createWalk({ camera, controls, element, onExit, keys = globalThi
   const look = new THREE.Vector3();
   const saved = { position: new THREE.Vector3(), target: new THREE.Vector3(), fov: camera.fov };
   let drag = null;
+  let fovGoal = FOV;
+  let pull = 0; // cât s-a tras înapoi de la vederea întreagă
+  let pullAt = 0;
+  let leaving = null; // ieșirea spre ansamblu, în curs: { t, from, look, fov, to, target }
+  const now = () => globalThis.performance?.now() ?? Date.now();
 
   /** Punctul (m) e liber: în hală și nu peste ceva. */
   function free(x, z) {
@@ -117,8 +129,9 @@ export function createWalk({ camera, controls, element, onExit, keys = globalThi
       drag = null;
       return;
     }
-    yaw -= (event.clientX - drag.x) * LOOK;
-    pitch = THREE.MathUtils.clamp(pitch - (event.clientY - drag.y) * LOOK, -PITCH, PITCH);
+    const sensitivity = LOOK * (camera.fov / FOV); // mărit: mai fin
+    yaw -= (event.clientX - drag.x) * sensitivity;
+    pitch = THREE.MathUtils.clamp(pitch - (event.clientY - drag.y) * sensitivity, -PITCH, PITCH);
     drag = { x: event.clientX, y: event.clientY };
     aim();
   }
@@ -127,7 +140,51 @@ export function createWalk({ camera, controls, element, onExit, keys = globalThi
     drag = null;
   };
 
+  /** Rotița: mărește, micșorează, iar de la vederea întreagă, încă înapoi, iese spre ansamblu. */
+  function onWheel(event) {
+    if (!active || leaving) return;
+    event.preventDefault();
+    const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 100 : 1);
+    const steps = Math.min(3, Math.abs(delta) / 100); // un clic de mouse ≈ 100; un trackpad, mai puțin, des
+    if (delta < 0) {
+      fovGoal = Math.max(ZOOM_FOV, fovGoal * ZOOM_STEP ** steps);
+      pull = 0;
+    } else if (fovGoal < FOV - 0.01) {
+      fovGoal = Math.min(FOV, fovGoal / ZOOM_STEP ** steps);
+      pull = 0;
+    } else if (delta > 0) {
+      if (now() - pullAt > 700) pull = 0; // o tragere nouă
+      pullAt = now();
+      pull += delta;
+      if (pull >= EXIT_PULL) leave();
+    }
+  }
+
+  /** Spre ansamblu: camera urcă lin deasupra locului unde e omul, privind încotro privea el. */
+  function leave() {
+    const dx = -Math.sin(yaw);
+    const dz = -Math.cos(yaw);
+    const target = new THREE.Vector3(
+      THREE.MathUtils.clamp(position.x + dx * AERIAL.ahead, 0, hall.L),
+      0,
+      THREE.MathUtils.clamp(position.z + dz * AERIAL.ahead, 0, hall.W),
+    );
+    leaving = {
+      t: 0,
+      from: camera.position.clone(),
+      look: look.clone(),
+      fov: camera.fov,
+      to: target.clone().add(new THREE.Vector3(-dx * AERIAL.back, AERIAL.up, -dz * AERIAL.back)),
+      target,
+    };
+    held.clear();
+    drag = null;
+  }
+
   function start(layout, { at = null, facing = null, state = null } = {}) {
+    leaving = null;
+    pull = 0;
+    fovGoal = FOV;
     obstacles = walkObstacles(layout);
     hall = { L: layout.building.length * MM, W: layout.building.width * MM };
     saved.position.copy(camera.position);
@@ -165,9 +222,14 @@ export function createWalk({ camera, controls, element, onExit, keys = globalThi
     element.addEventListener("pointerdown", onPointerDown);
     element.addEventListener("pointermove", onPointerMove);
     element.addEventListener("pointerup", onPointerUp);
+    element.addEventListener("wheel", onWheel, { passive: false });
   }
 
-  function stop() {
+  /**
+   * Oprește plimbarea. Implicit camera se întoarce unde era înainte; cu `target`, rămâne unde e
+   * (după ieșirea spre ansamblu) și privește punctul dat.
+   */
+  function stop({ target = null } = {}) {
     if (!active) return;
     active = false;
     held.clear();
@@ -178,9 +240,15 @@ export function createWalk({ camera, controls, element, onExit, keys = globalThi
     element.removeEventListener("pointerdown", onPointerDown);
     element.removeEventListener("pointermove", onPointerMove);
     element.removeEventListener("pointerup", onPointerUp);
-    // camera înapoi unde era, cu orbita pornită
-    camera.position.copy(saved.position);
-    controls.target.copy(saved.target);
+    element.removeEventListener("wheel", onWheel);
+    leaving = null;
+    if (target) {
+      controls.target.copy(target);
+    } else {
+      // camera înapoi unde era, cu orbita pornită
+      camera.position.copy(saved.position);
+      controls.target.copy(saved.target);
+    }
     camera.fov = saved.fov;
     camera.updateProjectionMatrix();
     controls.enabled = true;
@@ -190,6 +258,27 @@ export function createWalk({ camera, controls, element, onExit, keys = globalThi
   /** Mută omul după tastele ținute; alunecă pe lângă ce nu se poate traversa. */
   function update(dt) {
     if (!active || dt <= 0) return;
+    if (leaving) {
+      // urcă întâi (înălțimea mai repede), apoi se trage înapoi; unghiul de vedere, înapoi la cel de ansamblu
+      leaving.t = Math.min(1, leaving.t + dt / EXIT_TIME);
+      const k = leaving.t;
+      const smooth = k * k * (3 - 2 * k);
+      const rise = 1 - (1 - k) ** 3;
+      camera.position.lerpVectors(leaving.from, leaving.to, smooth);
+      camera.position.y = leaving.from.y + (leaving.to.y - leaving.from.y) * rise;
+      camera.lookAt(look.lerpVectors(leaving.look, leaving.target, smooth));
+      camera.fov = leaving.fov + (saved.fov - leaving.fov) * smooth;
+      camera.updateProjectionMatrix();
+      if (k >= 1) {
+        stop({ target: leaving.target });
+        onExit?.();
+      }
+      return;
+    }
+    if (Math.abs(camera.fov - fovGoal) > 0.01) {
+      camera.fov += (fovGoal - camera.fov) * (1 - Math.exp(-12 * dt));
+      camera.updateProjectionMatrix();
+    }
     if (held.has("turnLeft")) yaw += TURN * dt;
     if (held.has("turnRight")) yaw -= TURN * dt;
     const ahead = (held.has("forward") ? 1 : 0) - (held.has("back") ? 1 : 0);
@@ -215,6 +304,10 @@ export function createWalk({ camera, controls, element, onExit, keys = globalThi
     },
     get active() {
       return active;
+    },
+    /** Iese acum spre ansamblu (rotița trasă înapoi). */
+    get leaving() {
+      return Boolean(leaving);
     },
     /** Unde e omul (m) și încotro privește, ca plimbarea să continue după ce pagina se ia din nou. */
     get state() {

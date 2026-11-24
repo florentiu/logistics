@@ -89,8 +89,8 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     onUpdate(dt) {
       if (walk?.active) {
         walk.update(dt);
-        const at = walk.state;
-        walkLabels.update(slots, at.x, at.z, layers.labels);
+        const at = walk.state; // null dacă plimbarea tocmai s-a încheiat (rotița, spre ansamblu)
+        if (at) walkLabels.update(slots, at.x, at.z, layers.labels);
       } else {
         if (fly?.update(dt)) rig.stop(); // tastele opresc o mutare în curs sau urmărirea
         rig?.update(dt);
