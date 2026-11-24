@@ -517,8 +517,8 @@ pentru Comenzi).
     merge mai repede când e sus (cam o hală în 2 s din ansamblu), pornește și se oprește lin și nu
     iese de deasupra halei. Mutatul cu mouse-ul (clic dreapta sau Ctrl/Shift + trage) e pe podea:
     punctul privit nu mai urcă sau coboară când camera e aproape.
-  - Bara de deasupra desenului: în stânga ce se vede (hala, etichetele, ocuparea, activitatea), la
-    mijloc unghiurile, în dreapta iconițele: info (cum se folosește desenul și plimbarea, într-un
+  - Bara de deasupra desenului: în stânga unghiurile (ansamblu, plan, rafturi, rampe), la mijloc ce
+    se vede (hala, etichetele, ocuparea, activitatea), în dreapta iconițele: info (cum se folosește desenul și plimbarea, într-un
     panou care se închide la un clic în afară sau la Esc), plimbarea (omul care merge) și ecranul
     complet.
   - **Plimbare** (iconița cu omul care merge; `Assets/three/warehouse/walk.js`): prin depozit, la

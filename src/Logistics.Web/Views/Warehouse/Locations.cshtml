@@ -73,18 +73,18 @@
         <h2 class="visually-hidden" id="locations-scene-title">Depozitul în 3D</h2>
         @* unghiurile, plimbarea, straturile și ecranul complet: plutesc sus, peste desen *@
         <div class="locations-camera">
-          @* în stânga ce se vede, la mijloc unghiurile, în dreapta plimbarea și ecranul complet *@
-          <div class="btn-group btn-group-sm" role="group" aria-label="Ce se vede">
-            <button type="button" class="btn btn-outline-secondary active" data-layer="structure" aria-pressed="true" disabled>Hala</button>
-            <button type="button" class="btn btn-outline-secondary active" data-layer="labels" aria-pressed="true" disabled>Etichete</button>
-            <button type="button" class="btn btn-outline-secondary" data-layer="heat" aria-pressed="false" disabled>Ocupare</button>
-            <button type="button" class="btn btn-outline-secondary" data-layer="activity" aria-pressed="false" disabled title="Culegerile din ultimele 30 de zile, pe rânduri">Activitate</button>
-          </div>
+          @* în stânga unghiurile, la mijloc ce se vede, în dreapta plimbarea și ecranul complet *@
           <div class="btn-group btn-group-sm" role="group" aria-label="Unghiul de vizualizare">
             <button type="button" class="btn btn-outline-secondary active" data-perspective="overview" aria-pressed="true" disabled>Ansamblu</button>
             <button type="button" class="btn btn-outline-secondary" data-perspective="top" aria-pressed="false" disabled>Plan</button>
             <button type="button" class="btn btn-outline-secondary" data-perspective="racks" aria-pressed="false" disabled>Rafturi</button>
             <button type="button" class="btn btn-outline-secondary" data-perspective="dock" aria-pressed="false" disabled>Rampe</button>
+          </div>
+          <div class="btn-group btn-group-sm" role="group" aria-label="Ce se vede">
+            <button type="button" class="btn btn-outline-secondary active" data-layer="structure" aria-pressed="true" disabled>Hala</button>
+            <button type="button" class="btn btn-outline-secondary active" data-layer="labels" aria-pressed="true" disabled>Etichete</button>
+            <button type="button" class="btn btn-outline-secondary" data-layer="heat" aria-pressed="false" disabled>Ocupare</button>
+            <button type="button" class="btn btn-outline-secondary" data-layer="activity" aria-pressed="false" disabled title="Culegerile din ultimele 30 de zile, pe rânduri">Activitate</button>
           </div>
           <div class="locations-camera-actions">
             @* cum se folosește desenul și plimbarea: un panou care se deschide din iconița de info *@
