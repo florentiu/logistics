@@ -76,6 +76,17 @@ if (params.has("q")) {
   if (params.has("select")) view.select(params.get("select"));
 }
 
+// ?walk=A-03-2: plimbarea, în fața locației date (?walk=1: unde privește camera); ?turn=0.5: întoarce (rad)
+if (params.has("walk")) {
+  const code = params.get("walk");
+  if (code !== "1") view.select(code);
+  view.walk(true);
+  if (params.has("turn")) {
+    view.walkPress("turnLeft", true);
+    setTimeout(() => view.walkPress("turnLeft", false), Number(params.get("turn")) / 1.9 * 1000);
+  }
+}
+
 // ?click=700,450: un clic simulat în desen (x, y în pixeli), ca să se vadă ce alege
 if (params.has("click")) {
   const [x, y] = params.get("click").split(",").map(Number);

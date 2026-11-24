@@ -482,6 +482,12 @@ pentru Comenzi).
     scurt (ocuparea, clasele de marfă, ce s-a găsit). După o blocare, camera și locația aleasă
     rămân. Datele vin în pagină (`Warehouse/LocationsScene`); three.js se încarcă doar aici
     (`Assets/app/locations-3d.js`).
+  - **Plimbare** (butonul de lângă unghiuri; `Assets/three/warehouse/walk.js`): prin depozit, la
+    ochii unui om de 1,7 m. W/S sau săgețile sus/jos merg, A/D pășesc în lături, săgețile
+    stânga/dreapta (sau Q/E) întorc, Shift aleargă, trasul cu mouse-ul (sau cu degetul) privește în
+    jur, Esc iese. Nu se trece prin rafturi, stâlpi, echipamente sau pereți. Cu o locație aleasă,
+    plimbarea pornește în culoar, în fața ei; clicul pe un raft alege locația și în plimbare. Pe
+    tabletă, mersul are butoane pe ecran. După o blocare, plimbarea continuă de unde era.
 - **Etichete de locație** (`/warehouse/labels`, „Etichete” lângă căutarea din Locații, la fiecare
   rând, la locația aleasă în 3D și la rândul ales în Configurație): codul mare, rândul, coloana și
   nivelul, clasa de marfă (dunga în culoarea ei și numele, citit și alb-negru) și codul QR. În QR e
@@ -595,7 +601,8 @@ pentru Comenzi).
   la capacitatea locației. Piesele statice sunt unite, iar stocul e desenat cu instanțe: câteva apeluri de desenare
   pe raft, oricâte locații ar fi. Un clic alege locația (`onSelect`). Pagina de probă:
   `npm run dev`, apoi `http://localhost:5173/dev/depozit-3d.html` (nu intră în build; din adresă:
-  `?view=dock`, `&heat=1`, `&q=C-`, `&click=x,y`; `?types=1`: un depozit mic cu toate felurile de raft).
+  `?view=dock`, `&heat=1`, `&q=C-`, `&click=x,y`; `?types=1`: un depozit mic cu toate felurile de raft;
+  `?walk=C-03-2`: plimbarea, în fața locației).
 
 ## Încărcare
 

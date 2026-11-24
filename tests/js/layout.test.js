@@ -10,6 +10,8 @@ import {
   addClass, freeRows, generateRows, keepLevel, move, pairRack, removeClass, retypeRack, rotateRack,
 } from "../../src/Logistics.Web/Assets/three/warehouse/edit.js";
 import { RACK_TYPES, rackTypes } from "../../src/Logistics.Web/Assets/three/warehouse/rack-types.js";
+import { EYE, createWalk, walkObstacles } from "../../src/Logistics.Web/Assets/three/warehouse/walk.js";
+import * as THREE from "three";
 
 const fixture = JSON.parse(readFileSync(new URL("../Support/fixtures/warehouse-layout.json", import.meta.url), "utf8"));
 
@@ -249,4 +251,41 @@ test("rampele alunecă pe peretele lor; o clasă scoasă pleacă și de pe rând
   const cleared = removeClass(assigned, id);
   assert.deepEqual(validate(cleared), []);
   assert.ok(cleared.racks.every((r) => r.storageClass === null && r.levels.every((l) => l.storageClass === undefined)));
+});
+
+test("plimbarea: la ochii unui om, pornește dintr-un loc liber, merge și nu trece prin rafturi", () => {
+  const layout = normalizeLayout(hall(rack("A"))); // raftul A: x 3–8,4 m, z 4–5 m
+  assert.equal(walkObstacles(layout).filter((o) => o.minX === 3 && o.minZ === 4).length, 1);
+
+  const camera = new THREE.PerspectiveCamera();
+  const controls = { target: new THREE.Vector3(5, 0, 4.5), enabled: true, update() {} }; // privește chiar în raft
+  camera.position.set(5, 20, 20);
+  const keys = new EventTarget();
+  let exited = 0;
+  const walk = createWalk({ camera, controls, element: new EventTarget(), keys, onExit: () => exited++ });
+  walk.start(layout);
+  assert.equal(walk.active, true);
+  assert.equal(controls.enabled, false);
+  assert.equal(camera.position.y, EYE);
+  const { x, z } = walk.state;
+  assert.ok(!(x > 2.7 && x < 8.7 && z > 3.7 && z < 5.3), `pornește lângă raft, nu în el (${x.toFixed(2)}, ${z.toFixed(2)})`);
+
+  // spre raft (cu fața spre el) nu trece de el, oricât ar merge
+  walk.stop();
+  walk.start(layout, { at: { x: 5, z: 2 }, facing: { x: 5, z: 4.5 } });
+  const press = (code, type = "keydown") => keys.dispatchEvent(Object.assign(new Event(type), { code }));
+  press("KeyW");
+  for (let i = 0; i < 100; i++) walk.update(0.05); // 5 s de mers
+  assert.ok(walk.state.z <= 4 - 0.3 + 1e-9 && walk.state.z > 3.5, `se oprește în fața raftului (z ${walk.state.z.toFixed(2)})`);
+  press("KeyW", "keyup");
+  press("ShiftLeft");
+  press("KeyA"); // un pas în lături, de-a lungul raftului, alergând: cu fața spre sud, stânga e la est
+  walk.update(0.5);
+  assert.ok(Math.abs(walk.state.x - (5 + 1.8)) < 1e-6, `aleargă 1,8 m în 0,5 s (x ${walk.state.x.toFixed(2)})`);
+
+  press("Escape");
+  assert.equal(exited, 1);
+  assert.equal(walk.active, false);
+  assert.equal(controls.enabled, true);
+  assert.deepEqual(camera.position.toArray(), [5, 20, 20]); // camera înapoi unde era
 });

@@ -88,6 +88,11 @@ export function createCameraRig({ camera, controls }) {
     get following() {
       return followed.object;
     },
+    /** Oprește mutarea și urmărirea (camera rămâne unde e). */
+    stop() {
+      transition.active = false;
+      followed.object = null;
+    },
     update(dt) {
       if (followed.object) {
         const p = followed.object.getWorldPosition(look);

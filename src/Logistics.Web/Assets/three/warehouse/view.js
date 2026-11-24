@@ -11,6 +11,7 @@ import { createTruck } from "./truck.js";
 import { equipmentFactory } from "./equipment.js";
 import { createStockLayer } from "./stock.js";
 import { cameraPresets, createCameraRig } from "./camera.js";
+import { createWalk } from "./walk.js";
 
 // Scena unui depozit, din configurația lui (layout.js): hala, zonele, rafturile, rampele și
 // echipamentele, cu stocul pe locații deasupra. Pagina îi dă documentul (setLayout), stocul
@@ -78,12 +79,16 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
       if (layout) presets = cameraPresets(layout, viewport.camera);
     },
     onUpdate(dt) {
-      rig?.update(dt);
+      if (walk?.active) walk.update(dt);
+      else rig?.update(dt);
       for (const tick of tickers) tick(dt);
     },
   });
   const { scene, camera, controls, renderer } = viewport;
   rig = createCameraRig(viewport);
+  // plimbarea la ochii unui om (walk.js); Esc o oprește, iar pagina află prin onWalkExit
+  let onWalkExit = null;
+  const walk = createWalk({ camera, controls, element: renderer.domElement, onExit: () => onWalkExit?.() });
   controls.dampingFactor = 0.06;
   controls.maxPolarAngle = Math.PI / 2 - 0.02;
 
@@ -159,6 +164,7 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
 
   /** Construiește scena din document. Camera rămâne unde e, în afară de prima dată (sau cu fit). */
   function setLayout(document, { fit = !fitted } = {}) {
+    if (walk.active) walk.stop(); // alt depozit: plimbarea începe din nou
     layout = normalizeLayout(document);
     if (parts) {
       release(root);
@@ -339,6 +345,10 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
   }
 
   function setPerspective(name, { instant = false } = {}) {
+    if (walk.active) {
+      walk.stop();
+      onWalkExit?.();
+    }
     const preset = presets?.[name];
     if (preset) rig.moveTo(preset, { instant });
   }
@@ -407,6 +417,36 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
     select,
     setPerspective,
     showTruck,
+    /**
+     * Plimbarea prin depozit, la ochii unui om (true pornește, false oprește). Pornește în fața
+     * locației alese, privind spre ea, sau unde privește camera acum. onExit: la Esc.
+     */
+    walk(on, { onExit = null, state = null } = {}) {
+      if (!layout) return;
+      if (!on) {
+        walk.stop();
+        return;
+      }
+      onWalkExit = onExit;
+      rig.stop();
+      const slot = selected ? byCode.get(selected) : null;
+      if (state) {
+        walk.start(layout, { state });
+      } else if (slot) {
+        // în culoar, în fața locației: fața raftului e spre -z în sistemul lui
+        const away = slot.depth / 2 + 1.6;
+        walk.start(layout, { at: { x: slot.x - Math.sin(slot.angle) * away, z: slot.z - Math.cos(slot.angle) * away }, facing: { x: slot.x, z: slot.z } });
+      } else {
+        walk.start(layout);
+      }
+    },
+    get walking() {
+      return walk.active;
+    },
+    /** Unde e omul în plimbare (de dat înapoi lui walk(true, { state })); null fără plimbare. */
+    walkState: () => walk.state,
+    /** Un buton de mers de pe ecran (forward, back, left, right, turnLeft, turnRight, run), ținut sau lăsat. */
+    walkPress: (action, on) => walk.press(action, on),
     /** Se apropie de o locație. */
     focus(code) {
       const slot = byCode.get(code);
@@ -450,6 +490,7 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
       element.removeEventListener("pointerup", onUp);
       element.removeEventListener("pointermove", onMove);
       element.removeEventListener("pointerleave", onLeave);
+      walk.dispose();
       tickers.clear();
       rig.dispose();
       stock.dispose();

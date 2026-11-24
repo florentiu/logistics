@@ -49,7 +49,10 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
     return;
   }
   page.cleanup(() => {
-    remembered = { camera: view.cameraState(), selected, layers: { ...layers } };
+    // plimbarea continuă de unde era (pagina se ia din nou după o blocare); camera, cea de dinainte
+    const walk = view.walkState();
+    if (view.walking) view.walk(false);
+    remembered = { camera: view.cameraState(), selected, layers: { ...layers }, walk };
     view.dispose();
   });
 
@@ -82,7 +85,27 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
   const activityHeat = () => new Map(layout.racks.map((rack) => [rack.id, busiest ? (picksByRack.get(rack.id) ?? 0) / busiest : 0]));
   if (showActivity) view.showHeat(activityHeat());
 
+  // ---------- plimbarea, la ochii unui om ----------
+  const walkButton = root.querySelector('[data-action="walk"]');
+  function walking(on, state = null) {
+    if (on) view.walk(true, { onExit: () => walking(false), state });
+    else if (view.walking) view.walk(false);
+    walkButton.classList.toggle("active", on);
+    walkButton.setAttribute("aria-pressed", String(on));
+    els.walkHelp.hidden = !on;
+    if (on) press(perspectives, () => false);
+  }
+  for (const pad of root.querySelectorAll("[data-walk]")) {
+    const hold = (on) => (event) => {
+      event.preventDefault();
+      view.walkPress(pad.dataset.walk, on);
+    };
+    pad.addEventListener("pointerdown", hold(true));
+    for (const type of ["pointerup", "pointerleave", "pointercancel"]) pad.addEventListener(type, hold(false));
+  }
+
   els.sceneMessage.hidden = true;
+  walkButton.disabled = false;
   for (const button of [...perspectives, ...layerButtons]) button.disabled = false;
   for (const button of perspectives) button.hidden = !view.hasPerspective(button.dataset.perspective);
   press(layerButtons, (button) => layers[button.dataset.layer]);
@@ -190,10 +213,12 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
       openLocation({ code: selected, blocked: Boolean(data.blocked), reason: data.blocked ?? "", stock: data.stock, fill: data.fillText ?? "", ratio: data.fill ?? null }, button);
     },
     '[data-action="deselect"]': () => choose(null),
+    '[data-action="walk"]': () => walking(!view.walking),
   }));
 
   // după o căutare cu un singur rezultat, direct la el (camera rămâne doar dacă e aceeași locație,
   // adică pagina a venit din nou după o blocare); altfel locația aleasă înainte
   if (matches?.length === 1) choose(matches[0], { focus: restore?.selected !== matches[0] });
   else choose(restore?.selected ?? null);
+  if (restore?.walk) walking(true, restore.walk);
 }

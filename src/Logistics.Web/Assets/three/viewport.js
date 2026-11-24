@@ -55,7 +55,7 @@ export function createViewport(container, {
     const dt = last === null ? 0 : Math.min((time - last) / 1000, 0.05);
     last = time;
     onUpdate?.(dt);
-    controls.update();
+    if (controls.enabled) controls.update(); // oprite: camera o mută altcineva (plimbarea)
     renderer.render(scene, camera);
     onFrame?.();
   });

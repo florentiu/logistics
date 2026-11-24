@@ -53,6 +53,8 @@
             <button type="button" class="btn btn-outline-secondary" data-perspective="racks" aria-pressed="false" disabled>Rafturi</button>
             <button type="button" class="btn btn-outline-secondary" data-perspective="dock" aria-pressed="false" disabled>Rampe</button>
           </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-action="walk" aria-pressed="false" disabled
+                  title="Prin depozit, la ochii unui om: WASD sau săgețile, Shift aleargă, trage ca să privești, Esc iese">Plimbare</button>
           <div class="btn-group btn-group-sm" role="group" aria-label="Ce se vede">
             <button type="button" class="btn btn-outline-secondary active" data-layer="structure" aria-pressed="true" disabled>Hala</button>
             <button type="button" class="btn btn-outline-secondary active" data-layer="labels" aria-pressed="true" disabled>Etichete</button>
@@ -62,6 +64,18 @@
         </div>
         <div class="viewport" data-ref="viewport">
           <p class="locations-3d-message" data-ref="scene-message" role="status">Se pregătește vederea 3D…</p>
+          <div class="walk-help" data-ref="walk-help" hidden>
+            <p class="walk-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> sau săgețile · <kbd>Shift</kbd> aleargă · trage ca să privești · <kbd>Esc</kbd> iese</p>
+            @* pe tabletă, mersul din butoane *@
+            <div class="walk-pad" role="group" aria-label="Mersul">
+              <button type="button" class="btn btn-light" data-walk="turnLeft" aria-label="Întoarce la stânga">⟲</button>
+              <button type="button" class="btn btn-light" data-walk="forward" aria-label="Înainte">▲</button>
+              <button type="button" class="btn btn-light" data-walk="turnRight" aria-label="Întoarce la dreapta">⟳</button>
+              <button type="button" class="btn btn-light" data-walk="left" aria-label="Pas la stânga">◀</button>
+              <button type="button" class="btn btn-light" data-walk="back" aria-label="Înapoi">▼</button>
+              <button type="button" class="btn btn-light" data-walk="right" aria-label="Pas la dreapta">▶</button>
+            </div>
+          </div>
         </div>
       </section>
       <aside class="app-card locations-inspector" aria-labelledby="locations-inspector-title">
