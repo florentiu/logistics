@@ -2,12 +2,14 @@ using System.Text.Json.Nodes;
 using Logistics.Domain.History;
 using Logistics.Domain.Inbound;
 using Logistics.Domain.Shared;
+using Logistics.Domain.Warehouse.Layout;
 
 namespace Logistics.Domain.Warehouse;
 
 /// <summary>
 /// Stocul depozitului: marfa recepționată intră în zona de recepție, de acolo se depozitează
-/// pe rafturi (cu o locație sugerată), iar rafturile se pot bloca. Fiecare mișcare intră în
+/// pe rafturi (cu o locație sugerată, după clasele de marfă din configurația publicată), iar
+/// rafturile se pot bloca. Un rând exclusiv al unei clase nu primește altă marfă. Fiecare mișcare intră în
 /// registrul de stoc; depozitarea și blocările, și în istoric.
 /// </summary>
 /// <remarks>
@@ -18,11 +20,16 @@ namespace Logistics.Domain.Warehouse;
 /// </remarks>
 public sealed class WarehouseService(
     IWarehouseRepository warehouse,
+    ILayoutStore layouts,
     IUnitOfWork unitOfWork,
     HistoryLog history,
     TimeProvider clock,
     ICurrentUser user)
 {
+    /// <summary>Ce știe depozitul din configurația publicată (clasele de marfă, distanțele, drumul); fără ea, nimic.</summary>
+    public async Task<LayoutPlan> PlanAsync(CancellationToken cancellationToken = default) =>
+        LayoutPlan.Of((await layouts.PublishedAsync(cancellationToken).ConfigureAwait(false))?.Layout);
+
     /// <summary>
     /// Recepția unei sosiri: marfa bună (primită, fără cea deteriorată) intră în zona de
     /// recepție, toată sau deloc. Un produs al unui aviz intră o singură dată, oricâte ori s-ar
@@ -57,22 +64,48 @@ public sealed class WarehouseService(
         [.. (await warehouse.StockAtAsync(Location.ReceivingCode, cancellationToken).ConfigureAwait(false)).OrderBy(i => i.Since)];
 
     /// <summary>
-    /// Unde să pună un produs: pe un raft unde e deja (neblocat) sau, altfel, pe primul raft gol
-    /// și neblocat. Null dacă nu e niciun loc.
+    /// Unde să pună un produs: pe un raft unde e deja (neblocat, care îl primește) sau, altfel, pe
+    /// cel mai potrivit raft gol și neblocat: întâi rândurile clasei lui de marfă, apoi cele fără
+    /// clasă, apoi cele doar preferate de altă clasă (niciodată unul exclusiv al altei clase), cel
+    /// mai aproape de recepție, cel mai jos (<see cref="LayoutPlan.Rank"/>). Fără configurație
+    /// publicată: primul raft gol, în ordinea codurilor. Null dacă nu e niciun loc.
     /// </summary>
-    public async Task<Location?> SuggestAsync(string productCode, CancellationToken cancellationToken = default)
+    public async Task<Location?> SuggestAsync(string productCode, CancellationToken cancellationToken = default) =>
+        Suggest(productCode, await PlanAsync(cancellationToken).ConfigureAwait(false), await SuggestionDataAsync(cancellationToken).ConfigureAwait(false));
+
+    /// <summary>Sugestiile pentru mai multe produse deodată (pagina Depozitare): o singură citire a locațiilor și a stocului.</summary>
+    public async Task<IReadOnlyDictionary<string, Location?>> SuggestAllAsync(IReadOnlyCollection<string> productCodes, CancellationToken cancellationToken = default)
     {
-        foreach (var item in await warehouse.StockOfAsync(productCode, cancellationToken).ConfigureAwait(false))
+        var plan = await PlanAsync(cancellationToken).ConfigureAwait(false);
+        var data = await SuggestionDataAsync(cancellationToken).ConfigureAwait(false);
+
+        return productCodes.Distinct(StringComparer.Ordinal).ToDictionary(code => code, code => Suggest(code, plan, data), StringComparer.Ordinal);
+    }
+
+    private async Task<(IReadOnlyList<Location> Locations, IReadOnlyList<StockItem> Stock)> SuggestionDataAsync(CancellationToken cancellationToken) =>
+        (await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false), await warehouse.StockAsync(cancellationToken).ConfigureAwait(false));
+
+    private static Location? Suggest(string productCode, LayoutPlan plan, (IReadOnlyList<Location> Locations, IReadOnlyList<StockItem> Stock) data)
+    {
+        var racks = data.Locations.Where(l => l.IsRack && !l.IsBlocked && plan.Accepts(l.Code, productCode)).ToDictionary(l => l.Code, StringComparer.Ordinal);
+        // unde e deja, cea mai veche marfă întâi
+        foreach (var item in data.Stock.Where(i => i.ProductCode == productCode).OrderBy(i => i.Since).ThenBy(i => i.Location, StringComparer.Ordinal))
         {
-            if (await warehouse.LocationAsync(item.Location, cancellationToken).ConfigureAwait(false) is { IsRack: true, IsBlocked: false } location)
+            if (racks.TryGetValue(item.Location, out var here))
             {
-                return location;
+                return here;
             }
         }
-        var occupied = (await warehouse.StockAsync(cancellationToken).ConfigureAwait(false)).Select(i => i.Location).ToHashSet();
+        var occupied = data.Stock.Select(i => i.Location).ToHashSet(StringComparer.Ordinal);
 
-        return (await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false))
-            .FirstOrDefault(l => l.IsRack && !l.IsBlocked && !occupied.Contains(l.Code));
+        // la potrivire egală, ordinea codurilor (cea din LocationsAsync)
+        return data.Locations
+            .Select((location, index) => (location, index))
+            .Where(entry => racks.ContainsKey(entry.location.Code) && !occupied.Contains(entry.location.Code))
+            .OrderBy(entry => plan.Rank(entry.location.Code, productCode))
+            .ThenBy(entry => entry.index)
+            .Select(entry => entry.location)
+            .FirstOrDefault();
     }
 
     /// <summary>Mută din zona de recepție pe raftul dat cantitatea dată dintr-un produs.</summary>
@@ -92,6 +125,11 @@ public sealed class WarehouseService(
                 if (target.IsBlocked)
                 {
                     throw new InvalidStockMoveException($"Locația {target.Code} e blocată: {target.BlockedReason}.");
+                }
+                var plan = await PlanAsync(cancellationToken).ConfigureAwait(false);
+                if (!plan.Accepts(target.Code, productCode))
+                {
+                    throw new InvalidStockMoveException($"Raftul {target.Code} e doar pentru marfa din clasa {plan.ClassAt(target.Code)!.Name}.");
                 }
                 var item = (await warehouse.StockAtAsync(Location.ReceivingCode, cancellationToken).ConfigureAwait(false)).FirstOrDefault(i => i.ProductCode == productCode)
                     ?? throw new InvalidStockMoveException($"Produsul {productCode} nu e în zona de recepție.");

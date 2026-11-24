@@ -35,11 +35,8 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
         IReadOnlyList<StockItem> shown = needle.Length == 0
             ? waiting
             : [.. waiting.Where(item => AppSearch.Normalize($"{item.ProductCode} {item.ProductName}").Contains(needle, StringComparison.Ordinal))];
-        var suggestions = new Dictionary<string, string?>();
-        foreach (var item in shown)
-        {
-            suggestions[item.ProductCode] = (await service.SuggestAsync(item.ProductCode, cancellationToken).ConfigureAwait(false))?.Code;
-        }
+        var suggested = await service.SuggestAllAsync([.. shown.Select(item => item.ProductCode)], cancellationToken).ConfigureAwait(false);
+        var suggestions = suggested.ToDictionary(pair => pair.Key, pair => pair.Value?.Code);
         IReadOnlyList<Location> racks = [.. (await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false)).Where(l => l.IsRack && !l.IsBlocked)];
 
         ViewData["Title"] = "Depozitare";
@@ -49,13 +46,14 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
 
     /// <summary>Culegerea: comenzile fără listă, listele de cules și ce e cules și așteaptă încărcarea.</summary>
     [HttpGet("warehouse/picking")]
-    public async Task<IActionResult> PickingAsync([FromServices] PickingService picking, [FromServices] IPickRepository picks, CancellationToken cancellationToken)
+    public async Task<IActionResult> PickingAsync([FromServices] PickingService picking, [FromServices] IPickRepository picks, [FromServices] WarehouseService stock, CancellationToken cancellationToken)
     {
         var page = new PickingPage(
             await picking.PendingAsync(cancellationToken).ConfigureAwait(false),
             await picks.WithStatusAsync(PickStatus.Open, cancellationToken).ConfigureAwait(false),
             await picks.WithStatusAsync(PickStatus.Picked, cancellationToken).ConfigureAwait(false),
-            [.. (await picking.RefillableAsync(cancellationToken).ConfigureAwait(false)).Select(p => p.Id!.Value)]);
+            [.. (await picking.RefillableAsync(cancellationToken).ConfigureAwait(false)).Select(p => p.Id!.Value)],
+            await stock.PlanAsync(cancellationToken).ConfigureAwait(false));
 
         ViewData["Title"] = "Culegere";
 
@@ -77,7 +75,9 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
         {
             var published = await layouts.PublishedAsync(cancellationToken).ConfigureAwait(false);
             var layout = published?.Layout ?? await layouts.CurrentAsync(cancellationToken).ConfigureAwait(false);
-            page = page.In3d(layout, published?.Number, locations, stock);
+            var now = clock.GetLocalNow();
+            var activity = await warehouse.PicksFromAsync(now.AddDays(-LocationsScene.ActivityDays), now, cancellationToken).ConfigureAwait(false);
+            page = page.In3d(layout, published?.Number, locations, stock, activity);
         }
 
         ViewData["Title"] = "Locații";

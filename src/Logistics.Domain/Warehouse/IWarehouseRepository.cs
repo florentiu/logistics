@@ -65,6 +65,9 @@ public interface IWarehouseRepository
     /// <summary>A intrat deja în stoc produsul acesta de la avizul acesta?</summary>
     Task<bool> HasReceiptAsync(string reference, string productCode, CancellationToken cancellationToken = default);
 
+    /// <summary>De câte ori s-a cules din fiecare locație între from și to (inclusiv amândouă): cât de folosit e fiecare raft.</summary>
+    Task<IReadOnlyDictionary<string, int>> PicksFromAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default);
+
     /// <summary>Mișcările dintr-o zi, cele mai noi întâi.</summary>
     Task<IReadOnlyList<StockMove>> MovesOnAsync(DateOnly day, CancellationToken cancellationToken = default);
 }

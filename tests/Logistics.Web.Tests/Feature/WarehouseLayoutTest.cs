@@ -228,6 +228,39 @@ public sealed class WarehouseLayoutTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal((1, true, "[]"), (state["draft"]!["revision"]!.GetValue<int>(), state["canEdit"]!.GetValue<bool>(), state["issues"]!.ToJsonString()));
     }
 
+    [Fact]
+    public async Task GoodsOnARowOfAnotherClassNeedSomeoneAndTheBusiestRowsShowIn3d()
+    {
+        await browser.LoginAsync("admin@example.com");
+        var layout = Layout();
+        layout["storageClasses"] = new JsonArray(new JsonObject { ["id"] = "farma", ["name"] = "Farma", ["color"] = "#0d9488", ["mode"] = "exclusive", ["prefixes"] = new JsonArray("PH-") });
+        layout["racks"]![1]!["storageClass"] = "farma";
+        await SaveAsync(layout, 0);
+        await browser.JsonAsync(HttpMethod.Post, "/api/warehouse/layout/publish", new JsonObject { ["revision"] = 1 });
+
+        // marfă pusă pe B înainte ca B să fie doar pentru Farma, și o culegere din A
+        await PutAsync("SKU-1", "Tricouri din bumbac", 20, "B-04-2");
+        await PutAsync("SKU-2", "Prosoape", 5, "A-01-1");
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IWarehouseRepository>().RecordAsync(
+                new StockMove(app.Clock.GetLocalNow(), MoveKind.Pick, "SKU-2", "Prosoape", "BUC", 2, "A-01-1", null, "CMD-1", "Ana Test"));
+        }
+
+        var items = (await browser.JsonAsync(HttpMethod.Get, "/api/attention")).Body!["items"]!.AsArray();
+        var misplaced = items.Single(item => item!["key"]!.GetValue<string>() == "warehouse.class")!;
+        Assert.Equal(
+            ("warning", "Tricouri din bumbac e pe un raft doar pentru Farma", "Raftul B-04-2: mută marfa pe un raft potrivit.", "warehouse/locations?view=3d&q=B-04-2"),
+            (misplaced["severity"]!.GetValue<string>(), misplaced["title"]!.GetValue<string>(), misplaced["detail"]!.GetValue<string>(), misplaced["url"]!.GetValue<string>()));
+
+        // pe rândul exclusiv nu se mai pune altă marfă
+        var refused = await browser.JsonAsync(HttpMethod.Post, "/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 1, ["location"] = "B-01-1" });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.Status);
+
+        var scene = Scene(await PageAsync("/warehouse/locations?view=3d"));
+        Assert.Equal(("""{"A-01-1":1}""", 30), (scene["activity"]!.ToJsonString(), scene["activityDays"]!.GetValue<int>()));
+    }
+
     /// <summary>Starea editorului din pagină (Warehouse/LayoutJson).</summary>
     private static JsonNode State(string page) =>
         JsonNode.Parse(Regex.Match(page, """<script type="application/json" data-ref="state">(.*?)</script>""", RegexOptions.Singleline).Groups[1].Value)!;

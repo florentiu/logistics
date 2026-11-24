@@ -398,8 +398,13 @@ pentru Comenzi).
 - **De unde vine marfa:** la recepția unei sosiri, marfa bună (primită, fără cea deteriorată)
   intră în **zona de recepție** (`RECEPTIE`). Depozitul se înscrie la Sosiri ca observator al
   recepției (`IReceiptObserver`), deci Sosirile nu știu de el. Un produs al unui aviz intră o singură dată.
-- **Depozitare** (`/warehouse/putaway`): ce așteaptă în recepție, cu raftul sugerat (unde e deja
-  produsul sau primul raft liber, neblocat). Se poate depozita și doar o parte.
+- **Depozitare** (`/warehouse/putaway`): ce așteaptă în recepție, cu raftul sugerat: unde e deja
+  produsul (neblocat) sau, altfel, cel mai potrivit raft liber, după configurația publicată
+  (`LayoutPlan`): întâi rândurile clasei de marfă a produsului, apoi cele fără clasă, apoi cele
+  doar preferate de altă clasă; la fel de potrivite, cel mai aproape de recepție (zona de recepție
+  sau prima rampă, pe drumul prin culoar), apoi cel mai jos. Un rând exclusiv al unei clase
+  („doar ea”) nu primește altă marfă: depozitarea acolo e refuzată. Fără configurație publicată,
+  primul raft liber, în ordinea codurilor. Se poate depozita și doar o parte.
 - **Culegere** (`/warehouse/picking`): comenzile cu produse din ultimele 2 zile primesc o
   **listă de culegere** (butonul „Fă listele de culegere”). Se culeg doar liniile comenzii cu
   cod de produs (SKU) din ERP. Lista ia fiecare produs de pe rafturi: întâi stocul cel mai
@@ -410,6 +415,10 @@ pentru Comenzi).
   zona de expediere. „Încărcată” o scoate din depozit, comandă cu comandă; de obicei se încarcă
   pe curse, din Încărcare (mai jos). Stările listei: De cules → La expediere →
   Încărcată (`Logistics.Domain.Warehouse.PickStatus`); culegerea și încărcarea intră în istoric.
+  Rândurile unei liste vin în **ordinea drumului de culegere** (`LayoutPlan.RouteIndex`): culoar
+  după culoar, de la nord la sud, fiecare parcurs în sensul invers celui dinainte (drumul în S),
+  iar într-un loc de jos în sus; lipsurile la urmă. Fiecare rând își păstrează poziția din listă,
+  după care se trimite cât s-a cules.
 - **Stoc** (`/warehouse`): pe produs, totalul, cât e în recepție, cât e în zona de expediere și
   pe ce rafturi.
 - **Locații** (`/warehouse/locations`): harta rafturilor pe rânduri și niveluri. Căutarea după
@@ -419,7 +428,8 @@ pentru Comenzi).
     publicată (fără ea, cea de pornire), cu stocul pe locații (dunga în culoarea clasei mărfii) și
     locațiile blocate în roșu. Căutarea lasă pline doar locațiile găsite; cu una singură, camera
     merge la ea. Unghiuri (ansamblu, plan, rafturi, rampe) și straturi (hala, etichetele, ocuparea
-    pe rânduri). Un clic pe raft îl alege: alături, unde e, clasa rândului, ce e în el și
+    pe rânduri, activitatea: culegerile din ultimele 30 de zile pe rânduri, cu cele mai folosite
+    rânduri în panou). Un clic pe raft îl alege: alături, unde e, clasa rândului, ce e în el și
     blocarea sau deblocarea, din aceeași fereastră ca harta; fără o locație aleasă, depozitul pe
     scurt (ocuparea, clasele de marfă, ce s-a găsit). După o blocare, camera și locația aleasă
     rămân. Datele vin în pagină (`Warehouse/LocationsScene`); three.js se încarcă doar aici
@@ -430,7 +440,8 @@ pentru Comenzi).
   schimbă odată cu înregistrarea mișcării în registru.
 - **De rezolvat:** listele cu lipsuri care se pot completa acum din stoc, comenzile fără stoc
   destul, listele neculese de peste 3 ore, marfa care stă în recepție de peste 2 ore, comenzile
-  fără listă de culegere și locațiile blocate.
+  fără listă de culegere, marfa de pe un rând exclusiv al altei clase (pusă înainte ca rândul să
+  fie al clasei; duce la ea în Locații 3D) și locațiile blocate.
 - **Configurația depozitului** (`/warehouse/layout`, „Configurație”; logica în
   `Logistics.Domain.Warehouse.Layout`): hala (dimensiunile, stâlpii), rafturile (rândul, coloanele cu lățimile lor,
   nivelurile cu înălțimile lor, adâncimea, rotația, celulele fără locație), zonele de pe podea,

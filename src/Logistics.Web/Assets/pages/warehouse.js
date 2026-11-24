@@ -114,7 +114,8 @@ export function mount(root, page) {
         submit: "Culeasă",
         from: button,
         onSubmit: (data) => {
-          const picked = Object.fromEntries(lines.flatMap((l, i) => (l.location ? [[i, Number(data.get(`picked-${i}`))]] : [])));
+          // rândurile vin în ordinea drumului de culegere; cantitatea se trimite pe poziția din listă (index)
+          const picked = Object.fromEntries(lines.flatMap((l, i) => (l.location ? [[l.index ?? i, Number(data.get(`picked-${i}`))]] : [])));
           // versiunea listei văzute: pozițiile din picked sunt ale ei
           const version = Number(row.dataset.version);
           modal.send(api("POST", `api/picks/${row.dataset.pick}/pick`, { picked, version }), `${row.dataset.order}: culeasă, la expediere.`);

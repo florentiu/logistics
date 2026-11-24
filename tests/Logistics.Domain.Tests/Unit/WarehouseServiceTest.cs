@@ -22,7 +22,7 @@ public sealed class WarehouseServiceTest : IAsyncLifetime
     {
         var clock = TestClock.At(new DateTime(2026, 11, 18, 12, 0, 0));
         var user = new FixedUser(new Actor(7, "Ana Test"));
-        service = new WarehouseService(warehouse, new InMemoryUnitOfWork(), new HistoryLog(history, clock, user), clock, user);
+        service = new WarehouseService(warehouse, new InMemoryLayouts(), new InMemoryUnitOfWork(), new HistoryLog(history, clock, user), clock, user);
     }
 
     public async ValueTask InitializeAsync()

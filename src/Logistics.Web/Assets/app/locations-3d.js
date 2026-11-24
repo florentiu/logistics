@@ -34,7 +34,8 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
   const perspectives = [...root.querySelectorAll("[data-perspective]")];
   const layerButtons = [...root.querySelectorAll("[data-layer]")];
   const matches = scene.matches ?? null;
-  const layers = { structure: true, labels: true, heat: false, ...remembered?.layers };
+  const layers = { structure: true, labels: true, heat: false, activity: false, ...remembered?.layers };
+  const activity = scene.activity ?? {};
   let selected = null;
 
   const entry = (code) => scene.locations[code] ?? { blocked: null, class: null, stock: [] };
@@ -64,7 +65,21 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
   }
   const offPlan = new Set([...view.setStock({ occupied, blocked }), ...scene.outside]);
   if (matches) view.setFilter(matches);
-  view.setLayers(layers);
+  const { activity: showActivity, ...sceneLayers } = layers;
+  view.setLayers(sceneLayers);
+
+  // activitatea pe rânduri: culegerile adunate pe raft, față de cel mai folosit
+  const picksByRack = new Map();
+  const picksByRow = new Map();
+  for (const [code, picks] of Object.entries(activity)) {
+    const slot = slots.get(code);
+    if (!slot) continue;
+    picksByRack.set(slot.rack, (picksByRack.get(slot.rack) ?? 0) + picks);
+    picksByRow.set(slot.row, (picksByRow.get(slot.row) ?? 0) + picks);
+  }
+  const busiest = Math.max(0, ...picksByRack.values());
+  const activityHeat = () => new Map(layout.racks.map((rack) => [rack.id, busiest ? (picksByRack.get(rack.id) ?? 0) / busiest : 0]));
+  if (showActivity) view.showHeat(activityHeat());
 
   els.sceneMessage.hidden = true;
   for (const button of [...perspectives, ...layerButtons]) button.disabled = false;
@@ -106,6 +121,10 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
         <div><dt>Blocate</dt><dd>${locked}</dd></div>
       </dl>
       ${legend.length ? html`<ul class="locations-legend" role="list" aria-label="Clasele de marfă">${legend}</ul>` : ""}
+      ${picksByRow.size ? html`<section class="locations-found">
+          <h3>Cele mai folosite rânduri (${scene.activityDays} de zile)</h3>
+          <ol class="locations-busiest">${[...picksByRow].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([row, picks]) => html`<li><span class="mono">${row}</span><span>${count(picks, "culegere", "culegeri")}</span></li>`)}</ol>
+        </section>` : ""}
       <p class="locations-note">În recepție: ${count(scene.areas.receiving, "produs", "produse")} · la expediere: ${count(scene.areas.dispatch, "produs", "produse")}.</p>
       <p class="locations-note">${scene.version
         ? `Configurația publicată, versiunea ${scene.version}.`
@@ -149,9 +168,18 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
       view.setPerspective(button.dataset.perspective);
     },
     "[data-layer]": (button) => {
-      layers[button.dataset.layer] = !layers[button.dataset.layer];
-      view.setLayers({ [button.dataset.layer]: layers[button.dataset.layer] });
+      const layer = button.dataset.layer;
+      layers[layer] = !layers[layer];
+      // ocuparea și activitatea sunt două hărți de căldură: se vede cel mult una
+      if (layer === "activity") {
+        if (layers.activity) layers.heat = false;
+        view.showHeat(layers.activity ? activityHeat() : null);
+      } else {
+        if (layer === "heat" && layers.heat) layers.activity = false;
+        view.setLayers({ [layer]: layers[layer] });
+      }
       press(layerButtons, (b) => layers[b.dataset.layer]);
+      render();
     },
     "[data-select]": (button) => choose(button.dataset.select, { focus: true }),
     '[data-action="open-location"]': (button) => {

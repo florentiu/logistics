@@ -65,11 +65,35 @@ public sealed record PutawayPage(IReadOnlyList<StockItem> Items, IReadOnlyDictio
 /// <param name="Open">Listele de cules, cele mai vechi întâi.</param>
 /// <param name="Picked">Culese, așteaptă încărcarea, în ordinea culegerii.</param>
 /// <param name="Refill">Listele cu lipsuri care se pot completa acum din stoc.</param>
-public sealed record PickingPage(IReadOnlyList<Order> Pending, IReadOnlyList<Pick> Open, IReadOnlyList<Pick> Picked, IReadOnlyList<int> Refill)
+/// <param name="Plan">Configurația publicată: ordinea locațiilor pe drumul prin culoare.</param>
+public sealed record PickingPage(IReadOnlyList<Order> Pending, IReadOnlyList<Pick> Open, IReadOnlyList<Pick> Picked, IReadOnlyList<int> Refill, LayoutPlan Plan)
 {
-    /// <summary>Rândurile listei, pentru fereastra „Culeasă” (<c>data-lines</c>, JSON).</summary>
-    public static string LinesJson(Pick pick) =>
-        JsonSerializer.Serialize(pick.Lines.Select(l => new { sku = l.Sku, name = l.Name, unit = l.Unit, quantity = l.Quantity, location = l.Location }));
+    /// <summary>
+    /// Rândurile listei în ordinea drumului de culegere (<see cref="LayoutPlan.RouteIndex"/>; fără
+    /// configurație, a codurilor raftului), lipsurile la urmă. Fiecare cu poziția lui din listă: după
+    /// ea se trimite cât s-a cules.
+    /// </summary>
+    public IReadOnlyList<(PickLine Line, int Index)> Route(Pick pick) =>
+    [
+        .. pick.Lines
+            .Select((line, index) => (line, index))
+            .OrderBy(entry => entry.line.Location is null ? 1 : 0)
+            .ThenBy(entry => entry.line.Location is { } code ? Plan.RouteIndex(code) : int.MaxValue)
+            .ThenBy(entry => entry.line.Location, StringComparer.Ordinal)
+            .ThenBy(entry => entry.index),
+    ];
+
+    /// <summary>Rândurile listei, pe drum, pentru fereastra „Culeasă” (<c>data-lines</c>, JSON), cu poziția fiecăruia în listă.</summary>
+    public string LinesJson(Pick pick) =>
+        JsonSerializer.Serialize(Route(pick).Select(entry => new
+        {
+            index = entry.Index,
+            sku = entry.Line.Sku,
+            name = entry.Line.Name,
+            unit = entry.Line.Unit,
+            quantity = entry.Line.Quantity,
+            location = entry.Line.Location,
+        }));
 }
 
 /// <summary>Un rând de rafturi: coloanele, fiecare cu nivelurile ei.</summary>
@@ -161,10 +185,10 @@ public sealed class LocationsPage
     }
 
     /// <summary>Aceeași pagină, în 3D: configurația depozitului, cu stocul și rezultatele căutării pe ea.</summary>
-    public LocationsPage In3d(WarehouseLayout layout, int? version, IReadOnlyList<Location> locations, IReadOnlyList<StockItem> stock) => new(Rows, [], this.stock, Blocked, Query)
+    public LocationsPage In3d(WarehouseLayout layout, int? version, IReadOnlyList<Location> locations, IReadOnlyList<StockItem> stock, IReadOnlyDictionary<string, int> activity) => new(Rows, [], this.stock, Blocked, Query)
     {
         Results = this.Results,
-        Scene = LocationsScene.Json(layout, version, locations, stock, IsSearching ? this.Results : null),
+        Scene = LocationsScene.Json(layout, version, locations, stock, IsSearching ? this.Results : null, activity),
     };
 
     public RackCell CellFor(Location location)

@@ -84,7 +84,7 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("<li class=\"is-missing\">\n                      <span class=\"mono pick-where\">lipsă stoc</span>\n                      <span>Prosoape din bumbac</span>", page, StringComparison.Ordinal);
         // rândurile listei, pentru fereastra „Culeasă”: JSON, cantitatea cum e în tabel (numeric cu 3 zecimale)
         Assert.Contains(
-            "data-lines=\"[{&quot;sku&quot;:&quot;SKU-1&quot;,&quot;name&quot;:&quot;Tricouri din bumbac&quot;,&quot;unit&quot;:&quot;BUC&quot;,&quot;quantity&quot;:6.000,&quot;location&quot;:&quot;A-01-1&quot;},",
+            "data-lines=\"[{&quot;index&quot;:0,&quot;sku&quot;:&quot;SKU-1&quot;,&quot;name&quot;:&quot;Tricouri din bumbac&quot;,&quot;unit&quot;:&quot;BUC&quot;,&quot;quantity&quot;:6.000,&quot;location&quot;:&quot;A-01-1&quot;},",
             page,
             StringComparison.Ordinal);
         Assert.Contains("&quot;location&quot;:null}]\"", page, StringComparison.Ordinal);

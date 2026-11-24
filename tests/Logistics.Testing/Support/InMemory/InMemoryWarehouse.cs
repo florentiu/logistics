@@ -123,6 +123,12 @@ public sealed class InMemoryWarehouse : IWarehouseRepository
     public Task<IReadOnlyList<StockMove>> ReceiptsBetweenAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<StockMove>>([.. moves.Where(m => m.Kind == MoveKind.Receipt && m.At > from && m.At <= to).OrderBy(m => m.At)]);
 
+    public Task<IReadOnlyDictionary<string, int>> PicksFromAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyDictionary<string, int>>(moves
+            .Where(m => m.Kind == MoveKind.Pick && m.At >= from && m.At <= to && m.From is not null)
+            .GroupBy(m => m.From!, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal));
+
     public Task<IReadOnlyList<StockMove>> MovesOnAsync(DateOnly day, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<StockMove>>([.. moves.Where(m => DateOnly.FromDateTime(m.At.DateTime) == day).Reverse()]);
 

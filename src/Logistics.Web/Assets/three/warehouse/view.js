@@ -269,6 +269,16 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
     }
   }
 
+  /**
+   * O hartă de căldură a paginii (de exemplu activitatea pe rânduri), în locul celei de ocupare:
+   * valorile 0…1 pe raft (id); null o ascunde.
+   */
+  function showHeat(values) {
+    layers.heat = false;
+    setHeat(values);
+    if (parts) parts.heat.visible = Boolean(values);
+  }
+
   /** Căldura după ocupare: cât din locațiile fiecărui rând e plin. */
   function showOccupancy() {
     const total = new Map();
@@ -391,6 +401,7 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
     setStock,
     setFilter,
     setHeat,
+    showHeat,
     setLayers,
     select,
     setPerspective,

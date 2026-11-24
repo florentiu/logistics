@@ -8,7 +8,7 @@ namespace Logistics.Web.Warehouse;
 /// Ce e de rezolvat în depozit: listele cu lipsuri care se pot completa acum din stoc, comenzile
 /// care nu au stoc destul, listele de culegere rămase nefăcute, marfa care stă în zona de
 /// recepție de prea mult timp (ocupă spațiul de la rampe și nu se poate culege), comenzile fără
-/// listă și locațiile blocate.
+/// listă, marfa de pe rânduri exclusive ale altei clase de marfă și locațiile blocate.
 /// </summary>
 public sealed class StockAttention(
     WarehouseService service,
@@ -85,6 +85,27 @@ public sealed class StockAttention(
                 pending == 1 ? "O comandă fără listă de culegere" : $"{pending} comenzi fără listă de culegere",
                 "Fă listele din pagina Culegere.",
                 "warehouse/picking"));
+        }
+
+        // marfă pe un rând exclusiv al altei clase (pusă înainte ca rândul să fie al clasei)
+        var plan = await service.PlanAsync(cancellationToken).ConfigureAwait(false);
+        var misplaced = (await warehouse.StockAsync(cancellationToken).ConfigureAwait(false))
+            .Where(item => plan.Knows(item.Location) && !plan.Accepts(item.Location, item.ProductCode))
+            .OrderBy(item => item.Location, StringComparer.Ordinal)
+            .ToList();
+        if (misplaced.Count > 0)
+        {
+            var first = misplaced[0];
+            items.Add(new AttentionItem(
+                "warehouse.class",
+                Severity.Warning,
+                misplaced.Count == 1
+                    ? $"{first.ProductName} e pe un raft doar pentru {plan.ClassAt(first.Location)!.Name}"
+                    : $"{misplaced.Count} produse sunt pe rafturi ale altei clase de marfă",
+                misplaced.Count == 1
+                    ? $"Raftul {first.Location}: mută marfa pe un raft potrivit."
+                    : $"{string.Join(", ", misplaced.Take(5).Select(i => $"{i.Location} ({i.ProductCode})"))}{(misplaced.Count > 5 ? " …" : "")}.",
+                misplaced.Count == 1 ? $"warehouse/locations?view=3d&q={Uri.EscapeDataString(first.Location)}" : "warehouse/locations?view=3d"));
         }
 
         var blocked = (await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false)).Where(l => l.IsBlocked).ToList();

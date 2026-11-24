@@ -49,7 +49,7 @@
             var plural = lineCount >= 20 && (lineCount % 100 == 0 || lineCount % 100 >= 20) ? "de poziții" : "poziții";
             var linesLabel = lineCount == 1 ? "O poziție" : $"{RomanianFormat.Count(lineCount)} {plural}";
             <tr data-pick="@pick.Id" data-order="@pick.OrderNumber"
-                data-lines="@PickingPage.LinesJson(pick)" data-version="@pick.Version">
+                data-lines="@Model.LinesJson(pick)" data-version="@pick.Version">
               <td>
                 <span class="mono fw-medium">@pick.OrderNumber</span>
                 <div class="quantity-product pick-summary d-sm-none">
@@ -65,7 +65,7 @@
               <td class="d-none d-sm-table-cell">@pick.Client</td>
               <td class="d-none d-sm-table-cell">
                 <ul class="pick-lines">
-                  @foreach (var line in pick.Lines)
+                  @foreach (var (line, _) in Model.Route(pick))
                   {
                     <li class="@(line.IsMissing ? "is-missing" : null)">
                       <span class="mono pick-where">@(line.Location ?? "lipsă stoc")</span>

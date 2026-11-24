@@ -617,6 +617,19 @@
   }
 }
 
+.locations-busiest {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+  padding-inline-start: 1.25rem;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+}
+
 .locations-actions {
   display: flex;
   flex-wrap: wrap;

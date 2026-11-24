@@ -15,7 +15,8 @@ namespace Logistics.Web.Warehouse;
 ///   locations: { "A-01-1": { blocked: motiv | null, class: id | null, stock: [{ code, name, quantity, unit }] } },
 ///   outside:   locațiile de raft care nu sunt pe plan,
 ///   areas:     { receiving: produse în recepție, dispatch: produse la expediere },
-///   matches:   codurile găsite de căutare, sau null fără căutare
+///   matches:   codurile găsite de căutare, sau null fără căutare,
+///   activity:  { "A-01-1": de câte ori s-a cules de acolo în ultimele ActivityDays zile }
 /// }
 /// </code>
 /// În <c>locations</c> sunt doar cele ocupate sau blocate: o locație de pe plan care lipsește e
@@ -24,12 +25,16 @@ namespace Logistics.Web.Warehouse;
 /// </summary>
 public static class LocationsScene
 {
+    /// <summary>Activitatea (culegerile) se numără pe atâtea zile în urmă.</summary>
+    public const int ActivityDays = 30;
+
     public static string Json(
         WarehouseLayout layout,
         int? version,
         IReadOnlyList<Location> locations,
         IReadOnlyList<StockItem> stock,
-        IReadOnlyList<Location>? matches)
+        IReadOnlyList<Location>? matches,
+        IReadOnlyDictionary<string, int>? activity = null)
     {
         var byLocation = stock.ToLookup(item => item.Location, StringComparer.Ordinal);
         var rows = layout.Racks.ToDictionary(rack => rack.Row, StringComparer.Ordinal);
@@ -71,6 +76,9 @@ public static class LocationsScene
                 ["dispatch"] = byLocation[Location.DispatchCode].Count(),
             },
             ["matches"] = matches is null ? null : new JsonArray([.. matches.Select(l => (JsonNode)l.Code)]),
+            ["activity"] = new JsonObject((activity ?? new Dictionary<string, int>()).OrderBy(pair => pair.Key, StringComparer.Ordinal)
+                .Select(pair => KeyValuePair.Create(pair.Key, (JsonNode?)pair.Value))),
+            ["activityDays"] = ActivityDays,
         };
 
         // codificatorul implicit scrie „<” ca secvență Unicode: textul nu poate închide elementul script

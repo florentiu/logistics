@@ -111,6 +111,18 @@ internal sealed class DbWarehouseRepository(LogisticsDbContext context) : IWareh
             cancellationToken);
     }
 
+    public async Task<IReadOnlyDictionary<string, int>> PicksFromAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default)
+    {
+        var pick = MoveKind.Pick.Value;
+
+        return await context.StockMoves
+            .Where(move => move.Kind == pick && move.At >= from && move.At <= to && move.FromLocation != null)
+            .GroupBy(move => move.FromLocation!)
+            .Select(location => new { Location = location.Key, Count = location.Count() })
+            .ToDictionaryAsync(row => row.Location, row => row.Count, StringComparer.Ordinal, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     public Task<IReadOnlyList<StockMove>> MovesOnAsync(DateOnly day, CancellationToken cancellationToken = default)
     {
         var (start, end) = RomanianClock.Day(day);
