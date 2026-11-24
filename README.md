@@ -135,8 +135,10 @@ Fiecare funcție are câte un folder cu același nume în fiecare proiect (de ex
 - Se intră prin contul firmei. IT-ul administrează accesul și rolurile la furnizorul de
   identitate, iar Logistics creează automat profilul la prima autentificare.
 - **dispecer:** sosiri, depozit (cu încărcarea), planificare, curse, foi pentru colete,
-  expedieri, istoric. Setările le vede, dar nu le poate schimba.
-- **admin:** tot ce face dispecerul, plus Setările (permisiunea `setari.schimba`,
+  expedieri, istoric. Setările și configurația depozitului le vede, dar nu le poate schimba.
+- **sef-depozit:** tot ce face dispecerul, plus configurația depozitului (permisiunea
+  `depozit.configureaza`, `Permissions.ConfigureWarehouse`).
+- **admin:** tot ce face șeful de depozit, plus Setările (permisiunea `setari.schimba`,
   `Permissions.ChangeSettings`).
 - Paginile cer autentificare și duc singure la login când sesiunea expiră; după intrare,
   înapoi la pagina cerută. API-ul (`/api/*`) răspunde cu 401/403, fără redirecționare.
@@ -153,8 +155,8 @@ tenant al firmei prin `Logistics__Sso__Authority`, `Logistics__Sso__ClientId` ș
 `Logistics__Sso__ClientSecret`. Pagina de login are un singur buton, „Intră cu contul firmei”.
 
 - **Cine intră și cu ce rol** hotărăște furnizorul: rolul vine în ID token, în claim-ul
-  `Logistics__Sso__RoleClaim` (implicit `roles`), cu valoarea `admin` sau `dispecer`. Cu ambele,
-  contează `admin`. Fără niciunul, omul nu intră și contul nu se face („Contul tău de la firmă
+  `Logistics__Sso__RoleClaim` (implicit `roles`), cu valoarea `admin`, `sef-depozit` sau
+  `dispecer`. Cu mai multe, contează primul din lista asta. Fără niciunul, omul nu intră și contul nu se face („Contul tău de la firmă
   nu are acces la Logistics”).
 - **Contul din Logistics** se face singur la prima intrare. La fiecare intrare se aduc la zi
   numele (`name`), emailul (`email` sau, dacă lipsește, `preferred_username`, adică UPN-ul celor
@@ -184,7 +186,7 @@ tenant al firmei prin `Logistics__Sso__Authority`, `Logistics__Sso__ClientId` ș
    `https://<adresa aplicației>/signout-callback-oidc` (întoarcerea după ieșire).
 3. **Certificates & secrets → New client secret:** valoarea e `Logistics__Sso__ClientSecret`. Expiră
    (cel mult 24 de luni): pune un memento să-l schimbi la timp.
-4. **App roles:** două roluri pentru „Users/Groups”, cu valorile `admin` și `dispecer`.
+4. **App roles:** trei roluri pentru „Users/Groups”, cu valorile `admin`, `sef-depozit` și `dispecer`.
 5. **Enterprise applications → aplicația → Properties:** „Assignment required?” = Yes. La
    **Users and groups**, asignezi grupurile firmei, fiecare cu rolul lui. Cine nu e asignat nu
    primește token pentru Logistics.
@@ -422,14 +424,43 @@ pentru Comenzi).
 - **De rezolvat:** listele cu lipsuri care se pot completa acum din stoc, comenzile fără stoc
   destul, listele neculese de peste 3 ore, marfa care stă în recepție de peste 2 ore, comenzile
   fără listă de culegere și locațiile blocate.
+- **Configurația depozitului** (logica în `Logistics.Domain.Warehouse.Layout`; deocamdată prin
+  API, editorul vine): hala (dimensiunile, stâlpii), rafturile (rândul, coloanele cu lățimile lor,
+  nivelurile cu înălțimile lor, adâncimea, rotația, celulele fără locație), zonele de pe podea,
+  rampele (cu numerele de la Sosiri), echipamentele și **clasele de marfă** (nume, culoare,
+  produsele după începutul codului sau după cod; un rând le preferă sau le primește doar pe ele).
+  Măsurile sunt în mm; documentul are aceeași formă în server (`WarehouseLayout`) și în desen
+  (`Assets/three/warehouse/layout.js`). Din el ies **locațiile de raft**: rândul A cu 3 coloane și
+  2 niveluri dă A-01-1 … A-03-2.
+  - **Ciorna și publicarea:** ciorna se salvează oricând are structura bună (coduri, mărimi,
+    rânduri unice, clase existente); are o revizie, iar o salvare peste una veche e refuzată cu
+    409. Publicarea cere și așezarea (rafturile în hală, nu unul peste altul, nu peste stâlpi sau
+    peste zonele care rămân libere, cu culoarul liber în față: `minAisle`, implicit 2,5 m; rampele
+    pe pereți, nu una peste alta). Ea face locațiile noi și le scoate pe cele care nu mai sunt în
+    configurație, doar goale: o locație scoasă cu marfă oprește publicarea, cu lista mărfii.
+    Locațiile care rămân își păstrează blocarea. Fiecare publicare e o versiune (păstrate toate,
+    oricare se poate pune înapoi în ciornă) și intră în istoric.
+  - **Pornirea:** fără nicio configurație, ciorna e făcută din locațiile de acum (un raft pe rând,
+    perechi spate în spate, rampele de la Sosiri): publicată așa, nu schimbă nicio locație.
+  - Configurația o citește oricine și o schimbă administratorul sau șeful de depozit.
 - **Mai mulți oameni deodată:** fiecare pas ține pe loc stocul produselor lui până salvează,
   deci două liste făcute deodată nu primesc aceeași marfă, iar aceeași marfă nu se depozitează
   de două ori. Stocul nu iese niciodată negativ (aplicația refuză, iar baza are regula
   `CK_stock_quantity_positive`). O listă de culegere are o versiune: o culegere sau o completare
   peste o listă schimbată între timp (dublu clic, două tablete, o pagină veche) e refuzată cu
   409 și pagina se încarcă din nou. Culegerea trimite versiunea pe care a văzut-o pagina,
-  pentru că pozițiile cantităților sunt ale ei.
-- Nu sunt încă: mutările între rafturi și inventarul.
+  pentru că pozițiile cantităților sunt ale ei. Depozitarea ține pe loc și raftul pe care pune
+  marfa, iar publicarea configurației locațiile pe care le scoate: o locație nu dispare cu marfă
+  pusă pe ea între timp.
+- **Scena 3D a depozitului** (`Assets/three/warehouse/`): desenul configurației, în stil CAD —
+  hala, zonele, rafturile, rampele, echipamentele (registrul din `equipment.js`: banda cu scanner,
+  stația de încărcare, AGV-ul; camionul de la rampă îl pune pagina, cu `showTruck`) și stocul pe
+  locații (o cutie pe fiecare locație ocupată, cu dunga în culoarea clasei de marfă; cele blocate,
+  roșii). Piesele statice sunt unite, iar stocul e desenat cu instanțe: câteva apeluri de desenare
+  pe raft, oricâte locații ar fi. Un clic alege locația (`onSelect`). Pagina de probă:
+  `npm run dev`, apoi `http://localhost:5173/dev/depozit-3d.html` (nu intră în build).
+- Nu sunt încă: mutările între rafturi, inventarul, editorul configurației și vederea 3D a
+  locațiilor.
 
 ## Încărcare
 

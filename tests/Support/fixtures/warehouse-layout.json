@@ -1,0 +1,1108 @@
+{
+  "layout": {
+    "version": 1,
+    "building": {
+      "length": 31200,
+      "width": 36800,
+      "height": 7400,
+      "columnSpacing": 7700,
+      "purlinSpacing": 9100
+    },
+    "storageClasses": [
+      {
+        "id": "electronice",
+        "name": "Electronice",
+        "color": "#2563eb",
+        "mode": "preferred",
+        "prefixes": [
+          "EL-"
+        ]
+      },
+      {
+        "id": "farma",
+        "name": "Farma",
+        "color": "#0d9488",
+        "mode": "exclusive",
+        "prefixes": [
+          "PH-"
+        ]
+      },
+      {
+        "id": "industrial",
+        "name": "Industrial",
+        "color": "#ea580c",
+        "mode": "preferred",
+        "prefixes": [
+          "IN-"
+        ]
+      },
+      {
+        "id": "retail",
+        "name": "Retail",
+        "color": "#92400e",
+        "mode": "preferred",
+        "prefixes": [
+          "RT-"
+        ]
+      }
+    ],
+    "racks": [
+      {
+        "id": "rack-A",
+        "row": "A",
+        "type": "pallet",
+        "x": 3200,
+        "z": 2550,
+        "rotation": 180,
+        "numbering": "forward",
+        "depth": 1000,
+        "height": 5050,
+        "bays": [
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          }
+        ],
+        "levels": [
+          {
+            "elevation": 140
+          },
+          {
+            "elevation": 1340
+          },
+          {
+            "elevation": 2540
+          },
+          {
+            "elevation": 3740
+          }
+        ],
+        "storageClass": "electronice"
+      },
+      {
+        "id": "rack-B",
+        "row": "B",
+        "type": "pallet",
+        "x": 3200,
+        "z": 6750,
+        "rotation": 0,
+        "numbering": "reverse",
+        "depth": 1000,
+        "height": 5050,
+        "bays": [
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          }
+        ],
+        "levels": [
+          {
+            "elevation": 140
+          },
+          {
+            "elevation": 1340
+          },
+          {
+            "elevation": 2540
+          },
+          {
+            "elevation": 3740
+          }
+        ],
+        "storageClass": "electronice"
+      },
+      {
+        "id": "rack-C",
+        "row": "C",
+        "type": "pallet",
+        "x": 3200,
+        "z": 7850,
+        "rotation": 180,
+        "numbering": "forward",
+        "depth": 1000,
+        "height": 5050,
+        "bays": [
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          }
+        ],
+        "levels": [
+          {
+            "elevation": 140
+          },
+          {
+            "elevation": 1340
+          },
+          {
+            "elevation": 2540
+          },
+          {
+            "elevation": 3740
+          }
+        ],
+        "storageClass": "farma"
+      },
+      {
+        "id": "rack-D",
+        "row": "D",
+        "type": "pallet",
+        "x": 3200,
+        "z": 12050,
+        "rotation": 0,
+        "numbering": "reverse",
+        "depth": 1000,
+        "height": 5050,
+        "bays": [
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          }
+        ],
+        "levels": [
+          {
+            "elevation": 140
+          },
+          {
+            "elevation": 1340
+          },
+          {
+            "elevation": 2540
+          },
+          {
+            "elevation": 3740
+          }
+        ],
+        "storageClass": "farma"
+      },
+      {
+        "id": "rack-E",
+        "row": "E",
+        "type": "pallet",
+        "x": 3200,
+        "z": 13150,
+        "rotation": 180,
+        "numbering": "forward",
+        "depth": 1000,
+        "height": 5050,
+        "bays": [
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          }
+        ],
+        "levels": [
+          {
+            "elevation": 140
+          },
+          {
+            "elevation": 1340
+          },
+          {
+            "elevation": 2540
+          },
+          {
+            "elevation": 3740
+          }
+        ],
+        "storageClass": "industrial"
+      },
+      {
+        "id": "rack-F",
+        "row": "F",
+        "type": "pallet",
+        "x": 3200,
+        "z": 17350,
+        "rotation": 0,
+        "numbering": "reverse",
+        "depth": 1000,
+        "height": 5050,
+        "bays": [
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          }
+        ],
+        "levels": [
+          {
+            "elevation": 140
+          },
+          {
+            "elevation": 1340
+          },
+          {
+            "elevation": 2540
+          },
+          {
+            "elevation": 3740
+          }
+        ],
+        "storageClass": "industrial"
+      },
+      {
+        "id": "rack-G",
+        "row": "G",
+        "type": "pallet",
+        "x": 3200,
+        "z": 18450,
+        "rotation": 180,
+        "numbering": "forward",
+        "depth": 1000,
+        "height": 5050,
+        "bays": [
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          }
+        ],
+        "levels": [
+          {
+            "elevation": 140
+          },
+          {
+            "elevation": 1340
+          },
+          {
+            "elevation": 2540
+          },
+          {
+            "elevation": 3740
+          }
+        ],
+        "storageClass": "retail"
+      },
+      {
+        "id": "rack-H",
+        "row": "H",
+        "type": "pallet",
+        "x": 3200,
+        "z": 22650,
+        "rotation": 0,
+        "numbering": "reverse",
+        "depth": 1000,
+        "height": 5050,
+        "bays": [
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          }
+        ],
+        "levels": [
+          {
+            "elevation": 140
+          },
+          {
+            "elevation": 1340
+          },
+          {
+            "elevation": 2540
+          },
+          {
+            "elevation": 3740
+          }
+        ],
+        "storageClass": "retail"
+      },
+      {
+        "id": "rack-I",
+        "row": "I",
+        "type": "pallet",
+        "x": 3200,
+        "z": 23750,
+        "rotation": 180,
+        "numbering": "forward",
+        "depth": 1000,
+        "height": 5050,
+        "bays": [
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          }
+        ],
+        "levels": [
+          {
+            "elevation": 140
+          },
+          {
+            "elevation": 1340
+          },
+          {
+            "elevation": 2540
+          },
+          {
+            "elevation": 3740
+          }
+        ],
+        "storageClass": null
+      },
+      {
+        "id": "rack-J",
+        "row": "J",
+        "type": "pallet",
+        "x": 3200,
+        "z": 27950,
+        "rotation": 0,
+        "numbering": "reverse",
+        "depth": 1000,
+        "height": 5050,
+        "bays": [
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          }
+        ],
+        "levels": [
+          {
+            "elevation": 140
+          },
+          {
+            "elevation": 1340
+          },
+          {
+            "elevation": 2540
+          },
+          {
+            "elevation": 3740
+          }
+        ],
+        "storageClass": null
+      },
+      {
+        "id": "rack-K",
+        "row": "K",
+        "type": "pallet",
+        "x": 3200,
+        "z": 29050,
+        "rotation": 180,
+        "numbering": "forward",
+        "depth": 1000,
+        "height": 5050,
+        "bays": [
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          }
+        ],
+        "levels": [
+          {
+            "elevation": 140
+          },
+          {
+            "elevation": 1340
+          },
+          {
+            "elevation": 2540
+          },
+          {
+            "elevation": 3740
+          }
+        ],
+        "storageClass": null
+      },
+      {
+        "id": "rack-L",
+        "row": "L",
+        "type": "pallet",
+        "x": 3200,
+        "z": 33250,
+        "rotation": 0,
+        "numbering": "reverse",
+        "depth": 1000,
+        "height": 5050,
+        "bays": [
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          },
+          {
+            "width": 1800
+          }
+        ],
+        "levels": [
+          {
+            "elevation": 140
+          },
+          {
+            "elevation": 1340
+          },
+          {
+            "elevation": 2540
+          },
+          {
+            "elevation": 3740
+          }
+        ],
+        "storageClass": null
+      }
+    ],
+    "zones": [
+      {
+        "id": "storage",
+        "kind": "storage",
+        "name": "ZONA RAFTURI • A–L",
+        "x": 2600,
+        "z": 1800,
+        "length": 11400,
+        "width": 33200,
+        "label": {
+          "x": 8500,
+          "z": 35600
+        }
+      },
+      {
+        "id": "highway",
+        "kind": "highway",
+        "x": 14650,
+        "z": 1800,
+        "length": 3600,
+        "width": 33200
+      },
+      {
+        "id": "aisle-1",
+        "kind": "aisle",
+        "x": 2600,
+        "z": 4050,
+        "length": 11800,
+        "width": 2200
+      },
+      {
+        "id": "aisle-2",
+        "kind": "aisle",
+        "x": 2600,
+        "z": 9350,
+        "length": 11800,
+        "width": 2200
+      },
+      {
+        "id": "aisle-3",
+        "kind": "aisle",
+        "x": 2600,
+        "z": 14650,
+        "length": 11800,
+        "width": 2200
+      },
+      {
+        "id": "aisle-4",
+        "kind": "aisle",
+        "x": 2600,
+        "z": 19950,
+        "length": 11800,
+        "width": 2200
+      },
+      {
+        "id": "aisle-5",
+        "kind": "aisle",
+        "x": 2600,
+        "z": 25250,
+        "length": 11800,
+        "width": 2200
+      },
+      {
+        "id": "aisle-6",
+        "kind": "aisle",
+        "x": 2600,
+        "z": 30550,
+        "length": 11800,
+        "width": 2200
+      },
+      {
+        "id": "dropoff",
+        "kind": "aisle",
+        "x": 17800,
+        "z": 17300,
+        "length": 2200,
+        "width": 2200
+      },
+      {
+        "id": "charging",
+        "kind": "charging",
+        "name": "STAȚII ÎNCĂRCARE AGV",
+        "x": 18600,
+        "z": 20900,
+        "length": 3400,
+        "width": 12600,
+        "label": {
+          "x": 20300,
+          "z": 34400
+        }
+      }
+    ],
+    "docks": [
+      {
+        "id": "dock-1",
+        "number": 1,
+        "wall": "E",
+        "offset": 18400,
+        "width": 3500,
+        "floorLabel": "RAMPA 01 • AUTO-LOAD"
+      }
+    ],
+    "equipment": [
+      {
+        "id": "conveyor-1",
+        "kind": "conveyor",
+        "name": "BANDĂ & SCANNER RFID",
+        "x": 19450,
+        "z": 18400,
+        "rotation": 0,
+        "length": 11750,
+        "width": 1180,
+        "height": 1200,
+        "sensors": [
+          1400,
+          10800
+        ],
+        "rfid": {
+          "at": 5850,
+          "name": "RFID-01"
+        },
+        "bridge": true
+      },
+      {
+        "id": "charger-1",
+        "kind": "charger",
+        "name": "CH-01",
+        "x": 21100,
+        "z": 22200
+      },
+      {
+        "id": "charger-2",
+        "kind": "charger",
+        "name": "CH-02",
+        "x": 21100,
+        "z": 24200
+      },
+      {
+        "id": "charger-3",
+        "kind": "charger",
+        "name": "CH-03",
+        "x": 21100,
+        "z": 26200
+      },
+      {
+        "id": "charger-4",
+        "kind": "charger",
+        "name": "CH-04",
+        "x": 21100,
+        "z": 28200
+      },
+      {
+        "id": "charger-5",
+        "kind": "charger",
+        "name": "CH-05",
+        "x": 21100,
+        "z": 30200
+      },
+      {
+        "id": "charger-6",
+        "kind": "charger",
+        "name": "CH-06",
+        "x": 21100,
+        "z": 32200
+      },
+      {
+        "id": "agv-1",
+        "kind": "agv",
+        "name": "AGV-01",
+        "x": 13700,
+        "z": 5150,
+        "rotation": 180
+      },
+      {
+        "id": "agv-2",
+        "kind": "agv",
+        "name": "AGV-02",
+        "x": 12100,
+        "z": 10450,
+        "rotation": 180
+      },
+      {
+        "id": "agv-3",
+        "kind": "agv",
+        "name": "AGV-03",
+        "x": 10500,
+        "z": 15750,
+        "rotation": 180
+      },
+      {
+        "id": "agv-4",
+        "kind": "agv",
+        "name": "AGV-04",
+        "x": 13700,
+        "z": 21050,
+        "rotation": 180
+      },
+      {
+        "id": "agv-5",
+        "kind": "agv",
+        "name": "AGV-05",
+        "x": 12100,
+        "z": 26350,
+        "rotation": 180
+      },
+      {
+        "id": "agv-6",
+        "kind": "agv",
+        "name": "AGV-06",
+        "x": 10500,
+        "z": 31650,
+        "rotation": 180
+      }
+    ]
+  },
+  "locations": [
+    "A-01-1",
+    "A-01-2",
+    "A-01-3",
+    "A-01-4",
+    "A-02-1",
+    "A-02-2",
+    "A-02-3",
+    "A-02-4",
+    "A-03-1",
+    "A-03-2",
+    "A-03-3",
+    "A-03-4",
+    "A-04-1",
+    "A-04-2",
+    "A-04-3",
+    "A-04-4",
+    "A-05-1",
+    "A-05-2",
+    "A-05-3",
+    "A-05-4",
+    "A-06-1",
+    "A-06-2",
+    "A-06-3",
+    "A-06-4",
+    "B-01-1",
+    "B-01-2",
+    "B-01-3",
+    "B-01-4",
+    "B-02-1",
+    "B-02-2",
+    "B-02-3",
+    "B-02-4",
+    "B-03-1",
+    "B-03-2",
+    "B-03-3",
+    "B-03-4",
+    "B-04-1",
+    "B-04-2",
+    "B-04-3",
+    "B-04-4",
+    "B-05-1",
+    "B-05-2",
+    "B-05-3",
+    "B-05-4",
+    "B-06-1",
+    "B-06-2",
+    "B-06-3",
+    "B-06-4",
+    "C-01-1",
+    "C-01-2",
+    "C-01-3",
+    "C-01-4",
+    "C-02-1",
+    "C-02-2",
+    "C-02-3",
+    "C-02-4",
+    "C-03-1",
+    "C-03-2",
+    "C-03-3",
+    "C-03-4",
+    "C-04-1",
+    "C-04-2",
+    "C-04-3",
+    "C-04-4",
+    "C-05-1",
+    "C-05-2",
+    "C-05-3",
+    "C-05-4",
+    "C-06-1",
+    "C-06-2",
+    "C-06-3",
+    "C-06-4",
+    "D-01-1",
+    "D-01-2",
+    "D-01-3",
+    "D-01-4",
+    "D-02-1",
+    "D-02-2",
+    "D-02-3",
+    "D-02-4",
+    "D-03-1",
+    "D-03-2",
+    "D-03-3",
+    "D-03-4",
+    "D-04-1",
+    "D-04-2",
+    "D-04-3",
+    "D-04-4",
+    "D-05-1",
+    "D-05-2",
+    "D-05-3",
+    "D-05-4",
+    "D-06-1",
+    "D-06-2",
+    "D-06-3",
+    "D-06-4",
+    "E-01-1",
+    "E-01-2",
+    "E-01-3",
+    "E-01-4",
+    "E-02-1",
+    "E-02-2",
+    "E-02-3",
+    "E-02-4",
+    "E-03-1",
+    "E-03-2",
+    "E-03-3",
+    "E-03-4",
+    "E-04-1",
+    "E-04-2",
+    "E-04-3",
+    "E-04-4",
+    "E-05-1",
+    "E-05-2",
+    "E-05-3",
+    "E-05-4",
+    "E-06-1",
+    "E-06-2",
+    "E-06-3",
+    "E-06-4",
+    "F-01-1",
+    "F-01-2",
+    "F-01-3",
+    "F-01-4",
+    "F-02-1",
+    "F-02-2",
+    "F-02-3",
+    "F-02-4",
+    "F-03-1",
+    "F-03-2",
+    "F-03-3",
+    "F-03-4",
+    "F-04-1",
+    "F-04-2",
+    "F-04-3",
+    "F-04-4",
+    "F-05-1",
+    "F-05-2",
+    "F-05-3",
+    "F-05-4",
+    "F-06-1",
+    "F-06-2",
+    "F-06-3",
+    "F-06-4",
+    "G-01-1",
+    "G-01-2",
+    "G-01-3",
+    "G-01-4",
+    "G-02-1",
+    "G-02-2",
+    "G-02-3",
+    "G-02-4",
+    "G-03-1",
+    "G-03-2",
+    "G-03-3",
+    "G-03-4",
+    "G-04-1",
+    "G-04-2",
+    "G-04-3",
+    "G-04-4",
+    "G-05-1",
+    "G-05-2",
+    "G-05-3",
+    "G-05-4",
+    "G-06-1",
+    "G-06-2",
+    "G-06-3",
+    "G-06-4",
+    "H-01-1",
+    "H-01-2",
+    "H-01-3",
+    "H-01-4",
+    "H-02-1",
+    "H-02-2",
+    "H-02-3",
+    "H-02-4",
+    "H-03-1",
+    "H-03-2",
+    "H-03-3",
+    "H-03-4",
+    "H-04-1",
+    "H-04-2",
+    "H-04-3",
+    "H-04-4",
+    "H-05-1",
+    "H-05-2",
+    "H-05-3",
+    "H-05-4",
+    "H-06-1",
+    "H-06-2",
+    "H-06-3",
+    "H-06-4",
+    "I-01-1",
+    "I-01-2",
+    "I-01-3",
+    "I-01-4",
+    "I-02-1",
+    "I-02-2",
+    "I-02-3",
+    "I-02-4",
+    "I-03-1",
+    "I-03-2",
+    "I-03-3",
+    "I-03-4",
+    "I-04-1",
+    "I-04-2",
+    "I-04-3",
+    "I-04-4",
+    "I-05-1",
+    "I-05-2",
+    "I-05-3",
+    "I-05-4",
+    "I-06-1",
+    "I-06-2",
+    "I-06-3",
+    "I-06-4",
+    "J-01-1",
+    "J-01-2",
+    "J-01-3",
+    "J-01-4",
+    "J-02-1",
+    "J-02-2",
+    "J-02-3",
+    "J-02-4",
+    "J-03-1",
+    "J-03-2",
+    "J-03-3",
+    "J-03-4",
+    "J-04-1",
+    "J-04-2",
+    "J-04-3",
+    "J-04-4",
+    "J-05-1",
+    "J-05-2",
+    "J-05-3",
+    "J-05-4",
+    "J-06-1",
+    "J-06-2",
+    "J-06-3",
+    "J-06-4",
+    "K-01-1",
+    "K-01-2",
+    "K-01-3",
+    "K-01-4",
+    "K-02-1",
+    "K-02-2",
+    "K-02-3",
+    "K-02-4",
+    "K-03-1",
+    "K-03-2",
+    "K-03-3",
+    "K-03-4",
+    "K-04-1",
+    "K-04-2",
+    "K-04-3",
+    "K-04-4",
+    "K-05-1",
+    "K-05-2",
+    "K-05-3",
+    "K-05-4",
+    "K-06-1",
+    "K-06-2",
+    "K-06-3",
+    "K-06-4",
+    "L-01-1",
+    "L-01-2",
+    "L-01-3",
+    "L-01-4",
+    "L-02-1",
+    "L-02-2",
+    "L-02-3",
+    "L-02-4",
+    "L-03-1",
+    "L-03-2",
+    "L-03-3",
+    "L-03-4",
+    "L-04-1",
+    "L-04-2",
+    "L-04-3",
+    "L-04-4",
+    "L-05-1",
+    "L-05-2",
+    "L-05-3",
+    "L-05-4",
+    "L-06-1",
+    "L-06-2",
+    "L-06-3",
+    "L-06-4"
+  ]
+}

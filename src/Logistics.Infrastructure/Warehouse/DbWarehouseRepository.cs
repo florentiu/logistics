@@ -27,6 +27,12 @@ internal sealed class DbWarehouseRepository(LogisticsDbContext context) : IWareh
     public Task LockAsync(IReadOnlyCollection<string> productCodes, CancellationToken cancellationToken = default) =>
         context.HoldAsync(productCodes.Select(LockName), cancellationToken);
 
+    /// <summary>Numele blocării unei locații (<see cref="LogisticsDbContext.HoldAsync"/>).</summary>
+    internal static string LocationLockName(string code) => $"location:{code}";
+
+    public Task LockLocationsAsync(IReadOnlyCollection<string> codes, CancellationToken cancellationToken = default) =>
+        context.HoldAsync(codes.Select(LocationLockName), cancellationToken);
+
     public async Task<IReadOnlyList<Location>> LocationsAsync(CancellationToken cancellationToken = default) =>
     [
         .. (await context.Locations
@@ -44,6 +50,21 @@ internal sealed class DbWarehouseRepository(LogisticsDbContext context) : IWareh
 
     public Task SaveLocationAsync(Location location, CancellationToken cancellationToken = default) =>
         context.AddOrUpdateAsync(LocationRow.From(location), cancellationToken);
+
+    public Task AddLocationsAsync(IReadOnlyList<Location> locations, CancellationToken cancellationToken = default) =>
+        context.WriteAsync(
+            () =>
+            {
+                context.Locations.AddRange(locations.Select(LocationRow.From));
+
+                return Task.CompletedTask;
+            },
+            cancellationToken);
+
+    public Task RemoveLocationsAsync(IReadOnlyCollection<string> codes, CancellationToken cancellationToken = default) =>
+        codes.Count == 0
+            ? Task.CompletedTask
+            : context.WriteAsync(() => context.Locations.Where(location => codes.Contains(location.Code)).ExecuteDeleteAsync(cancellationToken), cancellationToken);
 
     public Task<IReadOnlyList<StockItem>> StockAsync(CancellationToken cancellationToken = default) =>
         ItemsAsync(Items(context.Stock).OrderBy(item => item.ProductCode).ThenBy(item => item.Location), cancellationToken);

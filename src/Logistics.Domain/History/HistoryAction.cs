@@ -4,7 +4,7 @@ namespace Logistics.Domain.History;
 
 /// <summary>
 /// Ce s-a făcut: acțiunile din plan, de pe foi, din expedieri, din sosiri și din depozit
-/// (culegere, încărcare), care rămân în istoric.
+/// (culegere, încărcare, configurația), care rămân în istoric.
 /// </summary>
 public enum HistoryAction
 {
@@ -30,6 +30,7 @@ public enum HistoryAction
     PickRefilled,
     PickLoaded,
     LoadDone,
+    LayoutPublished,
 }
 
 public static class HistoryActionExtensions
@@ -60,6 +61,7 @@ public static class HistoryActionExtensions
             [HistoryAction.PickRefilled] = ("pick.refilled", "Lipsuri completate"),
             [HistoryAction.PickLoaded] = ("pick.loaded", "Comandă încărcată"),
             [HistoryAction.LoadDone] = ("load.done", "Încărcare"),
+            [HistoryAction.LayoutPublished] = ("layout.published", "Configurație depozit publicată"),
         }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<string, HistoryAction> ByValue =

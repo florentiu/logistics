@@ -18,11 +18,16 @@ public sealed class InMemoryWarehouse : IWarehouseRepository
 
     private readonly List<IReadOnlyCollection<string>> locks = [];
 
+    private readonly List<IReadOnlyCollection<string>> locationLocks = [];
+
     /// <summary>
     /// Ce produse a ținut pe loc fiecare pas, în ordine. În memorie nu așteaptă nimeni (testele
     /// rulează pe un singur fir); așteptarea adevărată se testează pe PostgreSQL.
     /// </summary>
     public IReadOnlyList<IReadOnlyCollection<string>> Locks => locks;
+
+    /// <summary>Ce locații a ținut pe loc fiecare pas, în ordine.</summary>
+    public IReadOnlyList<IReadOnlyCollection<string>> LocationLocks => locationLocks;
 
     public Task<IReadOnlyList<Location>> LocationsAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Location>>(
@@ -40,6 +45,36 @@ public sealed class InMemoryWarehouse : IWarehouseRepository
     public Task SaveLocationAsync(Location location, CancellationToken cancellationToken = default)
     {
         locations[location.Code] = location;
+
+        return Task.CompletedTask;
+    }
+
+    public Task AddLocationsAsync(IReadOnlyList<Location> locations, CancellationToken cancellationToken = default)
+    {
+        foreach (var location in locations)
+        {
+            if (!this.locations.TryAdd(location.Code, location))
+            {
+                throw new InvalidOperationException($"Locația {location.Code} există deja (în bază: cheie duplicată).");
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveLocationsAsync(IReadOnlyCollection<string> codes, CancellationToken cancellationToken = default)
+    {
+        foreach (var code in codes)
+        {
+            locations.Remove(code);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task LockLocationsAsync(IReadOnlyCollection<string> codes, CancellationToken cancellationToken = default)
+    {
+        locationLocks.Add([.. codes]);
 
         return Task.CompletedTask;
     }

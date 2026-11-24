@@ -81,6 +81,8 @@ public sealed class WarehouseService(
             async () =>
             {
                 await warehouse.LockAsync([productCode], cancellationToken).ConfigureAwait(false);
+                // raftul rămâne în configurație până se salvează depozitarea (o publicare care îl scoate așteaptă)
+                await warehouse.LockLocationsAsync([to], cancellationToken).ConfigureAwait(false);
                 var target = await warehouse.LocationAsync(to, cancellationToken).ConfigureAwait(false)
                     ?? throw new InvalidStockMoveException($"Nu există locația {to}.");
                 if (!target.IsRack)

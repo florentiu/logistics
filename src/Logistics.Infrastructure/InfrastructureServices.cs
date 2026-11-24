@@ -13,6 +13,7 @@ using Logistics.Domain.Shared;
 using Logistics.Domain.Shipping;
 using Logistics.Domain.Shipping.Gateway;
 using Logistics.Domain.Warehouse;
+using Logistics.Domain.Warehouse.Layout;
 using Logistics.Infrastructure.Accounts;
 using Logistics.Infrastructure.Data;
 using Logistics.Infrastructure.Fleet;
@@ -84,6 +85,7 @@ public static class InfrastructureServices
             services.AddScoped<IArrivalRepository, DbArrivalRepository>();
             services.AddScoped<IArrivalSearch, ArrivalSearch>();
             services.AddScoped<IWarehouseRepository, DbWarehouseRepository>();
+            services.AddScoped<ILayoutStore, DbLayoutStore>();
             services.AddScoped<IPickRepository, DbPickRepository>();
             services.AddScoped<IOrderRepository, DbOrderRepository>();
             services.AddScoped<IOrderSearch, OrderSearch>();

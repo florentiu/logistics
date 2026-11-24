@@ -5,4 +5,7 @@ public static class Permissions
 {
     /// <summary>Schimbarea setărilor (și aranjarea panoului, integrarea transportatorilor) este rezervată administratorului.</summary>
     public const string ChangeSettings = "setari.schimba";
+
+    /// <summary>Configurația depozitului (hala, rafturile, zonele, clasele de marfă) și publicarea ei: administratorul și șeful de depozit.</summary>
+    public const string ConfigureWarehouse = "depozit.configureaza";
 }

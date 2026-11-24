@@ -12,7 +12,7 @@ namespace Logistics.Web.Accounts;
 /// <param name="Subject">Omul, la emitentul lui; nu se schimbă.</param>
 /// <param name="Email"><c>email</c> sau, dacă lipsește, <c>preferred_username</c> (UPN-ul din Entra ID, pe care îl au și cei fără căsuță de mail).</param>
 /// <param name="Name"><c>name</c> sau, dacă lipsește, partea dinaintea @ a emailului.</param>
-/// <param name="Role">Primul rol din <see cref="User.Roles"/> (adminul înaintea dispecerului) găsit printre rolurile din token; null: fără acces.</param>
+/// <param name="Role">Primul rol din <see cref="User.Roles"/> (adminul, apoi șeful de depozit, apoi dispecerul) găsit printre rolurile din token; null: fără acces.</param>
 public sealed record SsoIdentity(string Issuer, string Subject, string Email, string Name, string? Role)
 {
     /// <summary>Identitatea din claim-uri; null dacă lipsește emitentul, subiectul sau emailul.</summary>

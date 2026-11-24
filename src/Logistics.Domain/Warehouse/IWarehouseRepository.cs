@@ -10,6 +10,12 @@ public interface IWarehouseRepository
 
     Task SaveLocationAsync(Location location, CancellationToken cancellationToken = default);
 
+    /// <summary>Adaugă locații noi, toate deodată (publicarea configurației).</summary>
+    Task AddLocationsAsync(IReadOnlyList<Location> locations, CancellationToken cancellationToken = default);
+
+    /// <summary>Scoate locațiile date (publicarea configurației le scoate doar goale).</summary>
+    Task RemoveLocationsAsync(IReadOnlyCollection<string> codes, CancellationToken cancellationToken = default);
+
     /// <summary>Tot stocul, pe produs, apoi pe locație.</summary>
     Task<IReadOnlyList<StockItem>> StockAsync(CancellationToken cancellationToken = default);
 
@@ -44,6 +50,14 @@ public interface IWarehouseRepository
     /// </remarks>
     /// <exception cref="InvalidOperationException">În afara unei unități de lucru, unde n-ar ține nimic.</exception>
     Task LockAsync(IReadOnlyCollection<string> productCodes, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Ține pe loc locațiile date până la sfârșitul unității de lucru: o depozitare pe ele și
+    /// publicarea unei configurații care le scoate nu se fac deodată. Se cere o dată, după stocul
+    /// produselor (<see cref="LockAsync"/>), dacă e cazul.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">În afara unei unități de lucru, unde n-ar ține nimic.</exception>
+    Task LockLocationsAsync(IReadOnlyCollection<string> codes, CancellationToken cancellationToken = default);
 
     /// <summary>Intrările din recepții între from (exclusiv) și to (inclusiv), în ordinea orei.</summary>
     Task<IReadOnlyList<StockMove>> ReceiptsBetweenAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default);

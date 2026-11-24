@@ -7,4 +7,7 @@ public static class Quantities
 
     /// <summary>Se poate păstra întocmai (are cel mult <see cref="Decimals"/> zecimale)?</summary>
     public static bool IsExact(decimal quantity) => decimal.Round(quantity, Decimals) == quantity;
+
+    /// <summary>Fără zerourile de la coadă (20.000 din bază → 20), cum se scrie în JSON.</summary>
+    public static decimal Normalized(decimal quantity) => quantity / 1.000000000000000000000000000000000m;
 }
