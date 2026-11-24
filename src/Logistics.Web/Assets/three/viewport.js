@@ -5,15 +5,32 @@ import { token } from "../app/format.js";
 // Baza pentru orice scenă 3D: renderer, cameră, controale cu mouse-ul,
 // redimensionare după container și bucla de randare. dispose() le oprește pe toate
 // (la plecarea de pe pagină: altfel bucla și contextul WebGL rămân pornite).
-export function createViewport(container, { background = token("surface", "#ffffff"), onResize, onFrame } = {}) {
+//
+// onUpdate(dt) rulează la fiecare cadru înainte de randare (animații, camera care se mută),
+// onFrame() după randare (etichetele HTML puse peste scenă). dt e în secunde, cel mult 0,05.
+export function createViewport(container, {
+  background = token("surface", "#ffffff"),
+  fov = 40,
+  near = 0.1,
+  far = 500,
+  toneMapping = false,
+  powerPreference = "default",
+  onResize,
+  onUpdate,
+  onFrame,
+} = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(background);
 
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 500);
+  const camera = new THREE.PerspectiveCamera(fov, 1, near, far);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
+  if (toneMapping) {
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.04;
+  }
   renderer.domElement.setAttribute("aria-hidden", "true");
   container.appendChild(renderer.domElement);
 
@@ -33,7 +50,11 @@ export function createViewport(container, { background = token("surface", "#ffff
   observer.observe(container);
   resize();
 
-  renderer.setAnimationLoop(() => {
+  let last = null;
+  renderer.setAnimationLoop((time) => {
+    const dt = last === null ? 0 : Math.min((time - last) / 1000, 0.05);
+    last = time;
+    onUpdate?.(dt);
     controls.update();
     renderer.render(scene, camera);
     onFrame?.();

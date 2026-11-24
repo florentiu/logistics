@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Depozit 3D · probă</title>
+  <!--
+    Pagina de probă a scenei depozitului (Assets/three/warehouse), doar cu serverul Vite:
+    npm run dev, apoi http://localhost:5173/dev/depozit-3d.html. Nu intră în build.
+  -->
+  <style>
+    html, body { margin: 0; height: 100%; font: 13px/1.4 system-ui, sans-serif; color: #0f172a; background: #f1f5f9; }
+    #scene { position: fixed; inset: 0; }
+    .bar { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .bar button, .bar input { font: inherit; padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; cursor: pointer; }
+    .bar button[aria-pressed="true"] { background: #0f172a; border-color: #0f172a; color: #fff; }
+    .bar input { cursor: text; width: 12em; }
+    #info { position: fixed; left: 10px; bottom: 10px; max-width: 320px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
+    #info:empty { display: none; }
+  </style>
+</head>
+<body>
+  <div id="scene"></div>
+  <div class="bar">
+    <button type="button" data-view="overview">Ansamblu</button>
+    <button type="button" data-view="dock">Rampă</button>
+    <button type="button" data-view="racks">Rafturi</button>
+    <button type="button" data-view="top">Plan</button>
+    <button type="button" data-layer="structure" aria-pressed="true">Structura halei</button>
+    <button type="button" data-layer="labels" aria-pressed="true">Etichete</button>
+    <button type="button" data-layer="heat" aria-pressed="false">Ocupare</button>
+    <button type="button" data-cutaway aria-pressed="true">Secțiune camion</button>
+    <input type="search" id="search" placeholder="Locație (A-01, C-) …">
+  </div>
+  <div id="info"></div>
+  <script type="module" src="./depozit-3d.js"></script>
+</body>
+</html>

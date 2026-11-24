@@ -1,0 +1,71 @@
+// Culorile scenei depozitului, în stilul unui desen CAD: suprafețe deschise, contururi închise
+// la culoare, structura metalică în albastru și portocaliu. Sunt ale scenei 3D, nu ale temei
+// aplicației: se schimbă aici, într-un singur loc.
+
+export const COLORS = {
+  background: 0xf1f5f9,
+  line: 0x1e293b,
+  lineSoft: 0x64748b,
+  lineHall: 0x94a3b8,
+
+  floor: 0xedf2f7,
+  gridMajor: 0xcbd5e1,
+  gridMinor: 0xe2e8f0,
+
+  rackBlue: 0x1d4ed8,
+  rackOrange: 0xf97316,
+  rackDeck: 0xe2e8f0,
+  hallSteel: 0xdbe3ee,
+
+  trailerWhite: 0xffffff,
+  trailerFloor: 0xe2e8f0,
+  cabBlue: 0x1e3a5f,
+  cabTrim: 0x334155,
+  glass: 0xbae6fd,
+  headlight: 0xfef9c3,
+  tire: 0x1e293b,
+  rim: 0xe2e8f0,
+
+  accentYellow: 0xf59e0b,
+  accentOrange: 0xea580c,
+  agvBody: 0xf8fafc,
+  steelLight: 0xcbd5e1,
+  steelDark: 0x475569,
+  beltSurface: 0x334155,
+  beltSlat: 0x475569,
+  chargerFace: 0x065f46,
+  chargerPad: 0xd1fae5,
+
+  boxKraft: 0xd6a674,
+  boxTape: 0xfef3c7,
+  label: 0xffffff,
+  unassigned: 0x64748b,
+
+  green: 0x10b981,
+  amber: 0xf59e0b,
+  red: 0xef4444,
+  cyan: 0x0ea5e9,
+  selection: 0x0284c7,
+  hover: 0x38bdf8,
+};
+
+// Zonele de pe podea: umplutura, marginile (cele lungi, toate sau niciuna), linia din mijloc
+// (căile principale) și plăcuța cu numele (fundal, text).
+export const ZONE_STYLES = {
+  receiving: { fill: 0xdbeafe, edge: 0x2563eb, edges: "all", sign: ["#1e3a5f", "#ffffff"] },
+  dispatch: { fill: 0xfef3c7, edge: 0xf59e0b, edges: "all", sign: ["#b45309", "#fffbeb"] },
+  staging: { fill: 0xe0e7ff, edge: 0x6366f1, edges: "all", sign: ["#312e81", "#eef2ff"] },
+  charging: { fill: 0xdcfce7, edge: 0x10b981, edges: "all", sign: ["#065f46", "#ecfdf5"] },
+  quarantine: { fill: 0xfee2e2, edge: 0xef4444, edges: "all", sign: ["#7f1d1d", "#fef2f2"] },
+  aisle: { fill: 0xdbe3ec, edge: 0xf59e0b, edges: "long", sign: ["#1e293b", "#f8fafc"] },
+  highway: { fill: 0xdbe3ec, edge: 0xf59e0b, edges: "long", dashed: true, sign: ["#1e293b", "#f8fafc"] },
+  storage: { fill: null, edge: null, edges: "none", sign: ["#1e293b", "#f8fafc"] },
+  custom: { fill: 0xe2e8f0, edge: 0x64748b, edges: "all", sign: ["#334155", "#f8fafc"] },
+};
+
+/** Culoarea unei clase de marfă („#2563eb”) ca număr, sau cea neutră. */
+export function hexColor(value, fallback = COLORS.unassigned) {
+  if (typeof value === "number") return value;
+  const match = /^#?([0-9a-f]{6})$/i.exec(value ?? "");
+  return match ? Number.parseInt(match[1], 16) : fallback;
+}

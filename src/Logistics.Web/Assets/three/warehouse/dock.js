@@ -1,0 +1,67 @@
+import * as THREE from "three";
+import { bake } from "./kit.js";
+import { floorLabel } from "./floor.js";
+import { COLORS } from "./palette.js";
+import { MM, dockFrame } from "./layout.js";
+
+// O rampă de încărcare într-un perete al halei: portalul galben cu plăcuța rampei, nivelatorul cu
+// tampoanele de cauciuc și marcajul de pe asfalt, afară. În sistemul rampei, afară e +x, iar
+// peretele e la x = 0; camionul (truck.js) se trage cu spatele la x = 0,3.
+
+export const TRUCK_OFFSET = 0.3;
+
+/**
+ * @param {ReturnType<import("./kit.js").createKit>} kit
+ * @param {import("./layout.js").Dock} dock
+ * @param {import("./layout.js").Building} building
+ */
+export function createDock(kit, dock, building) {
+  const W = dock.width * MM;
+  const H = Math.min(4.4, building.height * MM - 0.6);
+  const yellow = kit.material(COLORS.accentYellow);
+
+  const structure = new THREE.Group();
+  for (const z of [-W / 2, W / 2]) {
+    const post = kit.mesh(kit.box(0.24, H, 0.28), yellow);
+    post.position.set(-0.1, H / 2, z);
+    structure.add(post);
+  }
+  const header = kit.mesh(kit.box(0.26, 0.32, W + 0.3), yellow);
+  header.position.set(-0.1, H - 0.05, 0);
+  structure.add(header);
+
+  // nivelatorul și tampoanele, la înălțimea podelei camionului
+  const leveler = kit.mesh(kit.box(0.45, 1.12, Math.max(0.5, W - 0.2)), 0xe2e8f0);
+  leveler.position.set(-0.02, 0.56, 0);
+  structure.add(leveler);
+  for (const z of [-(W / 2 - 0.55), W / 2 - 0.55]) {
+    const bumper = kit.mesh(kit.box(0.16, 0.45, 0.24), COLORS.tire);
+    bumper.position.set(0.26, 0.92, z);
+    structure.add(bumper);
+  }
+
+  // marcajul de afară: liniile între care intră camionul
+  for (const z of [-W / 2, W / 2]) {
+    const line = new THREE.Mesh(kit.floorPlane(9.5, 0.1), kit.flat(COLORS.accentYellow));
+    line.position.set(4.8, 0.008, z);
+    structure.add(line);
+  }
+
+  const labels = new THREE.Group();
+  labels.userData.live = true;
+  const name = dock.name ?? `RAMPA ${String(dock.number).padStart(2, "0")}`;
+  const sign = new THREE.Mesh(kit.box(0.08, 0.52, 1.6), kit.signMaterial(name, { background: "#0f172a", color: "#fbbf24", width: 256, height: 80 }));
+  sign.position.set(0.06, H + 0.42, 0);
+  labels.add(sign);
+  if (dock.floorLabel) {
+    labels.add(floorLabel(kit, dock.floorLabel, { x: 3.8, z: W / 2 + 0.95, background: "#b45309", color: "#fffbeb" }));
+  }
+
+  const group = new THREE.Group();
+  group.add(bake(structure), labels);
+  const frame = dockFrame(dock, building);
+  group.position.set(frame.x, 0, frame.z);
+  group.rotation.y = frame.angle;
+  group.userData = { dock: dock.id, labels };
+  return group;
+}

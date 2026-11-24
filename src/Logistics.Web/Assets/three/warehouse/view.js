@@ -1,0 +1,440 @@
+import * as THREE from "three";
+import { createViewport } from "../viewport.js";
+import { createKit, owned, release } from "./kit.js";
+import { COLORS, hexColor } from "./palette.js";
+import { MM, layoutBounds, layoutSlots, loadUnit, normalizeLayout, rackFrame, rackLength, rackToWorld, dockFrame } from "./layout.js";
+import { createGround, createZones } from "./floor.js";
+import { createHallFloor, createHallStructure } from "./hall.js";
+import { createRack } from "./rack.js";
+import { TRUCK_OFFSET, createDock } from "./dock.js";
+import { createTruck } from "./truck.js";
+import { equipmentFactory } from "./equipment.js";
+import { createStockLayer } from "./stock.js";
+import { cameraPresets, createCameraRig } from "./camera.js";
+
+// Scena unui depozit, din configurația lui (layout.js): hala, zonele, rafturile, rampele și
+// echipamentele, cu stocul pe locații deasupra. Pagina îi dă documentul (setLayout), stocul
+// (setStock) și ascultă ce se alege cu un clic (onSelect: o locație, un echipament sau nimic).
+//
+// const view = createWarehouseView(element, { onSelect: (hit) => … });
+// view.setLayout(layout);
+// view.setStock({ occupied: [{ code: "A-01-1", color: 0x2563eb }], blocked: ["B-04-2"] });
+// view.select("A-01-1", { focus: true });
+// page.cleanup(() => view.dispose());
+
+const _matrix = new THREE.Matrix4();
+const _up = new THREE.Vector3(0, 1, 0);
+
+/** Un contur de cutie (selecția, hover), desenat peste tot (fără test de adâncime). */
+function outlineBox(color, opacity = 1) {
+  const box = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
+    new THREE.LineBasicMaterial({ color, depthTest: false, transparent: opacity < 1, opacity }),
+  );
+  box.renderOrder = 10;
+  box.visible = false;
+  box.matrixAutoUpdate = false;
+  return box;
+}
+
+/** Așază conturul pe o locație: cutia ei, cu puțin loc în jur. */
+function wrapSlot(outline, slot) {
+  const { w, h, d } = loadUnit(slot);
+  outline.matrix
+    .makeRotationAxis(_up, slot.angle)
+    .setPosition(slot.x, slot.y, slot.z)
+    .multiply(_matrix.makeTranslation(0, h / 2, 0))
+    .multiply(_matrix.makeScale(w + 0.22, h + 0.22, d + 0.24));
+  outline.visible = true;
+}
+
+/**
+ * @param {HTMLElement} container
+ * @param {{ onSelect?: (hit: object | null) => void, onHover?: (hit: object | null) => void }} [options]
+ */
+export function createWarehouseView(container, { onSelect, onHover } = {}) {
+  let kit = createKit();
+  let layout = null;
+  let presets = null;
+  let slots = [];
+  let byCode = new Map();
+  let root = new THREE.Group();
+  let parts = null;
+  let stockState = { occupied: [], blocked: [] };
+  let filter = null;
+  let selected = null;
+  let fitted = false;
+  const layers = { structure: true, labels: true, heat: false };
+  const tickers = new Set();
+  let rig = null;
+
+  const viewport = createViewport(container, {
+    background: COLORS.background,
+    fov: 36,
+    far: 240,
+    toneMapping: true,
+    powerPreference: "high-performance",
+    onResize() {
+      if (layout) presets = cameraPresets(layout, viewport.camera);
+    },
+    onUpdate(dt) {
+      rig?.update(dt);
+      for (const tick of tickers) tick(dt);
+    },
+  });
+  const { scene, camera, controls, renderer } = viewport;
+  rig = createCameraRig(viewport);
+  controls.dampingFactor = 0.06;
+  controls.maxPolarAngle = Math.PI / 2 - 0.02;
+
+  // lumina de studio: cerul, soarele cu umbre și o lumină rece din partea opusă
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xdbeafe, 1.08));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+  sun.castShadow = true;
+  sun.shadow.bias = -0.0006;
+  const fill = new THREE.DirectionalLight(0xe0f2fe, 0.35);
+  scene.add(sun, sun.target, fill, fill.target, root);
+
+  const stock = createStockLayer();
+  const selection = outlineBox(COLORS.selection);
+  const hover = outlineBox(COLORS.hover, 0.85);
+  scene.add(stock.group, selection, hover);
+
+  // locațiile, ca volume invizibile: ținta clicurilor (instanceId = indexul din slots)
+  let targets = null;
+  const targetMaterial = new THREE.MeshBasicMaterial({ visible: false });
+
+  function fitLights(bounds) {
+    const cx = (bounds.minX + bounds.maxX) / 2;
+    const cz = (bounds.minZ + bounds.maxZ) / 2;
+    const radius = Math.max(10, Math.hypot(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ) / 2);
+    sun.target.position.set(cx, 0, cz);
+    sun.position.set(cx, 0, cz).addScaledVector(new THREE.Vector3(-15, 36, 25).normalize(), radius * 1.7);
+    const shadow = sun.shadow.camera;
+    const reach = radius * 1.25;
+    Object.assign(shadow, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: radius * 4 });
+    shadow.updateProjectionMatrix();
+    const size = radius > 60 ? 4096 : 2048;
+    if (sun.shadow.mapSize.x !== size) {
+      sun.shadow.mapSize.set(size, size);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+    }
+    fill.target.position.set(cx, 0, cz);
+    fill.position.set(cx, 0, cz).addScaledVector(new THREE.Vector3(22, 16, -22).normalize(), radius * 1.7);
+
+    scene.fog = new THREE.Fog(COLORS.background, radius * 2.05, radius * 4.75);
+    camera.far = radius * 9;
+    camera.updateProjectionMatrix();
+    controls.minDistance = 3;
+    controls.maxDistance = radius * 2.75;
+  }
+
+  function buildTargets() {
+    if (targets) {
+      targets.removeFromParent();
+      targets.geometry.dispose();
+      targets.dispose();
+    }
+    targets = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), targetMaterial, Math.max(1, slots.length));
+    targets.count = slots.length;
+    slots.forEach((slot, i) => {
+      targets.setMatrixAt(i, _matrix
+        .makeRotationAxis(_up, slot.angle)
+        .setPosition(slot.x, slot.y + slot.clearance / 2, slot.z)
+        .multiply(new THREE.Matrix4().makeScale(Math.max(0.1, slot.width - 0.1), Math.max(0.1, slot.clearance - 0.05), slot.depth)));
+    });
+    targets.instanceMatrix.needsUpdate = true;
+    targets.computeBoundingSphere();
+    targets.computeBoundingBox();
+    scene.add(targets);
+  }
+
+  function buildHeat() {
+    if (parts.heat) release(parts.heat);
+    parts.heat = new THREE.Group();
+    parts.heat.visible = layers.heat;
+    root.add(parts.heat);
+  }
+
+  /** Construiește scena din document. Camera rămâne unde e, în afară de prima dată (sau cu fit). */
+  function setLayout(document, { fit = !fitted } = {}) {
+    layout = normalizeLayout(document);
+    if (parts) {
+      release(root);
+      kit.dispose();
+      kit = createKit();
+      root = new THREE.Group();
+      scene.add(root);
+    }
+    const bounds = layoutBounds(layout);
+    parts = { racks: new Map(), docks: new Map(), equipment: new Map(), labels: [] };
+
+    root.add(createGround(bounds));
+    root.add(createHallFloor(kit, layout.building));
+    parts.structure = createHallStructure(kit, layout.building);
+    parts.structure.visible = layers.structure;
+    root.add(parts.structure);
+
+    const zones = createZones(kit, layout.zones);
+    root.add(zones.group);
+    parts.labels.push(zones.labels);
+
+    for (const rack of layout.racks) {
+      const group = createRack(kit, rack);
+      parts.racks.set(rack.id, group);
+      parts.labels.push(group.userData.labels);
+      root.add(group);
+    }
+
+    for (const dock of layout.docks) {
+      const group = createDock(kit, dock, layout.building);
+      parts.labels.push(group.userData.labels);
+      root.add(group);
+      parts.docks.set(dock.id, { dock, group, truck: null });
+    }
+
+    for (const item of layout.equipment) {
+      const factory = equipmentFactory(item.kind);
+      if (!factory) continue; // un fel pe care scena nu-l știe (din altă versiune): sărit
+      const piece = factory(kit, item);
+      piece.group.position.set(item.x * MM, 0, item.z * MM);
+      piece.group.rotation.y = ((item.rotation ?? 0) * Math.PI) / 180;
+      if (piece.entity) piece.entity.id = item.id;
+      parts.equipment.set(item.id, piece);
+      root.add(piece.group);
+    }
+
+    for (const group of parts.labels) group.visible = layers.labels;
+    buildHeat();
+
+    ({ slots, byCode } = layoutSlots(layout));
+    buildTargets();
+    renderStock();
+    if (selected && !byCode.has(selected)) select(null);
+
+    fitLights(bounds);
+    presets = cameraPresets(layout, camera);
+    if (fit) {
+      rig.moveTo(presets.overview, { instant: true });
+      fitted = true;
+    }
+  }
+
+  function renderStock() {
+    const occupied = [];
+    for (const { code, color } of stockState.occupied) {
+      const slot = byCode.get(code);
+      if (slot) occupied.push({ slot, color: hexColor(color) });
+    }
+    const blocked = stockState.blocked.map((code) => byCode.get(code)).filter(Boolean);
+    stock.set(occupied, blocked, filter);
+  }
+
+  /**
+   * Stocul pe locații: cele ocupate (cu culoarea clasei de marfă, „#2563eb” sau număr) și cele blocate.
+   * Codurile care nu sunt în configurație se întorc (locații fără loc pe plan).
+   */
+  function setStock({ occupied = [], blocked = [] }) {
+    stockState = { occupied, blocked };
+    renderStock();
+    if (layers.heat) showOccupancy();
+    return [...new Set([...occupied.map((o) => o.code), ...blocked])].filter((code) => !byCode.has(code));
+  }
+
+  /** Doar locațiile date rămân pline (căutarea); null = toate. */
+  function setFilter(codes) {
+    filter = codes ? new Set(codes) : null;
+    renderStock();
+  }
+
+  /** Harta de căldură pe rânduri: o valoare 0…1 pe raft (id), de la albastru (rece) la roșu. */
+  function setHeat(values) {
+    buildHeat();
+    if (!values) return;
+    for (const rack of layout.racks) {
+      const value = values.get(rack.id);
+      if (value === undefined) continue;
+      const heat = THREE.MathUtils.clamp(value, 0, 1);
+      const color = new THREE.Color().setHSL((1 - heat) * 0.55, 0.85, 0.5);
+      const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.22 + heat * 0.24, depthWrite: false });
+      const box = owned(new THREE.Mesh(
+        new THREE.BoxGeometry(rackLength(rack) * MM + 0.15, rack.height * MM + 0.08, rack.depth * MM + 0.14),
+        material,
+      ));
+      const frame = rackFrame(rack);
+      box.position.set(frame.x, (rack.height * MM) / 2, frame.z);
+      box.rotation.y = frame.angle;
+      parts.heat.add(box);
+    }
+  }
+
+  /** Căldura după ocupare: cât din locațiile fiecărui rând e plin. */
+  function showOccupancy() {
+    const total = new Map();
+    const full = new Map();
+    const occupied = new Set(stockState.occupied.map((o) => o.code));
+    for (const slot of slots) {
+      total.set(slot.rack, (total.get(slot.rack) ?? 0) + 1);
+      if (occupied.has(slot.code)) full.set(slot.rack, (full.get(slot.rack) ?? 0) + 1);
+    }
+    setHeat(new Map([...total].map(([rack, n]) => [rack, (full.get(rack) ?? 0) / n])));
+  }
+
+  function setLayers(changes) {
+    Object.assign(layers, changes);
+    if (!parts) return;
+    parts.structure.visible = layers.structure;
+    for (const group of parts.labels) group.visible = layers.labels;
+    if ("heat" in changes) {
+      if (layers.heat) showOccupancy();
+      parts.heat.visible = layers.heat;
+    }
+  }
+
+  function select(code, { focus = false } = {}) {
+    const slot = code ? byCode.get(code) : null;
+    selected = slot ? code : null;
+    if (!slot) {
+      selection.visible = false;
+      return;
+    }
+    wrapSlot(selection, slot);
+    if (focus) rig.focus(new THREE.Vector3(slot.x, slot.y + 0.4, slot.z));
+  }
+
+  /** Unghiul camerei: overview, top, racks, dock (lin, sau pe loc cu instant). */
+  /**
+   * Un camion tras la rampă (de la Sosiri sau Încărcare: cel care e acolo acum), sau niciunul
+   * (null). Opțiunile sunt ale camionului (gantry: podul rulant). Întoarce camionul, pentru uși și roți.
+   */
+  function showTruck(dockId, options = {}) {
+    const place = parts?.docks.get(dockId);
+    if (!place) return null;
+    if (place.truck) {
+      release(place.truck.group);
+      place.truck = null;
+    }
+    if (options === null) return null;
+    const truck = createTruck(kit, options);
+    const frame = dockFrame(place.dock, layout.building);
+    const at = rackToWorld(frame, TRUCK_OFFSET, 0);
+    truck.group.position.set(at.x, 0, at.z);
+    truck.group.rotation.y = frame.angle;
+    truck.entity.dock = dockId;
+    root.add(truck.group);
+    place.truck = truck;
+    return truck;
+  }
+
+  function setPerspective(name, { instant = false } = {}) {
+    const preset = presets?.[name];
+    if (preset) rig.moveTo(preset, { instant });
+  }
+
+  // ---------- clic și hover ----------
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const down = new THREE.Vector2();
+
+  function hitAt(event) {
+    if (!layout) return null;
+    const rect = renderer.domElement.getBoundingClientRect();
+    ndc.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const objects = [targets, ...[...parts.equipment.values()].map((e) => e.group), ...[...parts.docks.values()].flatMap((d) => (d.truck ? [d.truck.group] : []))];
+    for (const hit of raycaster.intersectObjects(objects, true)) {
+      if (hit.object.isLine || hit.object.isLineSegments) continue;
+      if (hit.object === targets && hit.instanceId !== undefined) {
+        const slot = slots[hit.instanceId];
+        return { type: "location", code: slot.code, slot };
+      }
+      let object = hit.object;
+      while (object && !object.userData.entity) object = object.parent;
+      if (object) return { ...object.userData.entity, object };
+    }
+    return null;
+  }
+
+  const element = renderer.domElement;
+  const onDown = (event) => down.set(event.clientX, event.clientY);
+  const onUp = (event) => {
+    if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > 5) return; // a rotit camera
+    const hit = hitAt(event);
+    select(hit?.type === "location" ? hit.code : null);
+    onSelect?.(hit);
+  };
+  let pending = null;
+  const onMove = (event) => {
+    if (event.pointerType !== "mouse" || event.buttons) return;
+    if (pending) return;
+    pending = requestAnimationFrame(() => {
+      pending = null;
+      const hit = hitAt(event);
+      if (hit?.type === "location") wrapSlot(hover, hit.slot);
+      else hover.visible = false;
+      element.style.cursor = hit ? "pointer" : "";
+      onHover?.(hit);
+    });
+  };
+  const onLeave = () => {
+    hover.visible = false;
+    element.style.cursor = "";
+  };
+  element.addEventListener("pointerdown", onDown);
+  element.addEventListener("pointerup", onUp);
+  element.addEventListener("pointermove", onMove);
+  element.addEventListener("pointerleave", onLeave);
+
+  return {
+    setLayout,
+    setStock,
+    setFilter,
+    setHeat,
+    setLayers,
+    select,
+    setPerspective,
+    showTruck,
+    /** Se apropie de o locație. */
+    focus(code) {
+      const slot = byCode.get(code);
+      if (slot) rig.focus(new THREE.Vector3(slot.x, slot.y + 0.4, slot.z));
+    },
+    /** Urmărește un obiect (un AGV); null = oprește. */
+    follow(object) {
+      rig.follow(object);
+    },
+    get layout() {
+      return layout;
+    },
+    get slots() {
+      return slots;
+    },
+    /** Un echipament din document, după id (cu animațiile lui). */
+    equipment: (id) => parts?.equipment.get(id) ?? null,
+    /** O rampă, după id: { dock, group, truck }. */
+    dock: (id) => parts?.docks.get(id) ?? null,
+    /** O funcție chemată la fiecare cadru, cu dt (s); întoarce funcția care o oprește. */
+    onTick(tick) {
+      tickers.add(tick);
+      return () => tickers.delete(tick);
+    },
+    scene,
+    camera,
+    dispose() {
+      if (pending) cancelAnimationFrame(pending);
+      element.removeEventListener("pointerdown", onDown);
+      element.removeEventListener("pointerup", onUp);
+      element.removeEventListener("pointermove", onMove);
+      element.removeEventListener("pointerleave", onLeave);
+      tickers.clear();
+      rig.dispose();
+      stock.dispose();
+      targets?.geometry.dispose();
+      targets?.dispose();
+      targetMaterial.dispose();
+      kit.dispose();
+      viewport.dispose();
+    },
+  };
+}

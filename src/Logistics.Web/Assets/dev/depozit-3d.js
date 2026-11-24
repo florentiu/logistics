@@ -1,0 +1,78 @@
+import { createWarehouseView } from "../three/warehouse/view.js";
+import { demoLayout, demoStock } from "../three/warehouse/demo.js";
+
+// Pagina de probă: depozitul demo cu stoc la întâmplare, banda care merge, scannerul care citește
+// din două în două secunde și camionul cu ușile deschise la rampă.
+
+const info = document.getElementById("info");
+const layout = demoLayout();
+const classes = new Map(layout.storageClasses.map((c) => [c.id, c.name]));
+let stock = { occupied: [], blocked: [] };
+
+const view = createWarehouseView(document.getElementById("scene"), {
+  onSelect(hit) {
+    if (!hit) {
+      info.textContent = "";
+      return;
+    }
+    if (hit.type === "location") {
+      const entry = stock.occupied.find((o) => o.code === hit.code);
+      const state = stock.blocked.includes(hit.code) ? "blocată" : entry ? `ocupată · ${classes.get(entry.storageClass)}` : "liberă";
+      info.textContent = `Locația ${hit.code} (rândul ${hit.slot.row}, coloana ${hit.slot.column}, nivelul ${hit.slot.level}): ${state}`;
+      return;
+    }
+    info.textContent = `${hit.type}${hit.code ? ` ${hit.code}` : ""}${hit.id ? ` (${hit.id})` : ""}`;
+  },
+});
+view.setLayout(layout);
+stock = demoStock(view.layout, view.slots);
+view.setStock(stock);
+
+const truck = view.showTruck("dock-1", { gantry: true });
+truck?.setDoors(1);
+truck?.setCutaway(true);
+truck?.setGantry({ x: 0.78, z: 0, extend: 0 });
+
+const conveyor = view.equipment("conveyor-1");
+let clock = 0;
+view.onTick((dt) => {
+  conveyor?.advance(dt * 2.75 * 1.4, { bridgeMoving: true });
+  clock += dt;
+  conveyor?.setScanning(clock % 2 < 0.28);
+});
+view.equipment("charger-1")?.setCharging(true);
+
+document.querySelector(".bar").addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  if (button.dataset.view) view.setPerspective(button.dataset.view);
+  if (button.dataset.layer) {
+    const on = button.getAttribute("aria-pressed") !== "true";
+    button.setAttribute("aria-pressed", on);
+    view.setLayers({ [button.dataset.layer]: on });
+  }
+  if ("cutaway" in button.dataset) {
+    const on = button.getAttribute("aria-pressed") !== "true";
+    button.setAttribute("aria-pressed", on);
+    truck?.setCutaway(on);
+  }
+});
+
+document.getElementById("search").addEventListener("input", (event) => {
+  const query = event.target.value.trim().toUpperCase();
+  view.setFilter(query ? view.slots.filter((s) => s.code.startsWith(query)).map((s) => s.code) : null);
+});
+
+// din adresă: ?view=dock&structure=0&heat=1&q=C-
+const params = new URLSearchParams(location.search);
+if (params.has("view")) view.setPerspective(params.get("view"), { instant: true });
+for (const layer of ["structure", "labels", "heat"]) {
+  if (params.has(layer)) view.setLayers({ [layer]: params.get(layer) === "1" });
+}
+if (params.has("q")) {
+  const query = params.get("q").toUpperCase();
+  view.setFilter(view.slots.filter((s) => s.code.startsWith(query)).map((s) => s.code));
+  if (params.has("select")) view.select(params.get("select"));
+}
+
+window.view = view; // pentru consola browserului
