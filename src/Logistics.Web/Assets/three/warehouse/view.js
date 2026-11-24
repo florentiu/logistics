@@ -17,6 +17,7 @@ import { createWalkLabels } from "./walk-labels.js";
 import { createPointers, pointerSpots } from "./pointers.js";
 import { createFly } from "./fly.js";
 import { createGoodsHighlight } from "./highlight.js";
+import { createGhosts } from "./ghosts.js";
 
 // Scena unui depozit, din configurația lui (layout.js): hala, zonele, rafturile, rampele și
 // echipamentele, cu stocul pe locații deasupra. Pagina îi dă documentul (setLayout), stocul
@@ -118,6 +119,8 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   function atEyeLevel(on) {
     eyeLevel = on;
     if (!on) walkLabels.clear();
+    // în plimbare rafturile sunt toate pline (ca în realitate); după ea, iar raftul ales în față
+    focusOn(on || !selected ? null : byCode.get(selected)?.rack);
     for (const group of parts?.racks.values() ?? []) {
       for (const sign of group.userData.labels?.children ?? []) {
         sign.userData.top ??= sign.position.y;
@@ -176,6 +179,20 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   scene.add(hoverGoods.group, chosenGoods.group);
   let fills = new Map(); // cod → ocuparea (1 = plină; null: nu se știe), doar locațiile cu marfă
   let hovered = null;
+
+  // cu o locație aleasă, celelalte rafturi (și marfa lor) aproape transparente: nu mai încurcă
+  // vederea (ghosts.js); nu și în plimbare
+  const ghosts = createGhosts();
+  let focused = null; // id-ul raftului din față, sau null
+
+  function focusOn(rackId) {
+    const next = walk?.active ? null : rackId ?? null;
+    if (next === focused || !parts) return;
+    focused = next;
+    ghosts.restore();
+    if (focused) ghosts.fade([...parts.racks].filter(([id]) => id !== focused).map(([, group]) => group));
+    renderStock();
+  }
 
   // săgețile roșii deasupra rafturilor cu ce s-a căutat (pointers.js)
   const pointers = createPointers();
@@ -248,6 +265,8 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   function setLayout(document, { fit = !fitted } = {}) {
     if (walk.active) walk.stop(); // alt depozit: plimbarea începe din nou
     layout = normalizeLayout(document);
+    ghosts.dispose(); // fantomele sunt ale materialelor vechi
+    focused = null;
     if (parts) {
       release(root);
       kit.dispose();
@@ -322,7 +341,9 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
       if (slot) occupied.push({ slot, color: hexColor(color), fill });
     }
     const blocked = stockState.blocked.map((code) => byCode.get(code)).filter(Boolean);
-    stock.set(occupied, blocked, filter);
+    // raftul din față: doar marfa lui rămâne plină; altfel, căutarea
+    const front = focused ? new Set(slots.filter((slot) => slot.rack === focused).map((slot) => slot.code)) : null;
+    stock.set(occupied, blocked, front ?? filter);
     fills = new Map(occupied.map(({ slot, fill }) => [slot.code, fill]));
     // marfa s-a schimbat: și evidențierile
     if (selected) select(selected);
@@ -422,6 +443,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
       selection.visible = false;
       chosenGoods.hide();
       hoverOn(hovered ? byCode.get(hovered) : null);
+      focusOn(null);
       return;
     }
     // cu marfă: doar marfa ei, care pulsează; goală: conturul locației (unde ar sta marfa)
@@ -433,6 +455,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
       chosenGoods.hide();
     }
     hoverOn(hovered ? byCode.get(hovered) : null); // cea de sub mouse poate fi chiar ea, sau cea aleasă înainte
+    focusOn(slot.rack);
     if (focus) rig.focus(new THREE.Vector3(slot.x, slot.y + 0.4, slot.z));
   }
 
@@ -615,6 +638,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
       pointers.dispose();
       hoverGoods.dispose();
       chosenGoods.dispose();
+      ghosts.dispose();
       fly?.dispose();
       tickers.clear();
       rig.dispose();

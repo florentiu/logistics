@@ -18,6 +18,7 @@ import { FORKLIFT, buildTimeline, floorGrid, planRoute, poseAt, stopTime } from 
 import { arrowGeometry, pointerLift, pointerScale, pointerSpots } from "../../src/Logistics.Web/Assets/three/warehouse/pointers.js";
 import { createFly, flySpeed } from "../../src/Logistics.Web/Assets/three/warehouse/fly.js";
 import { createGoodsHighlight, goodsBoxes } from "../../src/Logistics.Web/Assets/three/warehouse/highlight.js";
+import { createGhosts } from "../../src/Logistics.Web/Assets/three/warehouse/ghosts.js";
 import * as THREE from "three";
 
 const fixture = JSON.parse(readFileSync(new URL("../Support/fixtures/warehouse-layout.json", import.meta.url), "utf8"));
@@ -537,4 +538,39 @@ test("marfa scoasă în evidență: cutiile cu paleții lor, cât e ocupat, cu u
   glow.hide();
   assert.equal(glow.visible, false);
   glow.dispose();
+});
+
+test("rafturile din fundal: aproape transparente, fără umbre, cu materialele împărțite; apoi înapoi", () => {
+  const steel = new THREE.MeshStandardMaterial({ color: 0x1d4ed8 });
+  const outline = new THREE.LineBasicMaterial({ color: 0x1e293b });
+  const rack = (n) => {
+    const group = new THREE.Group();
+    const upright = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), steel);
+    upright.castShadow = true;
+    upright.add(new THREE.LineSegments(new THREE.EdgesGeometry(upright.geometry), outline));
+    group.add(upright);
+    group.name = n;
+    return group;
+  };
+  const [a, b, c] = [rack("A"), rack("B"), rack("C")];
+  const ghosts = createGhosts();
+
+  ghosts.fade([b, c]); // A e cel ales
+  const [bodyA, bodyB, bodyC] = [a, b, c].map((g) => g.children[0]);
+  assert.equal(bodyA.material, steel);
+  assert.equal(bodyB.material, bodyC.material); // o fantomă pe material
+  assert.ok(bodyB.material.transparent && bodyB.material.opacity < 0.2 && !bodyB.material.depthWrite);
+  assert.equal(bodyB.castShadow, false);
+  assert.ok(bodyB.children[0].material.opacity < 0.2); // și liniile
+  assert.equal(ghosts.count, 4);
+
+  ghosts.fade([b]); // de două ori: nimic nou
+  assert.equal(ghosts.count, 4);
+
+  ghosts.restore();
+  assert.equal(bodyB.material, steel);
+  assert.equal(bodyB.castShadow, true);
+  assert.equal(bodyB.children[0].material, outline);
+  assert.equal(steel.transparent, false); // originalul nu s-a atins
+  ghosts.dispose();
 });
