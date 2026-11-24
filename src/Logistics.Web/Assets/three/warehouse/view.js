@@ -15,6 +15,7 @@ import { cameraPresets, createCameraRig } from "./camera.js";
 import { createWalk } from "./walk.js";
 import { createWalkLabels } from "./walk-labels.js";
 import { createPointers, pointerSpots } from "./pointers.js";
+import { createFly } from "./fly.js";
 
 // Scena unui depozit, din configurația lui (layout.js): hala, zonele, rafturile, rampele și
 // echipamentele, cu stocul pe locații deasupra. Pagina îi dă documentul (setLayout), stocul
@@ -54,9 +55,11 @@ function wrapSlot(outline, slot) {
 
 /**
  * @param {HTMLElement} container
- * @param {{ onSelect?: (hit: object | null) => void, onHover?: (hit: object | null) => void }} [options]
+ * @param {{ onSelect?: (hit: object | null) => void, onHover?: (hit: object | null) => void, keyboard?: boolean }} [options]
+ *        keyboard: camera se mută și din tastatură, peste depozit (fly.js; nu în editor, unde
+ *        săgețile mută rafturile)
  */
-export function createWarehouseView(container, { onSelect, onHover } = {}) {
+export function createWarehouseView(container, { onSelect, onHover, keyboard = false } = {}) {
   let kit = createKit();
   let layout = null;
   let presets = null;
@@ -87,6 +90,7 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
         const at = walk.state;
         walkLabels.update(slots, at.x, at.z, layers.labels);
       } else {
+        if (fly?.update(dt)) rig.stop(); // tastele opresc o mutare în curs sau urmărirea
         rig?.update(dt);
       }
       pointers.update(dt, camera);
@@ -101,6 +105,8 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
   // plimbarea la ochii unui om (walk.js); Esc o oprește, iar pagina află prin onWalkExit
   let onWalkExit = null;
   const walk = createWalk({ camera, controls, element: renderer.domElement, onExit: () => onWalkExit?.() });
+  // zborul peste depozit, din tastatură (WASD, săgețile, Q/E, R/F), cât nu e plimbare
+  const fly = keyboard ? createFly({ camera, controls, enabled: () => !walk.active && controls.enabled }) : null;
   // în plimbare, etichetele la nivelul omului: codurile locațiilor din jur, pe grinzi, și plăcuțele
   // rândurilor coborâte la ochi (sus, pe capătul raftului, nu se văd din culoar)
   const walkLabels = createWalkLabels();
@@ -119,6 +125,9 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
   }
   controls.dampingFactor = 0.06;
   controls.maxPolarAngle = Math.PI / 2 - 0.02;
+  // mutatul cu mouse-ul (clic dreapta, sau Ctrl/Shift + trage) pe podea, nu în planul ecranului:
+  // punctul privit rămâne la aceeași înălțime, oricât de aproape ar fi camera
+  controls.screenSpacePanning = false;
 
   // lumina de studio: cerul, soarele cu umbre și o lumină rece din partea opusă. În plimbare, hala e
   // închisă (pereți, acoperiș, lămpi: hall-shell.js) și lumina e a lămpilor: albă, de sus, cu
@@ -287,6 +296,8 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
     placePointers();
 
     fitLights(bounds);
+    // zborul: punctul privit rămâne deasupra halei (cu o margine), nu pleacă spre camioane
+    fly?.setBounds({ minX: -2, minZ: -2, maxX: layout.building.length * MM + 2, maxZ: layout.building.width * MM + 2 });
     presets = cameraPresets(layout, camera);
     if (fit) {
       rig.moveTo(presets.overview, { instant: true });
@@ -565,6 +576,7 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
       walk.dispose();
       walkLabels.dispose();
       pointers.dispose();
+      fly?.dispose();
       tickers.clear();
       rig.dispose();
       stock.dispose();

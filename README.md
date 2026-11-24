@@ -505,6 +505,13 @@ pentru Comenzi).
     scurt (ocuparea, clasele de marfă, ce s-a găsit). După o blocare, camera și locația aleasă
     rămân. Datele vin în pagină (`Warehouse/LocationsScene`); three.js se încarcă doar aici
     (`Assets/app/locations-3d.js`).
+  - **Zborul peste depozit, din tastatură** (`Assets/three/warehouse/fly.js`, doar în Locații 3D;
+    în editor săgețile mută rafturile): W/S sau săgețile sus/jos merg înainte și înapoi (încotro
+    privește camera), A/D sau săgețile stânga/dreapta în lături, Q/E rotesc, R/F (sau + și −)
+    apropie și depărtează, Shift grăbește. Camera rămâne la aceeași înălțime și același unghi,
+    merge mai repede când e sus (cam o hală în 2 s din ansamblu), pornește și se oprește lin și nu
+    iese de deasupra halei. Mutatul cu mouse-ul (clic dreapta sau Ctrl/Shift + trage) e pe podea:
+    punctul privit nu mai urcă sau coboară când camera e aproape.
   - Bara de deasupra desenului: în stânga ce se vede (hala, etichetele, ocuparea, activitatea), la
     mijloc unghiurile, în dreapta iconițele: info (cum se folosește desenul și plimbarea, într-un
     panou care se închide la un clic în afară sau la Esc), plimbarea (omul care merge) și ecranul

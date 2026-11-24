@@ -16,6 +16,7 @@ import { createHallShell, lampSpots, solidSpans, wallOpenings } from "../../src/
 import { createKit } from "../../src/Logistics.Web/Assets/three/warehouse/kit.js";
 import { FORKLIFT, buildTimeline, floorGrid, planRoute, poseAt, stopTime } from "../../src/Logistics.Web/Assets/three/warehouse/route.js";
 import { arrowGeometry, pointerLift, pointerScale, pointerSpots } from "../../src/Logistics.Web/Assets/three/warehouse/pointers.js";
+import { createFly, flySpeed } from "../../src/Logistics.Web/Assets/three/warehouse/fly.js";
 import * as THREE from "three";
 
 const fixture = JSON.parse(readFileSync(new URL("../Support/fixtures/warehouse-layout.json", import.meta.url), "utf8"));
@@ -440,4 +441,63 @@ test("săgețile căutării: una deasupra fiecărei coloane găsite, plutind, f�
   assert.equal(pointerScale(5), 1);
   assert.equal(pointerScale(200), 3);
   assert.ok(Math.abs(pointerScale(200, 2.74) - 2) < 1e-9);
+});
+
+test("zborul peste depozit: WASD pe direcția camerei, la aceeași înălțime, în hală; Q/E rotesc, R/F apropie", () => {
+  const camera = new THREE.PerspectiveCamera();
+  const controls = { target: new THREE.Vector3(15, 0, 10), minDistance: 3, maxDistance: 100 };
+  camera.position.set(15, 20, 30); // privește spre nord (-z), de sus
+  camera.lookAt(controls.target);
+  const keys = new EventTarget();
+  let walking = false;
+  const fly = createFly({ camera, controls, keys, enabled: () => !walking });
+  fly.setBounds({ minX: -4, minZ: -4, maxX: 34, maxZ: 24 });
+  const press = (code, type = "keydown") => keys.dispatchEvent(Object.assign(new Event(type), { code }));
+  const run = (seconds) => { for (let t = 0; t < seconds; t += 0.05) fly.update(0.05); };
+  const height = camera.position.y;
+  const offset = camera.position.clone().sub(controls.target);
+
+  press("KeyW");
+  run(0.5);
+  assert.ok(controls.target.z < 10 - 1 && Math.abs(controls.target.x - 15) < 1e-6, `înainte = spre nord (z ${controls.target.z.toFixed(2)})`);
+  assert.equal(camera.position.y, height); // aceeași înălțime
+  assert.ok(camera.position.clone().sub(controls.target).distanceTo(offset) < 1e-6, "unghiul rămâne");
+  run(10); // oricât ar merge, nu iese din hală
+  assert.ok(Math.abs(controls.target.z - -4) < 1e-6);
+  press("KeyW", "keyup");
+  run(2); // se oprește lin
+  assert.equal(fly.update(0.05), false);
+
+  press("ArrowRight");
+  const x = controls.target.x;
+  run(0.5);
+  assert.ok(controls.target.x > x + 1, "săgeata dreapta: spre est");
+  press("ArrowRight", "keyup");
+  run(2);
+
+  // mai repede de sus: de la 40 m de punctul privit, 18 m/s (cu Shift, de 3 ori); de aproape, 2,5 m/s
+  assert.equal(flySpeed(40), 18);
+  assert.equal(flySpeed(1), 2.5);
+  assert.equal(flySpeed(1000), 40);
+
+  // Q: rotește în jurul punctului privit, la aceeași distanță; R: se apropie, cel mult până la 3 m
+  const distance = camera.position.distanceTo(controls.target);
+  press("KeyQ");
+  run(1);
+  press("KeyQ", "keyup");
+  run(2);
+  assert.ok(Math.abs(camera.position.distanceTo(controls.target) - distance) < 1e-6);
+  assert.ok(Math.abs(camera.position.x - controls.target.x) > 1, "s-a rotit");
+  press("KeyR");
+  run(20);
+  assert.ok(Math.abs(camera.position.distanceTo(controls.target) - 3) < 1e-6);
+  press("KeyR", "keyup");
+
+  // în plimbare (sau într-un câmp de text), tastele nu mută camera
+  walking = true;
+  const before = controls.target.clone();
+  press("KeyD");
+  run(1);
+  assert.deepEqual(controls.target.toArray(), before.toArray());
+  fly.dispose();
 });

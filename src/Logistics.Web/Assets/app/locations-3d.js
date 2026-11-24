@@ -47,7 +47,7 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
 
   let view;
   try {
-    view = createWarehouseView(els.viewport, { onSelect: (hit) => choose(hit?.type === "location" ? hit.code : null) });
+    view = createWarehouseView(els.viewport, { onSelect: (hit) => choose(hit?.type === "location" ? hit.code : null), keyboard: true });
   } catch {
     els.sceneMessage.textContent = "Vederea 3D are nevoie de WebGL, pe care browserul nu-l are. Folosește harta rafturilor.";
     return;
