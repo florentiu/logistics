@@ -3,6 +3,7 @@ using Logistics.Domain.Warehouse;
 using Logistics.Domain.Warehouse.Layout;
 using Logistics.Web.Accounts;
 using Logistics.Web.Http;
+using Logistics.Web.Shell;
 using Logistics.Web.Search;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -104,6 +105,45 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
 
         // codificatorul implicit scrie „<” ca secvență Unicode: textul nu poate închide elementul script
         return View("~/Views/Warehouse/Layout.cshtml", new LayoutPage(canEdit, state.ToJsonString()));
+    }
+
+    /// <summary>
+    /// Etichetele locațiilor, de printat: <c>?codes=A-01-1,A-01-2</c>, <c>?rows=A,B</c>, <c>?q=</c> (ca
+    /// în Locații: codul raftului sau produsul) sau, fără niciuna, toate. <c>?format=a4</c> (24 pe o
+    /// foaie A4, 70 × 37 mm, implicit), <c>roll</c> (o etichetă de 100 × 50 mm pe pagină, pentru
+    /// imprimanta de etichete) sau <c>rows</c> (o plăcuță A4 pe rând, pentru capătul raftului).
+    /// </summary>
+    [HttpGet("warehouse/labels")]
+    public async Task<IActionResult> LabelsAsync(
+        [FromServices] LocationLabels labels,
+        [FromQuery] string? codes,
+        [FromQuery] string? rows,
+        [FromQuery] string? q,
+        [FromQuery] string? format,
+        CancellationToken cancellationToken)
+    {
+        static string[] List(string? value) => (value ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var query = (q ?? "").Trim();
+        var wanted = List(codes);
+        if (query.Length > 0)
+        {
+            // aceeași căutare ca pagina Locații
+            var found = LocationsPage.Of(
+                await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false),
+                await warehouse.StockAsync(cancellationToken).ConfigureAwait(false),
+                query).Results;
+            wanted = [.. wanted, .. found.Select(location => location.Code)];
+            if (wanted.Length == 0)
+            {
+                return this.ErrorView(StatusCodes.Status404NotFound, $"Nicio locație pentru „{query}”.");
+            }
+        }
+        var chosen = format is "roll" or "rows" ? format : "a4";
+        var page = chosen == "rows"
+            ? LocationLabelsPage.ForRows(await labels.RowsAsync(List(rows), cancellationToken).ConfigureAwait(false), Request)
+            : LocationLabelsPage.Of(await labels.ForAsync(wanted, List(rows), cancellationToken).ConfigureAwait(false), chosen, Request);
+
+        return View("~/Views/Warehouse/Labels.cshtml", page);
     }
 
     /// <summary>Registrul de stoc al unei zile, filtrat după produs, locație, document sau tip.</summary>

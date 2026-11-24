@@ -1,7 +1,7 @@
 import { createWarehouseView } from "../three/warehouse/view.js";
 import { delegate, refs } from "./dom.js";
 import { html, setHtml } from "./html.js";
-import { count } from "./format.js";
+import { count, url } from "./format.js";
 
 // Locațiile în 3D (Views/Warehouse/Locations.cshtml, cu ?view=3d): depozitul desenat după
 // configurația lui (Warehouse/LocationsScene), cu stocul pe locații și rezultatele căutării scoase
@@ -146,6 +146,7 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
       ${details(data.stock, Boolean(data.blocked), data.blocked ?? "", code)}
       <div class="locations-actions">
         <button type="button" class="btn btn-sm btn-primary" data-action="open-location" aria-haspopup="dialog">${data.blocked ? "Deblochează raftul" : "Blochează raftul"}</button>
+        <a class="btn btn-sm btn-outline-secondary" href="${url(`warehouse/labels?codes=${encodeURIComponent(code)}&format=roll`)}" target="_blank">Etichetă</a>
         <button type="button" class="btn btn-sm btn-outline-secondary" data-action="deselect">Înapoi la depozit</button>
       </div>`;
   }

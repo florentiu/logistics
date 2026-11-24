@@ -31,6 +31,7 @@ public static class DomainServices
 
             services.AddScoped<WarehouseService>();
             services.AddScoped<PickingService>();
+            services.AddScoped<LocationLabels>();
             services.AddScoped<IReceiptObserver, StockOnReceipt>(); // la recepție: marfa bună intră în stoc
             services.AddSingleton<LayoutValidator>();
             services.AddScoped<LayoutService>(); // configurația depozitului: din ea, locațiile de raft

@@ -122,6 +122,41 @@ public sealed class RackRow(string name)
 }
 
 /// <summary>Stocul unui raft și produsul afișat pe card.</summary>
+/// <summary>
+/// Pagina etichetelor de locație, de printat: etichetele (sau plăcuțele rândurilor), formatul și
+/// adresa aceleiași selecții în celelalte formate.
+/// </summary>
+/// <param name="Labels">Etichetele, în ordinea codurilor (gol la plăcuțe).</param>
+/// <param name="Signs">Plăcuțele rândurilor (doar în formatul „rows”).</param>
+/// <param name="Format">„a4” (24 pe foaie, 70 × 37 mm), „roll” (100 × 50 mm, una pe pagină) sau „rows”.</param>
+/// <param name="Path">Adresa paginii, fără query.</param>
+/// <param name="Query">Selecția (codes, rows, q), fără format.</param>
+public sealed record LocationLabelsPage(IReadOnlyList<LocationLabel> Labels, IReadOnlyList<RowSign> Signs, string Format, string Path, IReadOnlyList<KeyValuePair<string, string?>> Query)
+{
+    /// <summary>Câte etichete încap pe o pagină A4 (3 coloane × 8 rânduri).</summary>
+    public const int PerSheet = 24;
+
+    public static LocationLabelsPage Of(IReadOnlyList<LocationLabel> labels, string format, HttpRequest request) =>
+        new(labels, [], format, (request.PathBase + request.Path).ToString(), Selection(request));
+
+    public static LocationLabelsPage ForRows(IReadOnlyList<RowSign> signs, HttpRequest request) =>
+        new([], signs, "rows", (request.PathBase + request.Path).ToString(), Selection(request));
+
+    public int Count => Format == "rows" ? Signs.Count : Labels.Count;
+
+    /// <summary>Paginile de printat: câte 24 (A4) sau câte una (rolă).</summary>
+    public IEnumerable<IReadOnlyList<LocationLabel>> Pages => Format == "a4" ? Labels.Chunk(PerSheet) : Labels.Select(l => (IReadOnlyList<LocationLabel>)[l]);
+
+    /// <summary>Aceeași selecție, în alt format.</summary>
+    public string FormatLink(string format) => Path + QueryString.Create([.. Query, KeyValuePair.Create("format", (string?)format)]);
+
+    /// <summary>Ce alege locațiile din adresă (formatul nu).</summary>
+    private static readonly string[] SelectionKeys = ["codes", "rows", "q"];
+
+    private static List<KeyValuePair<string, string?>> Selection(HttpRequest request) =>
+        [.. SelectionKeys.Where(key => !string.IsNullOrWhiteSpace(request.Query[key])).Select(key => KeyValuePair.Create(key, (string?)request.Query[key].ToString()))];
+}
+
 /// <summary>Pagina Configurație: dacă omul o poate schimba și starea editorului (<see cref="LayoutJson.StateAsync"/>), ca JSON.</summary>
 public sealed record LayoutPage(bool CanEdit, string State);
 

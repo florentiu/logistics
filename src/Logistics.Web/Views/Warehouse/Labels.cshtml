@@ -1,0 +1,155 @@
+@using System.Globalization
+@using Logistics.Domain.Shared
+@using Logistics.Web.Warehouse
+@model Logistics.Web.Warehouse.LocationLabelsPage
+@inject Vite Vite
+@*
+  Etichetele locațiilor, gata de printat (ca foile coletelor, Views/Labels/Print.cshtml): 24 pe o
+  foaie A4 (70 × 37 mm, pentru grinzi), câte una pe rolă (100 × 50 mm, imprimanta de etichete) sau
+  plăcuțele rândurilor (A4 culcat, la capătul raftului). Alb-negru pentru imprimantă; clasa de marfă
+  are și o dungă în culoarea ei, dar se citește și fără culoare.
+*@
+@{
+    Layout = null;
+    var format = Model.Format;
+    var size = format switch { "roll" => "100mm 50mm", "rows" => "297mm 210mm", _ => "210mm 297mm" };
+    var what = format == "rows"
+        ? (Model.Count == 1 ? "o plăcuță de rând" : $"{RomanianFormat.Count(Model.Count)} plăcuțe de rând")
+        : (Model.Count == 1 ? "o etichetă" : $"{RomanianFormat.Count(Model.Count)} etichete");
+}
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Etichete locații · Logistics</title>
+  @Html.Raw(Vite.ThemeTag(Url.Content("~/")))
+  <style>
+    @@page { size: @size; margin: 0; }
+
+    :root { color-scheme: light; --ink: #111; --muted: #555; --line: #c9c9c9; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--app-bg); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+    /* ---------- bara de sus (doar pe ecran) ---------- */
+    .toolbar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 20px; background: var(--app-surface); color: var(--app-ink); border-bottom: 1px solid var(--app-line); font-family: var(--app-font); }
+    .toolbar h1 { margin: 0; font-size: 16px; }
+    .toolbar .count { color: var(--app-ink-2); font-size: 14px; }
+    .toolbar .spacer { flex: 1; }
+    .toolbar a, .toolbar button { font: inherit; font-size: 14px; padding: 6px 12px; border-radius: var(--app-radius); border: 1px solid var(--app-line); background: var(--app-surface); color: var(--app-ink); text-decoration: none; cursor: pointer; }
+    .toolbar .active { border-color: var(--app-ink); outline: 1px solid var(--app-ink); outline-offset: -2px; font-weight: 600; }
+    .toolbar .print { background: var(--app-accent); border-color: var(--app-accent); color: var(--app-accent-ink); font-weight: 600; }
+
+    /* ---------- paginile ---------- */
+    .sheets { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; padding: 24px; }
+    .sheet { background: #fff; outline: 1px solid var(--app-ink-3); overflow: hidden; }
+    .sheet.a4 { width: 210mm; height: 297mm; display: grid; grid-template-columns: repeat(3, 70mm); grid-template-rows: repeat(8, 37.125mm); }
+    .sheet.a4 .label { border-right: 1px dashed var(--line); border-bottom: 1px dashed var(--line); }
+    .sheet.roll { width: 100mm; height: 50mm; }
+    .sheet.rows { width: 297mm; height: 210mm; }
+
+    @@media print {
+      body { background: #fff; }
+      .toolbar { display: none; }
+      .sheets { display: block; padding: 0; }
+      .sheet { outline: 0; break-after: page; }
+      .sheet:last-child { break-after: auto; }
+      .sheet.a4 .label { border-color: transparent; }
+    }
+
+    /* ---------- o etichetă ---------- */
+    .label { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2mm; padding: 2.5mm 2.5mm 2.5mm 4.5mm; overflow: hidden; }
+    .label .band { position: absolute; inset: 0 auto 0 0; width: 2.2mm; background: var(--band, transparent); }
+    .label .code { font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 700; line-height: 1; letter-spacing: -.01em; white-space: nowrap; }
+    .label .where { margin-top: 1.2mm; font-size: 7pt; line-height: 1.2; }
+    .label .level { font-weight: 700; white-space: nowrap; }
+    .label .class { margin-top: .8mm; font-size: 6.5pt; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .label .qr svg { display: block; }
+
+    .a4 .label { width: 70mm; height: 37.125mm; }
+    .a4 .code { font-size: 19pt; }
+    .a4 .qr svg { width: 27mm; height: 27mm; }
+    .a4 .zone .code { font-size: 15pt; }
+
+    .roll .label { width: 100mm; height: 50mm; padding: 3.5mm 3.5mm 3.5mm 6mm; }
+    .roll .band { width: 3mm; }
+    .roll .code { font-size: 28pt; }
+    .roll .where { font-size: 9.5pt; }
+    .roll .class { font-size: 8pt; }
+    .roll .qr svg { width: 40mm; height: 40mm; }
+    .roll .zone .code { font-size: 22pt; }
+
+    /* ---------- plăcuța unui rând (A4 culcat) ---------- */
+    .sign { width: 297mm; height: 210mm; display: grid; grid-template-rows: auto 1fr auto; padding: 14mm 16mm; border-left: 12mm solid var(--band, #111); }
+    .sign .caption { font-size: 16pt; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+    .sign .row { align-self: center; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 210pt; font-weight: 700; line-height: .9; }
+    .sign .facts { display: flex; flex-wrap: wrap; gap: 4mm 14mm; font-size: 20pt; }
+    .sign .facts strong { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <h1>Etichete locații</h1>
+    <span class="count">@what</span>
+    <span class="spacer"></span>
+    <a href="@Model.FormatLink("a4")" class="@(format == "a4" ? "active" : "")">A4 · 24 pe foaie (70 × 37 mm)</a>
+    <a href="@Model.FormatLink("roll")" class="@(format == "roll" ? "active" : "")">Rolă · 100 × 50 mm</a>
+    <a href="@Model.FormatLink("rows")" class="@(format == "rows" ? "active" : "")">Plăcuțe de rând · A4</a>
+    <button type="button" class="print" onclick="window.print()">Printează</button>
+  </div>
+
+  <main class="sheets">
+    @if (format == "rows")
+    {
+      foreach (var sign in Model.Signs)
+      {
+        <section class="sheet rows">
+          <article class="sign" style="@(sign.ClassColor is { } color ? $"--band: {color}" : null)">
+            <div class="caption">Rândul@(sign.ClassName is { } name ? $" · {name}" : "")</div>
+            <div class="row">@sign.Row</div>
+            <div class="facts">
+              <span>Coloanele <strong>@sign.FirstColumn.ToString("00", CultureInfo.InvariantCulture)–@sign.LastColumn.ToString("00", CultureInfo.InvariantCulture)</strong></span>
+              <span><strong>@sign.Levels</strong> @(sign.Levels == 1 ? "nivel" : "niveluri")</span>
+              <span><strong>@RomanianFormat.Count(sign.Locations)</strong> @(sign.Locations == 1 ? "locație" : sign.Locations >= 20 ? "de locații" : "locații")</span>
+            </div>
+          </article>
+        </section>
+      }
+    }
+    else
+    {
+      foreach (var page in Model.Pages)
+      {
+        <section class="sheet @format">
+          @foreach (var l in page)
+          {
+            <article class="label@(l.IsRack ? "" : " zone")" style="@(l.ClassColor is { } color ? $"--band: {color}" : null)">
+              <span class="band" aria-hidden="true"></span>
+              <div>
+                <div class="code">@(l.IsRack ? l.Code : l.Title.ToUpperInvariant())</div>
+                @if (l.IsRack)
+                {
+                  <div class="where">Rândul @l.Row · coloana @l.Column.ToString("00", CultureInfo.InvariantCulture) · <span class="level">▲ nivelul @l.Level</span></div>
+                }
+                else
+                {
+                  <div class="where">Zona <span class="level">@l.Code</span></div>
+                }
+                @if (l.ClassName is { } className)
+                {
+                  <div class="class">@className@(l.Exclusive ? " · doar ea" : "")</div>
+                }
+              </div>
+              <div class="qr" title="@l.Code">@Html.Raw(l.Qr)</div>
+            </article>
+          }
+        </section>
+      }
+    }
+    @if (Model.Count == 0)
+    {
+      <p class="count">Nicio locație de etichetat.</p>
+    }
+  </main>
+</body>
+</html>

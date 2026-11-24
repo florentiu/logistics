@@ -7,6 +7,7 @@
     var query = Model.Query.Length > 0 ? "q=" + Uri.EscapeDataString(Model.Query) : "";
     var mapHref = query.Length > 0 ? $"{locationsUrl}?{query}" : locationsUrl;
     var sceneHref = query.Length > 0 ? $"{locationsUrl}?{query}&view=3d" : $"{locationsUrl}?view=3d";
+    var labelsUrl = Url.Content("~/warehouse/labels");
 }
 <div class="@Css.Classes("locations-page", ("is-3d", Model.IsScene))" data-module="warehouse">
   <section class="app-card rack-toolbar" aria-label="Căutare locații">
@@ -28,6 +29,8 @@
       </div>
       <div class="list-tools">
         <span class="small text-body-secondary">@(Model.IsSearching ? (Model.IsScene ? found : "") : blocked)</span>
+        <a class="btn btn-sm btn-outline-secondary" href="@(query.Length > 0 ? $"{labelsUrl}?{query}" : labelsUrl)" target="_blank"
+           title="@(Model.IsSearching ? "Etichetele locațiilor găsite" : "Etichetele tuturor locațiilor"), cu codul QR">Etichete</a>
         <div class="btn-group btn-group-sm" role="group" aria-label="Vederea locațiilor">
           <a class="@Css.Classes("btn btn-outline-secondary", ("active", !Model.IsScene))" href="@mapHref" aria-current="@(Model.IsScene ? null : "page")">Hartă</a>
           <a class="@Css.Classes("btn btn-outline-secondary", ("active", Model.IsScene))" href="@sceneHref" aria-current="@(Model.IsScene ? "page" : null)">3D</a>
@@ -96,6 +99,7 @@
         <header class="app-card-head">
           <h2>Rândul @row.Name</h2>
           <span class="ms-auto small text-body-secondary">@columnsLabel · @levelsLabel</span>
+          <a class="btn btn-sm btn-outline-secondary" href="@($"{labelsUrl}?rows={Uri.EscapeDataString(row.Name)}")" target="_blank" aria-label="@($"Etichetele rândului {row.Name}")">Etichete</a>
         </header>
         <div class="list-table" role="region" aria-label="@($"Rafturi din rândul {row.Name}")" tabindex="0">
           <div class="rack-grid rack-map" style="--columns: @row.ColumnCount">

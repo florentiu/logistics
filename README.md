@@ -440,6 +440,15 @@ pentru Comenzi).
     scurt (ocuparea, clasele de marfă, ce s-a găsit). După o blocare, camera și locația aleasă
     rămân. Datele vin în pagină (`Warehouse/LocationsScene`); three.js se încarcă doar aici
     (`Assets/app/locations-3d.js`).
+- **Etichete de locație** (`/warehouse/labels`, „Etichete” lângă căutarea din Locații, la fiecare
+  rând, la locația aleasă în 3D și la rândul ales în Configurație): codul mare, rândul, coloana și
+  nivelul, clasa de marfă (dunga în culoarea ei și numele, citit și alb-negru) și codul QR. În QR e
+  doar codul locației („A-01-2”): un scaner îl scrie unde e cursorul, în câmpul „Raftul” de la
+  depozitare sau mutare ori în căutarea aplicației. Toate locațiile (rafturile, apoi recepția și
+  expedierea), `?rows=A,B`, `?codes=A-01-1,A-01-2` sau `?q=` (ca în Locații). Formatele: `a4` (24 pe
+  o foaie A4, 70 × 37 mm, pentru grinzi; implicit), `roll` (100 × 50 mm, câte una, pentru imprimanta
+  de etichete) și `rows` (plăcuțele rândurilor, A4 culcat, pentru capătul raftului). Logica:
+  `Logistics.Domain.Warehouse.LocationLabels`.
 - **Mișcări** (`/warehouse/moves`) afișează intrările din recepție, depozitările, mutările între
   rafturi, culegerile și încărcările, cu traseul, documentul și operatorul. Ziua și
   tipul se pot selecta, iar căutarea găsește produsul, locația, avizul sau comanda. Stocul se

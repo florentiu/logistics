@@ -101,6 +101,38 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task LocationLabelsPrintWithTheirCodeInTheQr()
+    {
+        await ReceiveAsync("AVZ-1", ("SKU-1", 10, 0));
+        await PutAsync("SKU-1", 10, "B-04-2");
+
+        var all = await PageAsync("/warehouse/labels");
+        Assert.Contains("4 etichete", all, StringComparison.Ordinal); // A-01-1, A-01-2, B-04-2 și recepția
+        Assert.Contains("@page { size: 210mm 297mm; margin: 0; }", all, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"code\">B-04-2</div>", all, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"code\">RECEPȚIE</div>", all, StringComparison.Ordinal);
+        Assert.Contains("title=\"B-04-2\"><svg", all, StringComparison.Ordinal);
+
+        var row = await PageAsync("/warehouse/labels?rows=A&format=roll");
+        Assert.Contains("2 etichete", row, StringComparison.Ordinal);
+        Assert.Contains("@page { size: 100mm 50mm; margin: 0; }", row, StringComparison.Ordinal);
+        Assert.Contains("href=\"/warehouse/labels?rows=A&amp;format=a4\"", row, StringComparison.Ordinal); // același rând, alt format
+
+        var found = await PageAsync("/warehouse/labels?q=sku-1");
+        Assert.Contains("o etichetă", found, StringComparison.Ordinal); // raftul cu produsul căutat
+        Assert.Contains("<div class=\"code\">B-04-2</div>", found, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/warehouse/labels?q=nimic")).StatusCode);
+
+        var signs = await PageAsync("/warehouse/labels?format=rows");
+        Assert.Contains("2 plăcuțe de rând", signs, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"row\">A</div>", signs, StringComparison.Ordinal);
+
+        var locations = await PageAsync("/warehouse/locations");
+        Assert.Contains("href=\"/warehouse/labels?rows=A\" target=\"_blank\"", locations, StringComparison.Ordinal);
+        Assert.Contains("href=\"/warehouse/labels\" target=\"_blank\"", locations, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ABlockedLocationTakesNothingUntilUnblocked()
     {
         await ReceiveAsync("AVZ-1", ("SKU-1", 10, 0));
