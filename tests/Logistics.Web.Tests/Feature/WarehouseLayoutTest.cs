@@ -9,8 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Logistics.Web.Tests.Feature;
 
 /// <summary>
-/// Configurația depozitului, prin HTTP, pe baza de test: o citește oricine, o schimbă
-/// administratorul sau șeful de depozit; ciorna are revizie (409 peste una veche); publicarea face
+/// Configurația depozitului, prin HTTP, pe baza de test: o citește oricine, o schimbă doar
+/// administratorul; ciorna are revizie (409 peste una veche); publicarea face
 /// locațiile (pagina Locații le arată), le scoate doar pe cele goale și rămâne în istoric. Și
 /// pagina Locații în 3D: configurația, cu stocul, blocările și căutarea pe ea.
 /// </summary>
@@ -40,7 +40,7 @@ public sealed class WarehouseLayoutTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task EveryoneReadsTheLayoutButOnlyTheAdminOrTheWarehouseManagerChangesIt()
+    public async Task EveryoneReadsTheLayoutButOnlyTheAdminChangesIt()
     {
         await browser.LoginAsync("dispecer@example.com");
         var read = (await browser.JsonAsync(HttpMethod.Get, "/api/warehouse/layout")).Body!;
@@ -53,17 +53,17 @@ public sealed class WarehouseLayoutTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, (await SaveAsync(Layout(), 0)).Status);
         Assert.Equal(HttpStatusCode.Forbidden, (await browser.JsonAsync(HttpMethod.Post, "/api/warehouse/layout/publish", new JsonObject { ["revision"] = 0 })).Status);
 
-        await browser.LoginAsync("depozit@example.com");
+        await browser.LoginAsync("admin@example.com");
         Assert.True((await browser.JsonAsync(HttpMethod.Get, "/api/warehouse/layout")).Body!["canEdit"]!.GetValue<bool>());
         var saved = await SaveAsync(Layout(), 0);
         Assert.Equal(HttpStatusCode.OK, saved.Status);
-        Assert.Equal((1, "Dan Test", "[]"), (saved.Body!["draft"]!["revision"]!.GetValue<int>(), saved.Body["draft"]!["savedBy"]!.GetValue<string>(), saved.Body["issues"]!.ToJsonString()));
+        Assert.Equal((1, "Șef Test", "[]"), (saved.Body!["draft"]!["revision"]!.GetValue<int>(), saved.Body["draft"]!["savedBy"]!.GetValue<string>(), saved.Body["issues"]!.ToJsonString()));
     }
 
     [Fact]
     public async Task PublishingMakesTheLocationsKeepsTheUsedOnesAndStaysInHistory()
     {
-        await browser.LoginAsync("depozit@example.com");
+        await browser.LoginAsync("admin@example.com");
         await SaveAsync(Layout(), 0);
 
         var preview = (await browser.JsonAsync(HttpMethod.Post, "/api/warehouse/layout/preview", new JsonObject { ["layout"] = Layout() })).Body!;
@@ -72,13 +72,13 @@ public sealed class WarehouseLayoutTest(TestDatabase database) : IAsyncLifetime
 
         var published = await browser.JsonAsync(HttpMethod.Post, "/api/warehouse/layout/publish", new JsonObject { ["revision"] = 1 });
         Assert.Equal(HttpStatusCode.OK, published.Status);
-        Assert.Equal((1, 14, "Dan Test"), (published.Body!["version"]!["number"]!.GetValue<int>(), published.Body["version"]!["locations"]!.GetValue<int>(), published.Body["version"]!["publishedBy"]!.GetValue<string>()));
+        Assert.Equal((1, 14, "Șef Test"), (published.Body!["version"]!["number"]!.GetValue<int>(), published.Body["version"]!["locations"]!.GetValue<int>(), published.Body["version"]!["publishedBy"]!.GetValue<string>()));
 
         Assert.Equal(14 + 2, await database.QueryAsync(db => db.Locations.CountAsync())); // cu recepția și expedierea
         var locations = await PageAsync("/warehouse/locations");
         Assert.Contains("A-03-2", locations, StringComparison.Ordinal);
         Assert.Contains("B-04-2", locations, StringComparison.Ordinal);
-        Assert.Equal(1, await database.QueryAsync(db => db.History.CountAsync(h => h.Action == "layout.published" && h.Subject == "v1" && h.UserName == "Dan Test")));
+        Assert.Equal(1, await database.QueryAsync(db => db.History.CountAsync(h => h.Action == "layout.published" && h.Subject == "v1" && h.UserName == "Șef Test")));
         Assert.Contains("14 locații · 12 noi, 0 scoase", await PageAsync("/history?date=2026-11-18"), StringComparison.Ordinal);
 
         var read = (await browser.JsonAsync(HttpMethod.Get, "/api/warehouse/layout")).Body!;
@@ -112,7 +112,7 @@ public sealed class WarehouseLayoutTest(TestDatabase database) : IAsyncLifetime
             await scope.ServiceProvider.GetRequiredService<IWarehouseRepository>().RecordAsync(
                 new StockMove(app.Clock.GetLocalNow(), MoveKind.Receipt, "SKU-1", "Tricouri din bumbac", "BUC", 20, null, "B-04-2", "AVZ-1", "Ana Test"));
         }
-        await browser.LoginAsync("depozit@example.com");
+        await browser.LoginAsync("admin@example.com");
         var onlyA = Layout(includeB: false);
         await SaveAsync(onlyA, 0);
 
@@ -133,7 +133,7 @@ public sealed class WarehouseLayoutTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task ABrokenDocumentIsRefusedWithTheFieldsAndAnIncompleteOneWithBadRequest()
     {
-        await browser.LoginAsync("depozit@example.com");
+        await browser.LoginAsync("admin@example.com");
         var twice = Layout();
         twice["racks"]![1]!["row"] = "A";
 
@@ -185,7 +185,7 @@ public sealed class WarehouseLayoutTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task In3dTheGoodsShowTheirClassAndEmptyRacksTheClassOfTheirRow()
     {
-        await browser.LoginAsync("depozit@example.com");
+        await browser.LoginAsync("admin@example.com");
         var layout = Layout();
         layout["storageClasses"] = new JsonArray(
             new JsonObject { ["id"] = "farma", ["name"] = "Farma", ["color"] = "#0d9488", ["prefixes"] = new JsonArray("PH-") },

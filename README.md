@@ -136,10 +136,8 @@ Fiecare funcție are câte un folder cu același nume în fiecare proiect (de ex
   identitate, iar Logistics creează automat profilul la prima autentificare.
 - **dispecer:** sosiri, depozit (cu încărcarea), planificare, curse, foi pentru colete,
   expedieri, istoric. Setările și configurația depozitului le vede, dar nu le poate schimba.
-- **sef-depozit:** tot ce face dispecerul, plus configurația depozitului (permisiunea
-  `depozit.configureaza`, `Permissions.ConfigureWarehouse`).
-- **admin:** tot ce face șeful de depozit, plus Setările (permisiunea `setari.schimba`,
-  `Permissions.ChangeSettings`).
+- **admin:** tot ce face dispecerul, plus Setările și configurația depozitului (permisiunea
+  `setari.schimba`, `Permissions.ChangeSettings`).
 - Paginile cer autentificare și duc singure la login când sesiunea expiră; după intrare,
   înapoi la pagina cerută. API-ul (`/api/*`) răspunde cu 401/403, fără redirecționare.
 - Erorile API-ului sunt ProblemDetails (`application/problem+json`, RFC 9457): mesajul pentru om
@@ -155,8 +153,8 @@ tenant al firmei prin `Logistics__Sso__Authority`, `Logistics__Sso__ClientId` ș
 `Logistics__Sso__ClientSecret`. Pagina de login are un singur buton, „Intră cu contul firmei”.
 
 - **Cine intră și cu ce rol** hotărăște furnizorul: rolul vine în ID token, în claim-ul
-  `Logistics__Sso__RoleClaim` (implicit `roles`), cu valoarea `admin`, `sef-depozit` sau
-  `dispecer`. Cu mai multe, contează primul din lista asta. Fără niciunul, omul nu intră și contul nu se face („Contul tău de la firmă
+  `Logistics__Sso__RoleClaim` (implicit `roles`), cu valoarea `admin` sau `dispecer`. Cu ambele,
+  contează `admin`. Fără niciunul, omul nu intră și contul nu se face („Contul tău de la firmă
   nu are acces la Logistics”).
 - **Contul din Logistics** se face singur la prima intrare. La fiecare intrare se aduc la zi
   numele (`name`), emailul (`email` sau, dacă lipsește, `preferred_username`, adică UPN-ul celor
@@ -186,7 +184,7 @@ tenant al firmei prin `Logistics__Sso__Authority`, `Logistics__Sso__ClientId` ș
    `https://<adresa aplicației>/signout-callback-oidc` (întoarcerea după ieșire).
 3. **Certificates & secrets → New client secret:** valoarea e `Logistics__Sso__ClientSecret`. Expiră
    (cel mult 24 de luni): pune un memento să-l schimbi la timp.
-4. **App roles:** trei roluri pentru „Users/Groups”, cu valorile `admin`, `sef-depozit` și `dispecer`.
+4. **App roles:** două roluri pentru „Users/Groups”, cu valorile `admin` și `dispecer`.
 5. **Enterprise applications → aplicația → Properties:** „Assignment required?” = Yes. La
    **Users and groups**, asignezi grupurile firmei, fiecare cu rolul lui. Cine nu e asignat nu
    primește token pentru Logistics.
@@ -451,7 +449,7 @@ pentru Comenzi).
     oricare se poate pune înapoi în ciornă) și intră în istoric.
   - **Pornirea:** fără nicio configurație, ciorna e făcută din locațiile de acum (un raft pe rând,
     perechi spate în spate, rampele de la Sosiri): publicată așa, nu schimbă nicio locație.
-  - Configurația o citește oricine și o schimbă administratorul sau șeful de depozit.
+  - Configurația o citește oricine și o schimbă doar administratorul.
 - **Mai mulți oameni deodată:** fiecare pas ține pe loc stocul produselor lui până salvează,
   deci două liste făcute deodată nu primesc aceeași marfă, iar aceeași marfă nu se depozitează
   de două ori. Stocul nu iese niciodată negativ (aplicația refuză, iar baza are regula

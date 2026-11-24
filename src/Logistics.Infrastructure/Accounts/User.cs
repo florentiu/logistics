@@ -8,8 +8,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Logistics.Infrastructure.Accounts;
 
 /// <summary>
-/// Un utilizator (tabela users). Rolul poate fi admin (inclusiv Setări), șef de depozit (inclusiv
-/// configurația depozitului) sau dispecer.
+/// Un utilizator (tabela users). Rolul poate fi admin (inclusiv Setări) sau dispecer.
 /// Emailul de profil este unic în forma lui normalizată (<see cref="NormalizedEmail"/>).
 /// </summary>
 /// <remarks>
@@ -20,13 +19,11 @@ public sealed partial class User(string name, string email, string role)
 {
     public const string Admin = "admin";
 
-    public const string WarehouseManager = "sef-depozit";
-
     public const string Dispatcher = "dispecer";
 
-    /// <summary>Rolurile și numele lor, de la cel cu cele mai multe drepturi (cine le are pe mai multe îl primește pe primul).</summary>
+    /// <summary>Rolurile și numele lor.</summary>
     public static IReadOnlyDictionary<string, string> Roles { get; } = new ReadOnlyDictionary<string, string>(
-        new OrderedDictionary<string, string> { [Admin] = "Administrator", [WarehouseManager] = "Șef depozit", [Dispatcher] = "Dispecer" });
+        new OrderedDictionary<string, string> { [Admin] = "Administrator", [Dispatcher] = "Dispecer" });
 
     public int Id { get; internal set; }
 

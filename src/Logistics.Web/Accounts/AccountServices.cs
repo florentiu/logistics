@@ -45,7 +45,6 @@ public static class AccountServices
             {
                 options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
                 options.AddPolicy(Permissions.ChangeSettings, policy => policy.RequireAuthenticatedUser().RequireRole(User.Admin));
-                options.AddPolicy(Permissions.ConfigureWarehouse, policy => policy.RequireAuthenticatedUser().RequireRole(User.Admin, User.WarehouseManager));
             });
 
             return services;

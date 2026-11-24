@@ -11,7 +11,7 @@ namespace Logistics.Web.Warehouse;
 
 /// <summary>
 /// Configurația depozitului (<see cref="LayoutService"/>): o citește oricine, o schimbă și o
-/// publică administratorul sau șeful de depozit (<see cref="Permissions.ConfigureWarehouse"/>).
+/// publică administratorul (<see cref="Permissions.ChangeSettings"/>).
 /// <code>
 /// GET  /api/warehouse/layout                               ciorna, ultima versiune publicată, ce oprește publicarea
 /// PUT  /api/warehouse/layout/draft          { layout, revision }   salvează ciorna (409: salvată între timp)
@@ -42,12 +42,12 @@ public sealed class LayoutApiController(LayoutService layouts, IAuthorizationSer
             ["changed"] = published is null || published.Layout.ToJson() != draft.Layout.ToJson(),
             ["issues"] = Issues(preview.Issues),
             ["change"] = Change(preview.Change),
-            ["canEdit"] = (await authorization.AuthorizeAsync(User, Permissions.ConfigureWarehouse)).Succeeded,
+            ["canEdit"] = (await authorization.AuthorizeAsync(User, Permissions.ChangeSettings)).Succeeded,
         });
     }
 
     [HttpPut("api/warehouse/layout/draft")]
-    [Authorize(Permissions.ConfigureWarehouse)]
+    [Authorize(Permissions.ChangeSettings)]
     public async Task<IActionResult> SaveDraftAsync([FromBody] DraftRequest request, CancellationToken cancellationToken)
     {
         if (request.Layout is null || request.Revision is not { } revision)
@@ -67,7 +67,7 @@ public sealed class LayoutApiController(LayoutService layouts, IAuthorizationSer
     }
 
     [HttpPost("api/warehouse/layout/preview")]
-    [Authorize(Permissions.ConfigureWarehouse)]
+    [Authorize(Permissions.ChangeSettings)]
     public async Task<IActionResult> PreviewAsync([FromBody] PreviewRequest request, CancellationToken cancellationToken)
     {
         if (request.Layout is null)
@@ -85,7 +85,7 @@ public sealed class LayoutApiController(LayoutService layouts, IAuthorizationSer
     }
 
     [HttpPost("api/warehouse/layout/publish")]
-    [Authorize(Permissions.ConfigureWarehouse)]
+    [Authorize(Permissions.ChangeSettings)]
     public async Task<IActionResult> PublishAsync([FromBody] RevisionRequest request, CancellationToken cancellationToken)
     {
         if (request.Revision is not { } revision)
@@ -122,7 +122,7 @@ public sealed class LayoutApiController(LayoutService layouts, IAuthorizationSer
     }
 
     [HttpPost("api/warehouse/layout/versions/{number:int}/restore")]
-    [Authorize(Permissions.ConfigureWarehouse)]
+    [Authorize(Permissions.ChangeSettings)]
     public async Task<IActionResult> RestoreAsync(int number, [FromBody] RevisionRequest request, CancellationToken cancellationToken)
     {
         if (request.Revision is not { } revision)
