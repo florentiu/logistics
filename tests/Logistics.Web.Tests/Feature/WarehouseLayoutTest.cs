@@ -91,6 +91,45 @@ public sealed class WarehouseLayoutTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ShelvesAndFloorStackingArePublishedLikeRacksAndShowTheirKind()
+    {
+        await browser.LoginAsync("admin@example.com");
+        var layout = Layout();
+        var racks = layout["racks"]!.AsArray();
+        racks[0] = new JsonObject
+        {
+            ["id"] = "rack-A", ["row"] = "A", ["type"] = "shelf", ["x"] = 3_000, ["z"] = 4_000, ["rotation"] = 0, ["depth"] = 600, ["height"] = 1_300,
+            ["bays"] = new JsonArray([.. Enumerable.Repeat(0, 3).Select(_ => (JsonNode)new JsonObject { ["width"] = 1_000 })]),
+            ["levels"] = new JsonArray([.. Enumerable.Range(0, 3).Select(l => (JsonNode)new JsonObject { ["elevation"] = 100 + (l * 400) })]),
+        };
+        racks[1] = new JsonObject
+        {
+            ["id"] = "rack-B", ["row"] = "B", ["type"] = "floor", ["x"] = 3_000, ["z"] = 4_700, ["rotation"] = 180, ["depth"] = 1_200, ["height"] = 2_600,
+            ["bays"] = new JsonArray([.. Enumerable.Repeat(0, 4).Select(_ => (JsonNode)new JsonObject { ["width"] = 1_300 })]),
+            ["levels"] = new JsonArray(new JsonObject { ["elevation"] = 0 }, new JsonObject { ["elevation"] = 1_300 }),
+        };
+        var saved = await SaveAsync(layout, 0);
+        Assert.True(saved.Status == HttpStatusCode.OK, saved.Text);
+
+        var published = await browser.JsonAsync(HttpMethod.Post, "/api/warehouse/layout/publish", new JsonObject { ["revision"] = 1 });
+        Assert.True(published.Status == HttpStatusCode.OK, published.Text);
+        Assert.Equal((3 * 3) + (4 * 2), published.Body!["version"]!["locations"]!.GetValue<int>());
+
+        var map = WebUtility.HtmlDecode(await PageAsync("/warehouse/locations"));
+        Assert.Contains("Polițe · 3 coloane · 3 niveluri", map, StringComparison.Ordinal);
+        Assert.Contains("Stivuire la sol · 4 locuri · 2 niveluri", map, StringComparison.Ordinal);
+        Assert.Contains("Rândul B · locul 01", WebUtility.HtmlDecode(await PageAsync("/warehouse/labels?rows=B")), StringComparison.Ordinal);
+        Assert.Contains("Rândul A · coloana 01", WebUtility.HtmlDecode(await PageAsync("/warehouse/labels?rows=A")), StringComparison.Ordinal);
+        Assert.Equal(["shelf", "floor"], Scene(await PageAsync("/warehouse/locations?view=3d"))["layout"]!["racks"]!.AsArray().Select(r => r!["type"]!.GetValue<string>()));
+
+        // un fel necunoscut nu intră nici în ciornă
+        racks[1]!["type"] = "drive-in";
+        var refused = await SaveAsync(layout, 1);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.Status);
+        Assert.Equal("Felul raftului nu e cunoscut.", refused.Body!["errors"]!["racks[1].type"]![0]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task ADraftSavedMeanwhileIsNotOverwrittenNorPublished()
     {
         await browser.LoginAsync("admin@example.com");

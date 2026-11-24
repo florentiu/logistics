@@ -3,6 +3,7 @@
 // (pages/layout.js); le verifică testele (tests/js).
 
 import { rackFootprint, rackLength } from "./layout.js";
+import { RACK_TYPES, heightFor } from "./rack-types.js";
 import { aisleOf } from "./rules.js";
 
 export const FLUE = 100; // între două rafturi spate în spate (mm)
@@ -96,6 +97,25 @@ export function rotateRack(layout, id, by = 90) {
   });
 }
 
+/**
+ * Raftul trece la alt fel (rack-types.js): primește măsurile acelui fel (adâncimea, lățimea
+ * coloanelor, nivelurile, înălțimea), cu același număr de coloane și de niveluri; locul, rândul,
+ * fața, clasele și celulele sărite rămân.
+ */
+export function retypeRack(layout, id, type) {
+  const kind = RACK_TYPES[type];
+  if (!kind) return layout;
+  return updateRack(layout, id, (rack) => {
+    if (rack.type === type) return {};
+    const { depth, bay, firstLevel, pitch } = kind.preset;
+    const count = type === "floor" ? Math.min(rack.levels.length, 8) : rack.levels.length; // cel mult 8 paleți în stivă
+    const levels = levelsOf(count, firstLevel, pitch)
+      .map((level, i) => (rack.levels[i]?.storageClass ? { ...level, storageClass: rack.levels[i].storageClass } : level));
+    const skip = (rack.skip ?? []).filter((cell) => cell.level <= count);
+    return { type, depth, bays: baysOf(rack.bays.length, bay), levels, skip, height: heightFor(type, levels, pitch) };
+  });
+}
+
 /** Un raft nou, ca ultimul (sau cu măsurile obișnuite), cu primul rând liber, la (x, z). */
 export function addRack(layout, x, z) {
   const template = layout.racks.at(-1);
@@ -103,7 +123,7 @@ export function addRack(layout, x, z) {
   const rack = {
     id: newId("rack", layout.racks),
     row: freeRows(layout)[0],
-    type: "pallet",
+    type: template?.type ?? "pallet",
     x: Math.round(x / GRID) * GRID,
     z: Math.round(z / GRID) * GRID,
     rotation: 0,
@@ -159,13 +179,14 @@ export function pairRack(layout, id) {
  * Generează rânduri de rafturi, cum se proiectează un depozit: de la colțul (x, z), `rows` rânduri
  * de-a lungul lui x (direction "x") sau al lui z ("z"), perechi spate în spate (backToBack) sau
  * fiecare cu culoarul lui, cu culoarul `aisle` în fața fiecăruia și, dacă se cere, zonele de culoar
- * marcate pe podea. Codurile rândurilor: primele libere de la `firstRow`.
+ * marcate pe podea. Codurile rândurilor: primele libere de la `firstRow`; `type`: felul rafturilor
+ * (rack-types.js), cu măsurile date.
  * @returns {{ layout: object, ids: string[] }} documentul nou și rafturile făcute
  */
 export function generateRows(layout, {
   x, z, rows, bays, bayWidth, depth, levels, firstLevel = 150, pitch = 1500, height,
   aisle = aisleOf(layout), direction = "x", backToBack = true, firstRow = "A", column01 = "end",
-  storageClass = null, markAisles = true,
+  storageClass = null, markAisles = true, type = "pallet",
 }) {
   const codes = freeRows(layout, rows, firstRow);
   const along = direction === "x";
@@ -179,13 +200,13 @@ export function generateRows(layout, {
     const rack = {
       id: newId("rack", used),
       row: codes[i],
-      type: "pallet",
+      type,
       x: along ? x : cursor,
       z: along ? cursor : z,
       rotation,
       numbering: numberingFor(rotation, column01),
       depth,
-      height: height ?? firstLevel + (levels - 1) * pitch + Math.max(500, pitch),
+      height: height ?? heightFor(type, levelsOf(levels, firstLevel, pitch), pitch),
       bays: baysOf(bays, bayWidth),
       levels: levelsOf(levels, firstLevel, pitch),
       storageClass,

@@ -27,7 +27,7 @@
  * @typedef {object} Rack
  * @property {string} id
  * @property {string} row codul rândului (1–4 litere sau cifre): prima parte a codului locației
- * @property {"pallet"} [type] felul raftului (azi: paletizare cu grinzi)
+ * @property {"pallet"|"shelf"|"floor"|"cantilever"} [type] felul raftului (rack-types.js): paletizare, polițe, stivuire la sol, consolă
  * @property {number} x colțul conturului, pe x (mm)
  * @property {number} z colțul conturului, pe z (mm)
  * @property {0|90|180|270} rotation
@@ -153,6 +153,7 @@ export function rackSlots(rack) {
         code: locationCode(rack.row, c + 1, l + 1),
         rack: rack.id,
         row: rack.row,
+        type: rack.type ?? "pallet",
         storageClass: level.storageClass ?? rack.storageClass ?? null,
         column: c + 1,
         level: l + 1,
@@ -187,6 +188,47 @@ export function loadUnit(slot) {
     h: clamp(slot.clearance - 0.38, 0.2, 1.8),
     d: clamp(slot.depth - 0.22, 0.3, 1.3),
   };
+}
+
+/**
+ * Ce se vede într-o locație ocupată, după felul raftului: cutiile, în sistemul locației (m;
+ * x de-a lungul raftului, z spre spate, de la mijlocul locației). Paletizare: o unitate de
+ * încărcătură (loadUnit); polițe: colete unul lângă altul; stivuire la sol: paleții de pe
+ * adâncimea locului, unul în spatele altuia; consolă: un pachet lung, pe brațe.
+ * @returns {{ x: number, z: number, w: number, h: number, d: number }[]}
+ */
+export function loadPieces(slot) {
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  switch (slot.type) {
+    case "shelf": {
+      const room = Math.max(0.12, slot.width - 0.06);
+      const n = clamp(Math.floor(room / 0.45), 1, 6);
+      const step = room / n;
+      const box = { w: step - 0.03, h: clamp(slot.clearance - 0.08, 0.08, 0.6), d: clamp(slot.depth - 0.08, 0.15, 1.2) };
+      return Array.from({ length: n }, (_, i) => ({ x: -room / 2 + (i + 0.5) * step, z: 0, ...box }));
+    }
+    case "floor": {
+      const n = clamp(Math.floor((slot.depth + 0.05) / 1.2), 1, 8); // paleți de 1,2 m, unul în spatele altuia
+      const step = slot.depth / n;
+      const box = { w: clamp(slot.width - 0.15, 0.3, 1.25), h: clamp(slot.clearance - 0.15, 0.2, 1.8), d: clamp(step - 0.15, 0.3, 1.25) };
+      return Array.from({ length: n }, (_, i) => ({ x: 0, z: -slot.depth / 2 + (i + 0.5) * step, ...box }));
+    }
+    case "cantilever":
+      // pe brațe, în fața stâlpilor (care stau în spate, pe ultimii 16 cm)
+      return [{ x: 0, z: -0.08, w: Math.max(0.2, slot.width - 0.04), h: clamp(slot.clearance - 0.12, 0.08, 0.4), d: Math.max(0.2, slot.depth - 0.24) }];
+    default:
+      return [{ x: 0, z: 0, ...loadUnit(slot) }];
+  }
+}
+
+/** Cutia care cuprinde ce e într-o locație (loadPieces): mijlocul (x, z), lățimea, înălțimea, adâncimea (m). */
+export function piecesBounds(slot) {
+  const pieces = loadPieces(slot);
+  const minX = Math.min(...pieces.map((p) => p.x - p.w / 2));
+  const maxX = Math.max(...pieces.map((p) => p.x + p.w / 2));
+  const minZ = Math.min(...pieces.map((p) => p.z - p.d / 2));
+  const maxZ = Math.max(...pieces.map((p) => p.z + p.d / 2));
+  return { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2, w: maxX - minX, h: Math.max(...pieces.map((p) => p.h)), d: maxZ - minZ };
 }
 
 /** Unde stă o rampă (m): mijlocul ușii pe perete, direcția spre afară și unghiul (afară = +x în sistemul rampei). */

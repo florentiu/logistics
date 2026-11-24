@@ -1,4 +1,5 @@
 @using Logistics.Domain.Shared
+@using Logistics.Domain.Warehouse.Layout
 @model Logistics.Web.Warehouse.LocationsPage
 @{
     var blocked = Model.Blocked == 1 ? "O locație blocată" : $"{RomanianFormat.Count(Model.Blocked)} locații blocate";
@@ -94,12 +95,17 @@
     foreach (var row in Model.Rows)
     {
       var levels = row.Levels;
-      var columnsLabel = row.ColumnCount == 1 ? "O coloană" : $"{RomanianFormat.Count(row.ColumnCount)} coloane";
+      var rack = Model.RackOf(row.Name);
+      var floor = rack?.Type == Rack.Floor;
+      var columnsLabel = floor
+          ? (row.ColumnCount == 1 ? "Un loc" : $"{RomanianFormat.Count(row.ColumnCount)} locuri")
+          : (row.ColumnCount == 1 ? "O coloană" : $"{RomanianFormat.Count(row.ColumnCount)} coloane");
       var levelsLabel = levels.Count == 1 ? "un nivel" : $"{RomanianFormat.Count(levels.Count)} niveluri";
+      var typeLabel = rack is { Type: not Rack.Pallet } ? $"{rack.TypeTitle} · " : "";
       <section class="app-card rack-row">
         <header class="app-card-head">
           <h2>Rândul @row.Name</h2>
-          <span class="ms-auto small text-body-secondary">@columnsLabel · @levelsLabel</span>
+          <span class="ms-auto small text-body-secondary">@typeLabel@columnsLabel · @levelsLabel</span>
           <a class="btn btn-sm btn-outline-secondary" href="@($"{labelsUrl}?rows={Uri.EscapeDataString(row.Name)}")" target="_blank" aria-label="@($"Etichetele rândului {row.Name}")">Etichete</a>
         </header>
         <div class="list-table" role="region" aria-label="@($"Rafturi din rândul {row.Name}")" tabindex="0">

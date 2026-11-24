@@ -126,6 +126,42 @@ public sealed class WarehouseLayoutTest
     }
 
     [Fact]
+    public async Task EachKindOfRackHasItsOwnLimitsAndTheSameLocationCodes()
+    {
+        var good = Hall(
+            Rack("A") with { Type = RackType.Shelf, Depth = 600, Height = 1_300, Bays = [.. Enumerable.Repeat(new Bay(1_000), 3)], Levels = [new(100), new(500), new(900)] },
+            Rack("B") with { Type = RackType.Floor, Z = 7_500, Depth = 1_200, Height = 2_600, Bays = [.. Enumerable.Repeat(new Bay(1_300), 3)], Levels = [new(0), new(1_300)] },
+            Rack("C") with { Type = RackType.Cantilever, Z = 11_500, Depth = 1_000, Height = 2_000, Bays = [.. Enumerable.Repeat(new Bay(1_500), 3)], Levels = [new(300), new(1_100)] });
+
+        var result = await validator.ForPublishAsync(good);
+        Assert.True(result.IsValid, string.Join("\n", result.Errors.Select(e => $"{e.PropertyName}: {e.ErrorMessage}")));
+        Assert.Equal(["A-01-1", "A-01-2", "A-01-3"], LayoutLocations.Of(good).Take(3).Select(l => l.Code));
+        Assert.Equal(21, LayoutLocations.Count(good));
+        var plan = LayoutPlan.Of(good);
+        Assert.Equal((RackType.Shelf, RackType.Floor, RackType.Cantilever, RackType.Pallet), (plan.TypeAt("A-01-1"), plan.TypeAt("B-03-2"), plan.TypeAt("C-02-1"), plan.TypeAt("Z-01-1")));
+        Assert.Equal(("Polițe", "Stivuire la sol"), (good.Racks[0].TypeTitle, good.Racks[1].TypeTitle));
+        Assert.Contains("\"type\":\"floor\"", JsonSerializer.Serialize(good, DocumentJson.Options), StringComparison.Ordinal);
+
+        var bad = Hall(
+            Rack("A") with { Type = "drive-in" },
+            Rack("B") with { Type = RackType.Shelf, Depth = 2_000, Bays = [new Bay(3_500), new Bay(1_000)] },
+            Rack("C") with { Type = RackType.Floor, Height = 3_000, Levels = [.. Enumerable.Range(0, 9).Select(l => new RackLevel(150 + (l * 300)))] },
+            Rack("D") with { Type = RackType.Cantilever, Depth = 3_000, Bays = [new Bay(4_000)] });
+
+        Assert.Equal(
+            [
+                ("Racks[0].Type", "Felul raftului nu e cunoscut."),
+                ("Racks[1].Depth", "Polițele au cel mult 1,5 m adâncime."),
+                ("Racks[1].Bays[0]", "O coloană de polițe are cel mult 3 m."),
+                ("Racks[2].Levels", "La stivuirea la sol, primul nivel e pe podea (0 m)."),
+                ("Racks[2].Levels", "La stivuirea la sol, cel mult 8 paleți unul peste altul."),
+                ("Racks[3].Depth", "Brațele consolei au cel mult 2,5 m."),
+                ("Racks[3].Bays[0]", "Stâlpii consolei sunt la cel mult 3 m unul de altul."),
+            ],
+            Errors(await validator.ValidateAsync(bad)));
+    }
+
+    [Fact]
     public async Task AnIncompleteDocumentIsRefusedWithoutBreakingTheRules()
     {
         var layout = DocumentJson.Read<WarehouseLayout>("""{"building":{"length":30000,"width":20000,"height":8000},"racks":[null]}""");

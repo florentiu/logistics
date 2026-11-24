@@ -129,7 +129,7 @@
                 <div class="code">@(l.IsRack ? l.Code : l.Title.ToUpperInvariant())</div>
                 @if (l.IsRack)
                 {
-                  <div class="where">Rândul @l.Row · coloana @l.Column.ToString("00", CultureInfo.InvariantCulture) · <span class="level">▲ nivelul @l.Level</span></div>
+                  <div class="where">Rândul @l.Row · @l.ColumnWord @l.Column.ToString("00", CultureInfo.InvariantCulture) · <span class="level">▲ nivelul @l.Level</span></div>
                 }
                 else
                 {

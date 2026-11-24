@@ -4,11 +4,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { layoutSlots, normalizeLayout, rackFootprint } from "../../src/Logistics.Web/Assets/three/warehouse/layout.js";
+import { layoutSlots, loadPieces, normalizeLayout, rackFootprint } from "../../src/Logistics.Web/Assets/three/warehouse/layout.js";
 import { locationCount, structureIssues, validate } from "../../src/Logistics.Web/Assets/three/warehouse/rules.js";
 import {
-  addClass, freeRows, generateRows, move, pairRack, removeClass, rotateRack,
+  addClass, freeRows, generateRows, move, pairRack, removeClass, retypeRack, rotateRack,
 } from "../../src/Logistics.Web/Assets/three/warehouse/edit.js";
+import { RACK_TYPES, rackTypes } from "../../src/Logistics.Web/Assets/three/warehouse/rack-types.js";
 
 const fixture = JSON.parse(readFileSync(new URL("../Support/fixtures/warehouse-layout.json", import.meta.url), "utf8"));
 
@@ -51,6 +52,72 @@ test("structura: coduri, rânduri unice, niveluri care urcă, clase existente", 
   assert.ok(found.some(([f, m]) => f === "racks[2]" && m === "Rândul B apare de două ori."));
   assert.ok(found.some(([f, m]) => f === "racks[2].levels" && m === "Nivelurile urcă de jos în sus și rămân sub capătul stâlpilor."));
   assert.ok(found.some(([f, m]) => f === "racks[3].storageClass" && m === "Rândul C are o clasă de marfă care nu mai există."));
+});
+
+test("fiecare fel de raft are limitele lui și aceleași coduri de locații, ca în server", () => {
+  const bays = (count, width) => Array.from({ length: count }, () => ({ width }));
+  const levels = (...elevations) => elevations.map((elevation) => ({ elevation }));
+  const good = hall(
+    rack("A", { type: "shelf", depth: 600, height: 1_300, bays: bays(3, 1_000), levels: levels(100, 500, 900) }),
+    rack("B", { type: "floor", z: 7_500, depth: 1_200, height: 2_600, bays: bays(3, 1_300), levels: levels(0, 1_300) }),
+    rack("C", { type: "cantilever", z: 11_500, depth: 1_000, height: 2_000, bays: bays(3, 1_500), levels: levels(300, 1_100) }),
+  );
+  assert.deepEqual(validate(good), []);
+  const { slots } = layoutSlots(normalizeLayout(good));
+  assert.deepEqual(slots.slice(0, 3).map((s) => s.code), ["A-01-1", "A-01-2", "A-01-3"]);
+  assert.equal(locationCount(good), 21);
+  assert.deepEqual([...new Set(slots.map((s) => s.type))], ["shelf", "floor", "cantilever"]);
+
+  const bad = hall(
+    rack("A", { type: "drive-in" }),
+    rack("B", { type: "shelf", depth: 2_000, bays: bays(1, 3_500).concat(bays(1, 1_000)) }),
+    rack("C", { type: "floor", height: 3_000, levels: Array.from({ length: 9 }, (_, l) => ({ elevation: 150 + l * 300 })) }),
+    rack("D", { type: "cantilever", depth: 3_000, bays: bays(1, 4_000) }),
+  );
+  assert.deepEqual(messages(structureIssues(bad)), [
+    ["racks[0].type", "Felul raftului nu e cunoscut."],
+    ["racks[1].depth", "Polițele au cel mult 1,5 m adâncime."],
+    ["racks[1].bays[0]", "O coloană de polițe are cel mult 3 m."],
+    ["racks[2].levels", "La stivuirea la sol, primul nivel e pe podea (0 m)."],
+    ["racks[2].levels", "La stivuirea la sol, cel mult 8 paleți unul peste altul."],
+    ["racks[3].depth", "Brațele consolei au cel mult 2,5 m."],
+    ["racks[3].bays[0]", "Stâlpii consolei sunt la cel mult 3 m unul de altul."],
+  ]);
+});
+
+test("schimbarea felului dă măsurile lui, păstrează locul, rândul și locațiile; raftul rămâne bun", () => {
+  const start = hall(rack("A", { skip: [{ column: 2, level: 2 }] }));
+  for (const type of rackTypes) {
+    const layout = retypeRack(start, "rack-A", type);
+    const [r] = layout.racks;
+    assert.equal(r.type, type);
+    assert.deepEqual([r.x, r.z, r.row, r.rotation, r.bays.length, r.levels.length, r.skip.length], [3_000, 4_000, "A", 0, 3, 2, 1]);
+    if (type !== "pallet") assert.equal(r.depth, RACK_TYPES[type].preset.depth); // același fel: nu se schimbă nimic
+    assert.deepEqual(structureIssues(layout), [], type);
+  }
+  assert.deepEqual(retypeRack(start, "rack-A", "floor").racks[0].levels.map((l) => l.elevation), [0, 1_300]);
+  assert.equal(retypeRack(start, "rack-A", "necunoscut"), start);
+  assert.deepEqual(retypeRack(start, "rack-A", "pallet").racks[0], start.racks[0]);
+  // la sol, cel mult 8 paleți: nivelurile în plus (și celulele lor) pleacă
+  const tall = hall(rack("A", { height: 20_000, levels: Array.from({ length: 10 }, (_, l) => ({ elevation: 150 + l * 1_500 })), skip: [{ column: 1, level: 10 }] }));
+  const floor = retypeRack(tall, "rack-A", "floor").racks[0];
+  assert.deepEqual([floor.levels.length, floor.skip.length, floor.height], [8, 0, 7 * 1_300 + 1_300]);
+
+  const generated = generateRows(hall(), { x: 3_000, z: 4_000, rows: 2, bays: 4, bayWidth: 1_300, depth: 1_200, levels: 3, firstLevel: 0, pitch: 1_300, type: "floor" });
+  assert.deepEqual(generated.layout.racks.map((r) => [r.type, r.height]), [["floor", 3_900], ["floor", 3_900]]);
+  assert.deepEqual(validate(generated.layout), []);
+});
+
+test("în locație se vede ce încape după felul raftului", () => {
+  const slot = (type, width, depth, clearance) => ({ type, width, depth, clearance });
+  assert.deepEqual(loadPieces(slot("pallet", 1.8, 1, 1.2)).map((p) => [p.x, p.z, +p.w.toFixed(2), +p.h.toFixed(2), +p.d.toFixed(2)]), [[0, 0, 0.96, 0.82, 0.78]]);
+  const shelf = loadPieces(slot("shelf", 1, 0.6, 0.4));
+  assert.equal(shelf.length, 2); // două colete pe o poliță de 1 m
+  assert.ok(shelf.every((p) => p.h <= 0.32 && p.d <= 0.52));
+  const floor = loadPieces(slot("floor", 1.3, 3.6, 1.3));
+  assert.deepEqual(floor.map((p) => Math.round(p.z * 100) / 100 + 0), [-1.2, 0, 1.2]); // trei paleți pe adâncimea locului
+  const [bundle] = loadPieces(slot("cantilever", 1.5, 1, 0.8));
+  assert.deepEqual([+bundle.w.toFixed(2), +bundle.h.toFixed(2), +bundle.d.toFixed(2)], [1.46, 0.4, 0.76]);
 });
 
 test("un document neîntreg e refuzat fără să se strice regulile", () => {

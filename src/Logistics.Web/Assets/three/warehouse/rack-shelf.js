@@ -1,0 +1,63 @@
+import * as THREE from "three";
+import { COLORS } from "./palette.js";
+import { MM, rackLength } from "./layout.js";
+import { finishRack, frameXs, rowSign } from "./rack-parts.js";
+
+// Raftul cu polițe (colete, marfă mică): montanți subțiri din tablă la fiecare capăt de coloană,
+// legați jos și sus pe adâncime, polițe pline pe toată lungimea la fiecare nivel, contravântuiri în
+// X pe spatele coloanelor de la capete și plăcuța rândului.
+
+const POST = 0.035;
+
+/**
+ * @param {ReturnType<import("./kit.js").createKit>} kit
+ * @param {import("./layout.js").Rack} rack
+ */
+export function createShelfRack(kit, rack) {
+  const L = rackLength(rack) * MM;
+  const D = rack.depth * MM;
+  const H = rack.height * MM;
+  const elevations = rack.levels.map((level) => level.elevation * MM);
+
+  const steel = kit.material(COLORS.steelDark, { roughness: 0.6, metalness: 0.3 });
+  const panel = kit.material(COLORS.shelfPanel, { roughness: 0.7, metalness: 0.15 });
+
+  const structure = new THREE.Group();
+  const half = D / 2 - POST / 2;
+  const xs = frameXs(rack);
+
+  for (const x of xs) {
+    for (const z of [-half, half]) {
+      const post = kit.mesh(kit.box(POST, H, POST), steel, { castShadow: false });
+      post.position.set(x, H / 2, z);
+      structure.add(post);
+    }
+    for (const y of [0.04, H - 0.02]) {
+      const tie = new THREE.Mesh(kit.box(0.025, 0.025, D - POST), steel);
+      tie.position.set(x, y, 0);
+      structure.add(tie);
+    }
+  }
+
+  for (const y of elevations) {
+    const shelf = kit.mesh(kit.box(Math.max(0.1, L), 0.025, Math.max(0.1, D - 0.01)), panel, { castShadow: false });
+    shelf.position.set(0, y - 0.0125, 0);
+    structure.add(shelf);
+  }
+
+  // contravântuirile în X, pe spate, la coloanele de la capete
+  const ends = xs.length > 2 ? [[xs[0], xs[1]], [xs.at(-2), xs.at(-1)]] : [[xs[0], xs.at(-1)]];
+  for (const [a, b] of ends) {
+    const width = b - a;
+    const rise = H - 0.1;
+    const length = Math.hypot(width, rise);
+    for (const direction of [1, -1]) {
+      const rod = new THREE.Mesh(kit.box(length, 0.012, 0.012), steel);
+      rod.position.set((a + b) / 2, H / 2, half);
+      rod.rotation.z = direction * Math.atan2(rise, width);
+      structure.add(rod);
+    }
+  }
+
+  return finishRack(rack, structure, rowSign(kit, rack, Math.max(0.5, H - 0.27), { width: Math.max(0.3, D - 0.06) }));
+}

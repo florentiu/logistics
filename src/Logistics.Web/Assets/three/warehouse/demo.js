@@ -100,3 +100,33 @@ export function demoStock(layout, slots, random = Math.random) {
   }
   return { occupied, blocked };
 }
+
+/**
+ * Un depozit mic cu toate felurile de raft (rack-types.js), pentru pagina de probă (?types=1):
+ * paletizare (A) spate în spate cu polițe (B), consolă (C) peste culoar și stivuire la sol pe
+ * două rânduri de paleți în adâncime (D), cu rampa 1 pe est.
+ * @returns {import("./layout.js").WarehouseLayout}
+ */
+export function typesLayout() {
+  const bays = (count, width) => Array.from({ length: count }, () => ({ width }));
+  const levels = (...elevations) => elevations.map((elevation) => ({ elevation }));
+  return {
+    version: 1,
+    building: { length: 30000, width: 20000, height: 7000, columnSpacing: 7700, purlinSpacing: 9100 },
+    storageClasses: DEMO_CLASSES,
+    racks: [
+      { id: "rack-A", row: "A", type: "pallet", x: 2000, z: 3000, rotation: 0, numbering: "forward", depth: 1100, height: 4650, bays: bays(5, 1800), levels: levels(150, 1650, 3150), storageClass: "industrial" },
+      { id: "rack-B", row: "B", type: "shelf", x: 2000, z: 4200, rotation: 180, numbering: "reverse", depth: 600, height: 2500, bays: bays(9, 1000), levels: levels(100, 500, 900, 1300, 1700, 2100), storageClass: "electronice" },
+      { id: "rack-C", row: "C", type: "cantilever", x: 2000, z: 7300, rotation: 0, numbering: "forward", depth: 1200, height: 3500, bays: bays(6, 1500), levels: levels(300, 1100, 1900, 2700), storageClass: null },
+      { id: "rack-D", row: "D", type: "floor", x: 14000, z: 3000, rotation: 0, numbering: "forward", depth: 2400, height: 3900, bays: bays(6, 1300), levels: levels(0, 1300, 2600), storageClass: "retail" },
+    ],
+    zones: [
+      { id: "aisle-1", kind: "aisle", x: 2000, z: 500, length: 9000, width: 2500 },
+      { id: "aisle-2", kind: "aisle", x: 2000, z: 4800, length: 9000, width: 2500 },
+      { id: "aisle-3", kind: "aisle", x: 14000, z: 500, length: 7800, width: 2500 },
+      { id: "receiving", kind: "receiving", name: "RECEPȚIE", x: 23000, z: 11000, length: 5000, width: 6000 },
+    ],
+    docks: [{ id: "dock-1", number: 1, wall: "E", offset: 14000, width: 3500 }],
+    equipment: [],
+  };
+}

@@ -477,13 +477,27 @@ pentru Comenzi).
   fără listă de culegere, marfa de pe un rând exclusiv al altei clase (pusă înainte ca rândul să
   fie al clasei; duce la ea în Locații 3D) și locațiile blocate.
 - **Configurația depozitului** (`/warehouse/layout`, „Configurație”; logica în
-  `Logistics.Domain.Warehouse.Layout`): hala (dimensiunile, stâlpii), rafturile (rândul, coloanele cu lățimile lor,
+  `Logistics.Domain.Warehouse.Layout`): hala (dimensiunile, stâlpii), rafturile (felul, rândul, coloanele cu lățimile lor,
   nivelurile cu înălțimile lor, adâncimea, rotația, celulele fără locație), zonele de pe podea,
   rampele (cu numerele de la Sosiri), echipamentele și **clasele de marfă** (nume, culoare,
   produsele după începutul codului sau după cod; un rând le preferă sau le primește doar pe ele).
   Măsurile sunt în mm; documentul are aceeași formă în server (`WarehouseLayout`) și în desen
   (`Assets/three/warehouse/layout.js`). Din el ies **locațiile de raft**: rândul A cu 3 coloane și
   2 niveluri dă A-01-1 … A-03-2.
+  - **Felurile de raft** (`Assets/three/warehouse/rack-types.js`, `Rack.Types` în server), cu
+    aceleași coduri de locații la toate:
+    - **paletizare**: grinzi; nivelurile sunt grinzile;
+    - **polițe**: pentru colete și marfă mică (cel mult 1,5 m adâncime, coloane de cel mult 3 m);
+      nivelurile sunt polițele;
+    - **stivuire la sol**: fără raft, locurile marcate pe podea; nivelurile sunt paleții unul
+      peste altul, primul pe podea, cel mult 8;
+    - **consolă**: pentru marfă lungă (țevi, profile, plăci), cu brațe de cel mult 2,5 m și stâlpi
+      la cel mult 3 m; pe ambele părți e o pereche spate în spate.
+
+    Felul se alege în editor (raftul primește măsurile lui, cu același număr de coloane și
+    niveluri) și în generatorul de rânduri. Se vede pe plan, în 3D (desenul și ce e pe locații:
+    paleți, colete, pachete lungi), pe harta din Locații („Polițe · 9 coloane · 6 niveluri”) și
+    pe etichete („locul 01” la stivuirea la sol).
   - **Ciorna și publicarea:** ciorna se salvează oricând are structura bună (coduri, mărimi,
     rânduri unice, clase existente); are o revizie, iar o salvare peste una veche e refuzată cu
     409. Publicarea cere și așezarea (rafturile în hală, nu unul peste altul, nu peste stâlpi sau
@@ -527,13 +541,14 @@ pentru Comenzi).
   marfa, iar publicarea configurației locațiile pe care le scoate: o locație nu dispare cu marfă
   pusă pe ea între timp.
 - **Scena 3D a depozitului** (`Assets/three/warehouse/`): desenul configurației, în stil CAD —
-  hala, zonele, rafturile, rampele, echipamentele (registrul din `equipment.js`: banda cu scanner,
+  hala, zonele, rafturile (câte un modul pe fel: `rack-pallet.js`, `rack-shelf.js`,
+  `rack-floor.js`, `rack-cantilever.js`), rampele, echipamentele (registrul din `equipment.js`: banda cu scanner,
   stația de încărcare, AGV-ul; camionul de la rampă îl pune pagina, cu `showTruck`) și stocul pe
-  locații (o cutie pe fiecare locație ocupată, cu dunga în culoarea clasei de marfă; cele blocate,
+  locații (pe fiecare locație ocupată, ce încape după felul raftului, cu dunga în culoarea clasei de marfă; cele blocate,
   roșii). Piesele statice sunt unite, iar stocul e desenat cu instanțe: câteva apeluri de desenare
   pe raft, oricâte locații ar fi. Un clic alege locația (`onSelect`). Pagina de probă:
   `npm run dev`, apoi `http://localhost:5173/dev/depozit-3d.html` (nu intră în build; din adresă:
-  `?view=dock`, `&heat=1`, `&q=C-`, `&click=x,y`).
+  `?view=dock`, `&heat=1`, `&q=C-`, `&click=x,y`; `?types=1`: un depozit mic cu toate felurile de raft).
 
 ## Încărcare
 

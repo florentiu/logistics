@@ -109,23 +109,47 @@ public readonly record struct Area(int X, int Z, int Length, int Width)
 /// <summary>
 /// Un raft: un rând de locații (<see cref="Row"/>), cu coloanele (<see cref="Bays"/>) și nivelurile
 /// lui. Locația din coloana c și nivelul n e <c>{Row}-{c:00}-{n}</c> (<see cref="Location.Rack"/>),
-/// în afară de celulele din <see cref="Skip"/> (deasupra unei uși, lângă un stâlp).
+/// în afară de celulele din <see cref="Skip"/> (deasupra unei uși, lângă un stâlp). Codurile sunt
+/// aceleași la toate felurile (<see cref="Types"/>); felul schimbă desenul și ce înseamnă măsurile.
 /// </summary>
 public sealed record Rack
 {
+    /// <summary>Paletizare: grinzi, o locație pe coloană și nivel.</summary>
     public const string Pallet = "pallet";
+
+    /// <summary>Polițe, pentru colete și marfă mică: nivelurile sunt polițele.</summary>
+    public const string Shelf = "shelf";
+
+    /// <summary>Stivuire la sol: locuri marcate pe podea; nivelurile sunt paleții unul peste altul, primul pe podea.</summary>
+    public const string Floor = "floor";
+
+    /// <summary>Consolă, pentru marfă lungă: stâlpi în spate, brațe spre culoar; nivelurile sunt brațele.</summary>
+    public const string Cantilever = "cantilever";
 
     public const string Forward = "forward";
 
     public const string Reverse = "reverse";
+
+    /// <summary>Felurile de raft, cu numele lor (ca <c>RACK_TYPES</c> din <c>Assets/three/warehouse/rack-types.js</c>).</summary>
+    public static IReadOnlyDictionary<string, string> Types { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [Pallet] = "Paletizare",
+        [Shelf] = "Polițe",
+        [Floor] = "Stivuire la sol",
+        [Cantilever] = "Consolă",
+    };
 
     public required string Id { get; init; }
 
     /// <summary>Codul rândului: 1–4 litere mari sau cifre.</summary>
     public required string Row { get; init; }
 
-    /// <summary>Felul raftului (azi: paletizare, cu grinzi).</summary>
+    /// <summary>Felul raftului (<see cref="Types"/>).</summary>
     public string Type { get; init; } = Pallet;
+
+    /// <summary>Numele felului raftului („Polițe”).</summary>
+    [JsonIgnore]
+    public string TypeTitle => Types.GetValueOrDefault(Type, Types[Pallet]);
 
     public int X { get; init; }
 

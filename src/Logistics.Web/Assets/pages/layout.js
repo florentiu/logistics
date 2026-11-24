@@ -12,6 +12,7 @@ import {
   remove, removeClass, rotateRack,
 } from "../three/warehouse/edit.js";
 import { rackFootprint } from "../three/warehouse/layout.js";
+import { RACK_TYPES, rackTypes } from "../three/warehouse/rack-types.js";
 
 // Configurația depozitului (Views/Warehouse/Layout.cshtml): editorul. Pagina vine cu starea în JSON
 // (Warehouse/LayoutJson): ciorna, versiunea publicată, ce oprește publicarea, dacă omul o poate
@@ -292,6 +293,8 @@ export function mount(root, page) {
       title: "Generează rânduri de rafturi",
       body: html`<p class="layout-note">Rafturile se pun de la colțul dat, rând după rând, cu culoarul în fața fiecăruia. Perechile spate în spate au între ele ${m(100)} m.</p>
         <div class="layout-grid">
+          <label class="layout-field"><span>Felul rafturilor</span><select class="form-select form-select-sm" name="type" data-generator-type>
+            ${rackTypes.map((key) => html`<option value="${key}">${RACK_TYPES[key].label}</option>`)}</select></label>
           ${num("Câte rânduri", "rows", 6, 1, "")}
           ${num("Coloane pe rând", "bays", 10, 1, "")}
           ${num("Lățimea unei coloane", "bayWidth", 1.8)}
@@ -322,11 +325,25 @@ export function mount(root, page) {
           levels: intOf("levels"), firstLevel: mmOf("firstLevel"), pitch: mmOf("pitch"), aisle: mmOf("aisle"),
           direction: data.get("direction"), column01: data.get("column01"), firstRow: String(data.get("firstRow") || "A").toUpperCase(),
           storageClass: data.get("storageClass") || null, backToBack: data.has("backToBack"), markAisles: data.has("markAisles"),
+          type: data.get("type") in RACK_TYPES ? data.get("type") : "pallet",
         });
         commit(result.layout, { select: result.ids });
         modal.close();
         toast(`${count(result.ids.length, "rând nou", "rânduri noi")}: ${result.layout.racks.filter((r) => result.ids.includes(r.id)).map((r) => r.row).join(", ")}.`, "success");
       },
+    });
+    // alt fel de raft: măsurile lui și numele câmpurilor (la sol, primul palet e pe podea)
+    els.modal.querySelector("[data-generator-type]").addEventListener("change", (event) => {
+      const kind = RACK_TYPES[event.target.value] ?? RACK_TYPES.pallet;
+      const form = event.target.form;
+      const fields = { bayWidth: kind.preset.bay / 1000, depth: kind.preset.depth / 1000, levels: kind.preset.levels, firstLevel: kind.preset.firstLevel / 1000, pitch: kind.preset.pitch / 1000 };
+      const names = { bays: `${kind.fields.bays} pe rând`, bayWidth: kind.fields.bayWidth, depth: kind.fields.depth, levels: kind.fields.levels, firstLevel: kind.fields.firstLevel, pitch: kind.fields.pitch };
+      for (const [name, value] of Object.entries(fields)) form.elements[name].value = value;
+      for (const [name, title] of Object.entries(names)) {
+        const field = form.elements[name].closest(".layout-field");
+        field.hidden = title == null;
+        if (title) field.querySelector("span").textContent = title;
+      }
     });
   }
 

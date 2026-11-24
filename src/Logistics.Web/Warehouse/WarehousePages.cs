@@ -214,6 +214,11 @@ public sealed class LocationsPage
 
     public IReadOnlyList<Location> Results { get; private init; }
 
+    /// <summary>Rafturile din configurația publicată, după rând (felul lor, pe hartă); gol fără configurație.</summary>
+    public IReadOnlyDictionary<string, Rack> Racks { get; private init; } = new Dictionary<string, Rack>();
+
+    public Rack? RackOf(string row) => Racks.GetValueOrDefault(row);
+
     public static LocationsPage Of(IReadOnlyList<Location> locations, IReadOnlyList<StockItem> stock, string query)
     {
         var byLocation = new Dictionary<string, List<StockItem>>();
@@ -238,6 +243,13 @@ public sealed class LocationsPage
 
         return new LocationsPage([.. rows.Values], racks, byLocation, locations.Count(l => l.IsBlocked), query);
     }
+
+    /// <summary>Aceeași pagină, cu rafturile din configurația publicată (felul fiecărui rând).</summary>
+    public LocationsPage WithLayout(WarehouseLayout? layout) => layout is null ? this : new(Rows, [], stock, Blocked, Query)
+    {
+        Results = Results,
+        Racks = layout.Racks.GroupBy(rack => rack.Row, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal),
+    };
 
     /// <summary>Aceeași pagină, în 3D: configurația depozitului, cu stocul și rezultatele căutării pe ea.</summary>
     public LocationsPage In3d(WarehouseLayout layout, int? version, IReadOnlyList<Location> locations, IReadOnlyList<StockItem> stock, IReadOnlyDictionary<string, int> activity) => new(Rows, [], this.stock, Blocked, Query)

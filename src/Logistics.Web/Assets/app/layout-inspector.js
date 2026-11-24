@@ -3,8 +3,9 @@ import { count, url } from "./format.js";
 import { locationCode } from "../three/warehouse/layout.js";
 import { aisleOf, locationCount, zoneKinds } from "../three/warehouse/rules.js";
 import {
-  baysOf, levelsOf, numberingFor, rotateRack, updateDock, updateEquipment, updateRack, updateZone,
+  baysOf, levelsOf, numberingFor, retypeRack, rotateRack, updateDock, updateEquipment, updateRack, updateZone,
 } from "../three/warehouse/edit.js";
+import { RACK_TYPES, heightFor, rackTypeOf, rackTypes } from "../three/warehouse/rack-types.js";
 
 // Panoul de proprietăți al editorului (pages/layout.js): ce se vede pentru elementul ales (un raft,
 // o zonă, o rampă, un echipament, mai multe) sau, fără niciunul, hala, clasele de marfă și ce
@@ -86,27 +87,32 @@ function rackForm(layout, rack) {
   const column01 = numberingFor(rack.rotation, "start") === rack.numbering ? "start" : "end";
   const locations = rack.bays.length * rack.levels.length - skip.size;
   const last = locationCode(rack.row, rack.bays.length, rack.levels.length);
+  const type = rackTypeOf(rack);
+  const label = type.fields;
+  const floor = rack.type === "floor";
 
   return html`
     <p class="layout-summary"><span class="mono">${locationCode(rack.row, 1, 1)} … ${last}</span> · ${count(locations, "locație", "locații")}</p>
     <div class="layout-grid">
+      ${select("Felul", "type", rack.type ?? "pallet", rackTypes.map((key) => [key, RACK_TYPES[key].label]))}
       ${text("Rândul", "row", rack.row, { max: 4, upper: true })}
       ${select("Clasa de marfă", "storageClass", rack.storageClass ?? "", classOptions(layout))}
       ${number("De la vest (x)", "x", rack.x)}
       ${number("De la nord (z)", "z", rack.z)}
       ${select("Fața spre", "rotation", rack.rotation, [[0, "nord (0°)"], [90, "vest (90°)"], [180, "sud (180°)"], [270, "est (270°)"]])}
-      ${select("Coloana 01 la", "column01", column01, [["start", startEnd[0]], ["end", startEnd[1]]])}
-      ${number("Adâncimea", "depth", rack.depth)}
-      ${number("Înălțimea stâlpilor", "height", rack.height)}
-      ${whole("Coloane", "bays", rack.bays.length, { max: 200 })}
-      ${number("Lățimea unei coloane", "bayWidth", width, { hint: width == null ? "Diferite: vezi mai jos." : "" })}
-      ${whole("Niveluri", "levels", rack.levels.length, { max: 30 })}
-      ${number("Între niveluri", "pitch", pitch, { hint: pitch == null ? "Diferit: vezi mai jos." : "" })}
-      ${number("Primul nivel, de la podea", "firstLevel", elevations[0] ?? 0)}
+      ${select(floor ? "Locul 01 la" : "Coloana 01 la", "column01", column01, [["start", startEnd[0]], ["end", startEnd[1]]])}
+      ${number(label.depth, "depth", rack.depth)}
+      ${number(label.height, "height", rack.height)}
+      ${whole(label.bays, "bays", rack.bays.length, { max: 200 })}
+      ${number(label.bayWidth, "bayWidth", width, { hint: width == null ? "Diferite: vezi mai jos." : "" })}
+      ${whole(label.levels, "levels", rack.levels.length, { max: floor ? 8 : 30 })}
+      ${number(label.pitch, "pitch", pitch, { hint: pitch == null ? "Diferit: vezi mai jos." : "" })}
+      ${label.firstLevel ? number(label.firstLevel, "firstLevel", elevations[0] ?? 0) : ""}
     </div>
+    <p class="layout-note">${type.note}</p>
     <details class="layout-details">
-      <summary>Coloanele, una câte una</summary>
-      <div class="layout-list">${rack.bays.map((bay, i) => number(`Coloana ${String(i + 1).padStart(2, "0")}`, `bay.${i}`, bay.width))}</div>
+      <summary>${floor ? "Locurile, unul câte unul" : "Coloanele, una câte una"}</summary>
+      <div class="layout-list">${rack.bays.map((bay, i) => number(`${floor ? "Locul" : "Coloana"} ${String(i + 1).padStart(2, "0")}`, `bay.${i}`, bay.width))}</div>
     </details>
     <details class="layout-details">
       <summary>Nivelurile, unul câte unul</summary>
@@ -287,6 +293,7 @@ export function fieldChange(layout, picked, input) {
   if (kind === "rack") {
     const set = (change) => updateRack(layout, item.id, () => change);
     switch (field) {
+      case "type": return retypeRack(layout, item.id, input.value);
       case "row": return set({ row: input.value.trim().toUpperCase() });
       case "storageClass": return set({ storageClass: input.value || null });
       case "rotation": return rotateRack(layout, item.id, Number(input.value) - item.rotation);
@@ -304,13 +311,14 @@ export function fieldChange(layout, picked, input) {
       case "levels": case "pitch": case "firstLevel": {
         const n = field === "levels" ? intOf(input) : item.levels.length;
         const elevations = item.levels.map((l) => l.elevation);
-        const first = field === "firstLevel" ? mmOf(input) : elevations[0] ?? 150;
-        const pitch = field === "pitch" ? mmOf(input) : (elevations.length > 1 ? elevations[1] - elevations[0] : 1500);
+        // la stivuirea la sol, primul palet e pe podea
+        const first = item.type === "floor" ? 0 : field === "firstLevel" ? mmOf(input) : elevations[0] ?? 150;
+        const pitch = field === "pitch" ? mmOf(input) : (elevations.length > 1 ? elevations[1] - elevations[0] : rackTypeOf(item).preset.pitch);
         if (n === null || n < 1 || first === null || pitch === null) return null;
         const levels = levelsOf(n, first, pitch).map((level, i) => (item.levels[i]?.storageClass ? { ...level, storageClass: item.levels[i].storageClass } : level));
-        // stâlpii cresc dacă nivelurile trec de ei
-        const top = levels.at(-1).elevation + Math.max(500, pitch);
-        return set({ levels, height: Math.max(item.height, top) });
+        // stâlpii (stiva) cresc dacă nivelurile trec de ei; la sol, stiva e cât paleții
+        const top = heightFor(item.type, levels, pitch);
+        return set({ levels, height: item.type === "floor" ? top : Math.max(item.height, top) });
       }
       default: {
         const [name, index] = field.split(".");

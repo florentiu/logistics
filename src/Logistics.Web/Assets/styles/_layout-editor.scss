@@ -172,6 +172,36 @@
   font-weight: 700;
 }
 
+// felurile de raft: polițele în gri, locurile de la sol doar marcate (galben, întrerupt; liniile
+// nu se scalează, deci pașii sunt în pixeli), consola cu stâlpii mai groși și corpul mai deschis
+.plan-rack-shelf .plan-rack-body {
+  stroke: #475569;
+}
+
+.plan-rack-shelf .plan-rack-bays {
+  stroke: #94a3b8;
+}
+
+.plan-rack-floor .plan-rack-body {
+  fill: color-mix(in srgb, var(--class-color, #eab308) 10%, #ffffff);
+  stroke: #ca8a04;
+  stroke-dasharray: 6 4;
+}
+
+.plan-rack-floor .plan-rack-bays {
+  stroke: #eab308;
+  stroke-dasharray: 6 4;
+}
+
+.plan-rack-cantilever .plan-rack-body {
+  fill: color-mix(in srgb, var(--class-color, #1d4ed8) 8%, #ffffff);
+}
+
+.plan-rack-cantilever .plan-rack-bays {
+  stroke: #1d4ed8;
+  stroke-width: 2;
+}
+
 .plan-rack-first {
   fill: #64748b;
   font-family: $font-mono !important;

@@ -1,11 +1,13 @@
 import { createWarehouseView } from "../three/warehouse/view.js";
-import { demoLayout, demoStock } from "../three/warehouse/demo.js";
+import { demoLayout, demoStock, typesLayout } from "../three/warehouse/demo.js";
 
 // Pagina de probă: depozitul demo cu stoc la întâmplare, banda care merge, scannerul care citește
-// din două în două secunde și camionul cu ușile deschise la rampă.
+// din două în două secunde și camionul cu ușile deschise la rampă. Cu ?types=1, un depozit mic cu
+// toate felurile de raft (paletizare, polițe, consolă, stivuire la sol).
 
+const params = new URLSearchParams(location.search);
 const info = document.getElementById("info");
-const layout = demoLayout();
+const layout = params.has("types") ? typesLayout() : demoLayout();
 const classes = new Map(layout.storageClasses.map((c) => [c.id, c.name]));
 let stock = { occupied: [], blocked: [] };
 
@@ -64,7 +66,6 @@ document.getElementById("search").addEventListener("input", (event) => {
 });
 
 // din adresă: ?view=dock&structure=0&heat=1&q=C-
-const params = new URLSearchParams(location.search);
 if (params.has("view")) view.setPerspective(params.get("view"), { instant: true });
 for (const layer of ["structure", "labels", "heat"]) {
   if (params.has(layer)) view.setLayers({ [layer]: params.get(layer) === "1" });

@@ -15,6 +15,8 @@ export const COLORS = {
   rackBlue: 0x1d4ed8,
   rackOrange: 0xf97316,
   rackDeck: 0xe2e8f0,
+  shelfPanel: 0xe5e7eb, // polițele raftului pentru colete
+  floorMark: 0xeab308, // locurile de stivuire marcate pe podea
   hallSteel: 0xdbe3ee,
 
   trailerWhite: 0xffffff,

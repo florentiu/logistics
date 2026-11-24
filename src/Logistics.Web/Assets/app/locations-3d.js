@@ -2,6 +2,7 @@ import { createWarehouseView } from "../three/warehouse/view.js";
 import { delegate, refs } from "./dom.js";
 import { html, setHtml } from "./html.js";
 import { count, url } from "./format.js";
+import { rackTypeOf } from "../three/warehouse/rack-types.js";
 
 // Locațiile în 3D (Views/Warehouse/Locations.cshtml, cu ?view=3d): depozitul desenat după
 // configurația lui (Warehouse/LocationsScene), cu stocul pe locații și rezultatele căutării scoase
@@ -140,7 +141,8 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
     const own = classes.get(slot?.storageClass ?? rack?.storageClass);
     const goods = classes.get(data.class);
     return html`
-      <p class="locations-where mono">Rândul ${slot?.row ?? "?"} · coloana ${String(slot?.column ?? 0).padStart(2, "0")} · nivelul ${slot?.level ?? "?"}</p>
+      <p class="locations-where mono">Rândul ${slot?.row ?? "?"} · ${rack?.type === "floor" ? "locul" : "coloana"} ${String(slot?.column ?? 0).padStart(2, "0")} · nivelul ${slot?.level ?? "?"}</p>
+      ${rack && rack.type !== "pallet" ? html`<p class="locations-class">${rackTypeOf(rack).label}</p>` : ""}
       ${own ? html`<p class="locations-class"><span class="locations-swatch" style="--swatch: ${own.color}" aria-hidden="true"></span>Rând pentru ${own.name}${own.mode === "exclusive" ? " (doar ea)" : ""}</p>` : ""}
       ${goods && goods !== own && data.stock.length ? html`<p class="locations-class text-danger"><span class="locations-swatch" style="--swatch: ${goods.color}" aria-hidden="true"></span>Marfă ${goods.name}</p>` : ""}
       ${details(data.stock, Boolean(data.blocked), data.blocked ?? "", code)}

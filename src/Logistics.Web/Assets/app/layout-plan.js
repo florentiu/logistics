@@ -2,6 +2,7 @@ import { ZONE_STYLES } from "../three/warehouse/palette.js";
 import { rackColumns, rackFootprint } from "../three/warehouse/layout.js";
 import { aisleOf, buildingColumns, rackFront } from "../three/warehouse/rules.js";
 import { GRID, boundsOf } from "../three/warehouse/edit.js";
+import { RACK_TYPES } from "../three/warehouse/rack-types.js";
 
 // Planul depozitului văzut de sus, pentru editor (pages/layout.js): hala cu caroiajul de 1 m și
 // stâlpii, zonele, rafturile (fața spre culoar îngroșată, coloanele, codul rândului, coloana 01),
@@ -71,7 +72,8 @@ export function createPlan(host, { readOnly = false, onSelect, onMove }) {
     const size = Math.max(250, Math.min(rack.depth * 0.62, 1100));
     const color = classes.get(rack.storageClass)?.color;
     const label = Math.min(size * 0.55, 500);
-    return `<g class="plan-rack${selected.has(rack.id) ? " is-selected" : ""}${invalid.has(rack.id) ? " is-invalid" : ""}" data-kind="rack" data-id="${esc(rack.id)}">
+    const type = RACK_TYPES[rack.type] ? rack.type : "pallet";
+    return `<g class="plan-rack plan-rack-${type}${selected.has(rack.id) ? " is-selected" : ""}${invalid.has(rack.id) ? " is-invalid" : ""}" data-kind="rack" data-id="${esc(rack.id)}">
       <rect class="plan-rack-body" x="${f.x}" y="${f.z}" width="${f.length}" height="${f.width}"${color ? ` style="--class-color:${esc(color)}"` : ""}/>
       ${lines.length ? `<path class="plan-rack-bays" d="${lines.join("")}"/>` : ""}
       <line class="plan-rack-front" x1="${front[0]}" y1="${front[1]}" x2="${front[2]}" y2="${front[3]}"/>

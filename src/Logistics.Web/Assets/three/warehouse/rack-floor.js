@@ -1,0 +1,45 @@
+import * as THREE from "three";
+import { COLORS } from "./palette.js";
+import { MM, rackLength } from "./layout.js";
+import { finishRack, firstEnd, frameXs, rowSign } from "./rack-parts.js";
+
+// Stivuirea la sol: fără structură. Locurile sunt marcate pe podea cu linii galbene (față, spate
+// și despărțiturile dintre locuri), cu o dungă mai lată pe față, spre culoar. Rândul are plăcuța
+// pe un stâlpișor, lângă locul 01.
+
+const LINE = 0.06;
+const FRONT = 0.12;
+const Y = 0.011; // peste marcajele zonelor
+
+/**
+ * @param {ReturnType<import("./kit.js").createKit>} kit
+ * @param {import("./layout.js").Rack} rack
+ */
+export function createFloorRack(kit, rack) {
+  const L = rackLength(rack) * MM;
+  const D = rack.depth * MM;
+  const paint = kit.flat(COLORS.floorMark);
+
+  const structure = new THREE.Group();
+  const stripe = (x, z, w, d) => {
+    const mark = new THREE.Mesh(kit.floorPlane(w, d), paint);
+    mark.position.set(x, Y, z);
+    mark.receiveShadow = true;
+    structure.add(mark);
+  };
+
+  stripe(0, -D / 2 + FRONT / 2, L, FRONT); // fața, spre culoar
+  stripe(0, D / 2 - LINE / 2, L, LINE); // spatele
+  for (const x of frameXs(rack)) {
+    const inside = Math.min(L / 2 - LINE / 2, Math.max(-L / 2 + LINE / 2, x));
+    stripe(inside, 0, LINE, D);
+  }
+
+  // stâlpișorul plăcuței, lângă locul 01, spre culoar
+  const end = firstEnd(rack);
+  const pole = kit.mesh(kit.box(0.06, 2.1, 0.06), COLORS.steelDark);
+  pole.position.set(end * (L / 2 + 0.25), 1.05, -D / 2 + 0.2);
+  structure.add(pole);
+
+  return finishRack(rack, structure, rowSign(kit, rack, 1.86, { gap: 0.25, width: 0.6, z: -D / 2 + 0.2 }));
+}

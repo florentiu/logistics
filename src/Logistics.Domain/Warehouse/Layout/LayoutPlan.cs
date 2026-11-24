@@ -70,7 +70,8 @@ public sealed class LayoutPlan
                         cz - (lx * sin),
                         cx + (lx * cos) + (front * sin),
                         cz - (lx * sin) + (front * cos),
-                        along);
+                        along,
+                        rack.Type);
                 }
             }
         }
@@ -92,6 +93,9 @@ public sealed class LayoutPlan
     /// <summary>Clasa locației (a nivelului, altfel a rândului); null: orice marfă.</summary>
     public StorageClass? ClassAt(string location) =>
         slots.TryGetValue(location, out var slot) && slot.StorageClass is { } id ? classes.FirstOrDefault(c => c.Id == id) : null;
+
+    /// <summary>Felul raftului locației (<see cref="Rack.Types"/>); al paletizării, dacă nu e pe plan.</summary>
+    public string TypeAt(string location) => slots.TryGetValue(location, out var slot) ? slot.Type : Rack.Pallet;
 
     /// <summary>
     /// Locația primește produsul? Nu, doar dacă e pe un rând exclusiv al altei clase (sau al unei
@@ -200,5 +204,5 @@ public sealed class LayoutPlan
     }
 
     /// <summary>O locație pe hală: mijlocul ei (X, Z) și punctul din culoar de unde se ia marfa (PickX, PickZ), în mm.</summary>
-    private sealed record Slot(string Code, string Row, int Column, int Level, string? StorageClass, double X, double Z, double PickX, double PickZ, bool Along);
+    private sealed record Slot(string Code, string Row, int Column, int Level, string? StorageClass, double X, double Z, double PickX, double PickZ, bool Along, string Type);
 }

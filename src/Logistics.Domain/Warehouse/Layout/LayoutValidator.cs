@@ -68,7 +68,7 @@ public sealed partial class LayoutValidator : AbstractValidator<WarehouseLayout>
             {
                 rack.RuleFor(r => r.Id).NotEmpty().WithMessage("Raftul nu are id.").MaximumLength(40).WithMessage(TooLong);
                 rack.RuleFor(r => r.Row).Matches(RowCode()).WithMessage("Codul rândului are 1–4 litere mari sau cifre (A, B2, R01).");
-                rack.RuleFor(r => r.Type).Equal(Rack.Pallet).WithMessage("Felul raftului nu e cunoscut.");
+                rack.RuleFor(r => r.Type).Must(Rack.Types.ContainsKey).WithMessage("Felul raftului nu e cunoscut.");
                 rack.RuleFor(r => r.Rotation).Must(IsRightAngle).WithMessage("Raftul se rotește doar cu 0, 90, 180 sau 270 de grade.");
                 rack.RuleFor(r => r.X).InclusiveBetween(-1_000_000, 2_000_000).WithMessage("Raftul e prea departe de hală.");
                 rack.RuleFor(r => r.Z).InclusiveBetween(-1_000_000, 2_000_000).WithMessage("Raftul e prea departe de hală.");
@@ -84,6 +84,25 @@ public sealed partial class LayoutValidator : AbstractValidator<WarehouseLayout>
                     .WithMessage("O celulă sărită nu e în raft.");
                 rack.RuleFor(r => r).Must(r => Location.Rack(r.Row, r.Bays.Count, r.Levels.Count).Code.Length <= 20).OverridePropertyName("Row")
                     .WithMessage("Codul locațiilor iese prea lung.");
+
+                // ce cere fiecare fel de raft
+                rack.When(r => r.Type == Rack.Shelf, () =>
+                {
+                    rack.RuleFor(r => r.Depth).LessThanOrEqualTo(1_500).WithMessage("Polițele au cel mult 1,5 m adâncime.");
+                    rack.RuleForEach(r => r.Bays).Must(bay => bay.Width <= 3_000).WithMessage("O coloană de polițe are cel mult 3 m.");
+                });
+                rack.When(r => r.Type == Rack.Floor, () =>
+                {
+                    rack.RuleFor(r => r.Levels).Must(levels => levels.Count == 0 || levels[0].Elevation == 0)
+                        .WithMessage("La stivuirea la sol, primul nivel e pe podea (0 m).");
+                    rack.RuleFor(r => r.Levels.Count).LessThanOrEqualTo(8).OverridePropertyName("Levels")
+                        .WithMessage("La stivuirea la sol, cel mult 8 paleți unul peste altul.");
+                });
+                rack.When(r => r.Type == Rack.Cantilever, () =>
+                {
+                    rack.RuleFor(r => r.Depth).LessThanOrEqualTo(2_500).WithMessage("Brațele consolei au cel mult 2,5 m.");
+                    rack.RuleForEach(r => r.Bays).Must(bay => bay.Width <= 3_000).WithMessage("Stâlpii consolei sunt la cel mult 3 m unul de altul.");
+                });
             });
             RuleFor(layout => layout.Racks).Custom((racks, context) =>
             {

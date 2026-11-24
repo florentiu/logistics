@@ -9,6 +9,7 @@
 //    rampele pe pereți.
 
 import { locationCode, rackFootprint } from "./layout.js";
+import { RACK_TYPES } from "./rack-types.js";
 
 export const DEFAULT_MIN_AISLE = 2500;
 export const MAX_LOCATIONS = 100_000;
@@ -145,7 +146,7 @@ export function validate(input, { placement = true } = {}) {
     if (!r.id) mark(`${at}.id`, "Raftul nu are id.");
     else if (r.id.length > 40) mark(`${at}.id`, TOO_LONG(40));
     if (!/^[A-Z0-9]{1,4}$/.test(r.row)) mark(`${at}.row`, "Codul rândului are 1–4 litere mari sau cifre (A, B2, R01).");
-    if (r.type !== "pallet") mark(`${at}.type`, "Felul raftului nu e cunoscut.");
+    if (!(r.type in RACK_TYPES)) mark(`${at}.type`, "Felul raftului nu e cunoscut.");
     if (![0, 90, 180, 270].includes(r.rotation)) mark(`${at}.rotation`, "Raftul se rotește doar cu 0, 90, 180 sau 270 de grade.");
     if (!between(r.x, -1_000_000, 2_000_000)) mark(`${at}.x`, "Raftul e prea departe de hală.");
     if (!between(r.z, -1_000_000, 2_000_000)) mark(`${at}.z`, "Raftul e prea departe de hală.");
@@ -162,6 +163,21 @@ export function validate(input, { placement = true } = {}) {
       if (!(cell.column >= 1 && cell.column <= r.bays.length && cell.level >= 1 && cell.level <= r.levels.length)) mark(`${at}.skip[${j}]`, "O celulă sărită nu e în raft.");
     });
     if (locationCode(r.row, r.bays.length, r.levels.length).length > 20) mark(`${at}.row`, "Codul locațiilor iese prea lung.");
+    // ce cere fiecare fel de raft
+    if (r.type === "shelf") {
+      if (r.depth > 1_500) mark(`${at}.depth`, "Polițele au cel mult 1,5 m adâncime.");
+      r.bays.forEach((bay, j) => {
+        if (bay.width > 3_000) mark(`${at}.bays[${j}]`, "O coloană de polițe are cel mult 3 m.");
+      });
+    } else if (r.type === "floor") {
+      if (r.levels.length > 0 && r.levels[0].elevation !== 0) mark(`${at}.levels`, "La stivuirea la sol, primul nivel e pe podea (0 m).");
+      if (r.levels.length > 8) mark(`${at}.levels`, "La stivuirea la sol, cel mult 8 paleți unul peste altul.");
+    } else if (r.type === "cantilever") {
+      if (r.depth > 2_500) mark(`${at}.depth`, "Brațele consolei au cel mult 2,5 m.");
+      r.bays.forEach((bay, j) => {
+        if (bay.width > 3_000) mark(`${at}.bays[${j}]`, "Stâlpii consolei sunt la cel mult 3 m unul de altul.");
+      });
+    }
   });
   unique(layout.racks, (r) => r.id, "racks", (id) => `Două rafturi au același id (${id}).`, "rack", add);
   unique(layout.racks, (r) => r.row, "racks", (row) => `Rândul ${row} apare de două ori.`, "rack", add);

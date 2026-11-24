@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { createViewport } from "../viewport.js";
 import { createKit, owned, release } from "./kit.js";
 import { COLORS, hexColor } from "./palette.js";
-import { MM, layoutBounds, layoutSlots, loadUnit, normalizeLayout, rackFrame, rackLength, rackToWorld, dockFrame } from "./layout.js";
+import { MM, layoutBounds, layoutSlots, normalizeLayout, piecesBounds, rackFrame, rackLength, rackToWorld, dockFrame } from "./layout.js";
 import { createGround, createZones } from "./floor.js";
 import { createHallFloor, createHallStructure } from "./hall.js";
 import { createRack } from "./rack.js";
@@ -37,13 +37,13 @@ function outlineBox(color, opacity = 1) {
   return box;
 }
 
-/** Așază conturul pe o locație: cutia ei, cu puțin loc în jur. */
+/** Așază conturul pe o locație: ce e în ea (cutia, coletele, paleții), cu puțin loc în jur. */
 function wrapSlot(outline, slot) {
-  const { w, h, d } = loadUnit(slot);
+  const { x, z, w, h, d } = piecesBounds(slot);
   outline.matrix
     .makeRotationAxis(_up, slot.angle)
     .setPosition(slot.x, slot.y, slot.z)
-    .multiply(_matrix.makeTranslation(0, h / 2, 0))
+    .multiply(_matrix.makeTranslation(x, h / 2, z))
     .multiply(_matrix.makeScale(w + 0.22, h + 0.22, d + 0.24));
   outline.visible = true;
 }

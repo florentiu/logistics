@@ -72,10 +72,10 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
     {
         var locations = await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false);
         var stock = await warehouse.StockAsync(cancellationToken).ConfigureAwait(false);
-        var page = LocationsPage.Of(locations, stock, (q ?? "").Trim());
+        var published = await layouts.PublishedAsync(cancellationToken).ConfigureAwait(false);
+        var page = LocationsPage.Of(locations, stock, (q ?? "").Trim()).WithLayout(published?.Layout);
         if (view == "3d")
         {
-            var published = await layouts.PublishedAsync(cancellationToken).ConfigureAwait(false);
             var layout = published?.Layout ?? await layouts.CurrentAsync(cancellationToken).ConfigureAwait(false);
             var now = clock.GetLocalNow();
             var activity = await warehouse.PicksFromAsync(now.AddDays(-LocationsScene.ActivityDays), now, cancellationToken).ConfigureAwait(false);

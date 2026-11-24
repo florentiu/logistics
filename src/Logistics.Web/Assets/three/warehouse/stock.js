@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import { release } from "./kit.js";
 import { COLORS } from "./palette.js";
-import { loadUnit } from "./layout.js";
+import { loadPieces } from "./layout.js";
 
-// Stocul de pe rafturi: pe fiecare locație ocupată, o unitate de încărcătură (cutie kraft cu bandă
-// adezivă și etichete albe cu dunga în culoarea clasei de marfă), iar pe cele blocate un volum roșu
-// transparent. Totul e desenat cu instanțe (InstancedMesh): câteva apeluri de desenare, oricâte
+// Stocul de pe rafturi: pe fiecare locație ocupată, ce încape în ea după felul raftului (loadPieces:
+// o unitate de încărcătură, colete pe poliță, paleți la sol, un pachet lung pe consolă), ca cutii
+// kraft cu bandă adezivă și etichete albe cu dunga în culoarea clasei de marfă; pe locațiile
+// blocate, un volum roșu transparent. Totul e desenat cu instanțe (InstancedMesh): câteva apeluri de desenare, oricâte
 // locații ar fi. Cu un filtru (căutarea), ce nu se potrivește devine aproape transparent.
 
 const unit = new THREE.BoxGeometry(1, 1, 1);
@@ -90,24 +91,30 @@ export function createStockLayer() {
 
   /** Cutiile unui set (normal sau estompat): corpul, banda, etichetele și dungile colorate. */
   function cartons(items, look) {
-    if (items.length === 0) return;
-    const body = instanced(look.body, items.length);
-    const tape = instanced(look.tape, items.length, { shadows: false });
-    const labels = instanced(look.label, items.length * 2, { shadows: false });
-    const stripes = instanced(look.stripe, items.length * 2, { shadows: false });
+    const pieces = items.flatMap(({ slot, color }) => loadPieces(slot).map((piece) => ({ slot, color, piece })));
+    if (pieces.length === 0) return;
+    const body = instanced(look.body, pieces.length);
+    const tape = instanced(look.tape, pieces.length, { shadows: false });
+    const labels = instanced(look.label, pieces.length * 2, { shadows: false });
+    const stripes = instanced(look.stripe, pieces.length * 2, { shadows: false });
     const outlines = [];
 
-    items.forEach(({ slot, color }, i) => {
-      const { w, h, d } = loadUnit(slot);
+    pieces.forEach(({ slot, color, piece }, i) => {
+      const { x, z, w, h, d } = piece;
       placeOf(slot, _place);
-      const y = h / 2;
-      body.setMatrixAt(i, compose(_place, 0, y, 0, w, h, d));
+      body.setMatrixAt(i, compose(_place, x, h / 2, z, w, h, d));
       outlines.push(_matrix.clone());
-      tape.setMatrixAt(i, compose(_place, 0, h + 0.005, 0, w + 0.008, 0.015, 0.14));
+      tape.setMatrixAt(i, compose(_place, x, h + 0.005, z, w + 0.008, 0.015, Math.min(0.14, d * 0.3)));
+      // eticheta (cu dunga deasupra) în colțul de sus, pe fața și pe spatele cutiei; mai mică la colete
+      const labelW = Math.min(0.28, w * 0.45);
+      const labelH = Math.min(0.22, h * 0.35);
+      const stripeH = (labelH * 3) / 11;
+      const top = h - Math.min(0.18, h * 0.22);
+      const lx = x + w / 2 - Math.min(0.14, w * 0.15) - labelW / 2;
       _color.setHex(color ?? COLORS.unassigned);
       [1, -1].forEach((side, j) => {
-        labels.setMatrixAt(i * 2 + j, compose(_place, w / 2 - 0.28, y + h / 2 - 0.29, side * (d / 2 + 0.006), 0.28, 0.22, 0.012));
-        stripes.setMatrixAt(i * 2 + j, compose(_place, w / 2 - 0.28, y + h / 2 - 0.21, side * (d / 2 + 0.008), 0.28, 0.06, 0.016));
+        labels.setMatrixAt(i * 2 + j, compose(_place, lx, top - labelH / 2, z + side * (d / 2 + 0.006), labelW, labelH, 0.012));
+        stripes.setMatrixAt(i * 2 + j, compose(_place, lx, top - stripeH / 2, z + side * (d / 2 + 0.008), labelW, stripeH, 0.016));
         stripes.setColorAt(i * 2 + j, _color);
       });
     });

@@ -18,9 +18,13 @@ namespace Logistics.Domain.Warehouse;
 /// <param name="ClassName">Clasa de marfă a locației; null: orice marfă.</param>
 /// <param name="ClassColor">Culoarea clasei („#2563eb”).</param>
 /// <param name="Exclusive">Clasa o primește doar pe ea.</param>
-public sealed record LocationLabel(string Code, string Title, string Row, int Column, int Level, string Qr, string? ClassName, string? ClassColor, bool Exclusive)
+/// <param name="RackType">Felul raftului (<see cref="Rack.Types"/>): la stivuirea la sol, coloana e „locul”.</param>
+public sealed record LocationLabel(string Code, string Title, string Row, int Column, int Level, string Qr, string? ClassName, string? ClassColor, bool Exclusive, string RackType = Rack.Pallet)
 {
     public bool IsRack => Row.Length > 0;
+
+    /// <summary>Cum se spune coloanei pe etichetă: „coloana” sau, la stivuirea la sol, „locul”.</summary>
+    public string ColumnWord => RackType == Rack.Floor ? "locul" : "coloana";
 }
 
 /// <summary>Un rând de rafturi, pentru plăcuța de la capătul lui: coloanele, nivelurile, câte locații și clasa.</summary>
@@ -76,6 +80,7 @@ public sealed class LocationLabels(IWarehouseRepository warehouse, WarehouseServ
             QrSvg.Render(location.Code),
             storageClass?.Name,
             storageClass?.Color,
-            storageClass?.IsExclusive ?? false);
+            storageClass?.IsExclusive ?? false,
+            location.IsRack ? plan.TypeAt(location.Code) : Rack.Pallet);
     }
 }
