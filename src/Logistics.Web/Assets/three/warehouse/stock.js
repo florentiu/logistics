@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import { release } from "./kit.js";
 import { COLORS } from "./palette.js";
-import { loadPieces } from "./layout.js";
+import { PALLET, loadPieces } from "./layout.js";
 
 // Stocul de pe rafturi: pe fiecare locație ocupată, ce încape în ea după felul raftului (loadPieces:
-// o unitate de încărcătură, colete pe poliță, paleți la sol, un pachet lung pe consolă), ca cutii
-// kraft cu bandă adezivă și etichete albe cu dunga în culoarea clasei de marfă; pe locațiile
+// paleți pe raftul de paletizare și la sol, colete pe poliță, un pachet lung pe consolă), ca cutii
+// kraft cu bandă adezivă și etichete albe cu dunga în culoarea clasei de marfă; sub cutiile de pe
+// paleți, paletul EUR (scândurile de sus, traversele, calupurile și tălpile); pe locațiile
 // blocate, un volum roșu transparent. Totul e desenat cu instanțe (InstancedMesh): câteva apeluri de desenare, oricâte
 // locații ar fi. Cu un filtru (căutarea), ce nu se potrivește devine aproape transparent.
 
@@ -61,6 +62,33 @@ function filled(pieces, fill) {
   return pieces.map((piece) => ({ ...piece, h: piece.h * Math.max(0.15, ratio) }));
 }
 
+/**
+ * Piesele unui palet EUR (în sistemul locației, cu mijlocul paletului în x, z), după mărimea lui:
+ * de sus în jos, cinci scânduri pe adâncime, trei traverse de-a latul, nouă calupuri (trei rânduri
+ * de câte trei, cu golurile pentru furci între ele) și trei tălpi. Grosimile sunt ale paletului EUR
+ * (22 mm scândurile, 78 mm calupurile: 144 mm cu totul).
+ * @returns {{ boards: number[][], blocks: number[][] }} câte [x, y, z, w, h, d] (y: mijlocul)
+ */
+function palletParts(x, z, { w, d }) {
+  const board = 0.022;
+  const block = PALLET.h - 3 * board;
+  const deckW = Math.min(0.145, w * 0.18);
+  const blockW = Math.min(0.145, w * 0.18);
+  const blockD = Math.min(0.1, d * 0.12);
+  const across = [-1, 0, 1].map((k) => x + k * (w / 2 - blockW / 2));
+  const along = [-1, 0, 1].map((k) => z + k * (d / 2 - blockD / 2));
+  const boards = [
+    // scândurile de sus, pe adâncime, cu marginile pe muchiile paletului
+    ...[0, 1, 2, 3, 4].map((k) => [x - w / 2 + deckW / 2 + (k * (w - deckW)) / 4, PALLET.h - board / 2, z, deckW, board, d]),
+    // traversele, de-a latul, peste calupuri
+    ...along.map((bz) => [x, board + block + board / 2, bz, w, board, blockD]),
+    // tălpile, pe adâncime, sub calupuri
+    ...across.map((bx) => [bx, board / 2, z, blockW, board, d]),
+  ];
+  const blocks = across.flatMap((bx) => along.map((bz) => [bx, board + block / 2, bz, blockW, block, blockD]));
+  return { boards, blocks };
+}
+
 function instanced(material, count, { shadows = true } = {}) {
   const mesh = new THREE.InstancedMesh(unit, material, count);
   mesh.castShadow = shadows && !material.transparent;
@@ -86,6 +114,8 @@ function cartonLook(dim) {
     tape: look(COLORS.boxTape, 0.9),
     label: look(COLORS.label, 0.8),
     stripe: look(0xffffff, 0.55),
+    board: look(COLORS.palletBoard, 0.92),
+    block: look(COLORS.palletBlock, 0.95),
     edges: new THREE.LineBasicMaterial({ color: COLORS.line, transparent: dim, opacity: dim ? 0.12 : 1 }),
   };
 }
@@ -111,16 +141,16 @@ export function createStockLayer() {
     const outlines = [];
 
     pieces.forEach(({ slot, color, piece }, i) => {
-      const { x, z, w, h, d } = piece;
+      const { x, y, z, w, h, d } = piece;
       placeOf(slot, _place);
-      body.setMatrixAt(i, compose(_place, x, h / 2, z, w, h, d));
+      body.setMatrixAt(i, compose(_place, x, y + h / 2, z, w, h, d));
       outlines.push(_matrix.clone());
-      tape.setMatrixAt(i, compose(_place, x, h + 0.005, z, w + 0.008, 0.015, Math.min(0.14, d * 0.3)));
+      tape.setMatrixAt(i, compose(_place, x, y + h + 0.005, z, w + 0.008, 0.015, Math.min(0.14, d * 0.3)));
       // eticheta (cu dunga deasupra) în colțul de sus, pe fața și pe spatele cutiei; mai mică la colete
       const labelW = Math.min(0.28, w * 0.45);
       const labelH = Math.min(0.22, h * 0.35);
       const stripeH = (labelH * 3) / 11;
-      const top = h - Math.min(0.18, h * 0.22);
+      const top = y + h - Math.min(0.18, h * 0.22);
       const lx = x + w / 2 - Math.min(0.14, w * 0.15) - labelW / 2;
       _color.setHex(color ?? COLORS.unassigned);
       [1, -1].forEach((side, j) => {
@@ -136,6 +166,30 @@ export function createStockLayer() {
       parts.add(mesh);
     }
     stripes.instanceColor.needsUpdate = true;
+    parts.add(edgesFor(outlines, look.edges));
+    pallets(pieces.filter(({ piece }) => piece.pallet), look);
+  }
+
+  /** Paleții de sub cutii: scândurile și calupurile, câte o instanță pe piesă; conturul, doar pe placa de sus. */
+  function pallets(pieces, look) {
+    if (pieces.length === 0) return;
+    const shapes = pieces.map(({ slot, piece }) => ({ slot, piece, ...palletParts(piece.x, piece.z, piece.pallet) }));
+    const boards = instanced(look.board, shapes.reduce((n, s) => n + s.boards.length, 0));
+    const blocks = instanced(look.block, shapes.reduce((n, s) => n + s.blocks.length, 0));
+    const outlines = [];
+    let b = 0;
+    let k = 0;
+    for (const { slot, piece, boards: planks, blocks: feet } of shapes) {
+      placeOf(slot, _place);
+      for (const [x, y, z, w, h, d] of planks) boards.setMatrixAt(b++, compose(_place, x, y, z, w, h, d));
+      for (const [x, y, z, w, h, d] of feet) blocks.setMatrixAt(k++, compose(_place, x, y, z, w, h, d));
+      outlines.push(compose(_place, piece.x, PALLET.h - 0.011, piece.z, piece.pallet.w, 0.022, piece.pallet.d).clone());
+    }
+    for (const mesh of [boards, blocks]) {
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      parts.add(mesh);
+    }
     parts.add(edgesFor(outlines, look.edges));
   }
 

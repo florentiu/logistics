@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { layoutSlots, loadPieces, normalizeLayout, rackFootprint } from "../../src/Logistics.Web/Assets/three/warehouse/layout.js";
+import { PALLET, layoutSlots, loadPieces, normalizeLayout, piecesBounds, rackFootprint } from "../../src/Logistics.Web/Assets/three/warehouse/layout.js";
 import { locationCount, structureIssues, validate } from "../../src/Logistics.Web/Assets/three/warehouse/rules.js";
 import {
   addClass, freeRows, generateRows, keepLevel, move, pairRack, removeClass, retypeRack, rotateRack,
@@ -110,14 +110,24 @@ test("schimbarea felului dă măsurile lui, păstrează locul, rândul și loca�
 
 test("în locație se vede ce încape după felul raftului", () => {
   const slot = (type, width, depth, clearance) => ({ type, width, depth, clearance });
-  assert.deepEqual(loadPieces(slot("pallet", 1.8, 1, 1.2)).map((p) => [p.x, p.z, +p.w.toFixed(2), +p.h.toFixed(2), +p.d.toFixed(2)]), [[0, 0, 0.96, 0.82, 0.78]]);
+  // paletizare: doi paleți EUR pe o coloană de 1,8 m (câte unul la 0,9 m, ca la capacitate), cu marfa pe ei
+  const pallets = loadPieces(slot("pallet", 1.8, 1.1, 1.2));
+  assert.deepEqual(
+    pallets.map((p) => [+p.x.toFixed(2), p.z, +p.y.toFixed(3), +p.w.toFixed(2), +p.h.toFixed(2), +p.d.toFixed(2), p.pallet.w, +p.pallet.d.toFixed(2)]),
+    [[-0.45, 0, PALLET.h, 0.78, 0.81, 1.16, 0.8, 1.2], [0.45, 0, PALLET.h, 0.78, 0.81, 1.16, 0.8, 1.2]],
+  );
+  assert.equal(loadPieces(slot("pallet", 2.7, 1.1, 1.5)).length, 3);
+  assert.equal(loadPieces(slot("pallet", 1.0, 1.1, 1.5)).length, 1);
   const shelf = loadPieces(slot("shelf", 1, 0.6, 0.4));
-  assert.equal(shelf.length, 2); // două colete pe o poliță de 1 m
-  assert.ok(shelf.every((p) => p.h <= 0.32 && p.d <= 0.52));
+  assert.equal(shelf.length, 2); // două colete pe o poliță de 1 m, fără paleți
+  assert.ok(shelf.every((p) => p.h <= 0.32 && p.d <= 0.52 && p.y === 0 && !p.pallet));
   const floor = loadPieces(slot("floor", 1.3, 3.6, 1.3));
   assert.deepEqual(floor.map((p) => Math.round(p.z * 100) / 100 + 0), [-1.2, 0, 1.2]); // trei paleți pe adâncimea locului
+  assert.ok(floor.every((p) => p.y === PALLET.h && p.pallet.w <= 1.2 && p.pallet.d <= 1.2 && p.w < p.pallet.w));
   const [bundle] = loadPieces(slot("cantilever", 1.5, 1, 0.8));
-  assert.deepEqual([+bundle.w.toFixed(2), +bundle.h.toFixed(2), +bundle.d.toFixed(2)], [1.46, 0.4, 0.76]);
+  assert.deepEqual([+bundle.w.toFixed(2), +bundle.h.toFixed(2), +bundle.d.toFixed(2), bundle.pallet], [1.46, 0.4, 0.76, undefined]);
+  // conturul locației cuprinde și paleții
+  assert.deepEqual(Object.values(piecesBounds(slot("pallet", 1.8, 1.1, 1.2))).map((v) => +v.toFixed(3)), [0, 0, 1.7, 0.95, 1.2]);
 });
 
 test("sarcina pe locație: pe raft și pe nivel, în limite, păstrată când se schimbă nivelurile", () => {

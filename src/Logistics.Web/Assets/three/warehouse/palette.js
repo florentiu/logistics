@@ -40,6 +40,8 @@ export const COLORS = {
 
   boxKraft: 0xd6a674,
   boxTape: 0xfef3c7,
+  palletBoard: 0xe9d7b0, // scândurile paletului, lemn de brad deschis
+  palletBlock: 0xc8aa78, // calupurile, mai închise: se văd golurile pentru furci
   label: 0xffffff,
   unassigned: 0x64748b,
 

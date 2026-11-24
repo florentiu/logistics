@@ -452,7 +452,7 @@ pentru Comenzi).
     ce ia.
   - Harta din Locații arată ocuparea pe fiecare locație (procentul și o bară; „Plină”, „Peste
     capacitate”), iar fereastra raftului, măsurile. În 3D, o locație plină pe jumătate are
-    jumătate din colete sau cutia mai joasă.
+    jumătate din paleți sau colete (un palet din doi pe o coloană de 1,8 m) ori cutia mai joasă.
 - **Produse** (`/warehouse/products`, „Produse” pe pagina Stoc; logica în
   `Logistics.Domain.Warehouse.Products`): fișa fiecărui produs (laturile unei bucăți în mm,
   greutatea în kg, câte bucăți intră pe un palet), pentru cele din stoc și cele importate.
@@ -590,7 +590,9 @@ pentru Comenzi).
   `rack-floor.js`, `rack-cantilever.js`), rampele, echipamentele (registrul din `equipment.js`: banda cu scanner,
   stația de încărcare, AGV-ul; camionul de la rampă îl pune pagina, cu `showTruck`) și stocul pe
   locații (pe fiecare locație ocupată, ce încape după felul raftului, cu dunga în culoarea clasei de marfă; cele blocate,
-  roșii). Piesele statice sunt unite, iar stocul e desenat cu instanțe: câteva apeluri de desenare
+  roșii). Pe paletizare și la sol, marfa stă pe paleți EUR (`PALLET` din `layout.js`: 0,8 × 1,2 m,
+  cu scândurile, traversele, calupurile și tălpile), câte unul la 0,9 m din lățimea coloanei, ca
+  la capacitatea locației. Piesele statice sunt unite, iar stocul e desenat cu instanțe: câteva apeluri de desenare
   pe raft, oricâte locații ar fi. Un clic alege locația (`onSelect`). Pagina de probă:
   `npm run dev`, apoi `http://localhost:5173/dev/depozit-3d.html` (nu intră în build; din adresă:
   `?view=dock`, `&heat=1`, `&q=C-`, `&click=x,y`; `?types=1`: un depozit mic cu toate felurile de raft).
