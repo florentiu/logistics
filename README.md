@@ -353,7 +353,7 @@ Fără bară laterală: pagina are toată lățimea, iar navigarea stă în dou�
   primul, iar Enter dat imediat, de pildă de un scaner, îl deschide de îndată ce vine
   răspunsul.
 - **Scurtături:** G apoi litera: A Panou principal, O Sosiri, M Rampe, N Neconformități, K
-  Stoc, D Depozitare, G Culegere, B Încărcare, L Locații, U Mișcări, C Comenzi, P Planificare,
+  Stoc, D Depozitare, G Culegere, B Încărcare, L Locații, H Configurație, U Mișcări, C Comenzi, P Planificare,
   R Curse, E Expedieri, F Foi colete, I Istoric, S Setări.
 - **Pe telefon** secțiunile trec în panoul cu toate paginile (butonul cu secțiunea curentă),
   iar taburile se derulează orizontal.
@@ -431,8 +431,8 @@ pentru Comenzi).
 - **De rezolvat:** listele cu lipsuri care se pot completa acum din stoc, comenzile fără stoc
   destul, listele neculese de peste 3 ore, marfa care stă în recepție de peste 2 ore, comenzile
   fără listă de culegere și locațiile blocate.
-- **Configurația depozitului** (logica în `Logistics.Domain.Warehouse.Layout`; deocamdată prin
-  API, editorul vine): hala (dimensiunile, stâlpii), rafturile (rândul, coloanele cu lățimile lor,
+- **Configurația depozitului** (`/warehouse/layout`, „Configurație”; logica în
+  `Logistics.Domain.Warehouse.Layout`): hala (dimensiunile, stâlpii), rafturile (rândul, coloanele cu lățimile lor,
   nivelurile cu înălțimile lor, adâncimea, rotația, celulele fără locație), zonele de pe podea,
   rampele (cu numerele de la Sosiri), echipamentele și **clasele de marfă** (nume, culoare,
   produsele după începutul codului sau după cod; un rând le preferă sau le primește doar pe ele).
@@ -450,6 +450,28 @@ pentru Comenzi).
   - **Pornirea:** fără nicio configurație, ciorna e făcută din locațiile de acum (un raft pe rând,
     perechi spate în spate, rampele de la Sosiri): publicată așa, nu schimbă nicio locație.
   - Configurația o citește oricine și o schimbă doar administratorul.
+  - **Editorul** (`Assets/pages/layout.js`): planul văzut de sus (`app/layout-plan.js`, SVG în mm)
+    sau 3D, și alături proprietățile elementului ales (`app/layout-inspector.js`), în metri.
+    - Pe plan: clic alege (Shift: încă unul), tragerea mută ce e ales, cu fixare la 10 cm și la
+      marginile apropiate (cel mult 30 cm, doar pe axa mutată; Alt: fără), rotița face zoom,
+      tragerea pe fundal mută planul. Fața fiecărui raft (spre culoar) e linia portocalie; la
+      raftul ales se vede și culoarul cerut.
+    - Tastatura: Ctrl+Z / Ctrl+Y (sau Ctrl+Shift+Z), Delete, R (Shift+R: invers), săgețile cu
+      10 cm (Shift: 1 m), Escape.
+    - Raftul: rândul, clasa de marfă, poziția, fața (nord, vest, sud, est), unde e coloana 01,
+      adâncimea, înălțimea, coloanele și nivelurile (toate odată sau una câte una, cu clasa
+      nivelului), celulele fără locație (o grilă de apăsat); rotit (păstrează mijlocul), duplicat,
+      perechea spate în spate.
+    - **Generatorul de rânduri**: N rânduri × M coloane, de la un colț, de-a lungul halei sau
+      de-a latul ei, perechi spate în spate sau câte unul, cu culoarul în față și, dacă vrei,
+      culoarele marcate pe podea.
+    - Regulile se verifică pe loc (`Assets/three/warehouse/rules.js`, aceleași mesaje ca în
+      server): ce le încalcă e roșu pe plan, iar lista „De rezolvat înainte de publicare” duce la
+      element. Ciorna se salvează singură după fiecare schimbare (dacă structura e bună); peste
+      una salvată între timp de altcineva, pagina spune să fie încărcată din nou.
+    - „Publică” arată întâi ce se schimbă la locații (noi, scoase, care au marfă); „Versiuni” pune
+      o versiune veche înapoi în ciornă; „Export” și „Import” sunt documentul JSON.
+    - `?row=C` alege rândul C; `?view=3d` deschide vederea 3D.
 - **Mai mulți oameni deodată:** fiecare pas ține pe loc stocul produselor lui până salvează,
   deci două liste făcute deodată nu primesc aceeași marfă, iar aceeași marfă nu se depozitează
   de două ori. Stocul nu iese niciodată negativ (aplicația refuză, iar baza are regula
@@ -467,7 +489,7 @@ pentru Comenzi).
   pe raft, oricâte locații ar fi. Un clic alege locația (`onSelect`). Pagina de probă:
   `npm run dev`, apoi `http://localhost:5173/dev/depozit-3d.html` (nu intră în build; din adresă:
   `?view=dock`, `&heat=1`, `&q=C-`, `&click=x,y`).
-- Nu sunt încă: mutările între rafturi, inventarul și editorul configurației.
+- Nu sunt încă: mutările între rafturi și inventarul.
 
 ## Încărcare
 
@@ -744,10 +766,14 @@ dotnet build          # cu analizoarele: avertismentele sunt erori
 dotnet test           # logica în memorie și aplicația pe PostgreSQL (baza logistics_dotnet_test
                       # din docker-compose, sau alta în LOGISTICS_TEST_DATABASE)
 npm run build         # interfața
+npm test              # interfața: configurația depozitului în browser (tests/js, node --test)
 ```
 
 - **CI** (`.github/workflows/ci.yml`) compilează aplicația și interfața și rulează testele .NET
-  pe PostgreSQL 17 la fiecare push și pull request.
+  pe PostgreSQL 17 și testele interfeței (`npm test`) la fiecare push și pull request.
+- `tests/js`: ce face interfața fără browser (Node, `node --test`): locațiile din configurație,
+  regulile ei (aceleași mesaje ca în server, pe aceleași cazuri ca testele C#, plus depozitul demo
+  din `tests/Support/fixtures/warehouse-layout.json`) și schimbările din editor.
 - Testele .NET folosesc date fixe: 3 dube și comenzile din 12–18.11.2026, în
   `tests/Support/fixtures/`, cu ceasul oprit la 18.11.2026, 17:00. Sunt doar pentru teste,
   aplicația nu le încarcă niciodată.

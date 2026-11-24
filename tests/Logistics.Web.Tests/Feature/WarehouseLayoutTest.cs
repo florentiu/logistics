@@ -205,6 +205,33 @@ public sealed class WarehouseLayoutTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal("exclusive", scene["layout"]!["storageClasses"]![1]!["mode"]!.GetValue<string>());
     }
 
+    [Fact]
+    public async Task TheEditorPageShowsTheDraftToEveryoneAndLetsOnlyTheAdminChangeIt()
+    {
+        await browser.LoginAsync("dispecer@example.com");
+        var readOnly = await PageAsync("/warehouse/layout");
+        Assert.Contains("data-can-edit=\"false\"", readOnly, StringComparison.Ordinal);
+        Assert.Contains("Configurația depozitului o poate schimba doar un administrator.", readOnly, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-action=\"publish\"", readOnly, StringComparison.Ordinal);
+        var state = State(readOnly);
+        Assert.Equal((0, false), (state["draft"]!["revision"]!.GetValue<int>(), state["canEdit"]!.GetValue<bool>()));
+        Assert.Equal(["A", "B"], Rows(state["draft"]!["layout"]!)); // configurația de pornire
+        Assert.Equal("[1,2,3,4]", state["docks"]!.ToJsonString()); // rampele de la Sosiri
+
+        await browser.LoginAsync("admin@example.com");
+        await SaveAsync(Layout(), 0);
+        var editor = await PageAsync("/warehouse/layout");
+        Assert.Contains("data-can-edit=\"true\"", editor, StringComparison.Ordinal);
+        Assert.Contains("data-action=\"publish\"", editor, StringComparison.Ordinal);
+        Assert.Contains("href=\"/warehouse/layout\"", editor, StringComparison.Ordinal); // în meniu
+        state = State(editor);
+        Assert.Equal((1, true, "[]"), (state["draft"]!["revision"]!.GetValue<int>(), state["canEdit"]!.GetValue<bool>(), state["issues"]!.ToJsonString()));
+    }
+
+    /// <summary>Starea editorului din pagină (Warehouse/LayoutJson).</summary>
+    private static JsonNode State(string page) =>
+        JsonNode.Parse(Regex.Match(page, """<script type="application/json" data-ref="state">(.*?)</script>""", RegexOptions.Singleline).Groups[1].Value)!;
+
     private async Task PutAsync(string product, string name, decimal quantity, string location)
     {
         await using var scope = app.Services.CreateAsyncScope();

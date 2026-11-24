@@ -98,6 +98,9 @@ public sealed class RackRow(string name)
 }
 
 /// <summary>Stocul unui raft și produsul afișat pe card.</summary>
+/// <summary>Pagina Configurație: dacă omul o poate schimba și starea editorului (<see cref="LayoutJson.StateAsync"/>), ca JSON.</summary>
+public sealed record LayoutPage(bool CanEdit, string State);
+
 public sealed record RackCell(Location Location, IReadOnlyList<StockItem> Stock, StockItem? Preview);
 
 /// <summary>Pagina Locații: rafturile pe rânduri, ce e în fiecare, câte sunt blocate și ce se potrivește cu căutarea.</summary>

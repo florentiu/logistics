@@ -1,6 +1,5 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
-using Logistics.Domain.Shared;
+using Logistics.Domain.Inbound;
 using Logistics.Domain.Warehouse.Layout;
 using Logistics.Web.Accounts;
 using Logistics.Web.Http;
@@ -28,23 +27,8 @@ namespace Logistics.Web.Warehouse;
 public sealed class LayoutApiController(LayoutService layouts, IAuthorizationService authorization) : Controller
 {
     [HttpGet("api/warehouse/layout")]
-    public async Task<IActionResult> GetAsync(CancellationToken cancellationToken)
-    {
-        var draft = await layouts.DraftAsync(cancellationToken);
-        var published = await layouts.PublishedAsync(cancellationToken);
-        var preview = await layouts.PreviewAsync(draft.Layout, cancellationToken);
-
-        return Json(new JsonObject
-        {
-            ["draft"] = Draft(draft),
-            ["published"] = published is null ? null : Version(published.Info),
-            // ciorna diferă de ce e publicat (sau nu s-a publicat nimic)
-            ["changed"] = published is null || published.Layout.ToJson() != draft.Layout.ToJson(),
-            ["issues"] = Issues(preview.Issues),
-            ["change"] = Change(preview.Change),
-            ["canEdit"] = (await authorization.AuthorizeAsync(User, Permissions.ChangeSettings)).Succeeded,
-        });
-    }
+    public async Task<IActionResult> GetAsync([FromServices] InboundRules inbound, CancellationToken cancellationToken) =>
+        Json(await LayoutJson.StateAsync(layouts, (await authorization.AuthorizeAsync(User, Permissions.ChangeSettings)).Succeeded, inbound.DockNumbers, cancellationToken));
 
     [HttpPut("api/warehouse/layout/draft")]
     [Authorize(Permissions.ChangeSettings)]
@@ -58,7 +42,7 @@ public sealed class LayoutApiController(LayoutService layouts, IAuthorizationSer
         {
             var (draft, issues) = await layouts.SaveDraftAsync(request.Layout, revision, cancellationToken);
 
-            return Json(new JsonObject { ["draft"] = Draft(draft), ["issues"] = Issues(issues) });
+            return Json(new JsonObject { ["draft"] = LayoutJson.Draft(draft), ["issues"] = LayoutJson.Issues(issues) });
         }
         catch (InvalidLayoutException invalid)
         {
@@ -78,8 +62,8 @@ public sealed class LayoutApiController(LayoutService layouts, IAuthorizationSer
 
         return Json(new JsonObject
         {
-            ["issues"] = Issues(preview.Issues),
-            ["change"] = Change(preview.Change),
+            ["issues"] = LayoutJson.Issues(preview.Issues),
+            ["change"] = LayoutJson.Change(preview.Change),
             ["canPublish"] = preview.CanPublish,
         });
     }
@@ -96,7 +80,7 @@ public sealed class LayoutApiController(LayoutService layouts, IAuthorizationSer
         {
             var version = await layouts.PublishAsync(revision, cancellationToken);
 
-            return Json(new JsonObject { ["version"] = Version(version.Info) });
+            return Json(new JsonObject { ["version"] = LayoutJson.Version(version.Info) });
         }
         catch (InvalidLayoutException invalid)
         {
@@ -106,7 +90,7 @@ public sealed class LayoutApiController(LayoutService layouts, IAuthorizationSer
 
     [HttpGet("api/warehouse/layout/versions")]
     public async Task<IActionResult> VersionsAsync(CancellationToken cancellationToken) =>
-        Json(new JsonObject { ["versions"] = new JsonArray([.. (await layouts.VersionsAsync(cancellationToken)).Select(Version)]) });
+        Json(new JsonObject { ["versions"] = new JsonArray([.. (await layouts.VersionsAsync(cancellationToken)).Select(LayoutJson.Version)]) });
 
     [HttpGet("api/warehouse/layout/versions/{number:int}")]
     public async Task<IActionResult> VersionAsync(int number, CancellationToken cancellationToken)
@@ -115,8 +99,8 @@ public sealed class LayoutApiController(LayoutService layouts, IAuthorizationSer
         {
             return Problem(detail: $"Nu există versiunea {number}.", statusCode: StatusCodes.Status404NotFound);
         }
-        var json = Version(version.Info);
-        json["layout"] = Document(version.Layout);
+        var json = LayoutJson.Version(version.Info);
+        json["layout"] = LayoutJson.Document(version.Layout);
 
         return Json(new JsonObject { ["version"] = json });
     }
@@ -131,7 +115,7 @@ public sealed class LayoutApiController(LayoutService layouts, IAuthorizationSer
         }
         try
         {
-            return Json(new JsonObject { ["draft"] = Draft(await layouts.RestoreAsync(number, revision, cancellationToken)) });
+            return Json(new JsonObject { ["draft"] = LayoutJson.Draft(await layouts.RestoreAsync(number, revision, cancellationToken)) });
         }
         catch (InvalidLayoutException invalid)
         {
@@ -139,64 +123,15 @@ public sealed class LayoutApiController(LayoutService layouts, IAuthorizationSer
         }
     }
 
-    /// <summary>Documentul cum se salvează (fără câmpurile goale), ca în <c>layout.js</c>.</summary>
-    private static JsonNode? Document(WarehouseLayout layout) => JsonSerializer.SerializeToNode(layout, DocumentJson.Options);
-
-    private static JsonObject Draft(LayoutDraft draft) => new()
-    {
-        ["layout"] = Document(draft.Layout),
-        ["revision"] = draft.Revision,
-        ["savedAt"] = draft.SavedAt?.ToString("O", RomanianFormat.Culture),
-        ["savedBy"] = draft.SavedBy,
-    };
-
-    private static JsonObject Version(LayoutVersionInfo version) => new()
-    {
-        ["number"] = version.Number,
-        ["publishedAt"] = version.PublishedAt.ToString("O", RomanianFormat.Culture),
-        ["publishedBy"] = version.PublishedBy,
-        ["locations"] = version.Locations,
-    };
-
-    private static JsonArray Issues(IReadOnlyList<LayoutIssue> issues) =>
-        [.. issues.Select(issue => (JsonNode)new JsonObject { ["field"] = Field(issue.Field), ["message"] = issue.Message })];
-
-    /// <summary>Cum se schimbă locațiile: câte, codurile (cele noi și cele scoase) și marfa de pe cele scoase.</summary>
-    private static JsonObject Change(LayoutChange change) => new()
-    {
-        ["added"] = new JsonArray([.. change.Added.Select(location => (JsonNode)location.Code)]),
-        ["removed"] = new JsonArray([.. change.Removed.Select(location => (JsonNode)location.Code)]),
-        ["kept"] = change.Kept,
-        ["inUse"] = InUse(change.InUse),
-    };
-
-    private static JsonArray InUse(IReadOnlyList<LocationInUse> locations) =>
-    [
-        .. locations.Select(location => (JsonNode)new JsonObject
-        {
-            ["code"] = location.Code,
-            ["stock"] = new JsonArray([.. location.Stock.Select(item => (JsonNode)new JsonObject
-            {
-                ["product"] = item.ProductCode,
-                ["name"] = item.ProductName,
-                ["quantity"] = Quantities.Normalized(item.Quantity),
-                ["unit"] = item.Unit,
-            })]),
-        }),
-    ];
-
-    /// <summary>Câmpul ca în JSON: <c>Racks[3].StorageClass</c> → <c>racks[3].storageClass</c>.</summary>
-    private static string Field(string field) => string.Join('.', field.Split('.').Select(JsonNamingPolicy.CamelCase.ConvertName));
-
     /// <summary>422: regulile încălcate pe câmpuri și, dacă e cazul, locațiile scoase care au marfă.</summary>
     private ObjectResult Invalid(InvalidLayoutException invalid)
     {
         var result = invalid.Issues.Count > 0
-            ? this.FieldErrors(invalid.Message, invalid.Issues.Select(issue => KeyValuePair.Create(Field(issue.Field), issue.Message)))
+            ? this.FieldErrors(invalid.Message, invalid.Issues.Select(issue => KeyValuePair.Create(LayoutJson.Field(issue.Field), issue.Message)))
             : Refused(invalid.Message);
         if (invalid.InUse.Count > 0 && result.Value is ProblemDetails problem)
         {
-            problem.Extensions["inUse"] = InUse(invalid.InUse);
+            problem.Extensions["inUse"] = LayoutJson.InUse(invalid.InUse);
         }
 
         return result;

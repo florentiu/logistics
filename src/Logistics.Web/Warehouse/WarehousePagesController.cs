@@ -1,7 +1,10 @@
+using Logistics.Domain.Inbound;
 using Logistics.Domain.Warehouse;
 using Logistics.Domain.Warehouse.Layout;
+using Logistics.Web.Accounts;
 using Logistics.Web.Http;
 using Logistics.Web.Search;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Logistics.Web.Warehouse;
@@ -80,6 +83,27 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
         ViewData["Title"] = "Locații";
 
         return View("~/Views/Warehouse/Locations.cshtml", page);
+    }
+
+    /// <summary>
+    /// Configurația depozitului: editorul (hala, rafturile, zonele, rampele, echipamentele, clasele de
+    /// marfă), cu ciorna, publicarea și versiunile (<c>Assets/pages/layout.js</c>, cu
+    /// <see cref="LayoutApiController"/>). O vede oricine; doar administratorul o schimbă.
+    /// </summary>
+    [HttpGet("warehouse/layout")]
+    public async Task<IActionResult> LayoutAsync(
+        [FromServices] LayoutService layouts,
+        [FromServices] InboundRules inbound,
+        [FromServices] IAuthorizationService authorization,
+        CancellationToken cancellationToken)
+    {
+        var canEdit = (await authorization.AuthorizeAsync(User, Permissions.ChangeSettings).ConfigureAwait(false)).Succeeded;
+        var state = await LayoutJson.StateAsync(layouts, canEdit, inbound.DockNumbers, cancellationToken).ConfigureAwait(false);
+
+        ViewData["Title"] = "Configurație";
+
+        // codificatorul implicit scrie „<” ca secvență Unicode: textul nu poate închide elementul script
+        return View("~/Views/Warehouse/Layout.cshtml", new LayoutPage(canEdit, state.ToJsonString()));
     }
 
     /// <summary>Registrul de stoc al unei zile, filtrat după produs, locație, document sau tip.</summary>

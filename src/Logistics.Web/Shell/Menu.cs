@@ -15,6 +15,7 @@ public static class Menu
             new(Area.Warehouse, "warehouse/picking", "Culegere", "list-check", 25, key: "g"),
             new(Area.Warehouse, "warehouse/loading", "Încărcare", "truck-loading", 27, key: "b"),
             new(Area.Warehouse, "warehouse/locations", "Locații", "grid-dots", 30, key: "l"),
+            new(Area.Warehouse, "warehouse/layout", "Configurație", "layout-grid", 35, key: "h"),
             new(Area.Warehouse, "warehouse/moves", "Mișcări", "arrows-exchange", 40, key: "u"),
             new(Area.Transport, "orders", "Comenzi", "clipboard-list", 10, key: "c"),
             new(Area.Transport, "planning", "Planificare", "calendar-event", 20, key: "p"),
