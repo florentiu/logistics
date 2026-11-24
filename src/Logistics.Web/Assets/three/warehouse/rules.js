@@ -159,6 +159,11 @@ export function validate(input, { placement = true } = {}) {
     });
     if (r.levels.length < 1 || r.levels.length > 30) mark(`${at}.levels`, "Raftul are între 1 și 30 de niveluri.");
     if (!rising(r.levels, r.height)) mark(`${at}.levels`, "Nivelurile urcă de jos în sus și rămân sub capătul stâlpilor.");
+    const load = "Sarcina pe locație e între 1 și 100.000 kg.";
+    if (r.maxLoad != null && !between(r.maxLoad, 1, 100_000)) mark(`${at}.maxLoad`, load);
+    r.levels.forEach((level, j) => {
+      if (level.maxLoad != null && !between(level.maxLoad, 1, 100_000)) mark(`${at}.levels[${j}]`, load);
+    });
     (r.skip ?? []).forEach((cell, j) => {
       if (!(cell.column >= 1 && cell.column <= r.bays.length && cell.level >= 1 && cell.level <= r.levels.length)) mark(`${at}.skip[${j}]`, "O celulă sărită nu e în raft.");
     });

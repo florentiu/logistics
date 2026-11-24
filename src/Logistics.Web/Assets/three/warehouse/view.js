@@ -223,16 +223,17 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
 
   function renderStock() {
     const occupied = [];
-    for (const { code, color } of stockState.occupied) {
+    for (const { code, color, fill = null } of stockState.occupied) {
       const slot = byCode.get(code);
-      if (slot) occupied.push({ slot, color: hexColor(color) });
+      if (slot) occupied.push({ slot, color: hexColor(color), fill });
     }
     const blocked = stockState.blocked.map((code) => byCode.get(code)).filter(Boolean);
     stock.set(occupied, blocked, filter);
   }
 
   /**
-   * Stocul pe locații: cele ocupate (cu culoarea clasei de marfă, „#2563eb” sau număr) și cele blocate.
+   * Stocul pe locații: cele ocupate (cu culoarea clasei de marfă, „#2563eb” sau număr, și, dacă se
+   * știe, ocuparea: fill, 1 = plină) și cele blocate.
    * Codurile care nu sunt în configurație se întorc (locații fără loc pe plan).
    */
   function setStock({ occupied = [], blocked = [] }) {

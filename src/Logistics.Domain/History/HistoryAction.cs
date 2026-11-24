@@ -35,6 +35,8 @@ public enum HistoryAction
     CountStarted,
     CountClosed,
     CountCancelled,
+    ProductUpdated,
+    ProductsImported,
 }
 
 public static class HistoryActionExtensions
@@ -70,6 +72,8 @@ public static class HistoryActionExtensions
             [HistoryAction.CountStarted] = ("count.started", "Inventar început"),
             [HistoryAction.CountClosed] = ("count.closed", "Inventar închis"),
             [HistoryAction.CountCancelled] = ("count.cancelled", "Inventar anulat"),
+            [HistoryAction.ProductUpdated] = ("product.updated", "Fișa produsului"),
+            [HistoryAction.ProductsImported] = ("product.imported", "Fișe de produs importate"),
         }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<string, HistoryAction> ByValue =

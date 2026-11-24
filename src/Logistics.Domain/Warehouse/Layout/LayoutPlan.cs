@@ -49,6 +49,12 @@ public sealed class LayoutPlan
             var cz = footprint.Z + (footprint.Width / 2.0);
             var (cos, sin) = Turn(rack.Rotation);
             var along = rack.Rotation % 180 == 0;
+            // lățimea coloanelor, în ordinea numerotării (ca Columns)
+            var widths = rack.Bays.Select(bay => bay.Width).ToList();
+            if (rack.Numbering == Rack.Reverse)
+            {
+                widths.Reverse();
+            }
             for (var c = 0; c < columns.Count; c++)
             {
                 for (var l = 0; l < rack.Levels.Count; l++)
@@ -71,7 +77,7 @@ public sealed class LayoutPlan
                         cx + (lx * cos) + (front * sin),
                         cz - (lx * sin) + (front * cos),
                         along,
-                        rack.Type);
+                        new LocationSpace(rack.Type, widths[c], rack.Depth, Clearance(rack, l), rack.LoadOf(l + 1)));
                 }
             }
         }
@@ -95,7 +101,10 @@ public sealed class LayoutPlan
         slots.TryGetValue(location, out var slot) && slot.StorageClass is { } id ? classes.FirstOrDefault(c => c.Id == id) : null;
 
     /// <summary>Felul raftului locației (<see cref="Rack.Types"/>); al paletizării, dacă nu e pe plan.</summary>
-    public string TypeAt(string location) => slots.TryGetValue(location, out var slot) ? slot.Type : Rack.Pallet;
+    public string TypeAt(string location) => slots.TryGetValue(location, out var slot) ? slot.Space.Type : Rack.Pallet;
+
+    /// <summary>Spațiul locației (pentru capacitate); null dacă nu e pe plan.</summary>
+    public LocationSpace? SpaceAt(string location) => slots.TryGetValue(location, out var slot) ? slot.Space : null;
 
     /// <summary>
     /// Locația primește produsul? Nu, doar dacă e pe un rând exclusiv al altei clase (sau al unei
@@ -151,6 +160,20 @@ public sealed class LayoutPlan
         return centers;
     }
 
+    /// <summary>
+    /// Înălțimea liberă a unui nivel (mm, de la 0): până la nivelul de deasupra; la ultimul, cât cel
+    /// de dedesubt, dacă stâlpii îl lasă (ca rackSlots din Assets/three/warehouse/layout.js).
+    /// </summary>
+    private static int Clearance(Rack rack, int level)
+    {
+        var elevation = rack.Levels[level].Elevation;
+        var clearance = level + 1 < rack.Levels.Count
+            ? rack.Levels[level + 1].Elevation - elevation
+            : Math.Min(rack.Height - elevation, level > 0 ? elevation - rack.Levels[level - 1].Elevation : int.MaxValue);
+
+        return Math.Max(200, clearance);
+    }
+
     /// <summary>cos și sin ale rotației, exacte pentru unghiurile drepte.</summary>
     private static (double Cos, double Sin) Turn(int rotation) => (((rotation % 360) + 360) % 360) switch
     {
@@ -204,5 +227,5 @@ public sealed class LayoutPlan
     }
 
     /// <summary>O locație pe hală: mijlocul ei (X, Z) și punctul din culoar de unde se ia marfa (PickX, PickZ), în mm.</summary>
-    private sealed record Slot(string Code, string Row, int Column, int Level, string? StorageClass, double X, double Z, double PickX, double PickZ, bool Along, string Type);
+    private sealed record Slot(string Code, string Row, int Column, int Level, string? StorageClass, double X, double Z, double PickX, double PickZ, bool Along, LocationSpace Space);
 }

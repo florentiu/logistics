@@ -41,6 +41,14 @@ export function freeRows(layout, count = 1, from = "A") {
   return rows;
 }
 
+/** Un nivel nou (altă înălțime) cu ce avea al lui de dinainte: clasa și sarcina, dacă erau. */
+export function keepLevel(level, before) {
+  const kept = { ...level };
+  if (before?.storageClass) kept.storageClass = before.storageClass;
+  if (before?.maxLoad != null) kept.maxLoad = before.maxLoad;
+  return kept;
+}
+
 /** Nivelurile: primul la `first`, apoi din `pitch` în `pitch` (mm). */
 export const levelsOf = (count, first = 150, pitch = 1500) =>
   Array.from({ length: count }, (_, i) => ({ elevation: first + i * pitch }));
@@ -109,8 +117,7 @@ export function retypeRack(layout, id, type) {
     if (rack.type === type) return {};
     const { depth, bay, firstLevel, pitch } = kind.preset;
     const count = type === "floor" ? Math.min(rack.levels.length, 8) : rack.levels.length; // cel mult 8 paleți în stivă
-    const levels = levelsOf(count, firstLevel, pitch)
-      .map((level, i) => (rack.levels[i]?.storageClass ? { ...level, storageClass: rack.levels[i].storageClass } : level));
+    const levels = levelsOf(count, firstLevel, pitch).map((level, i) => keepLevel(level, rack.levels[i]));
     const skip = (rack.skip ?? []).filter((cell) => cell.level <= count);
     return { type, depth, bays: baysOf(rack.bays.length, bay), levels, skip, height: heightFor(type, levels, pitch) };
   });

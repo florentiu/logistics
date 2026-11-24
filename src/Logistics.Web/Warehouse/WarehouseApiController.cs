@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -74,9 +75,14 @@ public sealed class WarehouseApiController(WarehouseService warehouse) : Control
         });
     }
 
+    /// <summary>Raftul sugerat pentru un produs (fără <c>except</c>), cu loc pentru <c>quantity</c>; <c>room</c>: cât încape acolo (null: nu se știe).</summary>
     [HttpGet("api/stock/suggest")]
-    public async Task<IActionResult> SuggestAsync([FromQuery] string? product, [FromQuery] string? except, CancellationToken cancellationToken) =>
-        Json(new JsonObject { ["location"] = (await warehouse.SuggestAsync(product ?? "", except, cancellationToken))?.Code });
+    public async Task<IActionResult> SuggestAsync([FromQuery] string? product, [FromQuery] string? except, [FromQuery] decimal? quantity, CancellationToken cancellationToken)
+    {
+        var place = await warehouse.PlaceAsync(product ?? "", quantity, except, cancellationToken);
+
+        return Json(new JsonObject { ["location"] = place?.Location.Code, ["room"] = place?.Room is { } room ? Quantities.Normalized(room) : null });
+    }
 
     [HttpPost("api/locations/{code}/block")]
     public async Task<IActionResult> BlockAsync(string code, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] BlockRequest? request, CancellationToken cancellationToken)

@@ -404,7 +404,10 @@ pentru Comenzi).
   doar preferate de altă clasă; la fel de potrivite, cel mai aproape de recepție (zona de recepție
   sau prima rampă, pe drumul prin culoar), apoi cel mai jos. Un rând exclusiv al unei clase
   („doar ea”) nu primește altă marfă: depozitarea acolo e refuzată. Fără configurație publicată,
-  primul raft liber, în ordinea codurilor. Se poate depozita și doar o parte.
+  primul raft liber, în ordinea codurilor. Se poate depozita și doar o parte. Cu fișele
+  produselor (mai jos, **Capacitatea locațiilor**), sugestia caută un raft unde încape toată
+  cantitatea; dacă nu e niciunul, pe cel unde încape cel mai mult („încap 80 BUC”), iar restul
+  primește apoi alt raft. Ce nu încape e refuzat, cu cât mai încape.
 - **Culegere** (`/warehouse/picking`): comenzile cu produse din ultimele 2 zile primesc o
   **listă de culegere** (butonul „Fă listele de culegere”). Se culeg doar liniile comenzii cu
   cod de produs (SKU) din ERP. Lista ia fiecare produs de pe rafturi: întâi stocul cel mai
@@ -421,6 +424,32 @@ pentru Comenzi).
   după care se trimite cât s-a cules.
 - **Stoc** (`/warehouse`): pe produs, totalul, cât e în recepție, cât e în zona de expediere și
   pe ce rafturi.
+- **Capacitatea locațiilor** (`Logistics.Domain.Warehouse.Capacity`): cât încape pe o locație
+  iese din spațiul ei, din configurația publicată (`LocationSpace`: lățimea coloanei, adâncimea,
+  înălțimea liberă până la nivelul de deasupra, felul raftului și sarcina pe locație, în kg),
+  și din **fișele produselor**.
+  - Trei măsuri, fiecare cu cât ia locația: **paleții** (la paletizare, câți încap pe lățimea
+    coloanei, câte 0,9 m; la sol, câți pe adâncimea locului, câte 1,2 m; un palet început e un
+    palet), **volumul** (85% din cutia locației) și **greutatea** (doar unde e dată sarcina).
+    Ocuparea e cea mai plină dintre ele.
+  - Ce nu se știe nu oprește nimic: un produs fără fișă (sau fără o măsură) încape oriunde, ca
+    înainte.
+  - Depozitarea și mutarea refuză ce nu încape („Nu încape pe A-01-1: ar fi 3 paleți din 2. Mai
+    încap 20 BUC.”). Raftul e ținut pe loc de pas, deci două depozitări deodată nu-l umplu peste
+    ce ia.
+  - Harta din Locații arată ocuparea pe fiecare locație (procentul și o bară; „Plină”, „Peste
+    capacitate”), iar fereastra raftului, măsurile. În 3D, o locație plină pe jumătate are
+    jumătate din colete sau cutia mai joasă.
+- **Produse** (`/warehouse/products`, „Produse” pe pagina Stoc; logica în
+  `Logistics.Domain.Warehouse.Products`): fișa fiecărui produs (laturile unei bucăți în mm,
+  greutatea în kg, câte bucăți intră pe un palet), pentru cele din stoc și cele importate.
+  - O completează oricine lucrează în depozit, din „Fișa” (o celulă goală: nu se știe) sau din
+    **CSV**: „Exportă CSV” dă toate produsele (cu „;” și virgula zecimală, pentru Excel), iar
+    „Importă CSV” le ia înapoi, toate sau niciunul. Antetul:
+    `cod;denumire;um;lungime_mm;latime_mm;inaltime_mm;greutate_kg;buc_pe_palet` (coloanele în
+    orice ordine; trebuie doar „cod”); o celulă goală lasă ce era. Așa vin și din ERP.
+  - „Doar fără măsuri” arată ce mai e de completat. Fiecare salvare și fiecare import intră în
+    istoric.
 - **Mutarea între rafturi** („Mută” la fiecare produs, în fereastra raftului din Locații și în
   panoul din 3D; `POST /api/stock/relocate`): o cantitate dintr-un produs de pe un raft pe altul,
   cu raftul sugerat după aceleași reguli ca la depozitare (`GET /api/stock/suggest`, fără raftul
@@ -475,10 +504,12 @@ pentru Comenzi).
 - **De rezolvat:** listele cu lipsuri care se pot completa acum din stoc, comenzile fără stoc
   destul, listele neculese de peste 3 ore, marfa care stă în recepție de peste 2 ore, comenzile
   fără listă de culegere, marfa de pe un rând exclusiv al altei clase (pusă înainte ca rândul să
-  fie al clasei; duce la ea în Locații 3D) și locațiile blocate.
+  fie al clasei; duce la ea în Locații 3D), locațiile cu mai mult decât încape (după o fișă sau o
+  sarcină schimbată) și locațiile blocate.
 - **Configurația depozitului** (`/warehouse/layout`, „Configurație”; logica în
   `Logistics.Domain.Warehouse.Layout`): hala (dimensiunile, stâlpii), rafturile (felul, rândul, coloanele cu lățimile lor,
-  nivelurile cu înălțimile lor, adâncimea, rotația, celulele fără locație), zonele de pe podea,
+  nivelurile cu înălțimile lor, adâncimea, rotația, celulele fără locație, sarcina pe locație,
+  pe rând sau pe nivel), zonele de pe podea,
   rampele (cu numerele de la Sosiri), echipamentele și **clasele de marfă** (nume, culoare,
   produsele după începutul codului sau după cod; un rând le preferă sau le primește doar pe ele).
   Măsurile sunt în mm; documentul are aceeași formă în server (`WarehouseLayout`) și în desen

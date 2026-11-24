@@ -12,7 +12,7 @@ namespace Logistics.Web.Warehouse;
 /// {
 ///   layout:    configurația (forma din Assets/three/warehouse/layout.js),
 ///   version:   versiunea publicată, sau null: configurația de pornire, din locațiile de acum,
-///   locations: { "A-01-1": { blocked: motiv | null, class: id | null, stock: [{ code, name, quantity, amount, unit }] } },
+///   locations: { "A-01-1": { blocked: motiv | null, class: id | null, fill: ocuparea (1 = plină) | null, fillText, stock: [{ code, name, quantity, amount, unit }] } },
 ///   outside:   locațiile de raft care nu sunt pe plan,
 ///   areas:     { receiving: produse în recepție, dispatch: produse la expediere },
 ///   matches:   codurile găsite de căutare, sau null fără căutare,
@@ -34,7 +34,8 @@ public static class LocationsScene
         IReadOnlyList<Location> locations,
         IReadOnlyList<StockItem> stock,
         IReadOnlyList<Location>? matches,
-        IReadOnlyDictionary<string, int>? activity = null)
+        IReadOnlyDictionary<string, int>? activity = null,
+        IReadOnlyDictionary<string, LocationFill>? fills = null)
     {
         var byLocation = stock.ToLookup(item => item.Location, StringComparer.Ordinal);
         var rows = layout.Racks.ToDictionary(rack => rack.Row, StringComparer.Ordinal);
@@ -50,10 +51,13 @@ public static class LocationsScene
             }
             var productClass = items.Select(item => layout.StorageClasses.FirstOrDefault(c => c.Matches(item.ProductCode))).FirstOrDefault(c => c is not null);
             var rowClass = rows.TryGetValue(location.Row, out var rack) ? rack.ClassOf(location.Level) : null;
+            var fill = fills?.GetValueOrDefault(location.Code);
             entries[location.Code] = new JsonObject
             {
                 ["blocked"] = location.BlockedReason,
                 ["class"] = productClass?.Id ?? rowClass,
+                ["fill"] = fill?.Ratio is { } ratio ? Math.Round(ratio, 3) : null,
+                ["fillText"] = fill?.Describe(),
                 ["stock"] = new JsonArray([.. items.Select(item => (JsonNode)new JsonObject
                 {
                     ["code"] = item.ProductCode,

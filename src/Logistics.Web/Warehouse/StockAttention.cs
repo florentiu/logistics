@@ -8,7 +8,8 @@ namespace Logistics.Web.Warehouse;
 /// Ce e de rezolvat în depozit: listele cu lipsuri care se pot completa acum din stoc, comenzile
 /// care nu au stoc destul, listele de culegere rămase nefăcute, marfa care stă în zona de
 /// recepție de prea mult timp (ocupă spațiul de la rampe și nu se poate culege), comenzile fără
-/// listă, marfa de pe rânduri exclusive ale altei clase de marfă și locațiile blocate.
+/// listă, marfa de pe rânduri exclusive ale altei clase de marfă, locațiile cu mai mult decât
+/// încape în ele și locațiile blocate.
 /// </summary>
 public sealed class StockAttention(
     WarehouseService service,
@@ -106,6 +107,23 @@ public sealed class StockAttention(
                     ? $"Raftul {first.Location}: mută marfa pe un raft potrivit."
                     : $"{string.Join(", ", misplaced.Take(5).Select(i => $"{i.Location} ({i.ProductCode})"))}{(misplaced.Count > 5 ? " …" : "")}.",
                 misplaced.Count == 1 ? $"warehouse/locations?view=3d&q={Uri.EscapeDataString(first.Location)}" : "warehouse/locations?view=3d"));
+        }
+
+        // locații cu mai mult decât iau (o fișă de produs sau o sarcină schimbată după ce s-a pus marfa)
+        var over = (await service.FillAsync(cancellationToken).ConfigureAwait(false))
+            .Where(pair => pair.Value.IsOver)
+            .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+            .ToList();
+        if (over.Count > 0)
+        {
+            items.Add(new AttentionItem(
+                "warehouse.capacity",
+                Severity.Warning,
+                over.Count == 1 ? $"Pe {over[0].Key} e mai mult decât încape" : $"{over.Count} locații au mai mult decât încape",
+                over.Count == 1
+                    ? $"Ar fi {over[0].Value.Worst()}: mută o parte pe alt raft."
+                    : $"{string.Join(", ", over.Take(5).Select(pair => $"{pair.Key} ({pair.Value.Percent}%)"))}{(over.Count > 5 ? " …" : "")}.",
+                over.Count == 1 ? $"warehouse/locations?view=3d&q={Uri.EscapeDataString(over[0].Key)}" : "warehouse/locations"));
         }
 
         var blocked = (await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false)).Where(l => l.IsBlocked).ToList();

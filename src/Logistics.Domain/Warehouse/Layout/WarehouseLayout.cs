@@ -173,6 +173,9 @@ public sealed record Rack
     /// <summary>Clasa de marfă a rândului (id din <see cref="WarehouseLayout.StorageClasses"/>); null = orice marfă.</summary>
     public string? StorageClass { get; init; }
 
+    /// <summary>Sarcina pe o locație (kg), cât duce o coloană pe un nivel; null = nu se știe (nu se verifică greutatea).</summary>
+    public int? MaxLoad { get; init; }
+
     /// <summary>Celulele fără locație.</summary>
     public IReadOnlyList<Cell> Skip { get; init; } = [];
 
@@ -198,13 +201,19 @@ public sealed record Rack
 
     /// <summary>Clasa de marfă a unui nivel (1, 2 …): a lui, dacă are, altfel a rândului.</summary>
     public string? ClassOf(int level) => level >= 1 && level <= Levels.Count ? Levels[level - 1].StorageClass ?? StorageClass : StorageClass;
+
+    /// <summary>Sarcina pe o locație de pe un nivel (kg): a nivelului, dacă are, altfel a rândului.</summary>
+    public int? LoadOf(int level) => level >= 1 && level <= Levels.Count ? Levels[level - 1].MaxLoad ?? MaxLoad : MaxLoad;
 }
 
 /// <summary>O coloană a raftului: lățimea dintre axele stâlpilor (mm).</summary>
 public sealed record Bay(int Width);
 
-/// <summary>Un nivel: înălțimea grinzii de la podea (mm) și, dacă e alta decât a rândului, clasa de marfă.</summary>
-public sealed record RackLevel(int Elevation, string? StorageClass = null);
+/// <summary>
+/// Un nivel: înălțimea grinzii de la podea (mm) și, dacă sunt altele decât ale rândului, clasa de
+/// marfă și sarcina pe o locație (kg).
+/// </summary>
+public sealed record RackLevel(int Elevation, string? StorageClass = null, int? MaxLoad = null);
 
 /// <summary>O celulă a raftului: coloana și nivelul (de la 1).</summary>
 public sealed record Cell(int Column, int Level);

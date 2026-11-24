@@ -9,14 +9,18 @@ import { actionModal, step } from "../app/action-modal.js";
 // încărcarea, direct. Locațiile în 3D (cu ?view=3d) le desenează app/locations-3d.js,
 // încărcat doar atunci (three.js e mare).
 
-// ce e într-un raft; cu `location`, fiecare produs are „Mută” (pe alt raft)
-function rackDetails(items, blocked, reason, location = null) {
-  const state = blocked ? "Blocată" : items.length ? "Ocupată" : "Liberă";
-  const tone = blocked ? "is-danger" : items.length ? "is-accent" : "";
+// ce e într-un raft; cu `location`, fiecare produs are „Mută” (pe alt raft); `fill`: ocuparea, pentru om,
+// și `ratio` (1 = plină)
+function rackDetails(items, blocked, reason, location = null, fill = "", ratio = null) {
+  const over = ratio != null && ratio > 1 + 1e-9;
+  const full = ratio != null && ratio >= 1 - 1e-9;
+  const state = blocked ? "Blocată" : over ? "Peste capacitate" : full ? "Plină" : items.length ? "Ocupată" : "Liberă";
+  const tone = blocked || over ? "is-danger" : full ? "is-warning" : items.length ? "is-accent" : "";
   const status = html`<p class="rack-status">
     <strong class="status-chip ${tone}"><span class="statusbar-dot" aria-hidden="true"></span>${state}</strong>
     ${reason ? html`<span>${reason}</span>` : ""}
-  </p>`;
+  </p>
+  ${fill ? html`<p class="rack-fill-text">${fill}</p>` : ""}`;
   if (items.length === 0) return html`${status}<p class="text-body-secondary">Niciun produs în raft.</p>`;
 
   const rows = items.map(({ code, name, quantity, amount, unit }) => html`<li class="quantity-line">
@@ -40,8 +44,8 @@ export function mount(root, page) {
   const modal = actionModal(els.modal, page, { scrollable: root.matches(".locations-page, .picking-page, .putaway-page") });
 
   // o locație: ce e în ea, motivul blocării și blocarea sau deblocarea (din hartă sau din 3D)
-  function openLocation({ code, blocked, reason = "", stock = [] }, from) {
-    const details = rackDetails(stock, blocked, reason, code);
+  function openLocation({ code, blocked, reason = "", stock = [], fill = "", ratio = null }, from) {
+    const details = rackDetails(stock, blocked, reason, code, fill, ratio);
     const editor = blocked ? "" : html`<div class="mt-3">
       <label class="form-label" for="rack-reason">Motivul blocării</label>
       <input type="text" class="form-control" id="rack-reason" name="reason" minlength="3" maxlength="120"
@@ -94,14 +98,16 @@ export function mount(root, page) {
       },
     });
     const form = els.modal;
-    api("GET", `api/stock/suggest?product=${encodeURIComponent(product)}&except=${encodeURIComponent(from)}`)
-      .then(({ location }) => {
+    api("GET", `api/stock/suggest?product=${encodeURIComponent(product)}&except=${encodeURIComponent(from)}&quantity=${encodeURIComponent(amount)}`)
+      .then(({ location, room }) => {
         const input = form.querySelector('input[name="to"]');
         const hint = form.querySelector('[data-ref="relocate-hint"]');
         if (!input || !hint) return;
         if (location && !input.value) input.value = location;
+        // nu încape tot: cât încape acolo
+        const fits = room != null && room < Number(amount) ? ` Acolo încap ${Number(room).toLocaleString("ro-RO", { maximumFractionDigits: 3 })} ${unit}.` : "";
         hint.textContent = location
-          ? `Raft sugerat: ${location} (după clasa de marfă și distanța de la recepție). Marfa își păstrează ora recepției.`
+          ? `Raft sugerat: ${location} (după clasa de marfă, loc și distanța de la recepție).${fits} Marfa își păstrează ora recepției.`
           : "Niciun raft liber potrivit: scrie raftul. Marfa își păstrează ora recepției.";
       })
       .catch(() => {
@@ -178,8 +184,14 @@ export function mount(root, page) {
       step(button, api("POST", `api/picks/${row.dataset.pick}/load`), `${row.dataset.order}: încărcată, a ieșit din depozit.`);
     },
     '[data-action="putaway"]': (button) => {
-      const { product, name, quantity, unit, suggested = "" } = button.closest("[data-product]").dataset;
+      const { product, name, quantity, unit, suggested = "", room = "" } = button.closest("[data-product]").dataset;
       const available = Number(quantity).toLocaleString("ro-RO", { maximumFractionDigits: 3 });
+      // pe raftul sugerat nu încape tot: cât încape (restul primește apoi alt raft)
+      const fits = room === "" ? null : Number(room);
+      const amount = fits != null && fits > 0 ? String(fits) : quantity;
+      const hint = suggested
+        ? `Raft sugerat: ${suggested}.${fits != null ? ` Acolo încap ${fits.toLocaleString("ro-RO", { maximumFractionDigits: 3 })} ${unit}; restul primește alt raft după ce depozitezi.` : ""}`
+        : "Alege un raft disponibil.";
       modal.open({
         title: `Depozitezi ${name}`,
         body: html`<p class="putaway-available">
@@ -195,10 +207,10 @@ export function mount(root, page) {
            <label class="quantity-field">
              <span>Cantitatea (${unit})</span>
              <input type="number" inputmode="decimal" class="form-control" name="quantity"
-                    value="${quantity}" min="0" max="${quantity}" step="any" required>
+                    value="${amount}" min="0" max="${quantity}" step="any" required>
            </label>
          </div>
-         <p class="form-text mb-0">${suggested ? `Raft sugerat: ${suggested}.` : "Alege un raft disponibil."}</p>`,
+         <p class="form-text mb-0">${hint}</p>`,
         submit: "Depozitează",
         from: button,
         onSubmit: (data) =>
@@ -210,8 +222,8 @@ export function mount(root, page) {
     },
     '[data-action="relocate"]': (button) => openRelocate(button.dataset, button),
     '[data-action="location"]': (button) => {
-      const { code, reason, stock } = button.dataset;
-      openLocation({ code, reason, blocked: button.dataset.blocked === "true", stock: JSON.parse(stock) }, button);
+      const { code, reason, stock, fill, ratio } = button.dataset;
+      openLocation({ code, reason, fill, ratio: ratio ? Number(ratio) : null, blocked: button.dataset.blocked === "true", stock: JSON.parse(stock) }, button);
     },
   }));
 }

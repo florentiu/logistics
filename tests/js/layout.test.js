@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { layoutSlots, loadPieces, normalizeLayout, rackFootprint } from "../../src/Logistics.Web/Assets/three/warehouse/layout.js";
 import { locationCount, structureIssues, validate } from "../../src/Logistics.Web/Assets/three/warehouse/rules.js";
 import {
-  addClass, freeRows, generateRows, move, pairRack, removeClass, retypeRack, rotateRack,
+  addClass, freeRows, generateRows, keepLevel, move, pairRack, removeClass, retypeRack, rotateRack,
 } from "../../src/Logistics.Web/Assets/three/warehouse/edit.js";
 import { RACK_TYPES, rackTypes } from "../../src/Logistics.Web/Assets/three/warehouse/rack-types.js";
 
@@ -118,6 +118,20 @@ test("în locație se vede ce încape după felul raftului", () => {
   assert.deepEqual(floor.map((p) => Math.round(p.z * 100) / 100 + 0), [-1.2, 0, 1.2]); // trei paleți pe adâncimea locului
   const [bundle] = loadPieces(slot("cantilever", 1.5, 1, 0.8));
   assert.deepEqual([+bundle.w.toFixed(2), +bundle.h.toFixed(2), +bundle.d.toFixed(2)], [1.46, 0.4, 0.76]);
+});
+
+test("sarcina pe locație: pe raft și pe nivel, în limite, păstrată când se schimbă nivelurile", () => {
+  const loaded = hall(rack("A", { maxLoad: 1_000, levels: [{ elevation: 150 }, { elevation: 1_650, maxLoad: 600 }] }));
+  assert.deepEqual(validate(loaded), []);
+  const wrong = hall(rack("A", { maxLoad: 0, levels: [{ elevation: 150, maxLoad: 200_000 }, { elevation: 1_650 }] }));
+  assert.deepEqual(messages(structureIssues(wrong)), [
+    ["racks[0].maxLoad", "Sarcina pe locație e între 1 și 100.000 kg."],
+    ["racks[0].levels[0]", "Sarcina pe locație e între 1 și 100.000 kg."],
+  ]);
+  assert.deepEqual(keepLevel({ elevation: 300 }, { elevation: 150, storageClass: "frig", maxLoad: 600 }), { elevation: 300, storageClass: "frig", maxLoad: 600 });
+  assert.deepEqual(keepLevel({ elevation: 300 }, undefined), { elevation: 300 });
+  // la alt fel de raft, nivelurile își păstrează sarcina
+  assert.equal(retypeRack(loaded, "rack-A", "shelf").racks[0].levels[1].maxLoad, 600);
 });
 
 test("un document neîntreg e refuzat fără să se strice regulile", () => {

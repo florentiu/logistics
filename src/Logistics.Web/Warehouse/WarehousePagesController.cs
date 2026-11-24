@@ -2,6 +2,7 @@ using Logistics.Domain.Inbound;
 using Logistics.Domain.Warehouse;
 using Logistics.Domain.Warehouse.Counts;
 using Logistics.Domain.Warehouse.Layout;
+using Logistics.Domain.Warehouse.Products;
 using Logistics.Web.Accounts;
 using Logistics.Web.Http;
 using Logistics.Web.Shell;
@@ -27,6 +28,28 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
         return View("~/Views/Warehouse/Index.cshtml", StockPage.Of(await warehouse.StockAsync(cancellationToken).ConfigureAwait(false), (q ?? "").Trim()));
     }
 
+    /// <summary>
+    /// Produsele și fișele lor (laturile, greutatea, bucățile pe palet), pentru capacitatea
+    /// locațiilor: <c>?q=</c> cod sau denumire, <c>?missing=1</c> doar cele fără măsuri.
+    /// </summary>
+    [HttpGet("warehouse/products")]
+    public async Task<IActionResult> ProductsAsync([FromServices] ProductService products, [FromQuery] string? q, [FromQuery] string? missing, CancellationToken cancellationToken)
+    {
+        ViewData["Title"] = "Produse";
+
+        return View("~/Views/Warehouse/Products.cshtml", ProductsPage.Of(await products.AllAsync(cancellationToken).ConfigureAwait(false), (q ?? "").Trim(), missing == "1"));
+    }
+
+    /// <summary>Toate produsele ca CSV (pentru Excel sau ERP), de completat și de importat înapoi.</summary>
+    [HttpGet("warehouse/products.csv")]
+    public async Task<IActionResult> ProductsCsvAsync([FromServices] ProductService products, CancellationToken cancellationToken)
+    {
+        var csv = ProductCsv.Write((await products.AllAsync(cancellationToken).ConfigureAwait(false)).Select(entry => entry.Sheet));
+
+        // cu BOM, ca Excel să citească diacriticele
+        return File(System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(csv)).ToArray(), "text/csv; charset=utf-8", "produse.csv");
+    }
+
     /// <summary>Ce așteaptă în recepție, filtrat după cod sau produs (<c>?q=</c>), cu raftul sugerat.</summary>
     [HttpGet("warehouse/putaway")]
     public async Task<IActionResult> PutawayAsync([FromServices] WarehouseService service, [FromQuery] string? q, CancellationToken cancellationToken)
@@ -37,13 +60,15 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
         IReadOnlyList<StockItem> shown = needle.Length == 0
             ? waiting
             : [.. waiting.Where(item => AppSearch.Normalize($"{item.ProductCode} {item.ProductName}").Contains(needle, StringComparison.Ordinal))];
-        var suggested = await service.SuggestAllAsync([.. shown.Select(item => item.ProductCode)], cancellationToken).ConfigureAwait(false);
-        var suggestions = suggested.ToDictionary(pair => pair.Key, pair => pair.Value?.Code);
+        // loc pentru toată cantitatea din recepție (sau, dacă nu încape nicăieri, cât mai mult)
+        var places = await service.PlaceAllAsync(
+            shown.GroupBy(item => item.ProductCode, StringComparer.Ordinal).ToDictionary(group => group.Key, group => (decimal?)group.Sum(item => item.Quantity), StringComparer.Ordinal),
+            cancellationToken).ConfigureAwait(false);
         IReadOnlyList<Location> racks = [.. (await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false)).Where(l => l.IsRack && !l.IsBlocked)];
 
         ViewData["Title"] = "Depozitare";
 
-        return View("~/Views/Warehouse/Putaway.cshtml", new PutawayPage(shown, suggestions, racks, waiting.Count, query));
+        return View("~/Views/Warehouse/Putaway.cshtml", new PutawayPage(shown, places, racks, waiting.Count, query));
     }
 
     /// <summary>Culegerea: comenzile fără listă, listele de cules și ce e cules și așteaptă încărcarea.</summary>
@@ -68,18 +93,19 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
     /// stocul pe el și rezultatele căutării scoase în evidență.
     /// </summary>
     [HttpGet("warehouse/locations")]
-    public async Task<IActionResult> LocationsAsync([FromServices] LayoutService layouts, [FromQuery] string? q, [FromQuery] string? view, CancellationToken cancellationToken)
+    public async Task<IActionResult> LocationsAsync([FromServices] LayoutService layouts, [FromServices] WarehouseService service, [FromQuery] string? q, [FromQuery] string? view, CancellationToken cancellationToken)
     {
         var locations = await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false);
         var stock = await warehouse.StockAsync(cancellationToken).ConfigureAwait(false);
         var published = await layouts.PublishedAsync(cancellationToken).ConfigureAwait(false);
-        var page = LocationsPage.Of(locations, stock, (q ?? "").Trim()).WithLayout(published?.Layout);
+        var fills = await service.FillAsync(cancellationToken).ConfigureAwait(false);
+        var page = LocationsPage.Of(locations, stock, (q ?? "").Trim()).WithLayout(published?.Layout, fills);
         if (view == "3d")
         {
             var layout = published?.Layout ?? await layouts.CurrentAsync(cancellationToken).ConfigureAwait(false);
             var now = clock.GetLocalNow();
             var activity = await warehouse.PicksFromAsync(now.AddDays(-LocationsScene.ActivityDays), now, cancellationToken).ConfigureAwait(false);
-            page = page.In3d(layout, published?.Number, locations, stock, activity);
+            page = page.In3d(layout, published?.Number, locations, stock, activity, fills);
         }
 
         ViewData["Title"] = "Locații";

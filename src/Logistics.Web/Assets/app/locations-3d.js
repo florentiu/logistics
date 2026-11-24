@@ -61,7 +61,7 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
   const occupied = [];
   const blocked = [];
   for (const [code, location] of Object.entries(scene.locations)) {
-    if (location.stock.length > 0) occupied.push({ code, color: classes.get(location.class)?.color });
+    if (location.stock.length > 0) occupied.push({ code, color: classes.get(location.class)?.color, fill: location.fill ?? null });
     if (location.blocked) blocked.push(code);
   }
   const offPlan = new Set([...view.setStock({ occupied, blocked }), ...scene.outside]);
@@ -145,7 +145,7 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
       ${rack && rack.type !== "pallet" ? html`<p class="locations-class">${rackTypeOf(rack).label}</p>` : ""}
       ${own ? html`<p class="locations-class"><span class="locations-swatch" style="--swatch: ${own.color}" aria-hidden="true"></span>Rând pentru ${own.name}${own.mode === "exclusive" ? " (doar ea)" : ""}</p>` : ""}
       ${goods && goods !== own && data.stock.length ? html`<p class="locations-class text-danger"><span class="locations-swatch" style="--swatch: ${goods.color}" aria-hidden="true"></span>Marfă ${goods.name}</p>` : ""}
-      ${details(data.stock, Boolean(data.blocked), data.blocked ?? "", code)}
+      ${details(data.stock, Boolean(data.blocked), data.blocked ?? "", code, data.fillText ?? "", data.fill ?? null)}
       <div class="locations-actions">
         <button type="button" class="btn btn-sm btn-primary" data-action="open-location" aria-haspopup="dialog">${data.blocked ? "Deblochează raftul" : "Blochează raftul"}</button>
         <a class="btn btn-sm btn-outline-secondary" href="${url(`warehouse/labels?codes=${encodeURIComponent(code)}&format=roll`)}" target="_blank">Etichetă</a>
@@ -187,7 +187,7 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
     "[data-select]": (button) => choose(button.dataset.select, { focus: true }),
     '[data-action="open-location"]': (button) => {
       const data = entry(selected);
-      openLocation({ code: selected, blocked: Boolean(data.blocked), reason: data.blocked ?? "", stock: data.stock }, button);
+      openLocation({ code: selected, blocked: Boolean(data.blocked), reason: data.blocked ?? "", stock: data.stock, fill: data.fillText ?? "", ratio: data.fill ?? null }, button);
     },
     '[data-action="deselect"]': () => choose(null),
   }));

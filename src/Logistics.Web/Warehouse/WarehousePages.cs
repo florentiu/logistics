@@ -4,6 +4,7 @@ using Logistics.Domain.Orders;
 using Logistics.Domain.Warehouse;
 using Logistics.Domain.Warehouse.Counts;
 using Logistics.Domain.Warehouse.Layout;
+using Logistics.Domain.Warehouse.Products;
 using Logistics.Web.Search;
 
 namespace Logistics.Web.Warehouse;
@@ -55,11 +56,41 @@ public sealed record StockPage(IReadOnlyList<StockProduct> Products, int Total, 
 
 /// <summary>Pagina Depozitare: ce așteaptă în recepție, raftul sugerat și rafturile în care se poate pune.</summary>
 /// <param name="Items">Ce așteaptă în zona de recepție, cel mai vechi întâi.</param>
-/// <param name="Suggestions">Cod produs → raftul sugerat (null: niciun loc).</param>
+/// <param name="Places">Cod produs → raftul sugerat și cât încape pe el (null: niciun loc).</param>
 /// <param name="Racks">Rafturile neblocate.</param>
 /// <param name="Total">Numărul de produse de depozitat înainte de filtrare.</param>
 /// <param name="Query">Căutare după cod sau denumire.</param>
-public sealed record PutawayPage(IReadOnlyList<StockItem> Items, IReadOnlyDictionary<string, string?> Suggestions, IReadOnlyList<Location> Racks, int Total, string Query);
+public sealed record PutawayPage(IReadOnlyList<StockItem> Items, IReadOnlyDictionary<string, Placement?> Places, IReadOnlyList<Location> Racks, int Total, string Query)
+{
+    /// <summary>Raftul sugerat pentru un produs și cât încape pe el, dacă nu încape tot (null: încape tot sau nu se știe).</summary>
+    public (string? Code, decimal? Room) PlaceOf(StockItem item) => Places.GetValueOrDefault(item.ProductCode) is { } place
+        ? (place.Location.Code, place.Room is { } room && room < item.Quantity ? room : null)
+        : (null, null);
+}
+
+/// <summary>
+/// Pagina Produse: fișele (și produsele din stoc fără fișă), filtrate după cod sau denumire și,
+/// dacă se cere, doar cele fără măsuri. Se arată cel mult <see cref="Shown"/>.
+/// </summary>
+public sealed record ProductsPage(IReadOnlyList<ProductEntry> Products, int Total, int Found, int Missing, string Query, bool OnlyMissing)
+{
+    public const int Shown = 500;
+
+    public static ProductsPage Of(IReadOnlyList<ProductEntry> all, string query, bool onlyMissing)
+    {
+        var needle = AppSearch.Normalize(query);
+        List<ProductEntry> found =
+        [
+            .. all.Where(entry => (!onlyMissing || !entry.Sheet.IsUseful)
+                && (needle.Length == 0 || AppSearch.Normalize($"{entry.Sheet.Code} {entry.Sheet.Name}").Contains(needle, StringComparison.Ordinal))),
+        ];
+
+        return new ProductsPage([.. found.Take(Shown)], all.Count, found.Count, all.Count(entry => !entry.Sheet.IsUseful), query, onlyMissing);
+    }
+
+    /// <summary>Fișa ca JSON, pentru fereastra de editare.</summary>
+    public static string Json(ProductSheet sheet) => ProductsApiController.Json(sheet).ToJsonString();
+}
 
 /// <summary>Pagina Culegere.</summary>
 /// <param name="Pending">Comenzile recente fără listă de culegere.</param>
@@ -180,7 +211,7 @@ public sealed record CountSheetPage(StockCount Count, string Json);
 /// <summary>Pagina Configurație: dacă omul o poate schimba și starea editorului (<see cref="LayoutJson.StateAsync"/>), ca JSON.</summary>
 public sealed record LayoutPage(bool CanEdit, string State);
 
-public sealed record RackCell(Location Location, IReadOnlyList<StockItem> Stock, StockItem? Preview);
+public sealed record RackCell(Location Location, IReadOnlyList<StockItem> Stock, StockItem? Preview, LocationFill? Fill = null);
 
 /// <summary>Pagina Locații: rafturile pe rânduri, ce e în fiecare, câte sunt blocate și ce se potrivește cu căutarea.</summary>
 public sealed class LocationsPage
@@ -217,6 +248,12 @@ public sealed class LocationsPage
     /// <summary>Rafturile din configurația publicată, după rând (felul lor, pe hartă); gol fără configurație.</summary>
     public IReadOnlyDictionary<string, Rack> Racks { get; private init; } = new Dictionary<string, Rack>();
 
+    /// <summary>Cât e ocupată fiecare locație cu marfă (după fișele produselor și configurația publicată).</summary>
+    public IReadOnlyDictionary<string, LocationFill> Fills { get; private init; } = new Dictionary<string, LocationFill>();
+
+    /// <summary>Câte locații sunt pline sau peste ce iau.</summary>
+    public int Full => Fills.Values.Count(fill => fill.IsFull);
+
     public Rack? RackOf(string row) => Racks.GetValueOrDefault(row);
 
     public static LocationsPage Of(IReadOnlyList<Location> locations, IReadOnlyList<StockItem> stock, string query)
@@ -245,17 +282,20 @@ public sealed class LocationsPage
     }
 
     /// <summary>Aceeași pagină, cu rafturile din configurația publicată (felul fiecărui rând).</summary>
-    public LocationsPage WithLayout(WarehouseLayout? layout) => layout is null ? this : new(Rows, [], stock, Blocked, Query)
+    public LocationsPage WithLayout(WarehouseLayout? layout, IReadOnlyDictionary<string, LocationFill>? fills = null) => layout is null ? this : new(Rows, [], stock, Blocked, Query)
     {
         Results = Results,
         Racks = layout.Racks.GroupBy(rack => rack.Row, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal),
+        Fills = fills ?? new Dictionary<string, LocationFill>(),
     };
 
     /// <summary>Aceeași pagină, în 3D: configurația depozitului, cu stocul și rezultatele căutării pe ea.</summary>
-    public LocationsPage In3d(WarehouseLayout layout, int? version, IReadOnlyList<Location> locations, IReadOnlyList<StockItem> stock, IReadOnlyDictionary<string, int> activity) => new(Rows, [], this.stock, Blocked, Query)
+    public LocationsPage In3d(WarehouseLayout layout, int? version, IReadOnlyList<Location> locations, IReadOnlyList<StockItem> stock, IReadOnlyDictionary<string, int> activity, IReadOnlyDictionary<string, LocationFill>? fills = null) => new(Rows, [], this.stock, Blocked, Query)
     {
         Results = this.Results,
-        Scene = LocationsScene.Json(layout, version, locations, stock, IsSearching ? this.Results : null, activity),
+        Racks = Racks,
+        Fills = Fills,
+        Scene = LocationsScene.Json(layout, version, locations, stock, IsSearching ? this.Results : null, activity, fills),
     };
 
     public RackCell CellFor(Location location)
@@ -266,7 +306,7 @@ public sealed class LocationsPage
         }
 
         var preview = IsSearching ? items.Find(MatchesProduct) : null;
-        return new RackCell(location, items, preview ?? items[0]);
+        return new RackCell(location, items, preview ?? items[0], Fills.GetValueOrDefault(location.Code));
     }
 
     private bool Matches(Location location) =>

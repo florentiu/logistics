@@ -23,7 +23,7 @@ public sealed class LocationLabelsTest : IAsyncLifetime
     {
         var clock = TestClock.At(Now.DateTime);
         var user = new FixedUser(new Actor(9, "Ana Test"));
-        var stock = new WarehouseService(warehouse, layouts, new InMemoryPicks(), new InMemoryUnitOfWork(), new HistoryLog(new InMemoryHistory(), clock, user), clock, user);
+        var stock = new WarehouseService(warehouse, layouts, new InMemoryProducts(), new InMemoryPicks(), new InMemoryUnitOfWork(), new HistoryLog(new InMemoryHistory(), clock, user), clock, user);
         labels = new LocationLabels(warehouse, stock);
     }
 

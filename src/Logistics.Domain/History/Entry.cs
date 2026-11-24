@@ -45,6 +45,8 @@ public sealed partial record Entry(DateTimeOffset At, Actor Actor, HistoryAction
         HistoryAction.CountStarted => Count("locations", "raft", "rafturi") + (Field("blind") is { ValueKind: JsonValueKind.True } ? " · numărătoare oarbă" : ""),
         HistoryAction.CountClosed => $"{Count("locations", "raft", "rafturi")} · {Count("adjusted", "ajustare", "ajustări")}",
         HistoryAction.CountCancelled => Count("locations", "raft", "rafturi"),
+        HistoryAction.ProductUpdated => $"{Text("name")}: {Text("summary")}",
+        HistoryAction.ProductsImported => $"{Count("count", "fișă", "fișe")} · {Count("added", "produs nou", "produse noi")}",
         HistoryAction.LayoutPublished => $"{Count("locations", "locație", "locații")} · {Count("added", "nouă", "noi")}, {Count("removed", "scoasă", "scoase")}",
         _ => throw new ArgumentOutOfRangeException(nameof(Action), Action, null),
     };

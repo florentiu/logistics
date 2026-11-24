@@ -379,9 +379,10 @@
   gap: 0.375rem;
 }
 
+// un nivel: înălțimea, clasa și sarcina, pe un rând
 .layout-level {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
   gap: 0.5rem;
 }
 

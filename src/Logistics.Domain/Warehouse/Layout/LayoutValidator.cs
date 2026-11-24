@@ -80,6 +80,8 @@ public sealed partial class LayoutValidator : AbstractValidator<WarehouseLayout>
                 rack.RuleFor(r => r.Levels.Count).InclusiveBetween(1, 30).OverridePropertyName("Levels").WithMessage("Raftul are între 1 și 30 de niveluri.");
                 rack.RuleFor(r => r.Levels).Must((r, levels) => Rising(levels, r.Height))
                     .WithMessage("Nivelurile urcă de jos în sus și rămân sub capătul stâlpilor.");
+                rack.RuleFor(r => r.MaxLoad).InclusiveBetween(1, 100_000).When(r => r.MaxLoad is not null).WithMessage("Sarcina pe locație e între 1 și 100.000 kg.");
+                rack.RuleForEach(r => r.Levels).Must(level => level.MaxLoad is null or (>= 1 and <= 100_000)).WithMessage("Sarcina pe locație e între 1 și 100.000 kg.");
                 rack.RuleForEach(r => r.Skip).Must((r, cell) => cell.Column >= 1 && cell.Column <= r.Bays.Count && cell.Level >= 1 && cell.Level <= r.Levels.Count)
                     .WithMessage("O celulă sărită nu e în raft.");
                 rack.RuleFor(r => r).Must(r => Location.Rack(r.Row, r.Bays.Count, r.Levels.Count).Code.Length <= 20).OverridePropertyName("Row")

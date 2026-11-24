@@ -4,8 +4,11 @@
 @{
     var location = Model.Location;
     var occupied = Model.Stock.Count > 0;
-    var state = location.IsBlocked ? "Blocată" : occupied ? "Ocupată" : "Liberă";
-    var tone = location.IsBlocked ? "is-danger" : occupied ? "is-accent" : "";
+    var fill = Model.Fill;
+    // plină (sau peste ce ia) după fișele produselor și spațiul locației
+    var state = location.IsBlocked ? "Blocată" : fill?.IsOver == true ? "Peste capacitate" : fill?.IsFull == true ? "Plină" : occupied ? "Ocupată" : "Liberă";
+    var tone = location.IsBlocked || fill?.IsOver == true ? "is-danger" : fill?.IsFull == true ? "is-warning" : occupied ? "is-accent" : "";
+    var percent = fill?.Percent;
     var stock = JsonSerializer.Serialize(Model.Stock.Select(entry => new
     {
         code = entry.ProductCode,
@@ -17,12 +20,16 @@
 }
 <button type="button" class="@Css.Classes("rack-cell", ("is-used", occupied), ("is-blocked", location.IsBlocked))"
         data-action="location" data-code="@location.Code" data-blocked="@(location.IsBlocked ? "true" : "false")"
-        data-reason="@(location.BlockedReason ?? "")" data-stock="@stock"
+        data-reason="@(location.BlockedReason ?? "")" data-stock="@stock" data-fill="@(fill?.Describe() ?? "")" data-ratio="@(fill?.Ratio is { } ratio ? ratio.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) : "")"
         aria-haspopup="dialog" aria-label="@($"Detalii raft {location.Code}, {state.ToLowerInvariant()}")">
   <span class="rack-cell-head">
     <span class="mono rack-code">@location.Code</span>
-    <span class="@Css.Classes("status-chip", (tone, tone.Length > 0))"><span class="statusbar-dot" aria-hidden="true"></span>@state</span>
+    <span class="@Css.Classes("status-chip", (tone, tone.Length > 0))"><span class="statusbar-dot" aria-hidden="true"></span>@state@(percent is { } p && !location.IsBlocked ? $" · {p}%" : "")</span>
   </span>
+  @if (percent is { } shown)
+  {
+    <span class="@Css.Classes("rack-fill", ("is-full", fill!.IsFull), ("is-over", fill.IsOver))" style="--fill: @(Math.Min(100, shown))%" aria-hidden="true"></span>
+  }
   @if (location.IsBlocked)
   {
     <span class="rack-what text-danger">@location.BlockedReason</span>

@@ -50,6 +50,17 @@ function edgesFor(matrices, material) {
   return new THREE.LineSegments(geometry, material);
 }
 
+/**
+ * Cât din locație se vede plin, după ocupare (1 = plină; null: nu se știe, se vede plină): din
+ * mai multe piese (colete, paleți la sol), atâtea câte sunt ocupate; dintr-una, mai joasă.
+ */
+function filled(pieces, fill) {
+  if (fill == null) return pieces;
+  const ratio = Math.min(1, Math.max(0, fill));
+  if (pieces.length > 1) return pieces.slice(0, Math.max(1, Math.ceil(pieces.length * ratio - 1e-9)));
+  return pieces.map((piece) => ({ ...piece, h: piece.h * Math.max(0.15, ratio) }));
+}
+
 function instanced(material, count, { shadows = true } = {}) {
   const mesh = new THREE.InstancedMesh(unit, material, count);
   mesh.castShadow = shadows && !material.transparent;
@@ -91,7 +102,7 @@ export function createStockLayer() {
 
   /** Cutiile unui set (normal sau estompat): corpul, banda, etichetele și dungile colorate. */
   function cartons(items, look) {
-    const pieces = items.flatMap(({ slot, color }) => loadPieces(slot).map((piece) => ({ slot, color, piece })));
+    const pieces = items.flatMap(({ slot, color, fill }) => filled(loadPieces(slot), fill).map((piece) => ({ slot, color, piece })));
     if (pieces.length === 0) return;
     const body = instanced(look.body, pieces.length);
     const tape = instanced(look.tape, pieces.length, { shadows: false });
@@ -146,7 +157,7 @@ export function createStockLayer() {
   return {
     group,
     /**
-     * @param {{ slot: object, color?: number }[]} occupied locațiile cu marfă și culoarea clasei ei
+     * @param {{ slot: object, color?: number, fill?: number | null }[]} occupied locațiile cu marfă, culoarea clasei ei și ocuparea (1 = plină)
      * @param {object[]} blocked locațiile blocate
      * @param {Set<string> | null} [filter] codurile care rămân pline; celelalte se estompează
      */

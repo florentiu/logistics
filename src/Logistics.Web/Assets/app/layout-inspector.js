@@ -3,7 +3,7 @@ import { count, url } from "./format.js";
 import { locationCode } from "../three/warehouse/layout.js";
 import { aisleOf, locationCount, zoneKinds } from "../three/warehouse/rules.js";
 import {
-  baysOf, levelsOf, numberingFor, retypeRack, rotateRack, updateDock, updateEquipment, updateRack, updateZone,
+  baysOf, keepLevel, levelsOf, numberingFor, retypeRack, rotateRack, updateDock, updateEquipment, updateRack, updateZone,
 } from "../three/warehouse/edit.js";
 import { RACK_TYPES, heightFor, rackTypeOf, rackTypes } from "../three/warehouse/rack-types.js";
 
@@ -51,6 +51,14 @@ function whole(label, field, value, { min = 1, max = 999 } = {}) {
   return html`<label class="layout-field">
     <span>${label}</span>
     <input type="number" class="form-control form-control-sm" data-field="${field}" value="${value}" min="${min}" max="${max}" step="1" inputmode="numeric">
+  </label>`;
+}
+
+// sarcina pe locație, în kg (gol: nu se știe, sau ca rândul)
+function kilograms(label, field, value, placeholder) {
+  return html`<label class="layout-field">
+    <span>${label}</span>
+    <span class="layout-input"><input type="number" class="form-control form-control-sm" data-field="${field}" value="${value ?? ""}" min="1" max="100000" step="1" inputmode="numeric" placeholder="${placeholder}"><span class="layout-unit">kg</span></span>
   </label>`;
 }
 
@@ -108,6 +116,7 @@ function rackForm(layout, rack) {
       ${whole(label.levels, "levels", rack.levels.length, { max: floor ? 8 : 30 })}
       ${number(label.pitch, "pitch", pitch, { hint: pitch == null ? "Diferit: vezi mai jos." : "" })}
       ${label.firstLevel ? number(label.firstLevel, "firstLevel", elevations[0] ?? 0) : ""}
+      ${kilograms("Sarcina pe locație", "maxLoad", rack.maxLoad, "Nu se știe")}
     </div>
     <p class="layout-note">${type.note}</p>
     <details class="layout-details">
@@ -119,6 +128,7 @@ function rackForm(layout, rack) {
       <div class="layout-list">${rack.levels.map((level, i) => html`<div class="layout-level">
         ${number(`Nivelul ${i + 1}`, `level.${i}`, level.elevation)}
         ${select("Clasa", `levelClass.${i}`, level.storageClass ?? "", classOptions(layout, "Ca rândul"))}
+        ${kilograms("Sarcina", `levelLoad.${i}`, level.maxLoad, "Ca rândul")}
       </div>`)}</div>
     </details>
     <details class="layout-details"${skip.size ? html` open` : ""}>
@@ -260,6 +270,13 @@ export function inspector({ layout, picked, issues, docks }) {
   };
 }
 
+// fără cheia dată, dacă `drop` (un nivel fără clasă sau sarcină proprie e „ca rândul”)
+function without(object, key, drop) {
+  if (!drop) return object;
+  const { [key]: _, ...rest } = object;
+  return rest;
+}
+
 /**
  * Documentul după ce omul a scris în câmpul `input` (data-field), pentru elementul ales; null dacă
  * valoarea nu e de folosit (gol, nu e număr).
@@ -294,6 +311,11 @@ export function fieldChange(layout, picked, input) {
     const set = (change) => updateRack(layout, item.id, () => change);
     switch (field) {
       case "type": return retypeRack(layout, item.id, input.value);
+      case "maxLoad": {
+        if (input.value === "") return set({ maxLoad: null });
+        const kg = intOf(input);
+        return kg === null ? null : set({ maxLoad: kg });
+      }
       case "row": return set({ row: input.value.trim().toUpperCase() });
       case "storageClass": return set({ storageClass: input.value || null });
       case "rotation": return rotateRack(layout, item.id, Number(input.value) - item.rotation);
@@ -315,7 +337,7 @@ export function fieldChange(layout, picked, input) {
         const first = item.type === "floor" ? 0 : field === "firstLevel" ? mmOf(input) : elevations[0] ?? 150;
         const pitch = field === "pitch" ? mmOf(input) : (elevations.length > 1 ? elevations[1] - elevations[0] : rackTypeOf(item).preset.pitch);
         if (n === null || n < 1 || first === null || pitch === null) return null;
-        const levels = levelsOf(n, first, pitch).map((level, i) => (item.levels[i]?.storageClass ? { ...level, storageClass: item.levels[i].storageClass } : level));
+        const levels = levelsOf(n, first, pitch).map((level, i) => keepLevel(level, item.levels[i]));
         // stâlpii (stiva) cresc dacă nivelurile trec de ei; la sol, stiva e cât paleții
         const top = heightFor(item.type, levels, pitch);
         return set({ levels, height: item.type === "floor" ? top : Math.max(item.height, top) });
@@ -332,7 +354,12 @@ export function fieldChange(layout, picked, input) {
           return elevation === null ? null : set({ levels: item.levels.map((level, j) => (j === i ? { ...level, elevation } : level)) });
         }
         if (name === "levelClass") {
-          return set({ levels: item.levels.map((level, j) => (j === i ? (input.value ? { ...level, storageClass: input.value } : { elevation: level.elevation }) : level)) });
+          return set({ levels: item.levels.map((level, j) => (j === i ? without({ ...level, storageClass: input.value }, "storageClass", !input.value) : level)) });
+        }
+        if (name === "levelLoad") {
+          const kg = input.value === "" ? null : intOf(input);
+          if (input.value !== "" && kg === null) return null;
+          return set({ levels: item.levels.map((level, j) => (j === i ? without({ ...level, maxLoad: kg }, "maxLoad", kg === null) : level)) });
         }
         const value = mmOf(input);
         return value === null ? null : set({ [field]: value });

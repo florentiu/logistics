@@ -27,7 +27,7 @@ public sealed class LayoutPlanTest : IAsyncLifetime
     {
         var clock = TestClock.At(Now.DateTime);
         var user = new FixedUser(new Actor(9, "Ana Test"));
-        service = new WarehouseService(warehouse, layouts, new InMemoryPicks(), new InMemoryUnitOfWork(), new HistoryLog(new InMemoryHistory(), clock, user), clock, user);
+        service = new WarehouseService(warehouse, layouts, new InMemoryProducts(), new InMemoryPicks(), new InMemoryUnitOfWork(), new HistoryLog(new InMemoryHistory(), clock, user), clock, user);
     }
 
     public async ValueTask InitializeAsync()

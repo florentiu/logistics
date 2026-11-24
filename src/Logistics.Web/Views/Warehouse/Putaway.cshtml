@@ -38,21 +38,23 @@
         <tbody>
           @foreach (var item in Model.Items)
           {
-            var suggested = Model.Suggestions.GetValueOrDefault(item.ProductCode);
+            var (suggested, room) = Model.PlaceOf(item);
             var since = item.Since.Format("dd.MM HH:mm");
             var quantity = $"{RomanianFormat.Quantity(item.Quantity)} {item.Unit}";
-            <tr data-product="@item.ProductCode" data-name="@item.ProductName" data-quantity="@(item.Quantity.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" data-unit="@item.Unit" data-suggested="@(suggested ?? "")">
+            // nu încape tot pe raftul sugerat: cât încape (restul primește alt raft)
+            var fits = room is { } r ? $" · încap {RomanianFormat.Quantity(r)} {item.Unit}" : "";
+            <tr data-product="@item.ProductCode" data-name="@item.ProductName" data-quantity="@(item.Quantity.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" data-unit="@item.Unit" data-suggested="@(suggested ?? "")" data-room="@(room?.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) ?? "")">
               <td>
                 <div class="quantity-product">
                   <strong>@item.ProductName</strong>
                   <span class="quantity-meta mono">@item.ProductCode</span>
                   <span class="quantity-meta d-sm-none">Disponibil <strong>@quantity</strong></span>
-                  <span class="quantity-meta d-sm-none">@(suggested is null ? "Niciun raft liber" : $"Raft sugerat {suggested}")</span>
+                  <span class="quantity-meta d-sm-none">@(suggested is null ? "Niciun raft liber" : $"Raft sugerat {suggested}{fits}")</span>
                   <span class="quantity-meta d-sm-none">În recepție de la @since</span>
                 </div>
               </td>
               <td class="num d-none d-sm-table-cell">@quantity</td>
-              <td class="mono d-none d-sm-table-cell">@(suggested ?? "— niciun raft liber")</td>
+              <td class="d-none d-sm-table-cell"><span class="mono">@(suggested ?? "— niciun raft liber")</span>@if (fits.Length > 0) { <span class="cell-muted small">@fits</span> }</td>
               <td class="mono d-none d-sm-table-cell">@since</td>
               <td class="list-row-actions">
                 <button type="button" class="btn btn-sm btn-outline-secondary" aria-label="@($"Depozitează {item.ProductName} ({item.ProductCode})")" data-action="putaway">Depozitează</button>

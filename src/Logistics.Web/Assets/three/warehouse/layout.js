@@ -22,7 +22,7 @@
  * @property {number} [purlinSpacing] distanța dintre panele, pe lățime (mm)
  *
  * @typedef {{ width: number }} Bay o coloană a raftului: lățimea dintre axele stâlpilor (mm)
- * @typedef {{ elevation: number, storageClass?: string }} Level un nivel: înălțimea grinzii de la podea (mm) și, dacă e alta, clasa lui
+ * @typedef {{ elevation: number, storageClass?: string, maxLoad?: number }} Level un nivel: înălțimea grinzii de la podea (mm) și, dacă sunt altele decât ale rândului, clasa lui și sarcina pe locație (kg)
  *
  * @typedef {object} Rack
  * @property {string} id
@@ -37,6 +37,7 @@
  * @property {Level[]} levels nivelurile, de jos în sus
  * @property {"forward"|"reverse"} [numbering] coloana 01 la începutul (forward) sau la capătul raftului
  * @property {string | null} [storageClass] clasa de marfă a rândului (id din storageClasses)
+ * @property {number | null} [maxLoad] sarcina pe o locație (kg); fără ea, greutatea nu se verifică
  * @property {{ column: number, level: number }[]} [skip] celulele fără locație (deasupra unei uși, lângă un stâlp)
  *
  * @typedef {object} Zone o zonă marcată pe podea

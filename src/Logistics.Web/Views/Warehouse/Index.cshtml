@@ -4,6 +4,9 @@
 @{
     var summary = $"{RomanianFormat.Count(Model.Products.Count)} din {RomanianFormat.Count(Model.Total)} produse";
 }
+@section TitleActions {
+  <a class="btn btn-sm btn-outline-secondary" href="@Url.Content("~/warehouse/products")" title="Laturile, greutatea și bucățile pe palet ale produselor: din ele se socotește cât încape pe o locație">Produse</a>
+}
 <div class="stock-page list-page" data-module="warehouse">
   <section class="list-panel app-card" aria-label="Lista produselor din stoc">
     <form method="get" action="@Url.Content("~/warehouse")" class="list-filters list-filters-inline" data-ref="filters" aria-label="Filtre pentru stoc">
