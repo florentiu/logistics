@@ -73,7 +73,10 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
     if (location.blocked) blocked.push(code);
   }
   const offPlan = new Set([...view.setStock({ occupied, blocked }), ...scene.outside]);
-  if (matches) view.setFilter(matches);
+  if (matches) {
+    view.setFilter(matches);
+    view.point(matches); // săgețile roșii deasupra rafturilor cu ce s-a găsit
+  }
   const { activity: showActivity, ...sceneLayers } = layers;
   view.setLayers(sceneLayers);
 

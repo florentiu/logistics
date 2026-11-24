@@ -15,6 +15,7 @@ import { labelPoint, nearbySlots } from "../../src/Logistics.Web/Assets/three/wa
 import { createHallShell, lampSpots, solidSpans, wallOpenings } from "../../src/Logistics.Web/Assets/three/warehouse/hall-shell.js";
 import { createKit } from "../../src/Logistics.Web/Assets/three/warehouse/kit.js";
 import { FORKLIFT, buildTimeline, floorGrid, planRoute, poseAt, stopTime } from "../../src/Logistics.Web/Assets/three/warehouse/route.js";
+import { arrowGeometry, pointerLift, pointerScale, pointerSpots } from "../../src/Logistics.Web/Assets/three/warehouse/pointers.js";
 import * as THREE from "three";
 
 const fixture = JSON.parse(readFileSync(new URL("../Support/fixtures/warehouse-layout.json", import.meta.url), "utf8"));
@@ -412,4 +413,31 @@ test("traseul în timp: pleacă de la expediere, ridică furcile la nivel, se î
   assert.equal(end.done, 2);
   assert.equal(end.loaded, true);
   assert.ok(Math.hypot(end.x - route.start.x, end.z - route.start.z) < 1e-6, "înapoi la expediere");
+});
+
+test("săgețile căutării: una deasupra fiecărei coloane găsite, plutind, fără să treacă de acoperiș", () => {
+  const layout = normalizeLayout(hall(rack("A", { height: 3_500 }), rack("B", { z: 5_000, rotation: 180, numbering: "forward" })));
+  const { byCode } = layoutSlots(layout);
+  // A-01-1 și A-01-2 sunt aceeași coloană: o săgeată; B-02-1 alta; X-99-9 nu e pe plan
+  const spots = pointerSpots(layout, byCode, ["A-01-1", "A-01-2", "B-02-1", "X-99-9"]);
+  assert.equal(spots.length, 2);
+  const a = byCode.get("A-01-1");
+  assert.deepEqual([spots[0].x, spots[0].z], [a.x, a.z]);
+  assert.ok(Math.abs(spots[0].y - (3.5 + 0.12)) < 1e-9, `deasupra raftului: ${spots[0].y}`);
+  assert.ok(Math.abs(spots[0].room - (8 - 0.3 - 3.62)) < 1e-9);
+  assert.deepEqual(pointerSpots(layout, byCode, null), []);
+
+  // vârful în jos, la y = 0; coada în sus
+  const geometry = arrowGeometry();
+  geometry.computeBoundingBox();
+  assert.ok(Math.abs(geometry.boundingBox.min.y) < 1e-6 && Math.abs(geometry.boundingBox.max.y - 0.82) < 1e-6);
+
+  // urcă și coboară încet (o dată la 2,6 s), între 0,25 și 0,57 m peste raft
+  const heights = Array.from({ length: 27 }, (_, i) => pointerLift(i * 0.1));
+  assert.ok(Math.abs(Math.min(...heights) - 0.25) < 0.01 && Math.abs(Math.max(...heights) - 0.57) < 0.01);
+  assert.ok(Math.abs(pointerLift(0) - pointerLift(2.6)) < 1e-9);
+  // de aproape, mărimea ei; de departe, mai mare (cel mult de 3 ori), dar sub acoperiș
+  assert.equal(pointerScale(5), 1);
+  assert.equal(pointerScale(200), 3);
+  assert.ok(Math.abs(pointerScale(200, 2.74) - 2) < 1e-9);
 });

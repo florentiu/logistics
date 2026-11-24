@@ -495,8 +495,10 @@ pentru Comenzi).
   stoc, motivul blocării și acțiunea de blocare sau deblocare.
   - **3D** (`?view=3d`, butonul „3D” de lângă căutare): depozitul desenat după configurația
     publicată (fără ea, cea de pornire), cu stocul pe locații (dunga în culoarea clasei mărfii) și
-    locațiile blocate în roșu. Căutarea lasă pline doar locațiile găsite; cu una singură, camera
-    merge la ea. Unghiuri (ansamblu, plan, rafturi, rampe) și straturi (hala, etichetele, ocuparea
+    locațiile blocate în roșu. Căutarea lasă pline doar locațiile găsite și pune deasupra fiecărei
+    coloane de raft cu ce s-a găsit o **săgeată roșie** care plutește (urcă și coboară încet, cu
+    umbra ei pe raft; de departe e mai mare, dar nu trece de acoperiș; `pointers.js`); cu o
+    singură locație găsită, camera merge la ea. Unghiuri (ansamblu, plan, rafturi, rampe) și straturi (hala, etichetele, ocuparea
     pe rânduri, activitatea: culegerile din ultimele 30 de zile pe rânduri, cu cele mai folosite
     rânduri în panou). Un clic pe raft îl alege: alături, unde e, clasa rândului, ce e în el și
     blocarea sau deblocarea, din aceeași fereastră ca harta; fără o locație aleasă, depozitul pe

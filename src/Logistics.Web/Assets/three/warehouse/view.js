@@ -14,6 +14,7 @@ import { createStockLayer } from "./stock.js";
 import { cameraPresets, createCameraRig } from "./camera.js";
 import { createWalk } from "./walk.js";
 import { createWalkLabels } from "./walk-labels.js";
+import { createPointers, pointerSpots } from "./pointers.js";
 
 // Scena unui depozit, din configurația lui (layout.js): hala, zonele, rafturile, rampele și
 // echipamentele, cu stocul pe locații deasupra. Pagina îi dă documentul (setLayout), stocul
@@ -88,6 +89,7 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
       } else {
         rig?.update(dt);
       }
+      pointers.update(dt, camera);
       if (walk && walk.active !== eyeLevel) atEyeLevel(walk.active);
       const inside = Boolean(walk?.active) && layers.structure;
       if (inside !== indoors) goIndoors(inside);
@@ -155,6 +157,15 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
   const selection = outlineBox(COLORS.selection);
   const hover = outlineBox(COLORS.hover, 0.85);
   scene.add(stock.group, selection, hover);
+
+  // săgețile roșii deasupra rafturilor cu ce s-a căutat (pointers.js)
+  const pointers = createPointers();
+  scene.add(pointers.mesh);
+  let pointed = [];
+
+  function placePointers() {
+    if (layout) pointers.set(pointerSpots(layout, byCode, pointed));
+  }
 
   // locațiile, ca volume invizibile: ținta clicurilor (instanceId = indexul din slots)
   let targets = null;
@@ -273,6 +284,7 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
     buildTargets();
     renderStock();
     if (selected && !byCode.has(selected)) select(null);
+    placePointers();
 
     fitLights(bounds);
     presets = cameraPresets(layout, camera);
@@ -466,6 +478,11 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
     setLayout,
     setStock,
     setFilter,
+    /** Săgeți roșii, plutind deasupra rafturilor locațiilor date (rezultatele căutării); null sau [] = niciuna. */
+    point(codes) {
+      pointed = codes ?? [];
+      placePointers();
+    },
     setHeat,
     showHeat,
     setLayers,
@@ -547,6 +564,7 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
       element.removeEventListener("pointerleave", onLeave);
       walk.dispose();
       walkLabels.dispose();
+      pointers.dispose();
       tickers.clear();
       rig.dispose();
       stock.dispose();
