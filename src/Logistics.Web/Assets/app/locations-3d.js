@@ -4,11 +4,14 @@ import { html, setHtml } from "./html.js";
 import { count, url } from "./format.js";
 import { toast } from "./toast.js";
 import { rackTypeOf } from "../three/warehouse/rack-types.js";
+import { mountPickSimulation, pickChooser } from "./pick-simulation.js";
+import { visit } from "../navigator.js";
 
 // Locațiile în 3D (Views/Warehouse/Locations.cshtml, cu ?view=3d): depozitul desenat după
 // configurația lui (Warehouse/LocationsScene), cu stocul pe locații și rezultatele căutării scoase
 // în evidență. Alături: locația aleasă (unde e, ce e în ea, blocarea, din aceeași fereastră ca harta)
-// sau, fără una aleasă, depozitul pe scurt (ocuparea, clasele de marfă, ce s-a găsit).
+// sau, fără una aleasă, depozitul pe scurt (ocuparea, clasele de marfă, ce s-a găsit). Cu ?pick=,
+// simularea culegerii unei liste (app/pick-simulation.js) ține locul depozitului în panou.
 // După o blocare pagina vine din nou de pe server: camera, straturile și locația aleasă rămân.
 
 let remembered = null; // { camera, selected, layers }, între încărcările paginii
@@ -54,6 +57,7 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
     const walk = view.walkState();
     if (view.walking) view.walk(false);
     remembered = { camera: view.cameraState(), selected, layers: { ...layers }, walk };
+    simulation?.dispose();
     view.dispose();
   });
 
@@ -85,6 +89,10 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
   const busiest = Math.max(0, ...picksByRack.values());
   const activityHeat = () => new Map(layout.racks.map((rack) => [rack.id, busiest ? (picksByRack.get(rack.id) ?? 0) / busiest : 0]));
   if (showActivity) view.showHeat(activityHeat());
+
+  // ---------- simularea culegerii (?pick=) ----------
+  const simulation = scene.pick ? mountPickSimulation({ view, scene, onRender: () => render() }) : null;
+  const simulate = (id) => visit(url(id ? `warehouse/locations?view=3d&pick=${encodeURIComponent(id)}` : "warehouse/locations?view=3d"));
 
   // ---------- plimbarea, la ochii unui om ----------
   const walkButton = root.querySelector('[data-action="walk"]');
@@ -189,6 +197,11 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
         ? `Configurația publicată, versiunea ${scene.version}.`
         : "Configurația de pornire, făcută din locațiile de acum (nepublicată încă)."}</p>
       ${offPlan.size ? html`<p class="locations-note text-danger">${count(offPlan.size, "locație nu e", "locații nu sunt")} pe plan: ${[...offPlan].slice(0, 8).join(", ")}${offPlan.size > 8 ? " …" : ""}</p>` : ""}
+      ${scene.picks ? html`<section class="locations-found">
+          <h3>Simulează culegerea</h3>
+          <p class="locations-note">Traseul stivuitorului pentru o listă de cules: pe unde merge, în ce ordine și cât durează.</p>
+          ${pickChooser(scene.picks)}
+        </section>` : ""}
       <p class="locations-hint">Alege o locație în desen: un clic pe raft.</p>`;
   }
 
@@ -207,13 +220,14 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
       <div class="locations-actions">
         <button type="button" class="btn btn-sm btn-primary" data-action="open-location" aria-haspopup="dialog">${data.blocked ? "Deblochează raftul" : "Blochează raftul"}</button>
         <a class="btn btn-sm btn-outline-secondary" href="${url(`warehouse/labels?codes=${encodeURIComponent(code)}&format=roll`)}" target="_blank">Etichetă</a>
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="deselect">Înapoi la depozit</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="deselect">${simulation ? "Înapoi la traseu" : "Înapoi la depozit"}</button>
       </div>`;
   }
 
   function render() {
-    els.inspectorTitle.textContent = selected ? `Raftul ${selected}` : "Depozitul";
-    setHtml(els.inspector, selected ? location(selected) : summary());
+    els.inspectorTitle.textContent = selected ? `Raftul ${selected}` : simulation ? simulation.title : "Depozitul";
+    setHtml(els.inspector, selected ? location(selected) : simulation ? simulation.panel() : summary());
+    if (!selected) simulation?.attach(els.inspector);
   }
 
   function choose(code, { focus = false } = {}) {
@@ -248,6 +262,7 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
       openLocation({ code: selected, blocked: Boolean(data.blocked), reason: data.blocked ?? "", stock: data.stock, fill: data.fillText ?? "", ratio: data.fill ?? null }, button);
     },
     '[data-action="deselect"]': () => choose(null),
+    "[data-sim]": (button) => simulation?.act(button, { close: () => simulate(null) }),
     '[data-action="walk"]': () => walking(!view.walking),
     '[data-action="help"]': () => help(els.help.hidden),
     '[data-action="fullscreen"]': () => {
@@ -255,6 +270,12 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
       else document.documentElement.requestFullscreen().catch(() => toast("Browserul n-a dat voie la ecran complet.", "warning"));
     },
   }));
+
+  // altă listă de simulat
+  root.addEventListener("change", (event) => {
+    const chooser = event.target.closest("[data-sim-pick]");
+    if (chooser?.value) simulate(chooser.value);
+  });
 
   // după o căutare cu un singur rezultat, direct la el (camera rămâne doar dacă e aceeași locație,
   // adică pagina a venit din nou după o blocare); altfel locația aleasă înainte

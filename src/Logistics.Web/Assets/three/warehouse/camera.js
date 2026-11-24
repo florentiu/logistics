@@ -52,7 +52,8 @@ export function cameraPresets(layout, camera) {
 
 export function createCameraRig({ camera, controls }) {
   const transition = { active: false, position: new THREE.Vector3(), target: new THREE.Vector3() };
-  const followed = { object: null, offset: new THREE.Vector3(6.5, 4.4, 7.2) };
+  const FOLLOW = { x: 6.5, y: 4.4, z: 7.2 }; // din spate și de sus, cât să se vadă un AGV pe culoar
+  const followed = { object: null, offset: new THREE.Vector3(FOLLOW.x, FOLLOW.y, FOLLOW.z) };
   const look = new THREE.Vector3();
   const eye = new THREE.Vector3();
 
@@ -80,9 +81,10 @@ export function createCameraRig({ camera, controls }) {
     focus(point, offset = new THREE.Vector3(5.2, 3.2, 5.5)) {
       this.moveTo({ target: point, position: point.clone().add(offset) });
     },
-    /** Urmărește un obiect din scenă (null = oprește). */
-    follow(object) {
+    /** Urmărește un obiect din scenă (null = oprește), privit din offset (m, față de el). */
+    follow(object, { offset = FOLLOW } = {}) {
       followed.object = object;
+      followed.offset.set(offset.x, offset.y, offset.z);
       transition.active = false;
     },
     get following() {

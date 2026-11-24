@@ -10,7 +10,8 @@ namespace Logistics.Domain.Warehouse;
 /// <remarks>
 /// <c>Version</c> e a câta salvare e lista (0: încă nesalvată). Pașii o păstrează; salvarea
 /// peste o versiune care nu mai e cea din bază (altcineva a schimbat lista între timp) e
-/// refuzată (<see cref="ChangedMeanwhile"/>).
+/// refuzată (<see cref="ChangedMeanwhile"/>). <c>Routed</c>: rândurile sunt în ordinea unui
+/// traseu ales (<see cref="Reorder"/>), nu în cea făcută din plan; o completare din stoc o uită.
 /// </remarks>
 public sealed record Pick(
     int? Id,
@@ -22,7 +23,8 @@ public sealed record Pick(
     DateTimeOffset? PickedAt = null,
     DateTimeOffset? LoadedAt = null,
     string Picker = "",
-    int Version = 0)
+    int Version = 0,
+    bool Routed = false)
 {
     public static Pick Prepare(string orderNumber, string client, IEnumerable<PickLine> lines, DateTimeOffset at)
     {
@@ -81,6 +83,24 @@ public sealed record Pick(
         }
 
         return new Pick(Id, OrderNumber, Client, Status, [.. lines], CreatedAt, Version: Version);
+    }
+
+    /// <summary>
+    /// Rândurile în ordinea unui traseu (simularea culegerii): pozițiile lor de acum, fiecare o dată.
+    /// Lista o păstrează până la cules (sau până la o completare din stoc, care aduce rânduri noi).
+    /// </summary>
+    public Pick Reorder(IReadOnlyList<int> order)
+    {
+        if (Status != PickStatus.Open)
+        {
+            throw new InvalidStockMoveException($"Comanda {OrderNumber} e „{Status.Title}”: ordinea culegerii nu se mai schimbă.");
+        }
+        if (order.Count != Lines.Count || order.Any(position => position < 0 || position >= Lines.Count) || order.Distinct().Count() != order.Count)
+        {
+            throw new InvalidStockMoveException($"Ordinea trebuie să cuprindă fiecare rând al listei o singură dată ({Lines.Count} rânduri).");
+        }
+
+        return this with { Lines = [.. order.Select(position => Lines[position])], Routed = true };
     }
 
     /// <summary>Marfa culeasă a plecat cu transportul.</summary>

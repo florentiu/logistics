@@ -518,9 +518,9 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
     },
     /** Sunt rampe (unghiul „dock” există)? */
     hasPerspective: (name) => Boolean(presets?.[name]),
-    /** Urmărește un obiect (un AGV); null = oprește. */
-    follow(object) {
-      rig.follow(object);
+    /** Urmărește un obiect (un AGV); null = oprește. offset: de unde e privit (m, față de el). */
+    follow(object, options) {
+      rig.follow(object, options);
     },
     get layout() {
       return layout;

@@ -1045,6 +1045,10 @@ namespace Logistics.Infrastructure.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("picker");
 
+                    b.Property<bool>("Routed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("routed");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)

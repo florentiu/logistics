@@ -1,0 +1,291 @@
+import * as THREE from "three";
+import { createKit, owned, release } from "./kit.js";
+import { createAgv } from "./agv.js";
+import { COLORS } from "./palette.js";
+import { buildTimeline, poseAt } from "./route.js";
+
+// Simularea culegerii în scena depozitului (view.js): traseul pe podea (o bandă cu săgeți în sensul
+// mersului), opririle numerotate, locația de la oprirea de acum încadrată și stivuitorul care
+// merge pe traseu, se întoarce spre raft și ridică furcile la nivelul locației. Pagina pornește,
+// oprește și grăbește timpul; onChange primește starea la fiecare cadru în care se schimbă ceva.
+//
+// const sim = createPickSimulation(view, { onChange: ({ time, duration, playing, pose }) => … });
+// sim.show(route, route.plans.short); sim.play(); sim.setSpeed(10); sim.dispose();
+
+const RIBBON = 0.18; // m, lățimea benzii
+const ARROW_EVERY = 2.4; // m între săgeți
+const FLOOR = 0.022; // m peste podea (deasupra marcajelor zonelor)
+
+/** Un disc cu numărul opririi (sau „2 · 3” pentru mai multe în același loc), pe o textură. */
+function markerTexture(text, { background = "#1d4ed8", color = "#ffffff", width = 128 } = {}) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = background;
+  ctx.beginPath();
+  if (width === 128) ctx.arc(64, 64, 60, 0, Math.PI * 2);
+  else ctx.roundRect(4, 4, width - 8, 120, 28);
+  ctx.fill();
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = "#ffffff";
+  ctx.stroke();
+  ctx.fillStyle = color;
+  let size = 64;
+  ctx.font = `700 ${size}px "IBM Plex Sans", Inter, system-ui, sans-serif`;
+  const fit = (width - 28) / Math.max(1, ctx.measureText(text).width);
+  if (fit < 1) {
+    size = Math.floor(size * fit);
+    ctx.font = `700 ${size}px "IBM Plex Sans", Inter, system-ui, sans-serif`;
+  }
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, width / 2, 68);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/** Banda traseului: un dreptunghi pe fiecare bucată de drum și un disc în fiecare colț (fără goluri). */
+function ribbonGeometry(legs) {
+  const positions = [];
+  const indices = [];
+  const quad = (a, b, c, d) => {
+    const base = positions.length / 3;
+    positions.push(a.x, FLOOR, a.z, b.x, FLOOR, b.z, c.x, FLOOR, c.z, d.x, FLOOR, d.z);
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3); // cu fața în sus
+  };
+  const disc = (p) => {
+    const base = positions.length / 3;
+    positions.push(p.x, FLOOR, p.z);
+    const n = 10;
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      positions.push(p.x + Math.cos(a) * (RIBBON / 2), FLOOR, p.z + Math.sin(a) * (RIBBON / 2));
+    }
+    for (let i = 1; i <= n; i++) indices.push(base, base + i + 1, base + i);
+  };
+  for (const leg of legs) {
+    const points = leg.points;
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1];
+      const b = points[i];
+      const length = Math.hypot(b.x - a.x, b.z - a.z);
+      if (length < 1e-6) continue;
+      const nx = (-(b.z - a.z) / length) * (RIBBON / 2);
+      const nz = ((b.x - a.x) / length) * (RIBBON / 2);
+      quad({ x: a.x + nx, z: a.z + nz }, { x: b.x + nx, z: b.z + nz }, { x: b.x - nx, z: b.z - nz }, { x: a.x - nx, z: a.z - nz });
+    }
+    for (const p of points) disc(p);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  return geometry;
+}
+
+/** Săgețile de pe bandă, din ARROW_EVERY în ARROW_EVERY m, în sensul mersului. */
+function arrowPlaces(legs) {
+  const places = [];
+  let carry = ARROW_EVERY / 2;
+  for (const leg of legs) {
+    const points = leg.points;
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1];
+      const b = points[i];
+      const length = Math.hypot(b.x - a.x, b.z - a.z);
+      let s = carry;
+      while (s < length) {
+        const f = s / length;
+        places.push({ x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, angle: Math.atan2(-(b.z - a.z), b.x - a.x) });
+        s += ARROW_EVERY;
+      }
+      carry = s - length;
+    }
+  }
+  return places;
+}
+
+/**
+ * @param {ReturnType<import("./view.js").createWarehouseView>} view
+ * @param {{ onChange?: (state: { time: number, duration: number, playing: boolean, pose: object }) => void }} [options]
+ */
+export function createPickSimulation(view, { onChange } = {}) {
+  const kit = createKit();
+  const textures = [];
+  const group = new THREE.Group();
+  group.name = "pick-simulation";
+  view.scene.add(group);
+  let drawn = null; // traseul desenat (banda, săgețile, opririle)
+
+  // stivuitorul, cu un palet cu marfă în furci după prima oprire
+  const forklift = createAgv(kit, { code: "SIM" });
+  forklift.setBeacon(COLORS.accentOrange);
+  const cargo = new THREE.Group();
+  const box = kit.mesh(kit.box(1, 0.66, 0.8), COLORS.boxKraft);
+  box.position.y = 0.08;
+  const pallet = kit.mesh(kit.box(1.1, 0.14, 0.8), COLORS.palletBoard);
+  pallet.position.y = -0.32;
+  cargo.add(box, pallet);
+  forklift.carry.add(cargo);
+  forklift.group.visible = false;
+  group.add(forklift.group);
+
+  // locația de la oprirea de acum: un contur portocaliu, peste tot
+  const frame = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
+    new THREE.LineBasicMaterial({ color: COLORS.accentOrange, depthTest: false }),
+  );
+  owned(frame);
+  frame.renderOrder = 11;
+  frame.matrixAutoUpdate = false;
+  frame.visible = false;
+  group.add(frame);
+  const matrix = new THREE.Matrix4();
+  const up = new THREE.Vector3(0, 1, 0);
+
+  let timeline = null;
+  let time = 0;
+  let playing = false;
+  let speed = 1;
+  let current = undefined;
+
+  function mark(stop) {
+    if (stop?.code === current) return;
+    current = stop?.code ?? null;
+    frame.visible = Boolean(stop);
+    if (!stop) return;
+    const { slot } = stop;
+    frame.matrix
+      .makeRotationAxis(up, slot.angle)
+      .setPosition(slot.x, slot.y + slot.clearance / 2, slot.z)
+      .multiply(matrix.makeScale(Math.max(0.2, slot.width - 0.06), Math.max(0.2, slot.clearance - 0.02), slot.depth + 0.08));
+  }
+
+  function apply() {
+    if (!timeline) return;
+    const pose = poseAt(timeline, time);
+    forklift.group.position.set(pose.x, 0, pose.z);
+    forklift.group.rotation.y = pose.heading;
+    forklift.setFork(pose.fork);
+    cargo.visible = pose.loaded;
+    mark(pose.stop);
+    onChange?.({ time, duration: timeline.duration, playing, pose });
+  }
+
+  const untick = view.onTick((dt) => {
+    if (!timeline || !playing) return;
+    time = Math.min(timeline.duration, time + dt * speed);
+    if (time >= timeline.duration) playing = false;
+    apply();
+  });
+
+  function clearDrawn() {
+    if (!drawn) return;
+    release(drawn);
+    drawn = null;
+    for (const texture of textures.splice(0)) texture.dispose();
+  }
+
+  /** Traseul unui plan (planRoute): desenat, cu stivuitorul la plecare. */
+  function show(route, plan) {
+    clearDrawn();
+    drawn = new THREE.Group();
+    const ribbon = owned(new THREE.Mesh(ribbonGeometry(plan.legs), new THREE.MeshBasicMaterial({ color: 0x2563eb, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
+    drawn.add(ribbon);
+
+    const places = arrowPlaces(plan.legs);
+    if (places.length) {
+      const shape = new THREE.Shape([new THREE.Vector2(0.11, 0), new THREE.Vector2(-0.06, 0.065), new THREE.Vector2(-0.06, -0.065)]);
+      const arrows = owned(new THREE.InstancedMesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff }), places.length));
+      const dummy = new THREE.Object3D();
+      places.forEach((p, i) => {
+        dummy.position.set(p.x, FLOOR + 0.002, p.z);
+        dummy.rotation.set(0, p.angle, 0);
+        dummy.updateMatrix();
+        arrows.setMatrixAt(i, dummy.matrix);
+      });
+      drawn.add(arrows);
+    }
+
+    // opririle, numerotate în ordinea planului; cele din același loc (niveluri ale aceleiași coloane) pe un singur disc
+    const spots = new Map();
+    plan.order.forEach((stopIndex, k) => {
+      const stop = route.stops[stopIndex];
+      const key = `${stop.point.x.toFixed(2)}:${stop.point.z.toFixed(2)}`;
+      if (!spots.has(key)) spots.set(key, { point: stop.point, numbers: [] });
+      spots.get(key).numbers.push(k + 1);
+    });
+    const plate = (text, point, { size = 0.62, width = 128, background } = {}) => {
+      const texture = markerTexture(text, { width, background });
+      textures.push(texture);
+      const mesh = owned(new THREE.Mesh(
+        new THREE.PlaneGeometry(size * (width / 128), size).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
+      ));
+      mesh.position.set(point.x, FLOOR + 0.004, point.z);
+      mesh.renderOrder = 2;
+      drawn.add(mesh);
+    };
+    for (const { point, numbers } of spots.values()) plate(numbers.join(" · "), point, { width: numbers.length > 1 ? 256 : 128 });
+    plate("START", route.start, { size: 0.7, width: 256, background: "#0f172a" });
+
+    group.add(drawn);
+    timeline = buildTimeline(route, plan);
+    forklift.group.visible = true;
+    current = undefined;
+    time = 0;
+    playing = false;
+    apply();
+  }
+
+  return {
+    show,
+    play() {
+      if (!timeline) return;
+      if (time >= timeline.duration) time = 0;
+      playing = true;
+      apply();
+    },
+    pause() {
+      playing = false;
+      apply();
+    },
+    /** Înapoi la plecare, oprit. */
+    restart() {
+      time = 0;
+      playing = false;
+      apply();
+    },
+    /** Sare la momentul dat (s). */
+    seek(t) {
+      if (!timeline) return;
+      time = Math.min(timeline.duration, Math.max(0, t));
+      apply();
+    },
+    setSpeed(value) {
+      speed = value;
+    },
+    get playing() {
+      return playing;
+    },
+    get time() {
+      return time;
+    },
+    get duration() {
+      return timeline?.duration ?? 0;
+    },
+    get timeline() {
+      return timeline;
+    },
+    /** Stivuitorul (pentru camera care îl urmărește). */
+    forklift: forklift.group,
+    dispose() {
+      untick();
+      clearDrawn();
+      release(group);
+      kit.dispose();
+    },
+  };
+}

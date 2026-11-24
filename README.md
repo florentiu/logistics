@@ -423,7 +423,10 @@ pentru Comenzi).
   Rândurile unei liste vin în **ordinea drumului de culegere** (`LayoutPlan.RouteIndex`): culoar
   după culoar, de la nord la sud, fiecare parcurs în sensul invers celui dinainte (drumul în S),
   iar într-un loc de jos în sus; lipsurile la urmă. Fiecare rând își păstrează poziția din listă,
-  după care se trimite cât s-a cules.
+  după care se trimite cât s-a cules. „Traseu” deschide simularea listei în Locații 3D (mai jos);
+  traseul scurt de acolo se poate pune pe listă (`POST api/picks/{id}/route`, `Pick.Reorder`):
+  rândurile rămân apoi în ordinea lui („în ordinea traseului”), până la cules sau la o completare
+  din stoc. Schimbarea intră în istoric.
 - **Stoc** (`/warehouse`): pe produs, totalul, cât e în recepție, cât e în zona de expediere,
   pe ce rafturi și prima dată de expirare („expirat”, „în 5 zile”).
 - **Loturi și expirare** (`StockLot`, `Lots`): la recepție, marfa bună a fiecărui produs poate
@@ -501,6 +504,20 @@ pentru Comenzi).
   - **Ecran complet** (iconița din dreapta barei): desenul și panoul pe tot ecranul,
     fără barele aplicației (mesajele și ferestrele rămân, iar după o blocare pagina vine din nou
     tot pe ecran complet). Esc iese.
+  - **Simularea culegerii** (`?pick=` id-ul listei; „Traseu” în Culegere sau „Simulează
+    culegerea” în panoul depozitului): pe unde merge stivuitorul pentru o listă de cules, cât și
+    cât durează. Pleacă din zona de expediere (altfel de pregătire, altfel de la prima rampă),
+    trece pe la fiecare locație o dată și se întoarce. Drumurile ocolesc rafturile, stâlpii și
+    echipamentele: hala e o grilă de cel puțin 25 cm, cu obstacolele lățite cu jumătate din
+    stivuitor, iar distanțele vin din Dijkstra din fiecare oprire (`Assets/three/warehouse/route.js`).
+    „Traseul scurt” (cel mai apropiat următor, îmbunătățit cu 2-opt, pornind și din ordinea
+    listei, deci niciodată mai lung) se compară cu „Ordinea listei”: metri și timp economisiți.
+    Timpul estimat: 1,6 m/s mersul, 0,35 m/s furcile, 15 s pe produs luat, 4 s întorsul la
+    fiecare raft (`FORKLIFT`). În desen (`pick-sim.js`): banda traseului cu săgeți, opririle
+    numerotate și stivuitorul care merge, se întoarce spre raft, ridică furcile la nivelul
+    locației și ia marfa. Se pornește, se oprește, se grăbește (×1, ×5, ×20), se sare la o
+    oprire; camera poate urmări stivuitorul de sus. Ce n-are stoc, nu e pe plan sau unde
+    stivuitorul nu ajunge apare separat.
 - **Etichete de locație** (`/warehouse/labels`, „Etichete” lângă căutarea din Locații, la fiecare
   rând, la locația aleasă în 3D și la rândul ales în Configurație): codul mare, rândul, coloana și
   nivelul, clasa de marfă (dunga în culoarea ei și numele, citit și alb-negru) și codul QR. În QR e

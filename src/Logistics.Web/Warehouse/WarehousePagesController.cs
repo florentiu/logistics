@@ -90,10 +90,18 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
     /// <summary>
     /// Rafturile, pe rânduri, cu ce e în fiecare și care sunt blocate (<c>?q=</c> cod sau produs);
     /// cu <c>?view=3d</c>, depozitul desenat după configurația publicată (sau cea de pornire), cu
-    /// stocul pe el și rezultatele căutării scoase în evidență.
+    /// stocul pe el și rezultatele căutării scoase în evidență. În 3D se poate simula culegerea unei
+    /// liste (<c>?pick=</c> id-ul ei): traseul stivuitorului, desenat și cronometrat.
     /// </summary>
     [HttpGet("warehouse/locations")]
-    public async Task<IActionResult> LocationsAsync([FromServices] LayoutService layouts, [FromServices] WarehouseService service, [FromQuery] string? q, [FromQuery] string? view, CancellationToken cancellationToken)
+    public async Task<IActionResult> LocationsAsync(
+        [FromServices] LayoutService layouts,
+        [FromServices] WarehouseService service,
+        [FromServices] IPickRepository picks,
+        [FromQuery] string? q,
+        [FromQuery] string? view,
+        [FromQuery] int? pick,
+        CancellationToken cancellationToken)
     {
         var locations = await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false);
         var stock = await warehouse.StockAsync(cancellationToken).ConfigureAwait(false);
@@ -106,7 +114,11 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
             var layout = published?.Layout ?? await layouts.CurrentAsync(cancellationToken).ConfigureAwait(false);
             var now = clock.GetLocalNow();
             var activity = await warehouse.PicksFromAsync(now.AddDays(-LocationsScene.ActivityDays), now, cancellationToken).ConfigureAwait(false);
-            page = page.In3d(layout, published?.Number, locations, stock, activity, fills);
+            var picking = new PickSimulation(
+                await picks.WithStatusAsync(PickStatus.Open, cancellationToken).ConfigureAwait(false),
+                pick is { } id ? await picks.FindAsync(id, cancellationToken).ConfigureAwait(false) : null,
+                await service.PlanAsync(cancellationToken).ConfigureAwait(false));
+            page = page.In3d(layout, published?.Number, locations, stock, activity, fills, picking);
         }
 
         ViewData["Title"] = "Locații";

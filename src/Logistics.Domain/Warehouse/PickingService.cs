@@ -208,6 +208,35 @@ public sealed class PickingService(
             },
             cancellationToken);
 
+    /// <summary>
+    /// Rândurile listei în ordinea traseului ales în simulare (<see cref="Pick.Reorder"/>): pozițiile
+    /// lor din lista văzută (la <paramref name="seenVersion"/>), fiecare o dată.
+    /// </summary>
+    /// <param name="id">Lista.</param>
+    /// <param name="order">Pozițiile rândurilor, în ordinea nouă.</param>
+    /// <param name="seenVersion">Versiunea listei pe care s-a făcut traseul.</param>
+    /// <param name="meters">Cât are traseul (pentru istoric), dacă se știe.</param>
+    /// <param name="cancellationToken">Oprirea cererii.</param>
+    public Task<Pick> ReorderAsync(int id, IReadOnlyList<int> order, int? seenVersion, int? meters = null, CancellationToken cancellationToken = default) =>
+        unitOfWork.RunAsync(
+            async () =>
+            {
+                var pick = await FoundAsync(id, cancellationToken).ConfigureAwait(false);
+                if (seenVersion is { } seen && seen != pick.Version)
+                {
+                    throw pick.ChangedMeanwhile();
+                }
+                var saved = await picks.SaveAsync(pick.Reorder(order), cancellationToken).ConfigureAwait(false);
+                await history.RecordAsync(HistoryAction.PickRouted, pick.OrderNumber, new JsonObject
+                {
+                    ["stops"] = pick.Lines.Where(l => l.Location is not null).Select(l => l.Location).Distinct().Count(),
+                    ["meters"] = meters,
+                }, cancellationToken).ConfigureAwait(false);
+
+                return saved;
+            },
+            cancellationToken);
+
     /// <summary>S-a încărcat: marfa culeasă iese din depozit.</summary>
     public async Task<Pick> LoadAsync(int id, CancellationToken cancellationToken = default) =>
         (await LoadAsync([id], cancellationToken).ConfigureAwait(false))[0];

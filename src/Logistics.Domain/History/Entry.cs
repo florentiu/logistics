@@ -39,6 +39,7 @@ public sealed partial record Entry(DateTimeOffset At, Actor Actor, HistoryAction
         HistoryAction.LocationUnblocked => $"Era blocată: {Text("reason")}",
         HistoryAction.PickDone => Count("lines", "produs cules", "produse culese") + (List("short") is { Count: > 0 } missing ? $" · lipsă: {string.Join(", ", missing)}" : ""),
         HistoryAction.PickRefilled => List("missing") is { Count: > 0 } missing ? $"Încă lipsă: {string.Join(", ", missing)}" : "Toată din stoc",
+        HistoryAction.PickRouted => $"{Count("stops", "oprire", "opriri")} · " + (Field("meters") is { ValueKind: JsonValueKind.Number } meters && meters.TryGetInt32(out var m) ? $"traseu de {m} m" : "traseul ales"),
         HistoryAction.PickLoaded => Text("client"),
         HistoryAction.LoadDone => $"{Count("orders", "comandă", "comenzi")}, {Count("parcels", "colet", "colete")} · planul din {Day(Field("plan"))}",
         HistoryAction.StockRelocated => $"{Text("name")}: {Text("quantity")} {Text("unit")} {Text("from")} → {Text("to")}",

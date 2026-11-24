@@ -16,7 +16,11 @@ namespace Logistics.Web.Warehouse;
 ///   outside:   locațiile de raft care nu sunt pe plan,
 ///   areas:     { receiving: produse în recepție, dispatch: produse la expediere },
 ///   matches:   codurile găsite de căutare, sau null fără căutare,
-///   activity:  { "A-01-1": de câte ori s-a cules de acolo în ultimele ActivityDays zile }
+///   activity:  { "A-01-1": de câte ori s-a cules de acolo în ultimele ActivityDays zile },
+///   picks:     listele de cules, pentru simulare: [{ id, order, client, lines, routed }],
+///   pick:      lista simulată (?pick=), sau null: { id, order, client, status, statusTitle, version,
+///              routed, lines: [{ index, location, sku, name, quantity, unit }] } (rândurile în
+///              ordinea culegerii, PickLines.InOrder; index = poziția din listă)
 /// }
 /// </code>
 /// În <c>locations</c> sunt doar cele ocupate sau blocate: o locație de pe plan care lipsește e
@@ -37,7 +41,8 @@ public static class LocationsScene
         IReadOnlyDictionary<string, int>? activity = null,
         IReadOnlyDictionary<string, LocationFill>? fills = null,
         ILookup<string, StockLot>? lots = null,
-        DateOnly today = default)
+        DateOnly today = default,
+        PickSimulation? picking = null)
     {
         var byLocation = stock.ToLookup(item => item.Location, StringComparer.Ordinal);
         var rows = layout.Racks.ToDictionary(rack => rack.Row, StringComparer.Ordinal);
@@ -87,9 +92,44 @@ public static class LocationsScene
             ["activity"] = new JsonObject((activity ?? new Dictionary<string, int>()).OrderBy(pair => pair.Key, StringComparer.Ordinal)
                 .Select(pair => KeyValuePair.Create(pair.Key, (JsonNode?)pair.Value))),
             ["activityDays"] = ActivityDays,
+            ["picks"] = new JsonArray([.. (picking?.Open ?? []).Select(pick => (JsonNode)new JsonObject
+            {
+                ["id"] = pick.Id,
+                ["order"] = pick.OrderNumber,
+                ["client"] = pick.Client,
+                ["lines"] = pick.Lines.Count,
+                ["routed"] = pick.Routed,
+            })]),
+            ["pick"] = picking?.Selected is { } selected ? PickJson(selected, picking.Plan) : null,
         };
 
         // codificatorul implicit scrie „<” ca secvență Unicode: textul nu poate închide elementul script
         return scene.ToJsonString();
     }
+
+    private static JsonObject PickJson(Pick pick, LayoutPlan plan) => new()
+    {
+        ["id"] = pick.Id,
+        ["order"] = pick.OrderNumber,
+        ["client"] = pick.Client,
+        ["status"] = pick.Status.Value,
+        ["statusTitle"] = pick.Status.Title,
+        ["version"] = pick.Version,
+        ["routed"] = pick.Routed,
+        ["lines"] = new JsonArray([.. PickLines.InOrder(pick, plan).Select(entry => (JsonNode)new JsonObject
+        {
+            ["index"] = entry.Index,
+            ["location"] = entry.Line.Location,
+            ["sku"] = entry.Line.Sku,
+            ["name"] = entry.Line.Name,
+            ["quantity"] = RomanianFormat.Quantity(entry.Line.Quantity),
+            ["unit"] = entry.Line.Unit,
+        })]),
+    };
 }
+
+/// <summary>Simularea culegerii în Locații 3D: listele de cules, cea aleasă (sau niciuna) și planul (ordinea rândurilor).</summary>
+/// <param name="Open">Listele de cules, din care se alege.</param>
+/// <param name="Selected">Lista simulată (<c>?pick=</c>), de cules sau nu; null: niciuna.</param>
+/// <param name="Plan">Planul depozitului: ordinea rândurilor pe drumul prin culoare.</param>
+public sealed record PickSimulation(IReadOnlyList<Pick> Open, Pick? Selected, LayoutPlan Plan);

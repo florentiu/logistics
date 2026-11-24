@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
 using Logistics.Web.Tests.Support;
@@ -225,12 +226,58 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TheRouteIsSimulatedIn3dAndTheShortOneCanBePutOnTheList()
+    {
+        await browser.JsonAsync(HttpMethod.Post, "/api/picks/prepare"); // A-01-1 (6), A-02-1 (4), Prosoape lipsă
+        var id = await PickIdAsync(first);
+        Assert.Contains($"href=\"/warehouse/locations?view=3d&amp;pick={id}\"", await PageAsync("/warehouse/picking"), StringComparison.Ordinal);
+
+        // în 3D: listele de cules, de ales, și cea simulată, cu rândurile în ordinea culegerii (cu poziția lor)
+        var scene = Scene(await PageAsync($"/warehouse/locations?view=3d&pick={id}"));
+        Assert.Equal(new[] { first, second }.Order(StringComparer.Ordinal), scene["picks"]!.AsArray().Select(p => p!["order"]!.GetValue<string>()).Order(StringComparer.Ordinal));
+        var pick = scene["pick"]!;
+        Assert.Equal((first, "open", 1, false), (pick["order"]!.GetValue<string>(), pick["status"]!.GetValue<string>(), pick["version"]!.GetValue<int>(), pick["routed"]!.GetValue<bool>()));
+        Assert.Equal(["0 A-01-1 6", "1 A-02-1 4", "2 — 5"], Lines(pick));
+        Assert.Null(Scene(await PageAsync("/warehouse/locations?view=3d"))["pick"]);
+        Assert.Null(Scene(await PageAsync("/warehouse/locations?view=3d&pick=999999"))["pick"]);
+
+        // traseul scurt pe listă: fiecare rând o dată, peste versiunea văzută
+        Assert.Equal("Ordinea trebuie să cuprindă fiecare rând al listei o singură dată (3 rânduri).", await RefusedAsync($"/api/picks/{id}/route", new JsonObject { ["order"] = new JsonArray(1, 1, 2), ["version"] = 1 }));
+        Assert.Equal(HttpStatusCode.Conflict, (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/route", new JsonObject { ["order"] = new JsonArray(1, 0, 2), ["version"] = 0 })).Status);
+        Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/route", new JsonObject { ["order"] = new JsonArray(1, 0, 2), ["version"] = 1, ["meters"] = 42 })).Status);
+
+        var routed = Scene(await PageAsync($"/warehouse/locations?view=3d&pick={id}"))["pick"]!;
+        Assert.Equal((2, true), (routed["version"]!.GetValue<int>(), routed["routed"]!.GetValue<bool>()));
+        Assert.Equal(["0 A-02-1 4", "1 A-01-1 6", "2 — 5"], Lines(routed));
+        var page = await PageAsync("/warehouse/picking");
+        var row = page[page.IndexOf($"data-order=\"{first}\"", StringComparison.Ordinal)..];
+        row = row[..row.IndexOf("</tr>", StringComparison.Ordinal)];
+        Assert.Contains("în ordinea traseului", row, StringComparison.Ordinal);
+        Assert.True(row.IndexOf(">A-02-1<", StringComparison.Ordinal) < row.IndexOf(">A-01-1<", StringComparison.Ordinal));
+        Assert.Contains("\"meters\":42", await database.QueryAsync(db => db.History.Where(h => h.Action == "pick.routed").Select(h => h.Details).SingleAsync()), StringComparison.Ordinal);
+
+        // după cules, ordinea nu se mai schimbă (cantitățile au mers pe pozițiile noi)
+        Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/pick", new JsonObject { ["picked"] = new JsonObject { ["0"] = 3 }, ["version"] = 2 })).Status);
+        Assert.Equal(9, await QuantityAtAsync(Location.DispatchCode)); // 3 de pe A-02-1 (poziția 0), toate 6 de pe A-01-1
+        Assert.Equal(
+            $"Comanda {first} e „{PickStatus.Picked.Title}”: ordinea culegerii nu se mai schimbă.",
+            await RefusedAsync($"/api/picks/{id}/route", new JsonObject { ["order"] = new JsonArray(0, 1, 2) }));
+    }
+
+    [Fact]
     public async Task OneOrderWithoutAListIsSaidSo()
     {
         await LinesAsync(second, "[]");
 
         Assert.Contains("O comandă fără listă de culegere", await PageAsync("/warehouse/picking"), StringComparison.Ordinal);
     }
+
+    private static JsonNode Scene(string page) =>
+        JsonNode.Parse(Regex.Match(page, """<script type="application/json" data-ref="scene">(.*?)</script>""", RegexOptions.Singleline).Groups[1].Value)!;
+
+    // rândurile listei simulate: „poziția locația cantitatea”
+    private static string[] Lines(JsonNode pick) =>
+        [.. pick["lines"]!.AsArray().Select(l => $"{l!["index"]} {l["location"]?.GetValue<string>() ?? "—"} {l["quantity"]}")];
 
     private async Task<string> PageAsync(string path)
     {

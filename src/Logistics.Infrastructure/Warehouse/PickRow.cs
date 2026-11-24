@@ -27,6 +27,9 @@ internal sealed class PickRow
 
     public int Version { get; set; }
 
+    /// <summary>Rândurile sunt în ordinea unui traseu ales (<see cref="Pick.Routed"/>).</summary>
+    public bool Routed { get; set; }
+
     public List<PickLineRow> Lines { get; set; } = [];
 
     /// <summary>Rândul listei, cu liniile în ordinea lor; id-ul și versiunea sunt ale listei (0 pentru una nouă).</summary>
@@ -41,6 +44,7 @@ internal sealed class PickRow
         LoadedAt = pick.LoadedAt,
         Picker = pick.Picker,
         Version = pick.Version,
+        Routed = pick.Routed,
         Lines = [.. pick.Lines.Select((line, index) => new PickLineRow
         {
             PickId = pick.Id ?? 0,
@@ -67,7 +71,8 @@ internal sealed class PickRow
                 PickedAt,
                 LoadedAt,
                 Picker,
-                Version)
+                Version,
+                Routed)
             : null;
 
     internal sealed class Table : IEntityTypeConfiguration<PickRow>

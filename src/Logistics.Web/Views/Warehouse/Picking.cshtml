@@ -64,6 +64,10 @@
               </td>
               <td class="d-none d-sm-table-cell">@pick.Client</td>
               <td class="d-none d-sm-table-cell">
+                @if (pick.Routed)
+                {
+                  <span class="status-chip is-accent pick-routed"><span class="statusbar-dot" aria-hidden="true"></span>în ordinea traseului</span>
+                }
                 <ul class="pick-lines">
                   @foreach (var (line, _) in Model.Route(pick))
                   {
@@ -82,6 +86,7 @@
                   {
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-action="refill" title="Marfa care lipsea a intrat între timp">Caută în stoc</button>
                   }
+                  <a class="btn btn-sm btn-outline-secondary" href="@Url.Content("~/warehouse/locations?view=3d&pick=" + pick.Id)" title="Pe unde merge stivuitorul: traseul simulat în 3D"><app-icon name="route"></app-icon> Traseu</a>
                   <button type="button" class="btn btn-sm btn-primary" data-action="pick"><span class="d-none d-sm-inline">Culeasă</span><span class="d-sm-none">Deschide lista</span></button>
                 </div>
               </td>

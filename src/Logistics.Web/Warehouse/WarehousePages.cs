@@ -113,19 +113,10 @@ public sealed record ProductsPage(IReadOnlyList<ProductEntry> Products, int Tota
 public sealed record PickingPage(IReadOnlyList<Order> Pending, IReadOnlyList<Pick> Open, IReadOnlyList<Pick> Picked, IReadOnlyList<int> Refill, LayoutPlan Plan)
 {
     /// <summary>
-    /// Rândurile listei în ordinea drumului de culegere (<see cref="LayoutPlan.RouteIndex"/>; fără
-    /// configurație, a codurilor raftului), lipsurile la urmă. Fiecare cu poziția lui din listă: după
-    /// ea se trimite cât s-a cules.
+    /// Rândurile listei în ordinea culegerii (<see cref="PickLines.InOrder"/>), fiecare cu poziția
+    /// lui din listă: după ea se trimite cât s-a cules.
     /// </summary>
-    public IReadOnlyList<(PickLine Line, int Index)> Route(Pick pick) =>
-    [
-        .. pick.Lines
-            .Select((line, index) => (line, index))
-            .OrderBy(entry => entry.line.Location is null ? 1 : 0)
-            .ThenBy(entry => entry.line.Location is { } code ? Plan.RouteIndex(code) : int.MaxValue)
-            .ThenBy(entry => entry.line.Location, StringComparer.Ordinal)
-            .ThenBy(entry => entry.index),
-    ];
+    public IReadOnlyList<(PickLine Line, int Index)> Route(Pick pick) => PickLines.InOrder(pick, Plan);
 
     /// <summary>Rândurile listei, pe drum, pentru fereastra „Culeasă” (<c>data-lines</c>, JSON), cu poziția fiecăruia în listă.</summary>
     public string LinesJson(Pick pick) =>
@@ -138,6 +129,27 @@ public sealed record PickingPage(IReadOnlyList<Order> Pending, IReadOnlyList<Pic
             quantity = entry.Line.Quantity,
             location = entry.Line.Location,
         }));
+}
+
+/// <summary>Ordinea în care se culeg rândurile unei liste.</summary>
+public static class PickLines
+{
+    /// <summary>
+    /// Rândurile listei în ordinea culegerii, fiecare cu poziția lui din listă: a traseului ales în
+    /// simulare (<see cref="Pick.Routed"/>), altfel a drumului prin culoare
+    /// (<see cref="LayoutPlan.RouteIndex"/>; fără configurație, a codurilor raftului). Lipsurile la urmă.
+    /// </summary>
+    public static IReadOnlyList<(PickLine Line, int Index)> InOrder(Pick pick, LayoutPlan plan)
+    {
+        var lines = pick.Lines.Select((line, index) => (line, index)).OrderBy(entry => entry.line.Location is null ? 1 : 0);
+
+        return pick.Routed
+            ? [.. lines.ThenBy(entry => entry.index)]
+            : [.. lines
+                .ThenBy(entry => entry.line.Location is { } code ? plan.RouteIndex(code) : int.MaxValue)
+                .ThenBy(entry => entry.line.Location, StringComparer.Ordinal)
+                .ThenBy(entry => entry.index)];
+    }
 }
 
 /// <summary>Un rând de rafturi: coloanele, fiecare cu nivelurile ei.</summary>
@@ -326,14 +338,14 @@ public sealed class LocationsPage
     };
 
     /// <summary>Aceeași pagină, în 3D: configurația depozitului, cu stocul și rezultatele căutării pe ea.</summary>
-    public LocationsPage In3d(WarehouseLayout layout, int? version, IReadOnlyList<Location> locations, IReadOnlyList<StockItem> stock, IReadOnlyDictionary<string, int> activity, IReadOnlyDictionary<string, LocationFill>? fills = null) => new(Rows, [], this.stock, Blocked, Query)
+    public LocationsPage In3d(WarehouseLayout layout, int? version, IReadOnlyList<Location> locations, IReadOnlyList<StockItem> stock, IReadOnlyDictionary<string, int> activity, IReadOnlyDictionary<string, LocationFill>? fills = null, PickSimulation? picking = null) => new(Rows, [], this.stock, Blocked, Query)
     {
         Results = this.Results,
         Racks = Racks,
         Fills = Fills,
         Lots = Lots,
         Today = Today,
-        Scene = LocationsScene.Json(layout, version, locations, stock, IsSearching ? this.Results : null, activity, fills, Lots, Today),
+        Scene = LocationsScene.Json(layout, version, locations, stock, IsSearching ? this.Results : null, activity, fills, Lots, Today, picking),
     };
 
     public RackCell CellFor(Location location)
