@@ -102,6 +102,18 @@
     <path d="M11 12l9 0" />
     <path d="M11 18l9 0" />
   </symbol>
+  <symbol id="maximize" viewBox="0 0 24 24">
+    <path d="M4 8v-2a2 2 0 0 1 2 -2h2" />
+    <path d="M4 16v2a2 2 0 0 0 2 2h2" />
+    <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+    <path d="M16 20h2a2 2 0 0 0 2 -2v-2" />
+  </symbol>
+  <symbol id="minimize" viewBox="0 0 24 24">
+    <path d="M15 19v-2a2 2 0 0 1 2 -2h2" />
+    <path d="M15 5v2a2 2 0 0 0 2 2h2" />
+    <path d="M5 15h2a2 2 0 0 1 2 2v2" />
+    <path d="M5 9h2a2 2 0 0 0 2 -2v-2" />
+  </symbol>
   <symbol id="package" viewBox="0 0 24 24">
     <path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5" />
     <path d="M12 12l8 -4.5" />
@@ -150,6 +162,12 @@
     <path d="M9 9a3 3 0 0 1 3 -3h4a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-4a3 3 0 0 1 -3 -3l0 -2" />
     <path d="M7 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
     <path d="M16 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
+  </symbol>
+  <symbol id="walk" viewBox="0 0 24 24">
+    <path d="M12 4a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+    <path d="M7 21l3 -4" />
+    <path d="M16 21l-2 -4l-3 -3l1 -6" />
+    <path d="M6 12l2 -3l4 -1l3 3l3 1" />
   </symbol>
   <symbol id="x" viewBox="0 0 24 24">
     <path d="M18 6l-12 12" />

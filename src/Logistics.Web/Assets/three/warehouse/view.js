@@ -12,6 +12,7 @@ import { equipmentFactory } from "./equipment.js";
 import { createStockLayer } from "./stock.js";
 import { cameraPresets, createCameraRig } from "./camera.js";
 import { createWalk } from "./walk.js";
+import { createWalkLabels } from "./walk-labels.js";
 
 // Scena unui depozit, din configurația lui (layout.js): hala, zonele, rafturile, rampele și
 // echipamentele, cu stocul pe locații deasupra. Pagina îi dă documentul (setLayout), stocul
@@ -79,8 +80,14 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
       if (layout) presets = cameraPresets(layout, viewport.camera);
     },
     onUpdate(dt) {
-      if (walk?.active) walk.update(dt);
-      else rig?.update(dt);
+      if (walk?.active) {
+        walk.update(dt);
+        const at = walk.state;
+        walkLabels.update(slots, at.x, at.z, layers.labels);
+      } else {
+        rig?.update(dt);
+      }
+      if (walk && walk.active !== eyeLevel) atEyeLevel(walk.active);
       for (const tick of tickers) tick(dt);
     },
   });
@@ -89,6 +96,22 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
   // plimbarea la ochii unui om (walk.js); Esc o oprește, iar pagina află prin onWalkExit
   let onWalkExit = null;
   const walk = createWalk({ camera, controls, element: renderer.domElement, onExit: () => onWalkExit?.() });
+  // în plimbare, etichetele la nivelul omului: codurile locațiilor din jur, pe grinzi, și plăcuțele
+  // rândurilor coborâte la ochi (sus, pe capătul raftului, nu se văd din culoar)
+  const walkLabels = createWalkLabels();
+  scene.add(walkLabels.group);
+  const SIGN_AT_EYE = 1.95; // m: plăcuța rândului, puțin peste ochi
+  let eyeLevel = false;
+  function atEyeLevel(on) {
+    eyeLevel = on;
+    if (!on) walkLabels.clear();
+    for (const group of parts?.racks.values() ?? []) {
+      for (const sign of group.userData.labels?.children ?? []) {
+        sign.userData.top ??= sign.position.y;
+        sign.position.y = on ? Math.min(sign.userData.top, SIGN_AT_EYE) : sign.userData.top;
+      }
+    }
+  }
   controls.dampingFactor = 0.06;
   controls.maxPolarAngle = Math.PI / 2 - 0.02;
 
@@ -491,6 +514,7 @@ export function createWarehouseView(container, { onSelect, onHover } = {}) {
       element.removeEventListener("pointermove", onMove);
       element.removeEventListener("pointerleave", onLeave);
       walk.dispose();
+      walkLabels.dispose();
       tickers.clear();
       rig.dispose();
       stock.dispose();

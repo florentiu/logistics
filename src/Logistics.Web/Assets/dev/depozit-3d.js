@@ -79,8 +79,14 @@ if (params.has("q")) {
 // ?walk=A-03-2: plimbarea, în fața locației date (?walk=1: unde privește camera); ?turn=0.5: întoarce (rad)
 if (params.has("walk")) {
   const code = params.get("walk");
-  if (code !== "1") view.select(code);
-  view.walk(true);
+  // ?walk=at:16,18,1.57: de la (x, z) în metri, cu fața la unghiul dat (rad; 0 = nord)
+  if (code.startsWith("at:")) {
+    const [x, z, yaw] = code.slice(3).split(",").map(Number);
+    view.walk(true, { state: { x, z, yaw, pitch: 0 } });
+  } else {
+    if (code !== "1") view.select(code);
+    view.walk(true);
+  }
   if (params.has("turn")) {
     view.walkPress("turnLeft", true);
     setTimeout(() => view.walkPress("turnLeft", false), Number(params.get("turn")) / 1.9 * 1000);

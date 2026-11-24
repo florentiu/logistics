@@ -73,22 +73,25 @@
         <h2 class="visually-hidden" id="locations-scene-title">Depozitul în 3D</h2>
         @* unghiurile, plimbarea, straturile și ecranul complet: plutesc sus, peste desen *@
         <div class="locations-camera">
-          <div class="btn-group btn-group-sm" role="group" aria-label="Unghiul de vizualizare">
-            <button type="button" class="btn btn-outline-secondary active" data-perspective="overview" aria-pressed="true" disabled>Ansamblu</button>
-            <button type="button" class="btn btn-outline-secondary" data-perspective="top" aria-pressed="false" disabled>Plan</button>
-            <button type="button" class="btn btn-outline-secondary" data-perspective="racks" aria-pressed="false" disabled>Rafturi</button>
-            <button type="button" class="btn btn-outline-secondary" data-perspective="dock" aria-pressed="false" disabled>Rampe</button>
-          </div>
-          <button type="button" class="btn btn-sm btn-outline-secondary" data-action="walk" aria-pressed="false" disabled
-                  title="Prin depozit, la ochii unui om: WASD sau săgețile, Shift aleargă, trage ca să privești, Esc iese">Plimbare</button>
+          @* în stânga ce se vede, la mijloc unghiurile, în dreapta plimbarea și ecranul complet *@
           <div class="btn-group btn-group-sm" role="group" aria-label="Ce se vede">
             <button type="button" class="btn btn-outline-secondary active" data-layer="structure" aria-pressed="true" disabled>Hala</button>
             <button type="button" class="btn btn-outline-secondary active" data-layer="labels" aria-pressed="true" disabled>Etichete</button>
             <button type="button" class="btn btn-outline-secondary" data-layer="heat" aria-pressed="false" disabled>Ocupare</button>
             <button type="button" class="btn btn-outline-secondary" data-layer="activity" aria-pressed="false" disabled title="Culegerile din ultimele 30 de zile, pe rânduri">Activitate</button>
           </div>
-          <button type="button" class="btn btn-sm btn-outline-secondary" data-action="fullscreen" aria-pressed="false" disabled hidden
-                  title="Desenul și panoul pe tot ecranul (Esc iese)">Ecran complet</button>
+          <div class="btn-group btn-group-sm" role="group" aria-label="Unghiul de vizualizare">
+            <button type="button" class="btn btn-outline-secondary active" data-perspective="overview" aria-pressed="true" disabled>Ansamblu</button>
+            <button type="button" class="btn btn-outline-secondary" data-perspective="top" aria-pressed="false" disabled>Plan</button>
+            <button type="button" class="btn btn-outline-secondary" data-perspective="racks" aria-pressed="false" disabled>Rafturi</button>
+            <button type="button" class="btn btn-outline-secondary" data-perspective="dock" aria-pressed="false" disabled>Rampe</button>
+          </div>
+          <div class="locations-camera-actions">
+            <button type="button" class="btn btn-sm btn-outline-secondary locations-icon" data-action="walk" aria-pressed="false" aria-label="Plimbare" disabled
+                    title="Plimbare prin depozit, la ochii unui om: WASD sau săgețile, Shift aleargă, trage ca să privești, Esc iese"><app-icon name="walk"></app-icon></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary locations-icon" data-action="fullscreen" aria-pressed="false" aria-label="Ecran complet" disabled hidden
+                    title="Ecran complet: desenul și panoul pe tot ecranul (Esc iese)"><app-icon name="maximize" class="when-off"></app-icon><app-icon name="minimize" class="when-on"></app-icon></button>
+          </div>
         </div>
         <div class="viewport" data-ref="viewport">
           <p class="locations-3d-message" data-ref="scene-message" role="status">Se pregătește vederea 3D…</p>

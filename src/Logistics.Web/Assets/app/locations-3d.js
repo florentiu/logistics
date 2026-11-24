@@ -111,7 +111,9 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
     const on = document.fullscreenElement === document.documentElement;
     fullButton.classList.toggle("active", on);
     fullButton.setAttribute("aria-pressed", String(on));
-    fullButton.textContent = on ? "Ieși din ecran complet" : "Ecran complet";
+    // iconița se schimbă din CSS (aria-pressed); textul pentru cititoarele de ecran și sfatul, aici
+    fullButton.setAttribute("aria-label", on ? "Ieși din ecran complet" : "Ecran complet");
+    fullButton.title = on ? "Ieși din ecran complet (Esc)" : "Ecran complet: desenul și panoul pe tot ecranul (Esc iese)";
   }
   fullButton.hidden = !document.fullscreenEnabled; // pe unele telefoane nu se poate
   page.on(document, "fullscreenchange", showFullscreen);

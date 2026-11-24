@@ -482,13 +482,17 @@ pentru Comenzi).
     scurt (ocuparea, clasele de marfă, ce s-a găsit). După o blocare, camera și locația aleasă
     rămân. Datele vin în pagină (`Warehouse/LocationsScene`); three.js se încarcă doar aici
     (`Assets/app/locations-3d.js`).
-  - **Plimbare** (butonul de lângă unghiuri; `Assets/three/warehouse/walk.js`): prin depozit, la
+  - Bara de deasupra desenului: în stânga ce se vede (hala, etichetele, ocuparea, activitatea), la
+    mijloc unghiurile, în dreapta plimbarea (omul care merge) și ecranul complet, ca iconițe.
+  - **Plimbare** (iconița cu omul care merge; `Assets/three/warehouse/walk.js`): prin depozit, la
     ochii unui om de 1,7 m. W/S sau săgețile sus/jos merg, A/D pășesc în lături, săgețile
     stânga/dreapta (sau Q/E) întorc, Shift aleargă, trasul cu mouse-ul (sau cu degetul) privește în
     jur, Esc iese. Nu se trece prin rafturi, stâlpi, echipamente sau pereți. Cu o locație aleasă,
     plimbarea pornește în culoar, în fața ei; clicul pe un raft alege locația și în plimbare. Pe
-    tabletă, mersul are butoane pe ecran. După o blocare, plimbarea continuă de unde era.
-  - **Ecran complet** (butonul din dreapta barei de unghiuri): desenul și panoul pe tot ecranul,
+    tabletă, mersul are butoane pe ecran. După o blocare, plimbarea continuă de unde era. Cu
+    etichetele pornite, în plimbare ele sunt la nivelul omului: codul fiecărei locații din jur (cam
+    9 m) pe grinda ei (`walk-labels.js`), iar plăcuțele rândurilor coborâte la ochi.
+  - **Ecran complet** (iconița din dreapta barei): desenul și panoul pe tot ecranul,
     fără barele aplicației (mesajele și ferestrele rămân, iar după o blocare pagina vine din nou
     tot pe ecran complet). Esc iese.
 - **Etichete de locație** (`/warehouse/labels`, „Etichete” lângă căutarea din Locații, la fiecare

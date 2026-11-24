@@ -11,6 +11,7 @@ import {
 } from "../../src/Logistics.Web/Assets/three/warehouse/edit.js";
 import { RACK_TYPES, rackTypes } from "../../src/Logistics.Web/Assets/three/warehouse/rack-types.js";
 import { EYE, createWalk, walkObstacles } from "../../src/Logistics.Web/Assets/three/warehouse/walk.js";
+import { labelPoint, nearbySlots } from "../../src/Logistics.Web/Assets/three/warehouse/walk-labels.js";
 import * as THREE from "three";
 
 const fixture = JSON.parse(readFileSync(new URL("../Support/fixtures/warehouse-layout.json", import.meta.url), "utf8"));
@@ -288,4 +289,20 @@ test("plimbarea: la ochii unui om, pornește dintr-un loc liber, merge și nu tr
   assert.equal(walk.active, false);
   assert.equal(controls.enabled, true);
   assert.deepEqual(camera.position.toArray(), [5, 20, 20]); // camera înapoi unde era
+});
+
+test("etichetele de plimbare: pe fața raftului, pe grinda locației, doar cele din jurul omului", () => {
+  const layout = normalizeLayout(hall(rack("A"), rack("B", { z: 5_000, rotation: 180, numbering: "forward" })));
+  const { slots, byCode } = layoutSlots(layout);
+  // A are fața spre nord (z mic): eticheta e la marginea de nord a raftului, sub grinda nivelului
+  const a = labelPoint(byCode.get("A-01-2"));
+  assert.ok(Math.abs(a.z - (4.5 - 0.5 - 0.04)) < 1e-9 && Math.abs(a.y - (1.65 - 0.07)) < 1e-9, `A-01-2: z ${a.z}, y ${a.y}`);
+  // B are fața spre sud: eticheta e pe latura de sud
+  assert.ok(Math.abs(labelPoint(byCode.get("B-01-1")).z - (5.5 + 0.5 + 0.04)) < 1e-9);
+  assert.equal(labelPoint(byCode.get("A-01-1")).y, 0.12); // nivelul de jos: nu sub podea
+
+  // din culoarul de nord se văd etichetele lui A, nu și ale lui B (de partea cealaltă, mai departe de 2 m)
+  const near = nearbySlots(slots, 5.7, 2.5, { radius: 2 });
+  assert.ok(near.length > 0 && near.every((slot) => slot.row === "A"));
+  assert.equal(nearbySlots(slots, 5.7, 2.5, { radius: 50, max: 3 }).length, 3);
 });
