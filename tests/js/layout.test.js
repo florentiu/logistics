@@ -16,6 +16,7 @@ import { createHallStructure } from "../../src/Logistics.Web/Assets/three/wareho
 import { createHallShell, lampSpots, solidSpans, wallOpenings } from "../../src/Logistics.Web/Assets/three/warehouse/hall-shell.js";
 import { createHallFinishes } from "../../src/Logistics.Web/Assets/three/warehouse/hall-finishes.js";
 import { createConcreteFinish, createZones } from "../../src/Logistics.Web/Assets/three/warehouse/floor.js";
+import { createStockLayer } from "../../src/Logistics.Web/Assets/three/warehouse/stock.js";
 import { createKit, release } from "../../src/Logistics.Web/Assets/three/warehouse/kit.js";
 import { FORKLIFT, buildTimeline, floorGrid, planRoute, poseAt, stopTime } from "../../src/Logistics.Web/Assets/three/warehouse/route.js";
 import { arrowGeometry, pointerLift, pointerScale, pointerSpots } from "../../src/Logistics.Web/Assets/three/warehouse/pointers.js";
@@ -456,6 +457,56 @@ test("cu texturile active se vede placa prin umplutura zonei iar marcajele răm�
   } finally {
     release(zones.group);
     kit.dispose();
+  }
+});
+
+test("cutiile din stoc folosesc același carton pe instanțele vizibile și estompate", (t) => {
+  const loads = [];
+  t.mock.method(THREE.TextureLoader.prototype, "load", (url, onLoad) => {
+    const texture = new THREE.Texture();
+    loads.push({ url, onLoad, texture });
+    return texture;
+  });
+  const stock = createStockLayer(8);
+  const baseColor = stock.cartonMaterial.color.getHex();
+  const slots = layoutSlots(normalizeLayout(pair())).slots.slice(0, 2);
+  stock.set(slots.map((slot) => ({ slot })), [], new Set([slots[0].code]));
+  const meshes = stock.group.children[0].children.filter((mesh) => mesh.isInstancedMesh);
+  const bodies = meshes.filter((mesh) => mesh.material.color.getHex() === baseColor);
+
+  try {
+    assert.equal(bodies.length, 2);
+    assert.equal(bodies[0].material, stock.cartonMaterial);
+    assert.equal(bodies[1].material.transparent, true);
+    assert.equal(loads.length, 0);
+
+    stock.setTextured(true);
+    assert.equal(loads.length, 2);
+    const [color, normal] = loads;
+    for (const { texture, url, onLoad } of loads) {
+      assert.equal(readFileSync(new URL(url)).toString("ascii", 8, 12), "WEBP");
+      onLoad(texture);
+    }
+    assert.equal(color.texture.colorSpace, THREE.SRGBColorSpace);
+    assert.equal(normal.texture.colorSpace, THREE.NoColorSpace);
+    assert.deepEqual(meshes.filter((mesh) => mesh.material.map), bodies);
+    for (const { material } of bodies) {
+      assert.equal(material.map, color.texture);
+      assert.equal(material.normalMap, normal.texture);
+      assert.equal(material.color.getHex(), 0xffffff);
+    }
+
+    stock.setTextured(false);
+    for (const { material } of bodies) {
+      assert.equal(material.map, null);
+      assert.equal(material.normalMap, null);
+      assert.equal(material.color.getHex(), baseColor);
+    }
+    stock.setTextured(true);
+    assert.equal(stock.cartonMaterial.map, color.texture);
+    assert.equal(loads.length, 2);
+  } finally {
+    stock.dispose();
   }
 });
 

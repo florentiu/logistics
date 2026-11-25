@@ -123,7 +123,7 @@ export function createPickSimulation(view, { onChange } = {}) {
   const forklift = createAgv(kit, { code: "SIM" });
   forklift.setBeacon(COLORS.accentOrange);
   const cargo = new THREE.Group();
-  const box = kit.mesh(kit.box(1, 0.66, 0.8), COLORS.boxKraft);
+  const box = kit.mesh(kit.box(1, 0.66, 0.8), view.cartonMaterial);
   box.position.y = 0.08;
   const pallet = kit.mesh(kit.box(1.1, 0.14, 0.8), COLORS.palletBoard);
   pallet.position.y = -0.32;

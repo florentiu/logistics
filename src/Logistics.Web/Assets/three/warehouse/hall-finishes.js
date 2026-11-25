@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { COLORS } from "./palette.js";
+import { setMap, textureSwitch } from "./texture-switch.js";
 
 // Box Profile Metal Sheet, Poly Haven (CC0): https://polyhaven.com/a/box_profile_metal_sheet
 const PROFILE_NORMAL = new URL("./textures/wall-panel-normal.webp", import.meta.url).href;
@@ -9,46 +10,6 @@ const PAINT_NORMAL = new URL("./textures/column-normal.webp", import.meta.url).h
 const ALUMINIUM_NORMAL = new URL("./textures/lamp-housing-normal.webp", import.meta.url).href;
 
 export const PROFILE_TILE = 2; // m pe latură, conform materialului
-
-function setMap(material, slot, map) {
-  if (material[slot] === map) return;
-  material[slot] = map;
-  material.needsUpdate = true;
-}
-
-function textureSwitch(loader, url, anisotropy, slot, materials) {
-  let texture = null;
-  let loaded = false;
-  let enabled = false;
-
-  function update() {
-    const map = enabled && loaded ? texture : null;
-    for (const material of materials) setMap(material, slot, map);
-  }
-
-  function set(on) {
-    enabled = on;
-    if (on && !texture) {
-      texture = loader.load(url, (map) => {
-        if (map !== texture) return;
-        loaded = true;
-        update();
-      });
-      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-      texture.anisotropy = anisotropy;
-    }
-    update();
-  }
-
-  return {
-    set,
-    dispose() {
-      set(false);
-      texture?.dispose();
-      texture = null;
-    },
-  };
-}
 
 /** Dispersorul rămâne luminos, cu striații fine de-a lungul corpului LED. */
 function createDiffuserTexture() {

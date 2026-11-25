@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { release } from "./kit.js";
 import { COLORS } from "./palette.js";
 import { PALLET, loadPieces } from "./layout.js";
+import { textureSwitch } from "./texture-switch.js";
 
 // Stocul de pe rafturi: pe fiecare locație ocupată, ce încape în ea după felul raftului (loadPieces:
 // paleți pe raftul de paletizare și la sol, colete pe poliță, un pachet lung pe consolă), ca cutii
@@ -9,6 +10,10 @@ import { PALLET, loadPieces } from "./layout.js";
 // paleți, paletul EUR (scândurile de sus, traversele, calupurile și tălpile); pe locațiile
 // blocate, un volum roșu transparent. Totul e desenat cu instanțe (InstancedMesh): câteva apeluri de desenare, oricâte
 // locații ar fi. Cu un filtru (căutarea), ce nu se potrivește devine aproape transparent.
+
+// Plain Cardboard (Paper 0021), TextureCan (CC0): https://www.texturecan.com/details/364/
+const CARTON_COLOR = new URL("./textures/cardboard-color.webp", import.meta.url).href;
+const CARTON_NORMAL = new URL("./textures/cardboard-normal.webp", import.meta.url).href;
 
 const unit = new THREE.BoxGeometry(1, 1, 1);
 const unitEdges = new THREE.EdgesGeometry(unit, 15);
@@ -120,9 +125,16 @@ function cartonLook(dim) {
   };
 }
 
-export function createStockLayer() {
+export function createStockLayer(anisotropy = 1) {
   const group = new THREE.Group();
   const looks = { normal: cartonLook(false), dim: cartonLook(true) };
+  const cartonBodies = [looks.normal.body, looks.dim.body];
+  for (const body of cartonBodies) body.normalScale.setScalar(0.3);
+  const loader = new THREE.TextureLoader();
+  const cartonColor = textureSwitch(loader, CARTON_COLOR, anisotropy, "map", cartonBodies, (map) => {
+    for (const body of cartonBodies) body.color.setHex(map ? 0xffffff : COLORS.boxKraft);
+  });
+  const cartonNormal = textureSwitch(loader, CARTON_NORMAL, anisotropy, "normalMap", cartonBodies);
   const blockedLook = {
     volume: new THREE.MeshBasicMaterial({ color: COLORS.red, transparent: true, opacity: 0.16, depthWrite: false }),
     edges: new THREE.LineBasicMaterial({ color: COLORS.red }),
@@ -210,6 +222,11 @@ export function createStockLayer() {
 
   return {
     group,
+    cartonMaterial: looks.normal.body,
+    setTextured(on) {
+      cartonColor.set(on);
+      cartonNormal.set(on);
+    },
     /**
      * @param {{ slot: object, color?: number, fill?: number | null }[]} occupied locațiile cu marfă, culoarea clasei ei și ocuparea (1 = plină)
      * @param {object[]} blocked locațiile blocate
@@ -227,6 +244,8 @@ export function createStockLayer() {
     },
     dispose() {
       release(group);
+      cartonColor.dispose();
+      cartonNormal.dispose();
       for (const look of [looks.normal, looks.dim, blockedLook]) for (const material of Object.values(look)) material.dispose();
     },
   };

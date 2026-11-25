@@ -128,6 +128,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     parts.floor.material = on ? concrete.forBuilding(layout.building) : parts.floorMaterial;
     parts.zones.setTranslucent(on);
     finishes.setTextured(on && layers.structure, indoors);
+    stock.setTextured(on);
   }
 
   function atEyeLevel(on) {
@@ -182,7 +183,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     aimLights();
   }
 
-  const stock = createStockLayer();
+  const stock = createStockLayer(anisotropy);
   const selection = outlineBox(COLORS.selection);
   const hover = outlineBox(COLORS.hover, 0.85);
   scene.add(stock.group, selection, hover);
@@ -636,6 +637,8 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     get slots() {
       return slots;
     },
+    /** Materialul cutiilor din stoc și al cutiei din simularea culegerii. */
+    cartonMaterial: stock.cartonMaterial,
     /** Un echipament din document, după id (cu animațiile lui). */
     equipment: (id) => parts?.equipment.get(id) ?? null,
     /** O rampă, după id: { dock, group, truck }. */
