@@ -39,7 +39,7 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
   const perspectives = [...root.querySelectorAll("[data-perspective]")];
   const layerButtons = [...root.querySelectorAll("[data-layer]")];
   const matches = scene.matches ?? null;
-  const layers = { structure: true, labels: true, heat: false, activity: false, ...remembered?.layers };
+  const layers = { structure: true, labels: true, textures: false, heat: false, activity: false, ...remembered?.layers };
   const activity = scene.activity ?? {};
   let selected = null;
 

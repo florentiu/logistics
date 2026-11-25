@@ -3,6 +3,7 @@ import { bake, owned } from "./kit.js";
 import { COLORS } from "./palette.js";
 import { MM, rackFootprint } from "./layout.js";
 import { doorHeight } from "./dock.js";
+import { mapBoxUv, PROFILE_TILE } from "./hall-finishes.js";
 
 // Hala închisă, pentru plimbare: pereții din panouri pe un soclu de beton (cu golurile ușilor de la
 // rampe, prin care se văd camioanele), acoperișul peste ferme și lămpile atârnate sub el. Se vede
@@ -13,7 +14,6 @@ const WALL_IN = 0.11; // m de la marginea plăcii la fața dinăuntru a panoului
 const PANEL = 0.12; // grosimea panoului
 const OUT = WALL_IN + PANEL; // fața dinafară
 const PLINTH = 1.2; // soclul de beton, jos: gros cât tot peretele, lipit de placă
-const SEAM = 1; // m între îmbinările panourilor, pe orizontală
 const ROOF = 0.45; // acoperișul, peste ferme și pane (m peste înălțimea halei)
 const LAMP_SPACING = 6; // m între lămpi, pe ambele direcții
 const LAMP_DROP = 0.8; // cât atârnă lampa sub înălțimea halei
@@ -86,8 +86,9 @@ function lines(points, material) {
 /**
  * @param {ReturnType<import("./kit.js").createKit>} kit
  * @param {import("./layout.js").WarehouseLayout} layout normalizat
+ * @param {ReturnType<import("./hall-finishes.js").createHallFinishes>["materials"]} [finishes]
  */
-export function createHallShell(kit, layout) {
+export function createHallShell(kit, layout, finishes) {
   const group = new THREE.Group();
   group.name = "hall-shell";
   const L = layout.building.length * MM;
@@ -96,10 +97,10 @@ export function createHallShell(kit, layout) {
 
   // nimic din carcasă nu aruncă umbre: lumina vine de sus, prin acoperiș
   const piece = (geometry, look) => kit.mesh(geometry, look, { line: kit.lines.hall, castShadow: false });
-  const panel = kit.material(COLORS.wallPanel, { roughness: 0.9 });
+  const panel = finishes?.wall ?? kit.material(COLORS.wallPanel, { roughness: 0.9 });
+  const ceiling = finishes?.ceiling ?? kit.material(COLORS.roofPanel, { roughness: 0.95 });
   const plinth = kit.material(COLORS.wallPlinth, { roughness: 0.95 });
   const solid = new THREE.Group();
-  const seams = [];
 
   // Pereții: N și S pe x, V și E pe z. edge = marginea plăcii, out = încotro e afară (-1 sau +1).
   // Capetele lor trec de colțuri, ca să se închidă.
@@ -123,13 +124,6 @@ export function createHallShell(kit, layout) {
     solid.add(mesh);
   }
 
-  /** O îmbinare a panourilor: o linie pe fața dinăuntru, de la a la b, la înălțimea y. */
-  function seam(wall, a, b, y) {
-    const face = wall.edge + wall.out * (WALL_IN - 0.004);
-    if (wall.axis === "x") seams.push(a, y, face, b, y, face);
-    else seams.push(face, y, a, face, y, b);
-  }
-
   for (const wall of walls) {
     const start = -OUT;
     const end = wall.length + OUT;
@@ -137,30 +131,29 @@ export function createHallShell(kit, layout) {
     for (const span of solidSpans(start, end, doors)) {
       block(wall, span.from, span.to, 0, PLINTH, 0, OUT, plinth); // soclul, lipit de placă
       block(wall, span.from, span.to, PLINTH, top, WALL_IN, OUT, panel);
-      for (let y = PLINTH + SEAM; y < top - 0.2; y += SEAM) seam(wall, span.from, span.to, y);
     }
     for (const door of doors) {
       const a = Math.max(start, door.from);
       const b = Math.min(end, door.to);
       if (b <= a || door.height >= top) continue;
       block(wall, a, b, door.height, top, WALL_IN, OUT, panel); // peste ușă
-      for (let y = PLINTH + SEAM; y < top - 0.2; y += SEAM) if (y > door.height + 0.1) seam(wall, a, b, y);
     }
   }
 
   // acoperișul: peste ferme și pane, cât toată hala cu pereți cu tot
-  const roof = piece(kit.box(L + 2 * OUT, 0.12, W + 2 * OUT), kit.material(COLORS.roofPanel, { roughness: 0.95 }));
+  const roof = piece(kit.box(L + 2 * OUT, 0.12, W + 2 * OUT), ceiling);
   roof.position.set(L / 2, top + 0.06, W / 2);
   solid.add(roof);
 
   // lămpile: corpul închis la culoare, cu dispersorul alb dedesubt (luminează, deci fără umbre și
   // fără tonuri: rămâne alb plin), atârnate de acoperiș în două cabluri
   const { y, spots } = lampSpots(layout);
-  const glow = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
-  glow.userData.owned = true;
+  const housing = finishes?.lampBody ?? kit.material(COLORS.lampBody);
+  const glow = finishes?.lampLens ?? new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+  if (!finishes) glow.userData.owned = true;
   const wires = [];
   for (const spot of spots) {
-    const body = kit.mesh(kit.box(LAMP.length, 0.08, LAMP.width), COLORS.lampBody, { line: kit.lines.hall, castShadow: false });
+    const body = piece(kit.box(LAMP.length, 0.08, LAMP.width), housing);
     body.position.set(spot.x, y, spot.z);
     const light = kit.mesh(kit.box(LAMP.length - 0.08, 0.02, LAMP.width - 0.08), glow, { outline: false, castShadow: false, receiveShadow: false });
     light.position.set(spot.x, y - 0.05, spot.z);
@@ -168,8 +161,12 @@ export function createHallShell(kit, layout) {
     for (const dx of [-0.45, 0.45]) wires.push(spot.x + dx, y + 0.04, spot.z, spot.x + dx, top, spot.z);
   }
 
-  group.add(bake(solid));
-  if (seams.length) group.add(lines(seams, kit.lines.hall));
+  bake(solid);
+  for (const mesh of solid.children) {
+    if (mesh.material === panel || mesh.material === ceiling) mapBoxUv(mesh.geometry, PROFILE_TILE);
+    if (mesh.material === housing) mapBoxUv(mesh.geometry, 0.24);
+  }
+  group.add(solid);
   if (wires.length) group.add(lines(wires, kit.lines.soft));
   return group;
 }

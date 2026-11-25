@@ -2,9 +2,10 @@ import * as THREE from "three";
 import { bake } from "./kit.js";
 import { COLORS } from "./palette.js";
 import { MM } from "./layout.js";
+import { mapBoxUv } from "./hall-finishes.js";
 
-// Hala: placa de beton și structura metalică (stâlpii de pe pereții lungi, fermele care trec peste
-// lățime, panele de-a lungul ei). Structura se poate ascunde (se vede doar podeaua cu rafturile).
+// Hala: placa de beton și structura metalică (stâlpii, grinzile de margine, fermele și panele).
+// Structura se poate ascunde (se vede doar podeaua cu rafturile).
 
 /** n valori egal depărtate între a și b, cu capetele incluse. */
 function spread(a, b, n) {
@@ -22,8 +23,8 @@ export function createHallFloor(kit, building) {
   return slab;
 }
 
-/** Stâlpii, fermele și panele, unite într-un singur grup static. */
-export function createHallStructure(kit, building) {
+/** Stâlpii, grinzile de margine, fermele și panele, unite într-un singur grup static. */
+export function createHallStructure(kit, building, columnMaterial = null) {
   const group = new THREE.Group();
   const L = building.length * MM;
   const W = building.width * MM;
@@ -31,15 +32,30 @@ export function createHallStructure(kit, building) {
   const inset = 0.2;
 
   const steel = kit.material(COLORS.hallSteel, { roughness: 0.85 });
-  const piece = (geometry) => kit.mesh(geometry, steel, { line: kit.lines.hall, castShadow: false });
+  const piece = (geometry, material = steel) => kit.mesh(geometry, material, { line: kit.lines.hall, castShadow: false });
 
   const columnsX = spread(inset, L - inset, Math.ceil((L - 2 * inset) / ((building.columnSpacing ?? 7700) * MM)) + 1);
   const purlinsZ = spread(inset, W - inset, Math.ceil((W - 2 * inset) / ((building.purlinSpacing ?? 9100) * MM)) + 1);
   const span = W - 2 * inset;
+  const columnSize = 0.32;
+  const purlinSize = 0.14;
+  const purlinY = H + 0.3;
+  const eaveHeight = 0.34;
+  const eaveTop = purlinY + purlinSize / 2;
+  const columnHeight = eaveTop - eaveHeight;
+  const sideZ = [inset, W - inset];
+
+  // Grinzile longitudinale se reazemă pe toată lățimea stâlpilor, inclusiv la colțuri.
+  const eave = kit.box(L - 2 * inset + columnSize, eaveHeight, columnSize);
+  for (const z of sideZ) {
+    const beam = piece(eave);
+    beam.position.set(L / 2, eaveTop - eaveHeight / 2, z);
+    group.add(beam);
+  }
+
   const chordHeight = 0.2;
   const bottomY = H - 0.55;
   const topY = H + 0.15;
-  const columnHeight = topY - chordHeight / 2;
   const chord = kit.box(0.18, chordHeight, span);
   // Diagonalele formează triunghiuri între tălpi și ajung la aceeași înălțime la ambele capete.
   const panels = 2 * Math.max(1, Math.ceil(span / 7));
@@ -49,8 +65,8 @@ export function createHallStructure(kit, building) {
   const angle = Math.atan2(rise, pitch);
 
   for (const x of columnsX) {
-    for (const z of [inset, W - inset]) {
-      const column = piece(kit.box(0.32, columnHeight, 0.32));
+    for (const z of sideZ) {
+      const column = piece(kit.box(columnSize, columnHeight, columnSize), columnMaterial ?? steel);
       column.position.set(x, columnHeight / 2, z);
       group.add(column);
     }
@@ -68,11 +84,14 @@ export function createHallStructure(kit, building) {
     }
   }
 
-  for (const z of purlinsZ) {
-    const purlin = piece(kit.box(L, 0.14, 0.14));
-    purlin.position.set(L / 2, H + 0.3, z);
+  for (const z of purlinsZ.slice(1, -1)) {
+    const purlin = piece(kit.box(L, purlinSize, purlinSize));
+    purlin.position.set(L / 2, purlinY, z);
     group.add(purlin);
   }
 
-  return bake(group);
+  bake(group);
+  const columns = group.children.find((mesh) => mesh.material === columnMaterial);
+  if (columns) mapBoxUv(columns.geometry, 0.45);
+  return group;
 }

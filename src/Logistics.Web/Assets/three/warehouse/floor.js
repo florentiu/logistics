@@ -6,6 +6,49 @@ import { MM } from "./layout.js";
 // Ce e pe jos: terenul din jurul halei (umbrele și caroiajul de 1 m) și zonele marcate pe podea
 // (recepție, expediere, culoare, căi principale, stații de încărcare), fiecare cu numele ei.
 
+// Concrete 042 A de la ambientCG, CC0 1.0 — https://ambientcg.com/a/Concrete042A
+const CONCRETE_TILE = 4; // m, aceeași scară a texturii pentru orice hală
+const CONCRETE_MAPS = [
+  ["map", new URL("./textures/concrete-color.webp", import.meta.url).href, THREE.SRGBColorSpace],
+  ["normalMap", new URL("./textures/concrete-normal.webp", import.meta.url).href, THREE.NoColorSpace],
+  ["roughnessMap", new URL("./textures/concrete-roughness.webp", import.meta.url).href, THREE.NoColorSpace],
+];
+
+/** Finisajul turnat al plăcii; se încarcă la activarea texturilor și rămâne în scena curentă. */
+export function createConcreteFinish(anisotropy) {
+  const material = new THREE.MeshStandardMaterial({
+    color: 0xa9a7a3,
+    roughness: 0.86,
+    normalScale: new THREE.Vector2(0.24, 0.24),
+  });
+  const loader = new THREE.TextureLoader();
+  let disposed = false;
+  const textures = CONCRETE_MAPS.map(([slot, url, colorSpace]) => {
+    const texture = loader.load(url, (loaded) => {
+      if (disposed) return;
+      if (slot === "map") material.color.set(0xffffff);
+      material[slot] = loaded;
+      material.needsUpdate = true;
+    });
+    texture.colorSpace = colorSpace;
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.anisotropy = anisotropy;
+    return texture;
+  });
+
+  return {
+    forBuilding({ length, width }) {
+      for (const texture of textures) texture.repeat.set(length * MM / CONCRETE_TILE, width * MM / CONCRETE_TILE);
+      return material;
+    },
+    dispose() {
+      disposed = true;
+      for (const texture of textures) texture.dispose();
+      material.dispose();
+    },
+  };
+}
+
 /** Terenul: un plan care primește doar umbre și caroiajul, cât să cuprindă hala de câteva ori. */
 export function createGround(bounds) {
   const group = new THREE.Group();
@@ -48,6 +91,7 @@ export function floorLabel(kit, text, { x, z, height = 0.9, maxWidth = Infinity,
 
 /** Zonele de pe podea și numele lor. */
 export function createZones(kit, zones) {
+  const fills = new THREE.Group();
   const marks = new THREE.Group();
   const labels = new THREE.Group();
   labels.userData.live = true;
@@ -60,7 +104,7 @@ export function createZones(kit, zones) {
     const cz = zone.z * MM + d / 2;
     const along = w >= d; // culoarele au marginile pe laturile lungi
 
-    if (style.fill !== null) stripe(kit, marks, cx, cz, w, d, style.fill, 0.006);
+    if (style.fill !== null) stripe(kit, fills, cx, cz, w, d, style.fill, 0.006);
     if (style.edge !== null) {
       const thick = style.edges === "long" ? (style.dashed ? 0.1 : 0.07) : 0.08;
       const sides = style.edges === "long"
@@ -96,6 +140,17 @@ export function createZones(kit, zones) {
   }
 
   const group = new THREE.Group();
-  group.add(bake(marks), labels);
-  return { group, labels };
+  group.add(bake(fills), bake(marks), labels);
+  const painted = fills.children.map((mesh) => ({
+    mesh,
+    overview: mesh.material,
+    translucent: kit.flat(mesh.material.color.getHex(), { transparent: true, opacity: 0.22 }),
+  }));
+  return {
+    group,
+    labels,
+    setTranslucent(on) {
+      for (const { mesh, overview, translucent } of painted) mesh.material = on ? translucent : overview;
+    },
+  };
 }

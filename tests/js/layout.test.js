@@ -14,6 +14,8 @@ import { EYE, createWalk, walkObstacles } from "../../src/Logistics.Web/Assets/t
 import { labelPoint, nearbySlots } from "../../src/Logistics.Web/Assets/three/warehouse/walk-labels.js";
 import { createHallStructure } from "../../src/Logistics.Web/Assets/three/warehouse/hall.js";
 import { createHallShell, lampSpots, solidSpans, wallOpenings } from "../../src/Logistics.Web/Assets/three/warehouse/hall-shell.js";
+import { createHallFinishes } from "../../src/Logistics.Web/Assets/three/warehouse/hall-finishes.js";
+import { createConcreteFinish, createZones } from "../../src/Logistics.Web/Assets/three/warehouse/floor.js";
 import { createKit, release } from "../../src/Logistics.Web/Assets/three/warehouse/kit.js";
 import { FORKLIFT, buildTimeline, floorGrid, planRoute, poseAt, stopTime } from "../../src/Logistics.Web/Assets/three/warehouse/route.js";
 import { arrowGeometry, pointerLift, pointerScale, pointerSpots } from "../../src/Logistics.Web/Assets/three/warehouse/pointers.js";
@@ -365,7 +367,32 @@ test("etichetele de plimbare: fixe pe fața raftului, pe grinda locației, doar 
   assert.equal(nearbySlots(slots, 5.7, 2.5, { radius: 50, max: 3 }).length, 3);
 });
 
-test("stâlpii ating grinda de sus, iar diagonalele leagă grinzile fermei", () => {
+test("grinda de margine se sprijină pe stâlpi și își păstrează fața la exterior", () => {
+  const kit = createKit();
+  const structure = createHallStructure(kit, hall().building);
+
+  try {
+    for (const [z, dz] of [[-1, 1], [21, -1]]) {
+      const direction = new THREE.Vector3(0, 0, dz);
+      const faceAt = (x, y) => new THREE.Raycaster(new THREE.Vector3(x, y, z), direction, 0, 1.1)
+        .intersectObject(structure, true).find(({ object }) => object.isMesh);
+
+      for (const x of [0.08, 7.6, 29.92]) {
+        for (const y of [7.95, 8.01, 8.04, 8.15, 8.34]) {
+          const face = faceAt(x, y);
+          assert.ok(face && Math.abs(face.distance - 1.04) < 0.001, `gol sau retragere la x=${x}, y=${y}, latura ${z}`);
+        }
+      }
+      assert.ok(faceAt(3.9, 8.15), "grinda continuă între doi stâlpi");
+      assert.ok(!faceAt(3.9, 7.95), "deschiderea de sub grindă rămâne liberă");
+    }
+  } finally {
+    release(structure);
+    kit.dispose();
+  }
+});
+
+test("diagonalele leagă grinzile fermei", () => {
   const kit = createKit();
   const structure = createHallStructure(kit, hall().building);
   const direction = new THREE.Vector3(1, 0, 0);
@@ -373,10 +400,157 @@ test("stâlpii ating grinda de sus, iar diagonalele leagă grinzile fermei", () 
     .intersectObject(structure, true).some(({ object }) => object.isMesh);
 
   try {
-    assert.ok(hasSteel(8.025, 0.2), "coloana ajunge la talpa superioară, în spațiul care era gol");
     assert.ok(hasSteel(7.8, 0.2 + (20 - 0.4) / 12), "între cele două tălpi există o diagonală");
   } finally {
     release(structure);
+    kit.dispose();
+  }
+});
+
+test("finisajul de beton se repetă la aceeași scară și eliberează texturile scenei", (t) => {
+  const loads = [];
+  t.mock.method(THREE.TextureLoader.prototype, "load", (url, onLoad) => {
+    const texture = new THREE.Texture();
+    loads.push({ url, onLoad, texture });
+    return texture;
+  });
+  const finish = createConcreteFinish(8);
+  const material = finish.forBuilding(hall().building);
+  assert.ok(material.isMeshStandardMaterial);
+  assert.equal(material.map, null);
+  for (const { url, texture, onLoad } of loads) {
+    assert.equal(readFileSync(new URL(url)).toString("ascii", 8, 12), "WEBP");
+    assert.deepEqual(texture.repeat.toArray(), [7.5, 5]);
+    assert.equal(texture.wrapS, THREE.RepeatWrapping);
+    assert.equal(texture.wrapT, THREE.RepeatWrapping);
+    assert.equal(texture.anisotropy, 8);
+    onLoad(texture);
+  }
+  assert.equal(material.map.colorSpace, THREE.SRGBColorSpace);
+  assert.equal(material.normalMap.colorSpace, THREE.NoColorSpace);
+  assert.equal(material.roughnessMap.colorSpace, THREE.NoColorSpace);
+  assert.equal(finish.forBuilding({ length: 48_000, width: 36_000 }), material);
+  assert.deepEqual(material.map.repeat.toArray(), [12, 9]);
+
+  let disposed = 0;
+  for (const { texture } of loads) texture.addEventListener("dispose", () => disposed++);
+  finish.dispose();
+  assert.equal(disposed, 3);
+});
+
+test("cu texturile active se vede placa prin umplutura zonei iar marcajele rămân opace", () => {
+  const kit = createKit();
+  const zones = createZones(kit, [{ kind: "aisle", x: 3_000, z: 4_000, length: 12_000, width: 3_000 }]);
+  const meshes = [];
+  zones.group.traverse((object) => { if (object.isMesh) meshes.push(object); });
+  const [fill, edge] = meshes;
+  const overview = fill.material;
+
+  try {
+    assert.equal(overview.opacity, 1);
+    zones.setTranslucent(true);
+    assert.ok(fill.material.transparent && fill.material.opacity < 0.5);
+    assert.equal(edge.material.opacity, 1);
+    zones.setTranslucent(false);
+    assert.equal(fill.material, overview);
+  } finally {
+    release(zones.group);
+    kit.dispose();
+  }
+});
+
+test("texturile halei se încarcă la cerere și se păstrează la comutare", (t) => {
+  const loads = [];
+  t.mock.method(THREE.TextureLoader.prototype, "load", (url, onLoad) => {
+    const texture = new THREE.Texture();
+    loads.push({ url, onLoad, texture });
+    return texture;
+  });
+  const finish = createHallFinishes(8);
+  const { column, wall, ceiling, lampBody, lampLens } = finish.materials;
+  const originalHousing = lampBody.color.getHex();
+
+  try {
+    finish.setTextured(false, true);
+    assert.equal(loads.length, 0);
+    finish.setTextured(true, false);
+    assert.equal(loads.length, 1);
+    assert.match(loads[0].url, /column-normal\.webp$/);
+    loads[0].onLoad(loads[0].texture);
+    assert.equal(column.normalMap, loads[0].texture);
+    assert.equal(ceiling.normalMap, null);
+
+    finish.setTextured(true, true);
+    finish.setTextured(true, true);
+    assert.equal(loads.length, 4);
+    const diffuser = lampLens.map;
+    assert.equal(lampLens.toneMapped, false);
+    assert.ok(diffuser.isDataTexture && diffuser.generateMipmaps);
+    assert.notEqual(diffuser.image.data[0], diffuser.image.data[4 * 4]);
+
+    finish.setTextured(false, true);
+    for (const { url, texture, onLoad } of loads) {
+      assert.equal(readFileSync(new URL(url)).toString("ascii", 8, 12), "WEBP");
+      assert.equal(texture.wrapS, THREE.RepeatWrapping);
+      assert.equal(texture.wrapT, THREE.RepeatWrapping);
+      assert.equal(texture.colorSpace, THREE.NoColorSpace);
+      onLoad(texture);
+    }
+    assert.equal(column.normalMap, null);
+    assert.equal(ceiling.normalMap, null, "o descărcare terminată după dezactivare nu reaplică textura");
+    assert.equal(lampLens.map, null);
+    assert.equal(lampBody.color.getHex(), originalHousing);
+
+    finish.setTextured(true, true);
+    assert.equal(wall.normalMap, ceiling.normalMap);
+    assert.equal(ceiling.aoMap, loads[2].texture);
+    assert.equal(lampBody.normalMap, loads[3].texture);
+    assert.equal(lampLens.map, diffuser);
+    finish.setTextured(true, false);
+    assert.equal(column.normalMap, loads[0].texture);
+    assert.equal(ceiling.aoMap, null);
+    assert.equal(lampLens.map, null);
+    assert.equal(loads.length, 4);
+  } finally {
+    finish.dispose();
+  }
+});
+
+test("profilul pereților păstrează scara în jurul rampelor, iar tavanul și stâlpii au UV-uri în metri", () => {
+  const kit = createKit();
+  const finish = createHallFinishes(8);
+  const { wall, ceiling, column, lampBody, lampLens } = finish.materials;
+  const layout = normalizeLayout({
+    ...hall(), docks: [{ id: "d1", number: 1, wall: "N", offset: 10_000, width: 3_000 }],
+  });
+  const shell = createHallShell(kit, layout, finish.materials);
+  const structure = createHallStructure(kit, layout.building, column);
+
+  try {
+    const meshes = shell.children[0].children;
+    const { position, normal, uv } = meshes.find((mesh) => mesh.material === wall).geometry.attributes;
+    const at = (axis, x, y, z) => {
+      for (let i = 0; i < position.count; i++) {
+        if (normal[axis](i) === 1 && Math.abs(position.getX(i) - x) < 0.001 &&
+            Math.abs(position.getY(i) - y) < 0.001 && Math.abs(position.getZ(i) - z) < 0.001) {
+          return [uv.getX(i), uv.getY(i)].map((n) => Math.round(n * 1000) / 1000);
+        }
+      }
+    };
+    assert.deepEqual(at("getZ", 8.5, 1.2, -0.11), [4.25, 0.6]);
+    assert.deepEqual(at("getZ", 8.5, 4.4, -0.11), [4.25, 2.2]);
+    assert.deepEqual(at("getZ", 11.5, 4.4, -0.11), [5.75, 2.2]);
+    assert.deepEqual(at("getX", -0.11, 1.2, 20.23), [10.115, 0.6]);
+    assert.ok(meshes.some((mesh) => mesh.material === lampBody));
+    assert.ok(meshes.some((mesh) => mesh.material === lampLens));
+    const roofUv = meshes.find((mesh) => mesh.material === ceiling).geometry.attributes.uv;
+    const columnUv = structure.children.find((mesh) => mesh.material === column).geometry.attributes.uv;
+    assert.ok(Math.max(...roofUv.array) > 15, "profilul se repetă de-a lungul întregului tavan");
+    assert.ok(Math.max(...columnUv.array) > 17, "textura stâlpilor se repetă pe verticală");
+  } finally {
+    release(shell);
+    release(structure);
+    finish.dispose();
     kit.dispose();
   }
 });

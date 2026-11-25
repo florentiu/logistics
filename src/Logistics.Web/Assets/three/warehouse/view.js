@@ -3,9 +3,10 @@ import { createViewport } from "../viewport.js";
 import { createKit, owned, release } from "./kit.js";
 import { COLORS, hexColor } from "./palette.js";
 import { MM, layoutBounds, layoutSlots, normalizeLayout, piecesBounds, rackFrame, rackLength, rackToWorld, dockFrame } from "./layout.js";
-import { createGround, createZones } from "./floor.js";
+import { createConcreteFinish, createGround, createZones } from "./floor.js";
 import { createHallFloor, createHallStructure } from "./hall.js";
 import { createHallShell } from "./hall-shell.js";
+import { createHallFinishes } from "./hall-finishes.js";
 import { createRack } from "./rack.js";
 import { TRUCK_OFFSET, createDock } from "./dock.js";
 import { createTruck } from "./truck.js";
@@ -73,7 +74,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   let filter = null;
   let selected = null;
   let fitted = false;
-  const layers = { structure: true, labels: true, heat: false };
+  const layers = { structure: true, labels: true, textures: false, heat: false };
   const tickers = new Set();
   let rig = null;
 
@@ -104,6 +105,8 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     },
   });
   const { scene, camera, controls, renderer } = viewport;
+  const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const finishes = createHallFinishes(anisotropy);
   rig = createCameraRig(viewport);
   // plimbarea la ochii unui om (walk.js); Esc o oprește, iar pagina află prin onWalkExit
   let onWalkExit = null;
@@ -116,6 +119,17 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   scene.add(walkLabels.group);
   const SIGN_AT_EYE = 1.95; // m: plăcuța rândului, puțin peste ochi
   let eyeLevel = false;
+  let concrete = null;
+
+  function updateTextures() {
+    if (!parts) return;
+    const on = layers.textures;
+    if (on) concrete ??= createConcreteFinish(anisotropy);
+    parts.floor.material = on ? concrete.forBuilding(layout.building) : parts.floorMaterial;
+    parts.zones.setTranslucent(on);
+    finishes.setTextured(on && layers.structure, indoors);
+  }
+
   function atEyeLevel(on) {
     eyeLevel = on;
     if (!on) walkLabels.clear();
@@ -163,6 +177,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
 
   function goIndoors(on) {
     indoors = on;
+    finishes.setTextured(layers.textures && layers.structure, on);
     if (parts?.shell) parts.shell.visible = on;
     aimLights();
   }
@@ -264,6 +279,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   /** Construiește scena din document. Camera rămâne unde e, în afară de prima dată (sau cu fit). */
   function setLayout(document, { fit = !fitted } = {}) {
     if (walk.active) walk.stop(); // alt depozit: plimbarea începe din nou
+    if (eyeLevel) atEyeLevel(false);
     layout = normalizeLayout(document);
     ghosts.dispose(); // fantomele sunt ale materialelor vechi
     focused = null;
@@ -275,20 +291,22 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
       scene.add(root);
     }
     const bounds = layoutBounds(layout);
-    parts = { racks: new Map(), docks: new Map(), equipment: new Map(), labels: [] };
+    const floor = createHallFloor(kit, layout.building);
+    const zones = createZones(kit, layout.zones);
+    parts = { racks: new Map(), docks: new Map(), equipment: new Map(), labels: [], floor, floorMaterial: floor.material, zones };
 
     root.add(createGround(bounds));
-    root.add(createHallFloor(kit, layout.building));
-    parts.structure = createHallStructure(kit, layout.building);
+    root.add(floor);
+    parts.structure = createHallStructure(kit, layout.building, finishes.materials.column);
     parts.structure.visible = layers.structure;
     root.add(parts.structure);
-    parts.shell = createHallShell(kit, layout);
+    parts.shell = createHallShell(kit, layout, finishes.materials);
     parts.shell.visible = indoors;
     root.add(parts.shell);
 
-    const zones = createZones(kit, layout.zones);
     root.add(zones.group);
     parts.labels.push(zones.labels);
+    updateTextures();
 
     for (const rack of layout.racks) {
       const group = createRack(kit, rack);
@@ -430,6 +448,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     if (!parts) return;
     parts.structure.visible = layers.structure;
     for (const group of parts.labels) group.visible = layers.labels;
+    if ("textures" in changes || "structure" in changes) updateTextures();
     if ("heat" in changes) {
       if (layers.heat) showOccupancy();
       parts.heat.visible = layers.heat;
@@ -647,6 +666,9 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
       targets?.geometry.dispose();
       targets?.dispose();
       targetMaterial.dispose();
+      if (parts) parts.floor.material = parts.floorMaterial;
+      concrete?.dispose();
+      finishes.dispose();
       kit.dispose();
       viewport.dispose();
     },
