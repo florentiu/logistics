@@ -546,6 +546,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   element.addEventListener("pointerleave", onLeave);
 
   return {
+    setRendering: viewport.setRendering,
     setLayout,
     setStock,
     setFilter,

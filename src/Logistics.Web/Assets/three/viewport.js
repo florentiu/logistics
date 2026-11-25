@@ -48,20 +48,31 @@ export function createViewport(container, {
   }
   const observer = new ResizeObserver(resize);
   observer.observe(container);
-  resize();
 
   let last = null;
-  renderer.setAnimationLoop((time) => {
+  let rendering = false;
+
+  function frame(time) {
     const dt = last === null ? 0 : Math.min((time - last) / 1000, 0.05);
     last = time;
     onUpdate?.(dt);
     if (controls.enabled) controls.update(); // oprite: camera o mută altcineva (plimbarea)
     renderer.render(scene, camera);
     onFrame?.();
-  });
+  }
+
+  function setRendering(active) {
+    if (rendering === active) return;
+    rendering = active;
+    last = null;
+    if (active) resize();
+    renderer.setAnimationLoop(active ? frame : null);
+  }
+
+  setRendering(true);
 
   function dispose() {
-    renderer.setAnimationLoop(null);
+    setRendering(false);
     observer.disconnect();
     controls.dispose();
     scene.traverse((object) => {
@@ -76,5 +87,5 @@ export function createViewport(container, {
     renderer.domElement.remove();
   }
 
-  return { scene, camera, renderer, controls, dispose };
+  return { scene, camera, renderer, controls, setRendering, dispose };
 }

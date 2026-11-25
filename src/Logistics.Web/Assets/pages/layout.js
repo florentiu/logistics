@@ -9,7 +9,7 @@ import { fieldChange, inspector, toggleCell } from "../app/layout-inspector.js";
 import { aisleOf, locationCount, structureIssues, validate } from "../three/warehouse/rules.js";
 import {
   addClass, addDock, addEquipment, addRack, addZone, duplicateRack, freeRows, generateRows, move, pairRack,
-  remove, removeClass, rotateRack,
+  pasteItems, remove, removeClass, rotateRack,
 } from "../three/warehouse/edit.js";
 import { rackFootprint } from "../three/warehouse/layout.js";
 import { RACK_TYPES, rackTypes } from "../three/warehouse/rack-types.js";
@@ -25,7 +25,7 @@ const SAVE_DELAY = 1200; // ms după ultima schimbare
 const HISTORY = 200;
 
 const time = (iso) => (iso ? new Date(iso).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" }) : "");
-const typing = (el) => el?.matches?.("input, textarea, select, [contenteditable]");
+const typing = (el) => el?.isContentEditable || el?.matches?.("input, textarea, select");
 const m = (mm) => (mm / 1000).toLocaleString("ro-RO", { maximumFractionDigits: 2 });
 
 export function mount(root, page) {
@@ -36,14 +36,17 @@ export function mount(root, page) {
 
   const history = { past: [], present: withLists(state.draft.layout), future: [] };
   let selection = new Set();
+  let clipboard = [];
   let issues = [];
   let revision = state.draft.revision;
   let changed = state.changed;
-  let save = { status: "idle", at: state.draft.savedAt, by: state.draft.savedBy, error: null };
+  let save = { status: "idle", at: state.draft.savedAt, error: null };
   let timer = null;
   let saving = null;
   let conflict = false;
-  let scene = null; // { view, pending } după prima deschidere a vederii 3D
+  let scene = null;
+  let loadingScene = false;
+  let drawnLayout = null; // documentul afișat ultima dată în scena 3D
   let mode = "plan";
 
   const plan = createPlan(els.plan, {
@@ -158,11 +161,10 @@ export function mount(root, page) {
     else if (save.status === "pending") parts.push("Modificări nesalvate");
     else if (save.status === "blocked") parts.push(`Nu se salvează: ${save.error}`);
     else if (save.status === "error") parts.push(`Nu s-a salvat: ${save.error}`);
-    else if (save.at) parts.push(`Ciornă salvată la ${time(save.at)}${save.by ? ` de ${save.by}` : ""}`);
+    else if (save.at) parts.push(`Salvată la ${time(save.at)}`);
     else parts.push("Ciorna nu e salvată încă");
-    parts.push(state.published
-      ? (changed ? `diferă de versiunea publicată ${state.published.number}` : `publicată: versiunea ${state.published.number}`)
-      : "nepublicată");
+    if (!state.published) parts.push("nepublicată");
+    else if (!changed) parts.push(`publicată: versiunea ${state.published.number}`);
     parts.push(count(locationCount(layout), "locație", "locații"));
     els.status.textContent = parts.join(" · ");
     els.status.classList.toggle("text-danger", conflict || save.status === "error" || save.status === "blocked");
@@ -197,7 +199,7 @@ export function mount(root, page) {
         const answer = await api("PUT", "api/warehouse/layout/draft", { layout, revision });
         revision = answer.draft.revision;
         // între timp s-a mai schimbat ceva: se mai salvează o dată
-        save = { status: history.present === layout ? "idle" : "pending", at: answer.draft.savedAt, by: answer.draft.savedBy, error: null };
+        save = { status: history.present === layout ? "idle" : "pending", at: answer.draft.savedAt, error: null };
         if (save.status === "pending") timer = setTimeout(saveNow, SAVE_DELAY);
         return save.status === "idle";
       } catch (error) {
@@ -221,37 +223,50 @@ export function mount(root, page) {
   // ---------- vederea 3D ----------
 
   async function showScene() {
-    if (!scene) {
-      scene = { view: null };
-      try {
+    if (loadingScene) return;
+    try {
+      if (!scene) {
+        loadingScene = true;
         const { createWarehouseView } = await import("../three/warehouse/view.js");
-        if (page.disposed) return;
-        scene.view = createWarehouseView(els.scene, {
+        if (page.disposed || mode !== "3d") return;
+        scene = createWarehouseView(els.scene, {
           onSelect(hit) {
             const rack = hit?.type === "location" ? history.present.racks.find((r) => r.id === hit.slot.rack) : null;
             selection = rack ? new Set([rack.id]) : new Set();
             render();
           },
         });
-        page.cleanup(() => scene.view?.dispose());
-        scene.view.setLayout(history.present, { fit: true });
-        els.sceneMessage.hidden = true;
-      } catch (error) {
-        console.error(error);
-        els.sceneMessage.textContent = "Vederea 3D are nevoie de WebGL, pe care browserul nu-l are.";
+        page.cleanup(() => scene.dispose());
       }
-    } else refreshScene();
+      clearTimeout(sceneTimer);
+      syncScene();
+      scene.setRendering(true);
+      els.sceneMessage.hidden = true;
+    } catch (error) {
+      console.error(error);
+      scene?.setRendering(false);
+      els.sceneMessage.textContent = "Vederea 3D nu s-a putut deschide.";
+      els.sceneMessage.hidden = false;
+    } finally {
+      loadingScene = false;
+    }
+  }
+
+  function syncScene() {
+    if (!scene || mode !== "3d") return;
+    const layout = history.present;
+    if (layout !== drawnLayout) {
+      scene.setLayout(layout);
+      drawnLayout = layout;
+    }
+    const rack = layout.racks.find((item) => selection.has(item.id));
+    scene.select(rack ? `${rack.row}-01-1` : null);
   }
 
   let sceneTimer = null;
   function refreshScene() {
     clearTimeout(sceneTimer);
-    sceneTimer = setTimeout(() => {
-      if (!scene?.view) return;
-      scene.view.setLayout(history.present);
-      const rack = history.present.racks.find((r) => selection.has(r.id));
-      scene.view.select(rack ? `${rack.row}-01-1` : null);
-    }, 250);
+    if (scene) sceneTimer = setTimeout(syncScene, 250);
   }
   page.cleanup(() => clearTimeout(sceneTimer));
 
@@ -267,6 +282,10 @@ export function mount(root, page) {
     els.zoom.hidden = next !== "plan";
     els.hint.hidden = next !== "plan";
     if (next === "3d") showScene();
+    else {
+      clearTimeout(sceneTimer);
+      scene?.setRendering(false);
+    }
   }
 
   // ---------- acțiunile ----------
@@ -519,8 +538,9 @@ export function mount(root, page) {
   });
 
   page.on(document, "keydown", (event) => {
-    if (typing(event.target) || els.modal.classList.contains("show")) return;
+    if (event.defaultPrevented || typing(event.target) || els.modal.classList.contains("show")) return;
     const key = event.key;
+    const letter = key.toLowerCase();
     const ctrl = event.ctrlKey || event.metaKey;
     if (key === "Escape" && selection.size) {
       selection = new Set();
@@ -528,17 +548,30 @@ export function mount(root, page) {
       return;
     }
     if (!canEdit) return;
-    if (ctrl && key.toLowerCase() === "z") {
+    const clipboardShortcut = ctrl && !event.shiftKey && !event.altKey;
+    if (clipboardShortcut && letter === "c" && selection.size && window.getSelection()?.isCollapsed !== false) {
+      const items = picked();
+      if (!items.length) return;
+      event.preventDefault();
+      if (event.repeat) return;
+      clipboard = structuredClone(items);
+      toast(`${count(clipboard.length, "element copiat", "elemente copiate")}.`);
+    } else if (clipboardShortcut && letter === "v" && clipboard.length) {
+      event.preventDefault();
+      if (event.repeat) return;
+      const { layout, ids } = pasteItems(history.present, clipboard, mode === "plan" ? plan.cursor() : null);
+      commit(layout, { select: ids });
+    } else if (ctrl && letter === "z") {
       event.preventDefault();
       if (event.shiftKey) redo();
       else undo();
-    } else if (ctrl && key.toLowerCase() === "y") {
+    } else if (ctrl && letter === "y") {
       event.preventDefault();
       redo();
     } else if ((key === "Delete" || key === "Backspace") && selection.size) {
       event.preventDefault();
       deleteSelection();
-    } else if (!ctrl && key.toLowerCase() === "r" && selection.size === 1) {
+    } else if (!ctrl && letter === "r" && selection.size === 1) {
       const [first] = picked();
       if (first?.kind === "rack") commit(rotateRack(history.present, first.item.id, event.shiftKey ? -90 : 90));
     } else if (key.startsWith("Arrow") && selection.size) {

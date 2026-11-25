@@ -38,6 +38,7 @@ export function createPlan(host, { readOnly = false, onSelect, onMove }) {
   let selected = new Set();
   let view = { x: -2000, y: -2000, w: 40000, h: 30000 };
   let gesture = null; // { type: "pan" | "drag", ... }
+  let cursor = null;
 
   const setView = () => svg.setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.h}`);
 
@@ -230,8 +231,13 @@ export function createPlan(host, { readOnly = false, onSelect, onMove }) {
 
   // ---------- mouse și atingere ----------
 
+  function rememberCursor(event) {
+    if (event.pointerType === "mouse") cursor = { x: event.clientX, y: event.clientY };
+  }
+
   function onDown(event) {
     if (event.button !== 0 || !layout) return;
+    rememberCursor(event);
     const target = event.target.closest("[data-id]");
     const start = toWorld(event.clientX, event.clientY);
     svg.setPointerCapture(event.pointerId);
@@ -259,6 +265,7 @@ export function createPlan(host, { readOnly = false, onSelect, onMove }) {
   }
 
   function onMovePointer(event) {
+    rememberCursor(event);
     if (!gesture) return;
     if (gesture.type === "pan") {
       const k = mmPerPixel();
@@ -301,6 +308,7 @@ export function createPlan(host, { readOnly = false, onSelect, onMove }) {
   svg.addEventListener("pointermove", onMovePointer);
   svg.addEventListener("pointerup", onUp);
   svg.addEventListener("pointercancel", onUp);
+  svg.addEventListener("pointerleave", () => { cursor = null; });
   svg.addEventListener("wheel", onWheel, { passive: false });
   // la altă mărime a ferestrei: aceeași scară și același mijloc (prima dată: toată hala)
   let size = { w: 0, h: 0 };
@@ -326,6 +334,7 @@ export function createPlan(host, { readOnly = false, onSelect, onMove }) {
     fit,
     zoom,
     center,
+    cursor: () => cursor && toWorld(cursor.x, cursor.y),
     dispose() {
       resize.disconnect();
       svg.remove();

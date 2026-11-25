@@ -11,8 +11,11 @@ export const GRID = 100; // pasul de fixare pe plan (mm)
 
 /** Un id nou, cu prefixul dat, care nu e în listă. */
 export function newId(prefix, items = []) {
-  const taken = new Set(items.map((item) => item.id));
-  for (let n = items.length + 1; ; n++) {
+  return availableId(prefix, new Set(items.map((item) => item.id)), items.length + 1);
+}
+
+function availableId(prefix, taken, start) {
+  for (let n = start; ; n++) {
     const id = `${prefix}-${n}`;
     if (!taken.has(id)) return id;
   }
@@ -71,6 +74,14 @@ export const updateZone = (layout, id, change) => ({ ...layout, zones: replace(l
 export const updateDock = (layout, id, change) => ({ ...layout, docks: replace(layout.docks, id, change) });
 export const updateEquipment = (layout, id, change) => ({ ...layout, equipment: replace(layout.equipment, id, change) });
 
+const alongX = (dock) => dock.wall === "N" || dock.wall === "S";
+
+function shifted(kind, item, dx, dz) {
+  return kind === "dock"
+    ? { ...item, offset: item.offset + (alongX(item) ? dx : dz) }
+    : { ...item, x: item.x + dx, z: item.z + dz };
+}
+
 /** Scoate elementele cu id-urile date (din orice listă). */
 export function remove(layout, ids) {
   const gone = new Set(ids);
@@ -81,16 +92,82 @@ export function remove(layout, ids) {
 /** Mută elementele date cu (dx, dz) mm; rampele alunecă pe peretele lor. */
 export function move(layout, ids, dx, dz) {
   const moving = new Set(ids);
-  const shift = (item) => (moving.has(item.id) ? { ...item, x: item.x + dx, z: item.z + dz } : item);
+  const shift = (kind) => (item) => moving.has(item.id) ? shifted(kind, item, dx, dz) : item;
   return {
     ...layout,
-    racks: layout.racks.map(shift),
-    zones: layout.zones.map(shift),
-    equipment: layout.equipment.map(shift),
-    docks: layout.docks.map((dock) => (moving.has(dock.id)
-      ? { ...dock, offset: dock.offset + (dock.wall === "N" || dock.wall === "S" ? dx : dz) }
-      : dock)),
+    racks: layout.racks.map(shift("rack")),
+    zones: layout.zones.map(shift("zone")),
+    equipment: layout.equipment.map(shift("equipment")),
+    docks: layout.docks.map(shift("dock")),
   };
+}
+
+const positionKey = (kind, item) => kind === "dock" ? `${item.wall}:${item.offset}` : `${item.x}:${item.z}`;
+
+/** Lipește selecția la cursor sau lângă sursă, cu identificatori liberi în document. */
+export function pasteItems(layout, items, at = null) {
+  if (!items.length) return { layout, ids: [] };
+  const lists = { rack: [...layout.racks], zone: [...layout.zones], dock: [...layout.docks], equipment: [...layout.equipment] };
+  const { dx, dz } = pasteOffset(layout, lists, items, at);
+  const usedIds = new Set(Object.values(lists).flatMap((list) => list.map((item) => item.id)));
+  const rows = freeRows(layout, items.filter(({ kind }) => kind === "rack").length);
+  const classes = new Set(layout.storageClasses.map(({ id }) => id));
+  const dockNumbers = new Set(layout.docks.map(({ number }) => number));
+  let rowIndex = 0;
+  let dockNumber = 1;
+
+  const ids = items.map(({ kind, item }) => {
+    const list = lists[kind];
+    const copy = shifted(kind, structuredClone(item), dx, dz);
+    copy.id = availableId(kind, usedIds, list.length + 1);
+    usedIds.add(copy.id);
+    if (kind === "rack") {
+      copy.row = rows[rowIndex++];
+      for (const part of [copy, ...copy.levels]) {
+        if (part.storageClass != null && !classes.has(part.storageClass)) part.storageClass = null;
+      }
+    }
+    if (kind === "dock") {
+      while (dockNumbers.has(dockNumber)) dockNumber++;
+      copy.number = dockNumber++;
+    }
+    list.push(copy);
+    return copy.id;
+  });
+
+  return { layout: { ...layout, racks: lists.rack, zones: lists.zone, docks: lists.dock, equipment: lists.equipment }, ids };
+}
+
+function pasteOffset(layout, lists, items, at) {
+  const boxes = items.map(({ kind, item }) => boundsOf(layout, kind, item));
+  const left = Math.min(...boxes.map((b) => b.x));
+  const top = Math.min(...boxes.map((b) => b.z));
+  const right = Math.max(...boxes.map((b) => b.x + b.length));
+  const bottom = Math.max(...boxes.map((b) => b.z + b.width));
+  const overSource = at && boxes.some((b) => at.x >= b.x && at.x <= b.x + b.length && at.z >= b.z && at.z <= b.z + b.width);
+  const target = overSource ? null : at;
+  const snap = (mm) => Math.round(mm / GRID) * GRID;
+  let dx = target ? snap(target.x - (left + right) / 2) : 0;
+  let dz = target ? snap(target.z - (top + bottom) / 2) : 0;
+
+  // O lipire repetată în același loc lasă loc pentru exemplarul anterior.
+  const hasRack = items.some(({ kind }) => kind === "rack");
+  const docks = items.filter(({ kind }) => kind === "dock").map(({ item }) => item);
+  const stepX = docks.length ? docks.some(alongX) : items[0].kind === "rack" && items[0].item.rotation % 180 !== 0;
+  const stepZ = !stepX || docks.some((dock) => !alongX(dock));
+  const gap = hasRack ? aisleOf(layout) : 500;
+  const step = (start, end, limit) => {
+    const distance = Math.ceil((end - start + gap) / GRID) * GRID;
+    return limit - end >= distance || limit - end >= start ? distance : -distance;
+  };
+  const stepDx = stepX ? step(left + dx, right + dx, layout.building.length) : 0;
+  const stepDz = stepZ ? step(top + dz, bottom + dz, layout.building.width) : 0;
+  const occupied = Object.fromEntries(Object.entries(lists).map(([kind, list]) => [kind, new Set(list.map((item) => positionKey(kind, item)))]));
+  while (items.some(({ kind, item }) => occupied[kind].has(positionKey(kind, shifted(kind, item, dx, dz))))) {
+    dx += stepDx;
+    dz += stepDz;
+  }
+  return { dx, dz };
 }
 
 /** Rotește un raft cu `by` grade (90, 180, 270) în jurul mijlocului lui; coloana 01 rămâne la același capăt al raftului. */

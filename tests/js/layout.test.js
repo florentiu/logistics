@@ -7,13 +7,14 @@ import { readFileSync } from "node:fs";
 import { PALLET, layoutSlots, loadPieces, normalizeLayout, piecesBounds, rackFootprint } from "../../src/Logistics.Web/Assets/three/warehouse/layout.js";
 import { locationCount, structureIssues, validate } from "../../src/Logistics.Web/Assets/three/warehouse/rules.js";
 import {
-  addClass, freeRows, generateRows, keepLevel, move, pairRack, removeClass, retypeRack, rotateRack,
+  addClass, freeRows, generateRows, keepLevel, move, pairRack, pasteItems, removeClass, retypeRack, rotateRack,
 } from "../../src/Logistics.Web/Assets/three/warehouse/edit.js";
 import { RACK_TYPES, rackTypes } from "../../src/Logistics.Web/Assets/three/warehouse/rack-types.js";
 import { EYE, createWalk, walkObstacles } from "../../src/Logistics.Web/Assets/three/warehouse/walk.js";
 import { labelPoint, nearbySlots } from "../../src/Logistics.Web/Assets/three/warehouse/walk-labels.js";
+import { createHallStructure } from "../../src/Logistics.Web/Assets/three/warehouse/hall.js";
 import { createHallShell, lampSpots, solidSpans, wallOpenings } from "../../src/Logistics.Web/Assets/three/warehouse/hall-shell.js";
-import { createKit } from "../../src/Logistics.Web/Assets/three/warehouse/kit.js";
+import { createKit, release } from "../../src/Logistics.Web/Assets/three/warehouse/kit.js";
 import { FORKLIFT, buildTimeline, floorGrid, planRoute, poseAt, stopTime } from "../../src/Logistics.Web/Assets/three/warehouse/route.js";
 import { arrowGeometry, pointerLift, pointerScale, pointerSpots } from "../../src/Logistics.Web/Assets/three/warehouse/pointers.js";
 import { createFly, flySpeed } from "../../src/Logistics.Web/Assets/three/warehouse/fly.js";
@@ -219,6 +220,56 @@ test("perechea spate în spate are culoarul ei și coloana 01 la același capăt
   assert.equal(slots.get("A-01-1").x.toFixed(3), slots.get("B-01-1").x.toFixed(3)); // același capăt
 });
 
+test("lipirile repetate păstrează configurația raftului și creează rânduri independente", () => {
+  const source = rack("A", { skip: [{ column: 2, level: 1 }], maxLoad: 900 });
+  let layout = { ...hall(source), building: { length: 30_000, width: 40_000, height: 8_000 } };
+  const copied = [{ kind: "rack", item: source }];
+  const target = { x: 16_000, z: 5_000 };
+  for (let i = 0; i < 5; i++) {
+    const pasted = pasteItems(layout, copied, target);
+    const copy = pasted.layout.racks.at(-1);
+    assert.deepEqual(pasted.ids, [copy.id]);
+    assert.deepEqual({ ...copy, id: source.id, row: source.row, x: source.x, z: source.z }, source);
+    assert.notEqual(copy.levels[0], source.levels[0]);
+    layout = pasted.layout;
+  }
+  assert.deepEqual(layout.racks.map((r) => r.row), ["A", "B", "C", "D", "E", "F"]);
+  assert.deepEqual([layout.racks[1].x, layout.racks[1].z], [13_300, 4_500]);
+  assert.equal(new Set(layout.racks.map((r) => `${r.x}:${r.z}`)).size, layout.racks.length);
+  assert.deepEqual(validate(layout), []);
+});
+
+test("lipirea unui grup păstrează distanțele și numerează separat rampa pe același perete", () => {
+  const layout = {
+    ...hall(rack("A")),
+    zones: [{ id: "rack-2", kind: "staging", x: 4_000, z: 7_000, length: 1_000, width: 1_000 }],
+    docks: [{ id: "d1", number: 999, wall: "E", offset: 5_000, width: 3_500 }],
+    equipment: [{ id: "agv-1", kind: "agv", x: 3_000, z: 6_000, rotation: 90 }],
+  };
+  const items = Object.entries({ rack: layout.racks[0], zone: layout.zones[0], dock: layout.docks[0], equipment: layout.equipment[0] })
+    .map(([kind, item]) => ({ kind, item }));
+  const { layout: next, ids } = pasteItems(layout, items, { x: 23_000, z: 14_500 });
+  const [, r] = next.racks;
+  const [, z] = next.zones;
+  const [, d] = next.docks;
+  const [, e] = next.equipment;
+  assert.deepEqual(ids, [r.id, z.id, d.id, e.id]);
+  assert.ok(!ids.includes(layout.zones[0].id));
+  assert.deepEqual([z.x - r.x, z.z - r.z, e.x - r.x, e.z - r.z], [1_000, 3_000, 0, 2_000]);
+  assert.deepEqual([d.wall, d.number, d.offset, d.width], ["E", 1, 5_000 + r.z - 4_000, 3_500]);
+  assert.deepEqual(validate(next), []);
+});
+
+test("un raft copiat înainte de ștergerea clasei se lipește cu sarcina de pe nivel", () => {
+  const source = rack("A", { storageClass: "frig", levels: [{ elevation: 150, storageClass: "frig", maxLoad: 600 }] });
+  const layout = { ...hall(source), storageClasses: [{ id: "frig", name: "Frig", color: "#2563eb" }] };
+  const items = [{ kind: "rack", item: source }];
+  const result = pasteItems(removeClass(layout, "frig"), items);
+  assert.equal(result.layout.racks[1].storageClass, null);
+  assert.deepEqual(result.layout.racks[1].levels, [{ elevation: 150, storageClass: null, maxLoad: 600 }]);
+  assert.deepEqual(validate(result.layout), []);
+});
+
 test("generatorul face perechi spate în spate cu culoare, bune de publicat", () => {
   const empty = { ...hall(), building: { length: 60_000, width: 40_000, height: 10_000 } };
   const { layout, ids } = generateRows(empty, {
@@ -312,6 +363,22 @@ test("etichetele de plimbare: fixe pe fața raftului, pe grinda locației, doar 
   const near = nearbySlots(slots, 5.7, 2.5, { radius: 2 });
   assert.ok(near.length > 0 && near.every((slot) => slot.row === "A"));
   assert.equal(nearbySlots(slots, 5.7, 2.5, { radius: 50, max: 3 }).length, 3);
+});
+
+test("stâlpii ating grinda de sus, iar diagonalele leagă grinzile fermei", () => {
+  const kit = createKit();
+  const structure = createHallStructure(kit, hall().building);
+  const direction = new THREE.Vector3(1, 0, 0);
+  const hasSteel = (y, z) => new THREE.Raycaster(new THREE.Vector3(-1, y, z), direction, 0, 2)
+    .intersectObject(structure, true).some(({ object }) => object.isMesh);
+
+  try {
+    assert.ok(hasSteel(8.025, 0.2), "coloana ajunge la talpa superioară, în spațiul care era gol");
+    assert.ok(hasSteel(7.8, 0.2 + (20 - 0.4) / 12), "între cele două tălpi există o diagonală");
+  } finally {
+    release(structure);
+    kit.dispose();
+  }
 });
 
 test("hala închisă din plimbare: pereții cu golurile rampelor, lămpile deasupra culoarelor", () => {

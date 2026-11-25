@@ -36,19 +36,36 @@ export function createHallStructure(kit, building) {
   const columnsX = spread(inset, L - inset, Math.ceil((L - 2 * inset) / ((building.columnSpacing ?? 7700) * MM)) + 1);
   const purlinsZ = spread(inset, W - inset, Math.ceil((W - 2 * inset) / ((building.purlinSpacing ?? 9100) * MM)) + 1);
   const span = W - 2 * inset;
+  const chordHeight = 0.2;
+  const bottomY = H - 0.55;
+  const topY = H + 0.15;
+  const columnHeight = topY - chordHeight / 2;
+  const chord = kit.box(0.18, chordHeight, span);
+  // Diagonalele formează triunghiuri între tălpi și ajung la aceeași înălțime la ambele capete.
+  const panels = 2 * Math.max(1, Math.ceil(span / 7));
+  const pitch = span / panels;
+  const rise = topY - bottomY;
+  const brace = kit.box(0.08, 0.08, Math.hypot(pitch, rise));
+  const angle = Math.atan2(rise, pitch);
 
   for (const x of columnsX) {
     for (const z of [inset, W - inset]) {
-      const column = piece(kit.box(0.32, H, 0.32));
-      column.position.set(x, H / 2, z);
+      const column = piece(kit.box(0.32, columnHeight, 0.32));
+      column.position.set(x, columnHeight / 2, z);
       group.add(column);
     }
-    // ferma: talpa de jos și cea de sus, peste toată lățimea
-    const bottom = piece(kit.box(0.18, 0.2, span));
-    bottom.position.set(x, H - 0.55, W / 2);
-    const top = piece(kit.box(0.18, 0.2, span));
-    top.position.set(x, H + 0.15, W / 2);
+    const bottom = piece(chord);
+    bottom.position.set(x, bottomY, W / 2);
+    const top = piece(chord);
+    top.position.set(x, topY, W / 2);
     group.add(bottom, top);
+
+    for (let panel = 0; panel < panels; panel++) {
+      const diagonal = piece(brace);
+      diagonal.position.set(x, (bottomY + topY) / 2, inset + (panel + 0.5) * pitch);
+      diagonal.rotation.x = panel % 2 === 0 ? -angle : angle;
+      group.add(diagonal);
+    }
   }
 
   for (const z of purlinsZ) {
