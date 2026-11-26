@@ -669,10 +669,14 @@ pentru Comenzi).
   roșii). Pe paletizare și la sol, marfa stă pe paleți EUR (`PALLET` din `layout.js`: 0,8 × 1,2 m,
   cu scândurile, traversele, calupurile și tălpile), câte unul la 0,9 m din lățimea coloanei, ca
   la capacitatea locației. Piesele statice sunt unite, iar stocul e desenat cu instanțe: câteva apeluri de desenare
-  pe raft, oricâte locații ar fi. Un clic alege locația (`onSelect`). Pagina de probă:
+  pe raft, oricâte locații ar fi. Un clic alege locația (`onSelect`). După scenă vin efectele pe
+  tot ecranul (`render/effects.js`: ocluzia ambientală, din adâncimea scenei deja desenate), apoi
+  tone mapping-ul, pe toată imaginea; fundalul are în `palette.js` culoarea care iese pe ecran exact
+  `#f1f5f9` (o verifică testele). Pagina de probă:
   `npm run dev`, apoi `http://localhost:5173/dev/depozit-3d.html` (nu intră în build; din adresă:
   `?view=dock`, `&heat=1`, `&q=C-`, `&click=x,y`; `?types=1`: un depozit mic cu toate felurile de raft;
-  `?walk=C-03-2`: plimbarea, în fața locației).
+  `?walk=C-03-2`: plimbarea, în fața locației; `&seed=7`: același stoc la fiecare încărcare, pentru
+  capturi de comparat).
 
 ## Încărcare
 

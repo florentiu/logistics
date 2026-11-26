@@ -36,8 +36,8 @@ export function goodsBoxes(slot, fill = null) {
 export function createGoodsHighlight({ color, opacity = 0.3, pulse = 0, edges = true, xray = false }) {
   const group = new THREE.Group();
   group.visible = false;
-  const shellMaterial = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, toneMapped: false });
-  const lineMaterial = new THREE.LineBasicMaterial({ color, depthTest: !xray, toneMapped: false });
+  const shellMaterial = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+  const lineMaterial = new THREE.LineBasicMaterial({ color, depthTest: !xray });
   let shell = null;
   let lines = null;
   let time = 0;

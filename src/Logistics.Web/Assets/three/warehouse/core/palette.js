@@ -57,6 +57,15 @@ export const COLORS = {
   hover: 0x38bdf8,
 };
 
+// Tone mapping-ul (ACES) se aplică la sfârșit, pe toată imaginea (render/effects.js), deci și pe
+// fundal și pe ce trebuie să rămână alb. Valorile de mai jos sunt intrările (liniare, peste 1) care
+// ies pe ecran cum trebuie; le verifică tests/js/layout.test.js.
+export const EXPOSURE = 1.04;
+/** Fundalul și ceața: pe ecran, exact COLORS.background (#f1f5f9). */
+export const BACKGROUND_LINEAR = [1.6469, 2.3977, 3.6757];
+/** Albul a ce luminează (dispersorul lămpilor): pe ecran, #fafafa. */
+export const GLOW_WHITE = 4;
+
 // Zonele de pe podea: umplutura, marginile (cele lungi, toate sau niciuna), linia din mijloc
 // (căile principale) și plăcuța cu numele (fundal, text).
 export const ZONE_STYLES = {

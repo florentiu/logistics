@@ -8,12 +8,18 @@ import { token } from "../app/format.js";
 //
 // onUpdate(dt) rulează la fiecare cadru înainte de randare (animații, camera care se mută),
 // onFrame() după randare (etichetele HTML puse peste scenă). dt e în secunde, cel mult 0,05.
+//
+// Opțional: exposure pornește tone mapping-ul (ACES, cu expunerea dată); effects(scene, camera),
+// efectele pe tot ecranul (de exemplu warehouse/render/effects.js). Cu efecte, scena se desenează
+// în HDR, efectele lucrează pe ea, iar tone mapping-ul și culorile pentru ecran le pune
+// renderer-ul la sfârșit, pe toată imaginea.
 export function createViewport(container, {
   background = token("surface", "#ffffff"),
   fov = 40,
   near = 0.1,
   far = 500,
-  toneMapping = false,
+  exposure = null,
+  effects = null,
   powerPreference = "default",
   onResize,
   onUpdate,
@@ -24,13 +30,19 @@ export function createViewport(container, {
 
   const camera = new THREE.PerspectiveCamera(fov, 1, near, far);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference });
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    powerPreference,
+    outputBufferType: effects ? THREE.HalfFloatType : THREE.UnsignedByteType,
+  });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
-  if (toneMapping) {
+  if (exposure) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.04;
+    renderer.toneMappingExposure = exposure;
   }
+  const passes = effects?.(scene, camera) ?? [];
+  if (passes.length) renderer.setEffects(passes);
   renderer.domElement.setAttribute("aria-hidden", "true");
   container.appendChild(renderer.domElement);
 
@@ -82,6 +94,7 @@ export function createViewport(container, {
         material.dispose();
       }
     });
+    for (const pass of passes) pass.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
     renderer.domElement.remove();

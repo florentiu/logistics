@@ -21,6 +21,7 @@ import { createHallFinishes } from "../../src/Logistics.Web/Assets/three/warehou
 import { createConcreteFinish, createZones } from "../../src/Logistics.Web/Assets/three/warehouse/hall/floor.js";
 import { createStockLayer } from "../../src/Logistics.Web/Assets/three/warehouse/stock/stock.js";
 import { createKit, release } from "../../src/Logistics.Web/Assets/three/warehouse/core/kit.js";
+import { BACKGROUND_LINEAR, COLORS, EXPOSURE, GLOW_WHITE } from "../../src/Logistics.Web/Assets/three/warehouse/core/palette.js";
 import { FORKLIFT, buildTimeline, floorGrid, planRoute, poseAt, stopTime } from "../../src/Logistics.Web/Assets/warehouse/route.js";
 import { arrowGeometry, pointerLift, pointerScale, pointerSpots } from "../../src/Logistics.Web/Assets/three/warehouse/stock/pointers.js";
 import { createFly, flySpeed } from "../../src/Logistics.Web/Assets/three/warehouse/navigation/fly.js";
@@ -411,6 +412,23 @@ test("diagonalele leagă grinzile fermei", () => {
   }
 });
 
+test("fundalul și albul lămpilor ies pe ecran cum trebuie, după tone mapping-ul de la sfârșit", () => {
+  // ACESFilmicToneMapping din three.js (tonemapping_pars_fragment), apoi culoarea pentru ecran (sRGB)
+  const times = (m, v) => m.map((row) => row[0] * v[0] + row[1] * v[1] + row[2] * v[2]);
+  const IN = [[0.59719, 0.35458, 0.04823], [0.076, 0.90834, 0.01566], [0.0284, 0.13383, 0.83777]];
+  const OUT = [[1.60475, -0.53108, -0.07367], [-0.10208, 1.10813, -0.00605], [-0.00327, -0.07276, 1.07602]];
+  const fit = (x) => (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.432951) + 0.238081);
+  const srgb = (x) => (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
+  const onScreen = (linear) => {
+    const mapped = times(OUT, times(IN, linear.map((c) => (c * EXPOSURE) / 0.6)).map(fit));
+    return mapped.map((c) => Math.round(srgb(Math.min(1, Math.max(0, c))) * 255));
+  };
+  const hex = (n) => [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+
+  assert.deepEqual(onScreen(BACKGROUND_LINEAR), hex(COLORS.background));
+  assert.ok(onScreen([GLOW_WHITE, GLOW_WHITE, GLOW_WHITE]).every((c) => c >= 0xfa), "lămpile rămân albe");
+});
+
 test("stâlpii desenați sunt cei din reguli și din plan (buildingColumns)", () => {
   // 18,4 m cu stâlpi la 6 m: socotit în metri, (18,4 − 0,4) / 6 iese puțin peste 3 și desenul
   // punea o pereche de stâlpi în plus față de reguli, plan și plimbare
@@ -562,7 +580,7 @@ test("texturile halei se încarcă la cerere și se păstrează la comutare", (t
     finish.setTextured(true, true);
     assert.equal(loads.length, 4);
     const diffuser = lampLens.map;
-    assert.equal(lampLens.toneMapped, false);
+    assert.equal(lampLens.color.r, GLOW_WHITE); // alb plin pe ecran, după tone mapping
     assert.ok(diffuser.isDataTexture && diffuser.generateMipmaps);
     assert.notEqual(diffuser.image.data[0], diffuser.image.data[4 * 4]);
 

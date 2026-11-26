@@ -74,7 +74,7 @@ export function createWalkLabels() {
   function label(slot) {
     let mesh = made.get(slot.code);
     if (!mesh) {
-      const material = new THREE.MeshBasicMaterial({ map: labelTexture(slot.code), toneMapped: false });
+      const material = new THREE.MeshBasicMaterial({ map: labelTexture(slot.code) });
       mesh = new THREE.Mesh(plate, material);
       const p = labelPoint(slot);
       mesh.position.set(p.x, p.y, p.z);

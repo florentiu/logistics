@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { bake, owned } from "../core/kit.js";
-import { COLORS } from "../core/palette.js";
+import { COLORS, GLOW_WHITE } from "../core/palette.js";
 import { MM, rackFootprint } from "../../../warehouse/layout.js";
 import { doorHeight } from "./dock.js";
 import { mapBoxUv, PROFILE_TILE } from "./finishes.js";
@@ -145,11 +145,11 @@ export function createHallShell(kit, layout, finishes) {
   roof.position.set(L / 2, top + 0.06, W / 2);
   solid.add(roof);
 
-  // lămpile: corpul închis la culoare, cu dispersorul alb dedesubt (luminează, deci fără umbre și
-  // fără tonuri: rămâne alb plin), atârnate de acoperiș în două cabluri
+  // lămpile: corpul închis la culoare, cu dispersorul alb dedesubt (luminează, deci fără umbre, și
+  // alb plin: GLOW_WHITE), atârnate de acoperiș în două cabluri
   const { y, spots } = lampSpots(layout);
   const housing = finishes?.lampBody ?? kit.material(COLORS.lampBody);
-  const glow = finishes?.lampLens ?? new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+  const glow = finishes?.lampLens ?? new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(GLOW_WHITE) });
   if (!finishes) glow.userData.owned = true;
   const wires = [];
   for (const spot of spots) {

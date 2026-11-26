@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { createViewport } from "../viewport.js";
 import { createKit, owned, release } from "./core/kit.js";
-import { COLORS, hexColor } from "./core/palette.js";
+import { BACKGROUND_LINEAR, COLORS, EXPOSURE, hexColor } from "./core/palette.js";
 import { MM, layoutBounds, layoutSlots, normalizeLayout, piecesBounds, rackFrame, rackLength, rackToWorld, dockFrame } from "../../warehouse/layout.js";
 import { createConcreteFinish, createGround, createZones } from "./hall/floor.js";
 import { createHallFloor, createHallStructure } from "./hall/hall.js";
@@ -19,6 +19,7 @@ import { createPointers, pointerSpots } from "./stock/pointers.js";
 import { createFly } from "./navigation/fly.js";
 import { createGoodsHighlight } from "./stock/highlight.js";
 import { createGhosts } from "./stock/ghosts.js";
+import { createEffects } from "./render/effects.js";
 
 // Scena unui depozit, din configurația lui (layout.js): hala, zonele, rafturile, rampele și
 // echipamentele, cu stocul pe locații deasupra. Pagina îi dă documentul (setLayout), stocul
@@ -79,10 +80,11 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   let rig = null;
 
   const viewport = createViewport(container, {
-    background: COLORS.background,
+    background: new THREE.Color().setRGB(...BACKGROUND_LINEAR),
     fov: 36,
     far: 240,
-    toneMapping: true,
+    exposure: EXPOSURE,
+    effects: createEffects,
     powerPreference: "high-performance",
     onResize() {
       if (layout) presets = cameraPresets(layout, viewport.camera);
@@ -243,7 +245,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     fill.target.position.set(cx, 0, cz);
     fill.position.set(cx, 0, cz).addScaledVector(new THREE.Vector3(22, 16, -22).normalize(), radius * 1.7);
 
-    scene.fog = new THREE.Fog(COLORS.background, radius * 2.05, radius * 4.75);
+    scene.fog = new THREE.Fog(scene.background, radius * 2.05, radius * 4.75); // spre fundal
     camera.far = radius * 9;
     camera.updateProjectionMatrix();
     controls.minDistance = 3;

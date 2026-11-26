@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { COLORS } from "../core/palette.js";
+import { COLORS, GLOW_WHITE } from "../core/palette.js";
 import { setMap, textureSwitch } from "../core/texture-switch.js";
 
 // Box Profile Metal Sheet, Poly Haven (CC0): https://polyhaven.com/a/box_profile_metal_sheet
@@ -11,12 +11,15 @@ const ALUMINIUM_NORMAL = new URL("../textures/lamp-housing-normal.webp", import.
 
 export const PROFILE_TILE = 2; // m pe latură, conform materialului
 
-/** Dispersorul rămâne luminos, cu striații fine de-a lungul corpului LED. */
+/**
+ * Dispersorul rămâne luminos, cu striații fine de-a lungul corpului LED. Lentila e GLOW_WHITE ori
+ * textura, iar tone mapping-ul strânge albul: striațiile de aici ies pe ecran cam 242–250.
+ */
 function createDiffuserTexture() {
   const rows = 64;
   const data = new Uint8Array(rows * 4);
   for (let y = 0; y < rows; y++) {
-    const shade = 247 + Math.round(6 * Math.cos((y + 0.5) * Math.PI / 4));
+    const shade = 218 + Math.round(35 * Math.cos((y + 0.5) * Math.PI / 4));
     data.set([shade, shade + 1, shade + 2, 255], y * 4);
   }
   const texture = new THREE.DataTexture(data, 1, rows);
@@ -36,7 +39,7 @@ export function createHallFinishes(anisotropy) {
     ceiling: new THREE.MeshStandardMaterial({ color: COLORS.roofPanel, roughness: 0.95, metalness: 0.06, normalScale: new THREE.Vector2(0.8, 0.8), aoMapIntensity: 0.7, ...outlined }),
     column: new THREE.MeshStandardMaterial({ color: COLORS.hallSteel, roughness: 0.85, metalness: 0.06, normalScale: new THREE.Vector2(0.5, 0.5), ...outlined }),
     lampBody: new THREE.MeshStandardMaterial({ color: COLORS.lampBody, roughness: 0.85, metalness: 0.06, normalScale: new THREE.Vector2(0.65, 0.65), ...outlined }),
-    lampLens: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
+    lampLens: new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(GLOW_WHITE) }),
   };
 
   const loader = new THREE.TextureLoader();
