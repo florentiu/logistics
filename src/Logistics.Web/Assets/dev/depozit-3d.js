@@ -27,7 +27,8 @@ const view = createWarehouseView(document.getElementById("scene"), {
   },
 });
 view.setLayout(layout);
-stock = demoStock(view.layout, view.slots);
+// ?seed=7: același stoc la fiecare încărcare (capturi de comparat între două variante)
+stock = demoStock(view.layout, view.slots, params.has("seed") ? seeded(Number(params.get("seed"))) : Math.random);
 view.setStock(stock);
 
 const truck = view.showTruck("dock-1", { gantry: true });
@@ -105,3 +106,13 @@ if (params.has("click")) {
 }
 
 window.view = view; // pentru consola browserului
+
+/** Numere „la întâmplare”, dar aceleași pentru aceeași sămânță (mulberry32). */
+function seeded(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
