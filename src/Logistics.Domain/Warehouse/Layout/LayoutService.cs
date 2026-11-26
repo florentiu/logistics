@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using FluentValidation.Results;
 using Logistics.Domain.History;
-using Logistics.Domain.Inbound;
 using Logistics.Domain.Shared;
 
 namespace Logistics.Domain.Warehouse.Layout;
@@ -27,7 +26,6 @@ public sealed class LayoutService(
     ILayoutStore store,
     IWarehouseRepository warehouse,
     LayoutValidator validator,
-    InboundRules inbound,
     IUnitOfWork unitOfWork,
     HistoryLog history,
     TimeProvider clock,
@@ -174,7 +172,7 @@ public sealed class LayoutService(
     }
 
     private async Task<WarehouseLayout> BootstrapAsync(CancellationToken cancellationToken) =>
-        LayoutBootstrap.From(await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false), inbound.DockNumbers);
+        LayoutBootstrap.From(await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false));
 
     private async Task<IReadOnlyList<LayoutIssue>> IssuesAsync(WarehouseLayout layout, CancellationToken cancellationToken) =>
         Issues(await validator.ForPublishAsync(layout, cancellationToken).ConfigureAwait(false));

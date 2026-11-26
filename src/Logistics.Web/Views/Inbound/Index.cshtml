@@ -4,9 +4,10 @@
 @using Logistics.Domain.Shared
 @* Sosirile zilei, după filtre (Assets/pages/inbound.js face pașii: a sosit, la rampă, a plecat, anularea). *@
 @{
-    var summary = $"{RomanianFormat.Count(Model.Arrivals.Count)} din {RomanianFormat.Count(Model.Total)} · rampele 1–{Model.Rules.Docks}";
+    var docks = Model.Docks.Count == 1 ? "o rampă" : $"{RomanianFormat.Count(Model.Docks.Count)} {(Model.Docks.Count >= 20 ? "de rampe" : "rampe")}";
+    var summary = $"{RomanianFormat.Count(Model.Arrivals.Count)} din {RomanianFormat.Count(Model.Total)} · {docks}";
 }
-<div class="list-page list-with-status" data-module="inbound" data-docks="@(string.Join(',', Model.Rules.DockNumbers))">
+<div class="list-page list-with-status" data-module="inbound" data-docks="@(string.Join(',', Model.Docks))">
   @* Stările zilei: câte sosiri are fiecare *@
   <nav class="status-menu app-card d-none d-sm-flex" aria-label="Stările sosirilor">
     <a href="@Url.Content("~/" + Model.Link(null))" class="@Css.Classes("status-menu-item", ("active", Model.Status is null))" aria-current="@(Model.Status is null ? "page" : "false")">

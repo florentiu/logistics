@@ -4,8 +4,8 @@ namespace Logistics.Domain.Warehouse.Layout;
 /// O configurație de pornire, din locațiile de raft de acum: câte un raft pe rând (cu cele mai
 /// multe coloane și niveluri din rând, iar celulele fără locație sărite), așezate perechi spate în
 /// spate, cu culoare între perechi, cu coloana 01 spre calea principală, apoi recepția, expedierea
-/// și rampele de la Sosiri. Publicată neschimbată, nu adaugă și nu scoate nicio locație; măsurile
-/// sunt cele obișnuite și se potrivesc apoi în editor.
+/// și rampele <see cref="DockNumbers"/>. Publicată neschimbată, nu adaugă și nu scoate nicio
+/// locație; măsurile sunt cele obișnuite și se potrivesc apoi în editor.
 /// </summary>
 public static class LayoutBootstrap
 {
@@ -24,7 +24,10 @@ public static class LayoutBootstrap
 
     private const int Highway = 4000;
 
-    public static WarehouseLayout From(IReadOnlyList<Location> locations, IReadOnlyList<int> docks)
+    /// <summary>Rampele configurației de pornire, pe peretele de est.</summary>
+    public static IReadOnlyList<int> DockNumbers { get; } = [1, 2, 3, 4];
+
+    public static WarehouseLayout From(IReadOnlyList<Location> locations)
     {
         var rows = locations
             .Where(location => location.IsRack)
@@ -66,7 +69,7 @@ public static class LayoutBootstrap
         var highwayX = Margin + Aisle + longest + 600;
         var areaX = highwayX + Highway + 600;
         // cât să încapă rândurile și rampele (câte 4,5 m de fiecare) pe peretele de est
-        var width = Math.Max(Math.Max(20_000, (docks.Count + 1) * 4_500), racks.Count == 0 ? 0 : (racks[^1].Z + Depth + Aisle + Margin));
+        var width = Math.Max(Math.Max(20_000, (DockNumbers.Count + 1) * 4_500), racks.Count == 0 ? 0 : (racks[^1].Z + Depth + Aisle + Margin));
         var length = areaX + 8_000 + Margin;
         var height = Math.Max(8_000, (racks.Count == 0 ? 0 : racks.Max(rack => rack.Height)) + 1_500);
         var half = (width - (2 * Margin)) / 2;
@@ -91,9 +94,9 @@ public static class LayoutBootstrap
             });
         }
 
-        // rampele de la Sosiri, egal depărtate pe peretele de est
-        var spacing = width / (docks.Count + 1);
-        List<Dock> docksOnWall = [.. docks.Select((number, i) => new Dock
+        // rampele, egal depărtate pe peretele de est
+        var spacing = width / (DockNumbers.Count + 1);
+        List<Dock> docksOnWall = [.. DockNumbers.Select((number, i) => new Dock
         {
             Id = $"dock-{number}",
             Number = number,

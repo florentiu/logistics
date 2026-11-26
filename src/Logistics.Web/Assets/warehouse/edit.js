@@ -334,10 +334,11 @@ export function addZone(layout, x, z, kind = "staging") {
   return { layout: { ...layout, zones: [...layout.zones, zone] }, id: zone.id };
 }
 
-/** O rampă nouă, pe peretele de est, cu primul număr liber (de preferat dintre cele de la Sosiri). */
-export function addDock(layout, numbers = []) {
+/** O rampă nouă, pe peretele de est, cu primul număr liber. */
+export function addDock(layout) {
   const taken = new Set(layout.docks.map((d) => d.number));
-  const number = numbers.find((n) => !taken.has(n)) ?? Math.max(0, ...taken) + 1;
+  let number = 1;
+  while (taken.has(number)) number++;
   const onWall = layout.docks.filter((d) => d.wall === "E").map((d) => d.offset);
   const offset = onWall.length ? Math.min(layout.building.width - 2000, Math.max(...onWall) + 4500) : Math.round(layout.building.width / 2);
   const dock = { id: newId("dock", layout.docks), number, wall: "E", offset, width: 3500 };

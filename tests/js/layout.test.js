@@ -10,7 +10,7 @@ import {
 } from "../../src/Logistics.Web/Assets/warehouse/layout.js";
 import { locationCount, structureIssues, validate } from "../../src/Logistics.Web/Assets/warehouse/rules.js";
 import {
-  addClass, freeRows, generateRows, keepLevel, move, pairRack, pasteItems, removeClass, retypeRack, rotateRack,
+  addClass, addDock, freeRows, generateRows, keepLevel, move, pairRack, pasteItems, removeClass, retypeRack, rotateRack,
 } from "../../src/Logistics.Web/Assets/warehouse/edit.js";
 import { RACK_TYPES, rackTypes } from "../../src/Logistics.Web/Assets/warehouse/rack-types.js";
 import { EYE, createWalk } from "../../src/Logistics.Web/Assets/three/warehouse/navigation/walk.js";
@@ -269,6 +269,15 @@ test("lipirea unui grup păstrează distanțele și numerează separat rampa pe 
   assert.deepEqual([z.x - r.x, z.z - r.z, e.x - r.x, e.z - r.z], [1_000, 3_000, 0, 2_000]);
   assert.deepEqual([d.wall, d.number, d.offset, d.width], ["E", 1, 5_000 + r.z - 4_000, 3_500]);
   assert.deepEqual(validate(next), []);
+});
+
+test("o rampă nouă ia primul număr liber, pe peretele de est", () => {
+  const layout = { ...hall(), docks: [{ id: "d1", number: 1, wall: "E", offset: 5_000, width: 3_500 }, { id: "d3", number: 3, wall: "E", offset: 9_500, width: 3_500 }] };
+  const { layout: next, id } = addDock(layout);
+  const dock = next.docks.find((d) => d.id === id);
+  assert.deepEqual([dock.number, dock.wall, dock.offset], [2, "E", 14_000]);
+  assert.equal(addDock(next).layout.docks.at(-1).number, 4);
+  assert.equal(addDock(hall()).layout.docks[0].number, 1);
 });
 
 test("un raft copiat înainte de ștergerea clasei se lipește cu sarcina de pe nivel", () => {

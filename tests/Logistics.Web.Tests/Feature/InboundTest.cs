@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Logistics.Domain.Inbound;
 using Logistics.Domain.Shared;
+using Logistics.Domain.Warehouse.Layout;
 using Logistics.Web.Tests.Support;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -36,7 +37,7 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("AVZ-7781", await PageAsync(browser, "/inbound"), StringComparison.Ordinal);
 
         await StepAsync(browser, id, "check-in", new JsonObject { ["plate"] = "b 214 mkd" }, ("status", "at_gate"), ("plate", "B 214 MKD"));
-        Assert.Equal("Depozitul are rampele 1–4.", await RefusedAsync(browser, id, "dock", new JsonObject { ["dock"] = 9 }));
+        Assert.Equal("Depozitul nu are rampa 9.", await RefusedAsync(browser, id, "dock", new JsonObject { ["dock"] = 9 }));
         await StepAsync(browser, id, "dock", new JsonObject { ["dock"] = 2 }, ("status", "unloading"), ("dock", 2));
 
         // pagina de recepție are câmpuri doar cât se descarcă
@@ -179,7 +180,7 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("<a href=\"/inbound?date=2026-11-18\" class=\"status-menu-item active\" aria-current=\"page\">\n      <span>Toate</span><span class=\"status-menu-count\">6</span>", list, StringComparison.Ordinal);
         Assert.Contains("href=\"/inbound?date=2026-11-18&amp;status=at_gate\" class=\"status-menu-item is-warning\" aria-current=\"false\">", list, StringComparison.Ordinal);
         Assert.Contains("href=\"/inbound?date=2026-11-18&amp;status=unloading\" class=\"status-menu-item is-accent\"", list, StringComparison.Ordinal);
-        Assert.Contains("6 din 6 · rampele 1–4", list, StringComparison.Ordinal);
+        Assert.Contains("6 din 6 · 4 rampe", list, StringComparison.Ordinal);
         Assert.Equal(6, Regex.Count(list, "class=\"status-menu-count\">1<")); // câte una din fiecare stare
         Assert.Contains("data-action=\"check-in\">A sosit</button>", list, StringComparison.Ordinal);
         Assert.Contains("data-action=\"cancel\">Anulează avizul</button>", list, StringComparison.Ordinal);
@@ -294,6 +295,30 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TheDocksAreThoseOfThePublishedWarehouseLayout()
+    {
+        await PublishDocksAsync(5, 1, 2); // rampa 3 nu mai e în configurație, a apărut rampa 5
+        await AnnounceAsync("AVZ-RAMPA-SCOASA", "15:00", dock: 3);
+        var id = await AnnounceAsync("AVZ-RAMPA-5", "16:00", dock: 5);
+        using var browser = await LoginAsync();
+
+        var docks = await PageAsync(browser, "/inbound/docks");
+        Assert.Equal(["Rampa 1", "Rampa 2", "Rampa 5", "Fără rampă"], Regex.Matches(docks, "<h2 id=\"dock-heading-\\d+\">([^<]+)</h2>").Select(m => m.Groups[1].Value));
+        Assert.Contains("3 rampe libere acum", docks, StringComparison.Ordinal);
+        Assert.Contains("q=AVZ-RAMPA-5\"", docks[docks.IndexOf("dock-heading-5\"", StringComparison.Ordinal)..docks.IndexOf("dock-heading-0\"", StringComparison.Ordinal)], StringComparison.Ordinal);
+        Assert.Contains("q=AVZ-RAMPA-SCOASA\"", docks[docks.IndexOf("dock-heading-0\"", StringComparison.Ordinal)..], StringComparison.Ordinal); // nu dispare de pe pagină
+
+        var list = await PageAsync(browser, "/inbound");
+        Assert.Contains("data-docks=\"1,2,5\"", list, StringComparison.Ordinal);
+        Assert.Contains("2 din 2 · 3 rampe", list, StringComparison.Ordinal);
+
+        await StepAsync(browser, id, "check-in", new JsonObject { ["plate"] = "B 1 ABC" });
+        Assert.Equal("Depozitul nu are rampa 3.", await RefusedAsync(browser, id, "dock", new JsonObject { ["dock"] = 3 }));
+        await StepAsync(browser, id, "dock", new JsonObject { ["dock"] = 5 }, ("dock", 5));
+        Assert.Contains("2 rampe libere acum", await PageAsync(browser, "/inbound/docks"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task TheReceivePageShowsTheArrivalAndWhatCame()
     {
         var id = await AnnounceAsync("AVZ-7781", "16:00", dock: 2);
@@ -372,6 +397,18 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
             At("2026-11-17 15:00:00")));
 
         return saved.Id!.Value;
+    }
+
+    // o versiune publicată a configurației depozitului, cu rampele date pe peretele de est
+    private async Task PublishDocksAsync(params int[] numbers)
+    {
+        var layout = new WarehouseLayout
+        {
+            Building = new Building(30_000, 20_000, 8_000),
+            Docks = [.. numbers.Select((number, i) => new Dock { Id = $"dock-{number}", Number = number, Wall = "E", Offset = 4_000 * (i + 1), Width = 3_500 })],
+        };
+        await using var scope = app.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ILayoutStore>().PublishAsync(layout, 0, "Șef Test", app.Clock.GetLocalNow());
     }
 
     private static async Task<string> PageAsync(TestBrowser browser, string path)

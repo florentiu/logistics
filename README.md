@@ -374,13 +374,17 @@ al furnizorului (din ERP): ce produse vin, cât, când și pe ce rampă e progra
 - **Rampe** (`/inbound/docks`) afișează programările pe ore, cu intervalele suprapuse pe rânduri
   separate. Pe telefon, programările sunt listate pe rampă. Pentru ziua curentă se văd rampele
   libere și avizele aflate în descărcare. O rampă primește un singur camion odată.
+- **Rampele** sunt cele din ultima versiune publicată a configurației depozitului (`IDocks`,
+  `LayoutDocks`); fără nicio versiune, cele ale configurației de pornire (1–4). Ce e doar în
+  ciornă intră la publicare. O sosire programată pe o rampă care nu mai e în configurație apare
+  la „Fără rampă”, iar camionul ei se trimite la o rampă a depozitului.
 - **Recepția** (`/inbound/receive/{id}`): cantitățile pe produs, cu diferența calculată pe loc,
   și, dacă marfa le are, **lotul și data expirării** (vezi **Loturi și expirare** la Depozit).
 - **Neconformități** (`/inbound/issues`) afișează avizele cu lipsuri, surplusuri sau marfă
   deteriorată. Căutarea găsește avizele după număr, furnizor sau produs. Dialogul arată diferențele
   în timp ce scrii nota, iar nota salvată se vede în recepție.
-- **Reguli:** 4 rampe, programări de 60 de minute, toleranță 15 minute, așteptare la poartă 30
-  de minute (`Logistics.Domain.Inbound.InboundRules`). Deocamdată sunt valorile implicite; urmează să se
+- **Reguli:** programări de 60 de minute, toleranță 15 minute, așteptare la poartă 30 de minute
+  (`Logistics.Domain.Inbound.InboundRules`). Deocamdată sunt valorile implicite; urmează să se
   aleagă în Setări.
 - **De rezolvat:** camioanele întârziate (critic), cele care așteaptă la poartă și recepțiile cu
   diferențe nelămurite.
@@ -596,7 +600,7 @@ pentru Comenzi).
   `Logistics.Domain.Warehouse.Layout`): hala (dimensiunile, stâlpii), rafturile (felul, rândul, coloanele cu lățimile lor,
   nivelurile cu înălțimile lor, adâncimea, rotația, celulele fără locație, sarcina pe locație,
   pe rând sau pe nivel), zonele de pe podea,
-  rampele (cu numerele de la Sosiri), echipamentele și **clasele de marfă** (nume, culoare,
+  rampele (din ele, rampele de la Sosiri), echipamentele și **clasele de marfă** (nume, culoare,
   produsele după începutul codului sau după cod; un rând le preferă sau le primește doar pe ele).
   Măsurile sunt în mm; documentul are aceeași formă în server (`WarehouseLayout`) și în desen
   (`Assets/warehouse/layout.js`). Din el ies **locațiile de raft**: rândul A cu 3 coloane și
@@ -624,7 +628,7 @@ pentru Comenzi).
     Locațiile care rămân își păstrează blocarea. Fiecare publicare e o versiune (păstrate toate,
     oricare se poate pune înapoi în ciornă) și intră în istoric.
   - **Pornirea:** fără nicio configurație, ciorna e făcută din locațiile de acum (un raft pe rând,
-    perechi spate în spate, rampele de la Sosiri): publicată așa, nu schimbă nicio locație.
+    perechi spate în spate, rampele 1–4): publicată așa, nu schimbă nicio locație.
   - Configurația o citește oricine și o schimbă doar administratorul.
   - **Editorul** (`Assets/pages/layout.js`): planul văzut de sus (`app/layout-plan.js`, SVG în mm)
     sau 3D, și alături proprietățile elementului ales (`app/layout-inspector.js`), în metri.

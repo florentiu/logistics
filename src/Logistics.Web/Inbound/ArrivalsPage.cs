@@ -8,7 +8,8 @@ namespace Logistics.Web.Inbound;
 /// <param name="Arrivals">Sosirile zilei, după filtre.</param>
 /// <param name="Total">Câte are ziua, fără filtre.</param>
 /// <param name="Counts">Stare → câte sosiri are ziua.</param>
-/// <param name="Rules">Rampele, toleranța, așteptarea la poartă.</param>
+/// <param name="Docks">Rampele depozitului, crescător.</param>
+/// <param name="Rules">Toleranța și așteptarea la poartă.</param>
 /// <param name="Now">Acum (ora României).</param>
 /// <param name="Date">Ziua arătată.</param>
 /// <param name="Status">Starea aleasă, sau null (toate).</param>
@@ -17,6 +18,7 @@ public sealed record ArrivalsPage(
     IReadOnlyList<Arrival> Arrivals,
     int Total,
     IReadOnlyDictionary<ArrivalStatus, int> Counts,
+    IReadOnlyList<int> Docks,
     InboundRules Rules,
     DateTimeOffset Now,
     DateOnly Date,

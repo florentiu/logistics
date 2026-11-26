@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using Logistics.Domain.Inbound;
 using Logistics.Domain.Warehouse.Layout;
 using Logistics.Web.Accounts;
 using Logistics.Web.Http;
@@ -27,8 +26,8 @@ namespace Logistics.Web.Warehouse;
 public sealed class LayoutApiController(LayoutService layouts, IAuthorizationService authorization) : Controller
 {
     [HttpGet("api/warehouse/layout")]
-    public async Task<IActionResult> GetAsync([FromServices] InboundRules inbound, CancellationToken cancellationToken) =>
-        Json(await LayoutJson.StateAsync(layouts, (await authorization.AuthorizeAsync(User, Permissions.ChangeSettings)).Succeeded, inbound.DockNumbers, cancellationToken));
+    public async Task<IActionResult> GetAsync(CancellationToken cancellationToken) =>
+        Json(await LayoutJson.StateAsync(layouts, (await authorization.AuthorizeAsync(User, Permissions.ChangeSettings)).Succeeded, cancellationToken));
 
     [HttpPut("api/warehouse/layout/draft")]
     [Authorize(Permissions.ChangeSettings)]

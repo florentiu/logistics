@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Logistics.Domain.History;
-using Logistics.Domain.Inbound;
 using Logistics.Domain.Settings;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
@@ -33,7 +32,7 @@ public sealed class WarehouseLayoutTest
         var clock = TestClock.At(Now.DateTime);
         var user = new FixedUser(new Actor(9, "Dan Test"));
         var log = new HistoryLog(history, clock, user);
-        service = new LayoutService(store, warehouse, validator, InboundRules.Defaults, new InMemoryUnitOfWork(), log, clock, user);
+        service = new LayoutService(store, warehouse, validator, new InMemoryUnitOfWork(), log, clock, user);
         stock = new WarehouseService(warehouse, store, new InMemoryProducts(), new InMemoryPicks(), new RotationPolicy(new InMemoryProducts(), new SettingsStore(new InMemorySettings()), store), new InMemoryUnitOfWork(), log, clock, user);
     }
 
@@ -244,7 +243,7 @@ public sealed class WarehouseLayoutTest
             Location.Rack("B", 4, 2), Location.Rack("C", 1, 1), Location.Receiving(),
         };
 
-        var layout = LayoutBootstrap.From(today, [1, 2, 3, 4]);
+        var layout = LayoutBootstrap.From(today);
 
         Assert.Equal(["A", "B", "C"], layout.Racks.Select(r => r.Row));
         Assert.True(LayoutLocations.Change(layout, today, []).IsEmpty);
@@ -352,6 +351,23 @@ public sealed class WarehouseLayoutTest
         await Assert.ThrowsAsync<ConcurrentChangeException>(() => service.PublishAsync(1)); // pagina a văzut revizia 1, ciorna e la 2
         Assert.Empty(await warehouse.LocationsAsync());
         Assert.Equal(1, (await service.PublishAsync(2)).Number);
+    }
+
+    [Fact]
+    public async Task TheInboundDocksAreThoseOfThePublishedVersion()
+    {
+        var docks = new LayoutDocks(store);
+        Assert.Equal([1, 2, 3, 4], await docks.NumbersAsync()); // fără versiune: cele de pornire
+
+        var two = Pair() with
+        {
+            Docks = [new Dock { Id = "d7", Number = 7, Wall = "E", Offset = 9_000, Width = 3_500 }, .. Pair().Docks],
+        };
+        await service.SaveDraftAsync(two, 0);
+        Assert.Equal([1, 2, 3, 4], await docks.NumbersAsync()); // ciorna nu contează încă
+
+        await service.PublishAsync(1);
+        Assert.Equal([1, 7], await docks.NumbersAsync());
     }
 
     [Fact]

@@ -7,7 +7,7 @@ using Logistics.Tests.Support.InMemory;
 namespace Logistics.Tests.Unit;
 
 /// <summary>
-/// Pașii sosirilor, în memorie: rampele (câte are depozitul, una ocupată nu primește alt
+/// Pașii sosirilor, în memorie: rampele (doar ale depozitului, una ocupată nu primește alt
 /// camion) și istoricul fiecărui pas, pe numele celui care l-a făcut.
 /// </summary>
 public sealed class InboundServiceTest
@@ -21,10 +21,11 @@ public sealed class InboundServiceTest
         var clock = TestClock.At(new DateTime(2026, 11, 18, 10, 0, 0));
         inbound = new InboundService(
             arrivals,
+            new TwoDocks(),
             new InMemoryUnitOfWork(),
             new HistoryLog(history, clock, new FixedUser(new Actor(7, "Ana Test"))),
             clock,
-            new InboundRules(Docks: 2, SlotMinutes: 60, GraceMinutes: 15, GateWaitMinutes: 30));
+            InboundRules.Defaults);
     }
 
     [Fact]
@@ -33,7 +34,7 @@ public sealed class InboundServiceTest
         var first = await AtGate("AVZ-1");
         var second = await AtGate("AVZ-2");
 
-        await Refused("rampele 1–2", () => inbound.DockAsync(first, 3));
+        await Refused("Depozitul nu are rampa 3.", () => inbound.DockAsync(first, 3));
         await inbound.DockAsync(first, 1);
         await Refused("La rampa 1 se descarcă AVZ-1", () => inbound.DockAsync(second, 1));
         Assert.Equal(2, (await inbound.DockAsync(second, 2)).Dock);
@@ -85,5 +86,11 @@ public sealed class InboundServiceTest
     {
         var refused = await Assert.ThrowsAsync<InvalidArrivalStepException>(step);
         Assert.Contains(message, refused.Message, StringComparison.Ordinal);
+    }
+
+    // depozitul are rampele 1 și 2
+    private sealed class TwoDocks : IDocks
+    {
+        public Task<IReadOnlyList<int>> NumbersAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<int>>([1, 2]);
     }
 }

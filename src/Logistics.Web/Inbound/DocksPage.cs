@@ -10,13 +10,14 @@ public sealed record DockSlot(Arrival Arrival, string Style);
 public sealed record DockLane(int Number, IReadOnlyList<DockSlot> Slots, int Tracks, Arrival? Active);
 
 /// <summary>
-/// Pagina Rampe: o linie pe rampă (și una „Fără rampă”, dacă e cazul), cu programările zilei
-/// pe ore. Fereastra e 06:00–20:00, lărgită la ore întregi dacă o programare iese din ea.
-/// Pozițiile sunt procente din fereastră, în stilurile elementelor.
+/// Pagina Rampe: o linie pe fiecare rampă a depozitului (și una „Fără rampă” pentru sosirile fără
+/// rampă sau cu una care nu mai e în configurația depozitului), cu programările zilei pe ore.
+/// Fereastra e 06:00–20:00, lărgită la ore întregi dacă o programare iese din ea. Pozițiile sunt
+/// procente din fereastră, în stilurile elementelor.
 /// </summary>
 public sealed class DocksPage
 {
-    private DocksPage(IReadOnlyList<Arrival> arrivals, InboundRules rules, DateTimeOffset start,
+    private DocksPage(IReadOnlyList<Arrival> arrivals, IReadOnlyList<int> docks, InboundRules rules, DateTimeOffset start,
         DateTimeOffset end, DateTimeOffset now, DateOnly date, IReadOnlyDictionary<int, Arrival> active)
     {
         Arrivals = arrivals;
@@ -25,10 +26,10 @@ public sealed class DocksPage
         Now = now;
         Date = date;
         GraceMinutes = rules.GraceMinutes;
-        var byDock = arrivals.ToLookup(arrival => arrival.Dock ?? 0);
-        var docks = byDock.Contains(0) ? rules.DockNumbers.Append(0) : rules.DockNumbers;
-        Lanes = [.. docks.Select(dock => Layout(dock, byDock[dock], active.GetValueOrDefault(dock)))];
-        Free = rules.Docks - active.Count;
+        var byDock = arrivals.ToLookup(arrival => arrival.Dock is { } dock && docks.Contains(dock) ? dock : 0);
+        var lanes = byDock.Contains(0) ? docks.Append(0) : docks;
+        Lanes = [.. lanes.Select(dock => Layout(dock, byDock[dock], active.GetValueOrDefault(dock)))];
+        Free = docks.Count - active.Count;
     }
 
     public IReadOnlyList<Arrival> Arrivals { get; }
@@ -47,8 +48,8 @@ public sealed class DocksPage
 
     public DateOnly Date { get; }
 
-    /// <summary>Sosirile zilei (fără cele anulate), pe fereastra zilei.</summary>
-    public static DocksPage For(IReadOnlyList<Arrival> arrivals, InboundRules rules, DateOnly date,
+    /// <summary>Sosirile zilei (fără cele anulate) pe rampele date, pe fereastra zilei.</summary>
+    public static DocksPage For(IReadOnlyList<Arrival> arrivals, IReadOnlyList<int> docks, InboundRules rules, DateOnly date,
         DateTimeOffset now, IReadOnlyDictionary<int, Arrival> active)
     {
         var start = RomanianClock.At(date.ToDateTime(new TimeOnly(6, 0)));
@@ -62,7 +63,7 @@ public sealed class DocksPage
             end = rounded > end ? rounded : end;
         }
 
-        return new DocksPage(arrivals, rules, start, end, now, date, active);
+        return new DocksPage(arrivals, docks, rules, start, end, now, date, active);
     }
 
     /// <summary>Câte ore are fereastra.</summary>

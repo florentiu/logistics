@@ -41,6 +41,7 @@ public static class DomainServices
             services.AddScoped<IReceiptObserver, StockOnReceipt>(); // la recepție: marfa bună intră în stoc
             services.AddSingleton<LayoutValidator>();
             services.AddScoped<LayoutService>(); // configurația depozitului: din ea, locațiile de raft
+            services.AddScoped<IDocks, LayoutDocks>(); // și rampele de la Sosiri
 
             // planul se calculează o dată pe cerere; cine află de confirmare: IPlanObserver
             services.AddScoped<PlanService>();

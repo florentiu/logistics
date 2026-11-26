@@ -1,4 +1,3 @@
-using Logistics.Domain.Inbound;
 using Logistics.Domain.Warehouse;
 using Logistics.Domain.Warehouse.Counts;
 using Logistics.Domain.Warehouse.Layout;
@@ -138,12 +137,11 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
     [HttpGet("warehouse/layout")]
     public async Task<IActionResult> LayoutAsync(
         [FromServices] LayoutService layouts,
-        [FromServices] InboundRules inbound,
         [FromServices] IAuthorizationService authorization,
         CancellationToken cancellationToken)
     {
         var canEdit = (await authorization.AuthorizeAsync(User, Permissions.ChangeSettings).ConfigureAwait(false)).Succeeded;
-        var state = await LayoutJson.StateAsync(layouts, canEdit, inbound.DockNumbers, cancellationToken).ConfigureAwait(false);
+        var state = await LayoutJson.StateAsync(layouts, canEdit, cancellationToken).ConfigureAwait(false);
 
         ViewData["Title"] = "Configurație";
 

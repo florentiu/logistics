@@ -14,10 +14,10 @@ public static class LayoutJson
 {
     /// <summary>
     /// Ce vede editorul: ciorna (sau, fără ea, versiunea publicată ori configurația de pornire), ultima
-    /// versiune publicată, dacă ciorna diferă de ea, ce oprește publicarea, cum s-ar schimba locațiile,
-    /// dacă omul o poate schimba și rampele de la Sosiri.
+    /// versiune publicată, dacă ciorna diferă de ea, ce oprește publicarea, cum s-ar schimba locațiile
+    /// și dacă omul o poate schimba.
     /// </summary>
-    public static async Task<JsonObject> StateAsync(LayoutService layouts, bool canEdit, IReadOnlyList<int> docks, CancellationToken cancellationToken)
+    public static async Task<JsonObject> StateAsync(LayoutService layouts, bool canEdit, CancellationToken cancellationToken)
     {
         var draft = await layouts.DraftAsync(cancellationToken).ConfigureAwait(false);
         var published = await layouts.PublishedAsync(cancellationToken).ConfigureAwait(false);
@@ -32,7 +32,6 @@ public static class LayoutJson
             ["issues"] = Issues(preview.Issues),
             ["change"] = Change(preview.Change),
             ["canEdit"] = canEdit,
-            ["docks"] = new JsonArray([.. docks.Select(number => (JsonNode)number)]),
         };
     }
 

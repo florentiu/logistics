@@ -9,7 +9,7 @@ namespace Logistics.Web.Inbound;
 /// Paginile Sosiri: lista zilei, rampele pe ore, recepția unei sosiri și neconformitățile,
 /// randate pe server (<c>Assets/pages/inbound.js</c> face pașii prin <see cref="ArrivalsApiController"/>).
 /// </summary>
-public sealed class InboundPagesController(IArrivalRepository arrivals, InboundService inbound, TimeProvider clock) : Controller
+public sealed class InboundPagesController(IArrivalRepository arrivals, IDocks docks, InboundService inbound, TimeProvider clock) : Controller
 {
     /// <summary>Sosirile zilei (<c>?date=</c>, implicit azi; <c>?status=</c>; <c>?q=</c> aviz, furnizor sau număr auto), cu pasul următor al fiecăreia.</summary>
     [HttpGet("inbound")]
@@ -26,10 +26,11 @@ public sealed class InboundPagesController(IArrivalRepository arrivals, InboundS
                 && (text.Length == 0 || AppSearch.Normalize($"{a.Number} {a.Supplier} {a.Plate}").Contains(text, StringComparison.Ordinal))),
         ];
         var counts = Enum.GetValues<ArrivalStatus>().ToDictionary(s => s, s => all.Count(a => a.Status == s));
+        var numbers = await docks.NumbersAsync(cancellationToken).ConfigureAwait(false);
 
         ViewData["Title"] = "Sosiri";
 
-        return View("~/Views/Inbound/Index.cshtml", new ArrivalsPage(shown, all.Count, counts, inbound.Rules, clock.GetLocalNow(), date, chosen, query));
+        return View("~/Views/Inbound/Index.cshtml", new ArrivalsPage(shown, all.Count, counts, numbers, inbound.Rules, clock.GetLocalNow(), date, chosen, query));
     }
 
     /// <summary>Rampele zilei, pe ore: programările și ce se descarcă acum.</summary>
@@ -39,12 +40,13 @@ public sealed class InboundPagesController(IArrivalRepository arrivals, InboundS
         var now = clock.GetLocalNow();
         var date = Request.AskedDay ?? DateOnly.FromDateTime(now.DateTime);
         IReadOnlyList<Arrival> day = [.. (await arrivals.OfDayAsync(date, cancellationToken).ConfigureAwait(false)).Where(a => a.Status != ArrivalStatus.Cancelled)];
+        var numbers = await docks.NumbersAsync(cancellationToken).ConfigureAwait(false);
         Dictionary<int, Arrival> active = [];
         if (date == DateOnly.FromDateTime(now.DateTime))
         {
             foreach (var arrival in await arrivals.UnloadingAsync(cancellationToken).ConfigureAwait(false))
             {
-                if (inbound.Rules.DockNumbers.Contains(arrival.Dock!.Value))
+                if (numbers.Contains(arrival.Dock!.Value))
                 {
                     active.TryAdd(arrival.Dock.Value, arrival);
                 }
@@ -53,7 +55,7 @@ public sealed class InboundPagesController(IArrivalRepository arrivals, InboundS
 
         ViewData["Title"] = "Rampe";
 
-        return View("~/Views/Inbound/Docks.cshtml", DocksPage.For(day, inbound.Rules, date, now, active));
+        return View("~/Views/Inbound/Docks.cshtml", DocksPage.For(day, numbers, inbound.Rules, date, now, active));
     }
 
     /// <summary>Recepția unei sosiri: cât a venit din fiecare produs și cât e deteriorat.</summary>

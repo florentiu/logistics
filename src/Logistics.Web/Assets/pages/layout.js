@@ -143,7 +143,7 @@ export function mount(root, page) {
     const key = els.inspector.contains(active) && active.dataset.field
       ? { field: active.dataset.field, owner: active.closest("[data-class]")?.dataset.class ?? null }
       : null;
-    const { title, body } = inspector({ layout: history.present, picked: current, issues, docks: state.docks ?? [] });
+    const { title, body } = inspector({ layout: history.present, picked: current, issues });
     els.inspectorTitle.textContent = title;
     setHtml(els.inspector, html`<fieldset${canEdit ? "" : html` disabled`}>${body}</fieldset>`);
     if (key) {
@@ -479,7 +479,7 @@ export function mount(root, page) {
       commit(layout, { select: [id] });
     },
     '[data-action="add-dock"]': () => {
-      const { layout, id } = addDock(history.present, state.docks ?? []);
+      const { layout, id } = addDock(history.present);
       commit(layout, { select: [id] });
     },
     '[data-action="add-equipment"]': () => {

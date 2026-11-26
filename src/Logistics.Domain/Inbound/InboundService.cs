@@ -14,13 +14,15 @@ namespace Logistics.Domain.Inbound;
 /// observatorii la recepție (marfa intrată în stoc) se salvează împreună sau deloc.
 /// </remarks>
 /// <param name="arrivals">Sosirile.</param>
+/// <param name="docks">Rampele depozitului.</param>
 /// <param name="unitOfWork">Unitatea de lucru a fiecărui pas.</param>
 /// <param name="history">Istoricul firmei.</param>
 /// <param name="clock">Ceasul.</param>
-/// <param name="rules">Rampele și programările.</param>
+/// <param name="rules">Programările, toleranța și așteptarea la poartă.</param>
 /// <param name="observers">Cine află când se recepționează o sosire (observatorii înscriși).</param>
 public sealed class InboundService(
     IArrivalRepository arrivals,
+    IDocks docks,
     IUnitOfWork unitOfWork,
     HistoryLog history,
     TimeProvider clock,
@@ -44,9 +46,9 @@ public sealed class InboundService(
         unitOfWork.RunAsync(
             async () =>
             {
-                if (!rules.DockNumbers.Contains(dock))
+                if (!(await docks.NumbersAsync(cancellationToken).ConfigureAwait(false)).Contains(dock))
                 {
-                    throw new InvalidArrivalStepException($"Depozitul are rampele 1–{rules.Docks}.");
+                    throw new InvalidArrivalStepException($"Depozitul nu are rampa {dock}.");
                 }
                 var busy = await arrivals.UnloadingAtAsync(dock, cancellationToken).ConfigureAwait(false);
                 if (busy is not null && busy.Id != id)

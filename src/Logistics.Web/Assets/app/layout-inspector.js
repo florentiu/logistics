@@ -165,9 +165,8 @@ function zoneForm(zone) {
     <div class="layout-actions"><button type="button" class="btn btn-sm btn-outline-danger" data-action="delete">Șterge</button></div>`;
 }
 
-function dockForm(dock, layout, numbers) {
+function dockForm(dock) {
   const wall = dock.wall === "N" || dock.wall === "S" ? "de la colțul de vest" : "de la colțul de nord";
-  const known = numbers.length ? `Rampele de la Sosiri: ${numbers.join(", ")}.` : "";
   return html`
     <div class="layout-grid">
       ${whole("Numărul", "number", dock.number, { max: 999 })}
@@ -177,7 +176,6 @@ function dockForm(dock, layout, numbers) {
       ${text("Scris deasupra ușii", "name", dock.name, { max: 30, placeholder: `RAMPA ${String(dock.number).padStart(2, "0")}` })}
       ${text("Scris pe asfalt", "floorLabel", dock.floorLabel, { max: 60 })}
     </div>
-    ${known ? html`<p class="layout-note">${known}</p>` : ""}
     <div class="layout-actions"><button type="button" class="btn btn-sm btn-outline-danger" data-action="delete">Șterge</button></div>`;
 }
 
@@ -233,14 +231,14 @@ function issuesList(issues) {
 
 /**
  * Ce arată panoul: titlul și formularul.
- * @param {{ layout: object, picked: { kind: string, item: object }[], issues: object[], docks: number[] }} state
+ * @param {{ layout: object, picked: { kind: string, item: object }[], issues: object[] }} state
  */
-export function inspector({ layout, picked, issues, docks }) {
+export function inspector({ layout, picked, issues }) {
   if (picked.length === 1) {
     const [{ kind, item }] = picked;
     if (kind === "rack") return { title: `Rândul ${item.row}`, body: rackForm(layout, item) };
     if (kind === "zone") return { title: item.name || ZONE_LABELS[item.kind] || "Zona", body: zoneForm(item) };
-    if (kind === "dock") return { title: `Rampa ${item.number}`, body: dockForm(item, layout, docks) };
+    if (kind === "dock") return { title: `Rampa ${item.number}`, body: dockForm(item) };
     return { title: item.name || EQUIPMENT_LABELS[item.kind] || "Echipament", body: equipmentForm(item) };
   }
   if (picked.length > 1) {

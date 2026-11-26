@@ -45,7 +45,7 @@ public sealed class WarehouseLayoutTest(TestDatabase database) : IAsyncLifetime
         await browser.LoginAsync("dispecer@example.com");
         var read = (await browser.JsonAsync(HttpMethod.Get, "/api/warehouse/layout")).Body!;
 
-        // fără configurație: cea de pornire, din locațiile de acum, cu rampele de la Sosiri
+        // fără configurație: cea de pornire, din locațiile de acum, cu rampele 1–4
         Assert.Equal((0, false, true), (read["draft"]!["revision"]!.GetValue<int>(), read["canEdit"]!.GetValue<bool>(), read["changed"]!.GetValue<bool>()));
         Assert.Equal(["A", "B"], Rows(read["draft"]!["layout"]!));
         Assert.Equal(4, read["draft"]!["layout"]!["docks"]!.AsArray().Count);
@@ -255,7 +255,6 @@ public sealed class WarehouseLayoutTest(TestDatabase database) : IAsyncLifetime
         var state = State(readOnly);
         Assert.Equal((0, false), (state["draft"]!["revision"]!.GetValue<int>(), state["canEdit"]!.GetValue<bool>()));
         Assert.Equal(["A", "B"], Rows(state["draft"]!["layout"]!)); // configurația de pornire
-        Assert.Equal("[1,2,3,4]", state["docks"]!.ToJsonString()); // rampele de la Sosiri
 
         await browser.LoginAsync("admin@example.com");
         await SaveAsync(Layout(), 0);
