@@ -2,7 +2,7 @@
 // (cel vechi rămâne neatins, pentru anulare). Măsurile în mm, întregi. Le folosește editorul
 // (pages/layout.js); le verifică testele (tests/js).
 
-import { rackFootprint, rackLength } from "./layout.js";
+import { boundsOf, rackFootprint, rackLength } from "./layout.js";
 import { RACK_TYPES, heightFor } from "./rack-types.js";
 import { aisleOf } from "./rules.js";
 
@@ -381,32 +381,6 @@ export function removeClass(layout, id) {
       levels: rack.levels.map((level) => (level.storageClass === id ? { elevation: level.elevation } : level)),
     })),
   };
-}
-
-/** Dreptunghiul unui element pe plan (mm), pentru fixare și selecție. */
-export function boundsOf(layout, kind, item) {
-  if (kind === "rack") return rackFootprint(item);
-  if (kind === "zone") return { x: item.x, z: item.z, length: item.length, width: item.width };
-  if (kind === "dock") {
-    const half = item.width / 2;
-    const { length: L, width: W } = layout.building;
-    return item.wall === "N" ? { x: item.offset - half, z: -600, length: item.width, width: 600 }
-      : item.wall === "S" ? { x: item.offset - half, z: W, length: item.width, width: 600 }
-      : item.wall === "W" ? { x: -600, z: item.offset - half, length: 600, width: item.width }
-      : { x: L, z: item.offset - half, length: 600, width: item.width };
-  }
-  if (item.kind !== "conveyor") return { x: item.x - 600, z: item.z - 600, length: 1200, width: 1200 };
-  // banda pleacă din (x, z) spre +x-ul ei, rotit ca rotation.y din three.js
-  const size = item.length ?? 10000;
-  const across = item.width ?? 1180;
-  const angle = ((item.rotation ?? 0) * Math.PI) / 180;
-  const dx = Math.round(Math.cos(angle)) * size;
-  const dz = -Math.round(Math.sin(angle)) * size;
-  const x0 = Math.min(item.x, item.x + dx);
-  const z0 = Math.min(item.z, item.z + dz);
-  return dx !== 0
-    ? { x: x0, z: item.z - across / 2, length: Math.abs(dx), width: across }
-    : { x: item.x - across / 2, z: z0, length: across, width: Math.abs(dz) };
 }
 
 export { rackLength };

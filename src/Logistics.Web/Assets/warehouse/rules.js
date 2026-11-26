@@ -8,14 +8,11 @@
 //  - așezarea (placement): în hală, fără suprapuneri, nu peste stâlpi sau zone libere, culoarul din față,
 //    rampele pe pereți.
 
-import { locationCode, rackFootprint } from "./layout.js";
+import { buildingColumns, locationCode, rackFootprint } from "./layout.js";
 import { RACK_TYPES } from "./rack-types.js";
 
 export const DEFAULT_MIN_AISLE = 2500;
 export const MAX_LOCATIONS = 100_000;
-
-const COLUMN_INSET = 200;
-const COLUMN_SIZE = 320;
 
 const ZONE_KINDS = { receiving: false, dispatch: false, staging: false, charging: false, quarantine: false, aisle: false, highway: false, storage: true, custom: true };
 export const zoneKinds = Object.keys(ZONE_KINDS);
@@ -46,20 +43,6 @@ export function rackFront(rack, aisle) {
     case 180: return area(f.x, f.z + f.width, f.length, aisle);
     default: return area(f.x + f.length, f.z, aisle, f.width);
   }
-}
-
-/** Stâlpii halei (ca Building.Columns din server): pe pereții de nord și de sud. */
-export function buildingColumns(building) {
-  const spacing = Math.max(1000, building.columnSpacing ?? 7700);
-  const span = building.length - 2 * COLUMN_INSET;
-  const count = Math.ceil(span / spacing) + 1;
-  const half = COLUMN_SIZE / 2;
-  const columns = [];
-  for (let i = 0; i < count; i++) {
-    const x = count === 1 ? Math.trunc(building.length / 2) : COLUMN_INSET + Math.round((span * i) / (count - 1));
-    for (const z of [COLUMN_INSET, building.width - COLUMN_INSET]) columns.push(area(x - half, z - half, COLUMN_SIZE, COLUMN_SIZE));
-  }
-  return columns;
 }
 
 /** Câte locații de raft are configurația. */

@@ -1,6 +1,5 @@
 import * as THREE from "three";
-import { bake } from "../core/kit.js";
-import { floorLabel } from "./floor.js";
+import { bake, floorLabel } from "../core/kit.js";
 import { COLORS } from "../core/palette.js";
 import { MM, dockFrame } from "../../../warehouse/layout.js";
 

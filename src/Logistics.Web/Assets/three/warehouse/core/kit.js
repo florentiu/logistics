@@ -162,6 +162,18 @@ export function createKit() {
   return { lines, box, cylinder, floorPlane, edgesOf, material, flat, mesh, signTexture, signMaterial, dispose };
 }
 
+/** O plăcuță cu text întinsă pe podea (m), lată cât îi trebuie textului, dar nu mai mult de maxWidth. */
+export function floorLabel(kit, text, { x, z, height = 0.9, maxWidth = Infinity, background, color }) {
+  const width = Math.min(maxWidth, Math.max(height * 2.5, text.length * height * 0.42 + height * 0.6));
+  const px = Math.round((width / height) * 96);
+  const plane = new THREE.Mesh(
+    kit.floorPlane(width, height),
+    kit.signMaterial(text, { background, color, width: Math.min(1024, px), height: 96 }),
+  );
+  plane.position.set(x, 0.012, z);
+  return plane;
+}
+
 /**
  * Unește piesele statice ale unui grup: o plasă pe material și o linie pe material de contur, în
  * locul a sute de piese. Un raft de 30 de coloane rămâne câteva apeluri de desenare, deci scena

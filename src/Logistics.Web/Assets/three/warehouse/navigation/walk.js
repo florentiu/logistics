@@ -1,7 +1,5 @@
 import * as THREE from "three";
-import { MM, rackFootprint } from "../../../warehouse/layout.js";
-import { buildingColumns } from "../../../warehouse/rules.js";
-import { boundsOf } from "../../../warehouse/edit.js";
+import { MM, walkObstacles } from "../../../warehouse/layout.js";
 
 // Plimbarea prin depozit, la ochii unui om de 1,7 m: W/S sau săgețile sus/jos merg înainte și
 // înapoi, A/D pășesc în lături, săgețile stânga/dreapta (sau Q/E) întorc, Shift aleargă; trasul cu
@@ -34,19 +32,6 @@ const KEYS = {
   ArrowRight: "turnRight", KeyE: "turnRight",
   ShiftLeft: "run", ShiftRight: "run",
 };
-
-/**
- * Ce nu se poate traversa, în metri ({ minX, minZ, maxX, maxZ }): rafturile (și locurile de la
- * sol), stâlpii halei și echipamentele așezate (fără AGV-uri, care se mută).
- */
-export function walkObstacles(layout) {
-  const box = (a) => ({ minX: a.x * MM, minZ: a.z * MM, maxX: (a.x + a.length) * MM, maxZ: (a.z + a.width) * MM });
-  return [
-    ...layout.racks.map((rack) => box(rackFootprint(rack))),
-    ...buildingColumns(layout.building).map(box),
-    ...(layout.equipment ?? []).filter((item) => item.kind !== "agv").map((item) => box(boundsOf(layout, "equipment", item))),
-  ];
-}
 
 /**
  * @param {{ camera: THREE.PerspectiveCamera, controls: object, element: EventTarget, onExit?: () => void, keys?: EventTarget }} options

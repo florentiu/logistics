@@ -1,7 +1,7 @@
 import { ZONE_STYLES } from "../three/warehouse/core/palette.js";
-import { rackColumns, rackFootprint } from "../warehouse/layout.js";
-import { aisleOf, buildingColumns, rackFront } from "../warehouse/rules.js";
-import { GRID, boundsOf } from "../warehouse/edit.js";
+import { boundsOf, buildingColumns, rackColumns, rackFootprint } from "../warehouse/layout.js";
+import { aisleOf, rackFront } from "../warehouse/rules.js";
+import { GRID } from "../warehouse/edit.js";
 import { RACK_TYPES } from "../warehouse/rack-types.js";
 
 // Planul depozitului văzut de sus, pentru editor (pages/layout.js): hala cu caroiajul de 1 m și

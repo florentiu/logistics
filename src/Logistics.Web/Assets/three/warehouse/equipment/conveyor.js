@@ -1,6 +1,5 @@
 import * as THREE from "three";
-import { bake } from "../core/kit.js";
-import { floorLabel } from "../hall/floor.js";
+import { bake, floorLabel } from "../core/kit.js";
 import { COLORS } from "../core/palette.js";
 
 // O bandă transportoare: cadrul, banda cu lamele care se mișcă, rolele, ghidajele galbene și

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { bake, owned } from "../core/kit.js";
+import { bake, floorLabel, owned } from "../core/kit.js";
 import { COLORS, ZONE_STYLES } from "../core/palette.js";
 import { MM } from "../../../warehouse/layout.js";
 
@@ -75,18 +75,6 @@ function stripe(kit, group, x, z, w, d, color, y) {
   const mark = new THREE.Mesh(kit.floorPlane(w, d), kit.flat(color));
   mark.position.set(x, y, z);
   group.add(mark);
-}
-
-/** O plăcuță cu text întinsă pe podea (m), lată cât îi trebuie textului, dar nu mai mult de maxWidth. */
-export function floorLabel(kit, text, { x, z, height = 0.9, maxWidth = Infinity, background, color }) {
-  const width = Math.min(maxWidth, Math.max(height * 2.5, text.length * height * 0.42 + height * 0.6));
-  const px = Math.round((width / height) * 96);
-  const plane = new THREE.Mesh(
-    kit.floorPlane(width, height),
-    kit.signMaterial(text, { background, color, width: Math.min(1024, px), height: 96 }),
-  );
-  plane.position.set(x, 0.012, z);
-  return plane;
 }
 
 /** Zonele de pe podea și numele lor. */

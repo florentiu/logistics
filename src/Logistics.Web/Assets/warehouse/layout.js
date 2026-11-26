@@ -280,6 +280,62 @@ export function racksBounds(layout) {
   return box;
 }
 
+const COLUMN_INSET = 200;
+const COLUMN_SIZE = 320;
+
+/** Stâlpii halei (ca Building.Columns din server), în mm: pe pereții de nord și de sud. */
+export function buildingColumns(building) {
+  const spacing = Math.max(1000, building.columnSpacing ?? 7700);
+  const span = building.length - 2 * COLUMN_INSET;
+  const count = Math.ceil(span / spacing) + 1;
+  const half = COLUMN_SIZE / 2;
+  const columns = [];
+  for (let i = 0; i < count; i++) {
+    const x = count === 1 ? Math.trunc(building.length / 2) : COLUMN_INSET + Math.round((span * i) / (count - 1));
+    for (const z of [COLUMN_INSET, building.width - COLUMN_INSET]) columns.push({ x: x - half, z: z - half, length: COLUMN_SIZE, width: COLUMN_SIZE });
+  }
+  return columns;
+}
+
+/** Dreptunghiul unui element pe plan (mm), pentru fixare și selecție. */
+export function boundsOf(layout, kind, item) {
+  if (kind === "rack") return rackFootprint(item);
+  if (kind === "zone") return { x: item.x, z: item.z, length: item.length, width: item.width };
+  if (kind === "dock") {
+    const half = item.width / 2;
+    const { length: L, width: W } = layout.building;
+    return item.wall === "N" ? { x: item.offset - half, z: -600, length: item.width, width: 600 }
+      : item.wall === "S" ? { x: item.offset - half, z: W, length: item.width, width: 600 }
+      : item.wall === "W" ? { x: -600, z: item.offset - half, length: 600, width: item.width }
+      : { x: L, z: item.offset - half, length: 600, width: item.width };
+  }
+  if (item.kind !== "conveyor") return { x: item.x - 600, z: item.z - 600, length: 1200, width: 1200 };
+  // banda pleacă din (x, z) spre +x-ul ei, rotit ca rotation.y din three.js
+  const size = item.length ?? 10000;
+  const across = item.width ?? 1180;
+  const angle = ((item.rotation ?? 0) * Math.PI) / 180;
+  const dx = Math.round(Math.cos(angle)) * size;
+  const dz = -Math.round(Math.sin(angle)) * size;
+  const x0 = Math.min(item.x, item.x + dx);
+  const z0 = Math.min(item.z, item.z + dz);
+  return dx !== 0
+    ? { x: x0, z: item.z - across / 2, length: Math.abs(dx), width: across }
+    : { x: item.x - across / 2, z: z0, length: across, width: Math.abs(dz) };
+}
+
+/**
+ * Ce nu se poate traversa, în metri ({ minX, minZ, maxX, maxZ }): rafturile (și locurile de la
+ * sol), stâlpii halei și echipamentele așezate (fără AGV-uri, care se mută).
+ */
+export function walkObstacles(layout) {
+  const box = (a) => ({ minX: a.x * MM, minZ: a.z * MM, maxX: (a.x + a.length) * MM, maxZ: (a.z + a.width) * MM });
+  return [
+    ...layout.racks.map((rack) => box(rackFootprint(rack))),
+    ...buildingColumns(layout.building).map(box),
+    ...(layout.equipment ?? []).filter((item) => item.kind !== "agv").map((item) => box(boundsOf(layout, "equipment", item))),
+  ];
+}
+
 /** Un document întreg: ce lipsește primește valoarea implicită. */
 export function normalizeLayout(layout) {
   return {
