@@ -11,6 +11,7 @@ public static class Menu
             new(Area.Inbound, "inbound/docks", "Rampe", "door", 20, key: "m"),
             new(Area.Inbound, "inbound/issues", "Neconformități", "file-alert", 30, key: "n"),
             new(Area.Inbound, "containers", "Containere", "ship", 40, key: "t"),
+            new(Area.Inbound, "load-plans", "Simulări încărcare", "packages", 50, key: "j"),
             new(Area.Warehouse, "warehouse", "Stoc", "building-warehouse", 10, key: "k"),
             new(Area.Warehouse, "warehouse/putaway", "Depozitare", "package-import", 20, key: "d"),
             new(Area.Warehouse, "warehouse/picking", "Culegere", "list-check", 25, key: "g"),

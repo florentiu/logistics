@@ -4,6 +4,7 @@ using Logistics.Domain.History;
 using Logistics.Domain.Inbound;
 using Logistics.Domain.Labels;
 using Logistics.Domain.Loading;
+using Logistics.Domain.LoadPlans;
 using Logistics.Domain.Orders;
 using Logistics.Domain.Planning;
 using Logistics.Domain.Planning.Dashboard;
@@ -28,6 +29,7 @@ using Logistics.Infrastructure.Http;
 using Logistics.Infrastructure.Inbound;
 using Logistics.Infrastructure.Innoship;
 using Logistics.Infrastructure.Keys;
+using Logistics.Infrastructure.LoadPlans;
 using Logistics.Infrastructure.Labels;
 using Logistics.Infrastructure.Loading;
 using Logistics.Infrastructure.Orders;
@@ -106,6 +108,7 @@ public static class InfrastructureServices
             services.AddScoped<ILoadRepository, DbLoadRepository>();
             services.AddScoped<IContainerRepository, DbContainerRepository>();
             services.AddScoped<IContainerSettings, DbContainerSettings>();
+            services.AddScoped<ILoadPlanRepository, DbLoadPlanRepository>();
 
             services.AddRouting();
             services.AddCarriers();

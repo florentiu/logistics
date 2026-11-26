@@ -105,6 +105,7 @@ se schimbă. Ce se face din consolă apare pe numele „Sistem”.
 |---|---|
 | Sosiri | avizele furnizorilor, poarta, rampele pe ore, recepția, neconformitățile (căutate după aviz, furnizor, număr auto) |
 | Containere | containerele maritime pe drum: linia, porturile, nava, ETA și harta, prin platforme de urmărire (Traqo …) |
+| Simulări încărcare | cât încape într-un container maritim sau într-o semiremorcă, înainte de comandă: marfa (paleți, cutii, produse din fișe) așezată automat și mutată de mână în 3D, cu greutatea și centrul de greutate |
 | Depozit | stocul pe locații, depozitarea mărfii recepționate, culegerea pentru comenzi, rafturile (cu blocare), registrul mișcărilor (căutat după cod de produs sau locație) |
 | Comenzi | comenzile zilei (căutate după număr, client, localitate) |
 | Planificare | Planificare, Curse (mașinile, căutate după număr auto, șofer), panoul principal, rutarea, bara de status |
@@ -357,7 +358,7 @@ Fără bară laterală: pagina are toată lățimea, iar navigarea stă în dou�
   răspunsul.
 - **Scurtături:** G apoi litera: A Panou principal, O Sosiri, M Rampe, N Neconformități, K
   Stoc, D Depozitare, G Culegere, B Încărcare, L Locații, H Configurație, U Mișcări, C Comenzi, P Planificare,
-  R Curse, E Expedieri, F Foi colete, I Istoric, S Setări, T Containere.
+  R Curse, E Expedieri, F Foi colete, I Istoric, S Setări, T Containere, J Simulări încărcare.
 - **Pe telefon** secțiunile trec în panoul cu toate paginile (butonul cu secțiunea curentă),
   iar taburile se derulează orizontal.
 - Codul: `Shell/Navigation.cs` (secțiunile, pagina și secțiunea de la o adresă) și
@@ -448,6 +449,46 @@ destinație.
   cont e gratuită. Cheia se face din contul Traqo, pagina Developer, cu „Developer mode” pornit.
 - Adăugarea, oprirea urmăririi și schimbarea surselor intră în istoric.
 
+## Simulări încărcare
+
+Cât încape într-un container maritim sau într-o semiremorcă, înainte de comandă (logica în
+`Logistics.Domain.LoadPlans`, pagina în `Assets/pages/load-plans.js`). O simulare are un nume, un
+spațiu și marfa de încărcat; se salvează singură la fiecare schimbare.
+
+- **Spațiile** (`CargoSpaces`): containerele uscate 20' DV, 40' DV, 40' HC și 45' HC, reefer-ele
+  20' și 40' HC, semiremorcile cu prelată (13,6 m și mega) și cea frigorifică. Valorile de pornire,
+  cu sursa lor în cod: la containere, interiorul și ușa minime din ISO (IMO MSC.1/Circ.1498, materialul
+  Codului CTU) și sarcina utilă la 30.480 kg brut minus tara de planificare; la camioane, fișele
+  producătorilor și 40 t pe drum (Directiva 96/53/CE) minus tractorul și remorca. Unde sursele nu dau
+  tara (reefer-ele, semiremorca frigorifică), sarcina utilă rămâne goală și se scrie de pe plăcuța
+  lui. Măsurile, ușa și sarcina utilă se schimbă în simulare, după containerul sau camionul primit;
+  felul, caroseria și numele vin din catalog.
+- **Marfa:** paleți (EUR, industrial, Asia, America după ISO 6780, sau alt format), cutii fără palet
+  și **produse din fișe** (Depozit → Produse): paletul plin din fișă, cu măsurile, greutatea și
+  stivuirea lui, căutat după cod sau denumire (doar produsele cu paletul complet în fișă). Fiecare
+  marfă are bucățile ei: laturile (mm), greutatea (kg), dacă se stivuiește și câte sunt.
+- **Așezarea** (`Assets/app/packing.js`): marfa stă cu fața în sus și se rotește doar pe podea; peste
+  alta stă pe cel puțin 70% din bază, iar amândouă trebuie să se stivuiască; prin ușă trece doar ce
+  e mai îngust și mai jos decât ea; ce ar trece de sarcina utilă rămâne afară. Automat: întâi marfa
+  cea mai grea, de la capăt spre uși, de două ori (fiecare marfă întâi cum e dată, apoi rotită) și
+  rămâne cea cu mai mult volum pus (așa ies culoarele pe lat și pe lung: 11 paleți EUR într-un 20',
+  34 pe o prelată); o încărcătură parțială se mută apoi spre uși, până are centrul de greutate la
+  mijloc. De mână: o bucată se trage pe podea (se lipește de pereți și de vecini), R o rotește, Ctrl Z
+  anulează; o poziție care încalcă o regulă se vede roșie și nu se păstrează, iar o bucată cu marfă
+  peste ea nu se mută. Serverul verifică aceleași reguli, cu aceleași mesaje (`LoadPlanRules`).
+- **Echilibrul** (`Assets/app/balance.js`, Codul CTU, anexa 7): centrul de greutate al mărfii, pe
+  lungime, lățime și înălțime. La container: în banda din mijloc lată de 5% din lungime e bine,
+  până la 10% doar cu spreadere care compensează (benzile se văd pe podea); la camion, limitele sunt
+  în diagrama vehiculului. Pe înălțime, sub jumătatea spațiului.
+- **3D** (`three/load-plan-view.js`, `three/cargo/`): containerul din tablă ondulată (profilul tipic
+  al pereților), cu cadrul, colțarele, ușile deschise și barele lor, reefer-ul cu agregatul de frig,
+  semiremorca cu tractorul; marfa ca stocul din depozit (cutii kraft pe paleți EUR), în nuanța
+  mărfii ei; materialele, lumina și umbra de contact ale depozitului. Peretele dinspre cameră și
+  acoperișul se ascund („Închis” le arată).
+- **API:** `POST /api/load-plans` (`{ name, space }`), `PUT /api/load-plans/{id}` (`{ plan }`, cu
+  versiunea văzută: 409 dacă s-a salvat între timp), `DELETE /api/load-plans/{id}`,
+  `GET /api/load-plans/products?q=`.
+
 ## Depozit
 
 Stocul pe locații (logica în `Logistics.Domain.Warehouse`; marfa intră din Sosiri și se culege
@@ -535,16 +576,19 @@ pentru Comenzi).
     capacitate”), iar fereastra raftului, măsurile. În 3D, o locație plină pe jumătate are
     jumătate din paleți sau colete (un palet din doi pe o coloană de 1,8 m) ori cutia mai joasă.
 - **Produse** (`/warehouse/products`, „Produse” pe pagina Stoc; logica în
-  `Logistics.Domain.Warehouse.Products`): fișa fiecărui produs (laturile unei bucăți în mm,
-  greutatea în kg, câte bucăți intră pe un palet) și regula de rotație a stocului (coloana
-  „Rotație”; „(implicit)” când e cea din Setări), pentru cele din stoc și cele importate.
+  `Logistics.Domain.Warehouse.Products`): fișa fiecărui produs (paletul plin: laturile în mm și
+  greutatea în kg, cu tot cu paletul; câte bucăți sunt pe el; dacă se stivuiește) și regula de
+  rotație a stocului (coloana „Rotație”; „(implicit)” când e cea din Setări), pentru cele din stoc și
+  cele importate. La capacitatea locațiilor, o bucată ocupă paletul împărțit la bucățile de pe el;
+  în simulările de încărcare, produsul e paletul din fișă.
   - O completează oricine lucrează în depozit, din „Fișa” (o celulă goală: nu se știe) sau din
     **CSV**: „Exportă CSV” dă toate produsele (cu „;” și virgula zecimală, pentru Excel), iar
     „Importă CSV” le ia înapoi, toate sau niciunul. Antetul:
-    `cod;denumire;um;lungime_mm;latime_mm;inaltime_mm;greutate_kg;buc_pe_palet;rotatie` (coloanele
-    în orice ordine; trebuie doar „cod”); o celulă goală lasă ce era. La „rotatie”: cheia regulii
-    (`fefo`, `fifo`, `lifo`, `fewest-stops`, `empty-first`, `at-hand`) sau `implicit`. Așa vin și
-    din ERP.
+    `cod;denumire;um;lungime_palet_mm;latime_palet_mm;inaltime_palet_mm;greutate_palet_kg;buc_pe_palet;stivuibil;rotatie`
+    (coloanele în orice ordine; trebuie doar „cod”); o celulă goală lasă ce era. La „stivuibil”:
+    `da` sau `nu`; la „rotatie”: cheia regulii (`fefo`, `fifo`, `lifo`, `fewest-stops`,
+    `empty-first`, `at-hand`) sau `implicit`. Așa vin și din ERP. Un fișier cu coloanele de
+    dinainte, ale unei bucăți (`lungime_mm` …), e refuzat: citit ca paletul, ar da altă capacitate.
   - „Doar fără măsuri” arată ce mai e de completat. Fiecare salvare și fiecare import intră în
     istoric.
 - **Mutarea între rafturi** („Mută” la fiecare produs, în fereastra raftului din Locații și în

@@ -24,7 +24,7 @@ public sealed class NavigationTest
 
         Assert.Equal([Area.Inbound, Area.Warehouse, Area.Transport], navigation.Bar.Select(s => s.Area)); // în ordinea drumului mărfii
         Assert.Equal([Area.Administration], navigation.Account.Select(s => s.Area));
-        Assert.Equal(["inbound", "inbound/docks", "inbound/issues", "containers"], Urls(navigation.Bar[0]));
+        Assert.Equal(["inbound", "inbound/docks", "inbound/issues", "containers", "load-plans"], Urls(navigation.Bar[0]));
         Assert.Equal(["warehouse", "warehouse/putaway", "warehouse/picking", "warehouse/loading", "warehouse/locations", "warehouse/layout", "warehouse/moves"], Urls(navigation.Bar[1]));
         Assert.Equal(["orders", "planning", "trips", "shipments", "labels", "history"], Urls(navigation.Bar[2]));
         Assert.Equal(["settings"], Urls(navigation.Account[0]));

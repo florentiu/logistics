@@ -22,9 +22,11 @@ public sealed class CapacityTest : IAsyncLifetime
 {
     private static readonly DateTimeOffset Now = RomanianClock.At(new DateTime(2026, 11, 24, 9, 0, 0));
 
-    // SKU-1: 40 pe palet, 10 kg, 0,009 m³; SKU-2: doar laturile (0,024 m³); SKU-3: fără fișă
-    private static readonly ProductSheet Sku1 = new("SKU-1", "Tricouri", "BUC", 300, 200, 150, 10m, 40);
-    private static readonly ProductSheet Sku2 = new("SKU-2", "Prosoape", "BUC", 400, 300, 200);
+    // din paletul plin, împărțit la bucățile de pe el: SKU-1, 40 pe paletul de 1.200 × 800 × 375 mm și
+    // 400 kg, deci o bucată are 0,009 m³ și 10 kg; SKU-2, 50 pe paletul de 1,2 m³ (0,024 m³ bucata),
+    // fără greutate; SKU-3: fără fișă
+    private static readonly ProductSheet Sku1 = new("SKU-1", "Tricouri", "BUC", 1_200, 800, 375, 400m, 40);
+    private static readonly ProductSheet Sku2 = new("SKU-2", "Prosoape", "BUC", 1_200, 1_000, 1_000, null, 50);
 
     private readonly InMemoryWarehouse warehouse = new();
     private readonly InMemoryLayouts layouts = new();
@@ -102,10 +104,10 @@ public sealed class CapacityTest : IAsyncLifetime
         var space = LayoutPlan.Of(layout).SpaceAt("A-01-1")!;
         var known = new Dictionary<string, ProductSheet> { ["SKU-1"] = Sku1, ["SKU-2"] = Sku2 };
 
-        var fill = Capacity.Fill(space, [("SKU-1", 50), ("SKU-2", 10), ("SKU-3", 5)], known);
-        Assert.Equal((2, 500m, 1), (fill.Pallets, fill.Weight, fill.Unknown)); // 50 bucăți: un palet și unul început
-        Assert.Equal(0.69, fill.Volume!.Value, 6);
-        Assert.Equal((1.0, 0.5), (fill.PalletRatio, fill.WeightRatio));
+        var fill = Capacity.Fill(space, [("SKU-1", 30), ("SKU-2", 10), ("SKU-3", 5)], known);
+        Assert.Equal((2, 300m, 1), (fill.Pallets, fill.Weight, fill.Unknown)); // un palet început din fiecare
+        Assert.Equal(0.51, fill.Volume!.Value, 6); // 30 × 0,009 + 10 × 0,024 m³
+        Assert.Equal((1.0, 0.3), (fill.PalletRatio, fill.WeightRatio));
         Assert.True(fill.IsFull);
         Assert.False(fill.IsOver);
         Assert.Equal("2 paleți din 2", fill.Worst());
@@ -152,10 +154,10 @@ public sealed class CapacityTest : IAsyncLifetime
         Assert.Equal("A-01-1", (await service.SuggestAllAsync(["SKU-1"]))["SKU-1"]?.Code); // fără cantitate: unde e deja, cât mai încape ceva
 
         // marfa pe paleți rămâne pe rafturile de paleți, chiar dacă pe polițe ar încăpea, după volum, toată
-        await products.SaveAsync([new ProductSheet("SKU-5", "Nasturi", "BUC", 10, 10, 10, null, 1_000)]);
+        await products.SaveAsync([new ProductSheet("SKU-5", "Nasturi", "BUC", 1_200, 800, 1_000, null, 1_000)]);
         var pallets = await service.PlaceAsync("SKU-5", 5_000);
         Assert.Equal(("A-02-1", 3_000m), (pallets!.Location.Code, pallets.Room));
-        await products.SaveAsync([new ProductSheet("SKU-5", "Nasturi", "BUC", 10, 10, 10)]); // fără paleți: unde încape tot
+        await products.SaveAsync([new ProductSheet("SKU-5", "Nasturi", "BUC", 1_200, 800, 1_000)]); // fără bucățile de pe palet: unde încape tot
         Assert.Equal("A-02-1", (await service.PlaceAsync("SKU-5", 5_000))!.Location.Code);
     }
 
@@ -164,14 +166,14 @@ public sealed class CapacityTest : IAsyncLifetime
     {
         await service.ReceiveAsync(Received(("SKU-9", 10)));
 
-        var saved = await sheets.SaveAsync(new ProductSheet(" SKU-9 ", "", "", 500, 400, 300, 2.5m, 24));
+        var saved = await sheets.SaveAsync(new ProductSheet(" SKU-9 ", "", "", 1_200, 800, 1_100, 260m, 24, Stackable: false));
         Assert.Equal(("SKU-9", "Tricouri", "BUC", "Ana Test"), (saved.Code, saved.Name, saved.Unit, saved.UpdatedBy));
-        Assert.Equal("1.200 × 800 × 600 mm · 2,5 kg · 40 pe palet", ProductService.Summary(Sku1 with { Length = 1_200, Width = 800, Height = 600, Weight = 2.5m }));
-        Assert.Equal("Tricouri: 500 × 400 × 300 mm · 2,5 kg · 24 pe palet", history.All.Single(e => e.Action == HistoryAction.ProductUpdated).Description());
+        Assert.Equal("Palet 1.200 × 800 × 375 mm · 2,5 kg · 40 pe palet · se stivuiește", ProductService.Summary(Sku1 with { PalletWeight = 2.5m, Stackable = true }));
+        Assert.Equal("Tricouri: Palet 1.200 × 800 × 1.100 mm · 260 kg · 24 pe palet · nu se stivuiește", history.All.Single(e => e.Action == HistoryAction.ProductUpdated).Description());
 
         var wrong = await Assert.ThrowsAsync<InvalidProductException>(() => sheets.SaveAsync(new ProductSheet("SKU-9", "Tricouri", "BUC", 0, 400, 300, -1m, 0)));
         Assert.Equal(
-            ["Laturile unei bucăți sunt între 1 și 20.000 mm.", "Greutatea unei bucăți e între 0,001 și 50.000 kg, cu cel mult 3 zecimale.", "Pe un palet intră între 1 și 1.000.000 de bucăți."],
+            ["Laturile paletului sunt între 1 și 20.000 mm.", "Paletul plin cântărește între 0,001 și 50.000 kg, cu cel mult 3 zecimale.", "Pe un palet intră între 1 și 1.000.000 de bucăți."],
             wrong.Errors);
         await Assert.ThrowsAsync<InvalidProductException>(() => sheets.SaveAsync(new ProductSheet("NU-E", "", "", 1, 1, 1)));
     }
@@ -181,17 +183,23 @@ public sealed class CapacityTest : IAsyncLifetime
     {
         await service.ReceiveAsync(Received(("SKU-9", 10)));
 
-        var first = await sheets.ImportAsync("cod;denumire;um;lungime_mm;latime_mm;inaltime_mm;greutate_kg;buc_pe_palet\r\nSKU-9;;;1.200;800;600;10,5;40\r\nNOU-1;\"Șosete; bumbac\";per;;;;0,25;\r\n");
+        var first = await sheets.ImportAsync("cod;denumire;um;lungime_palet_mm;latime_palet_mm;inaltime_palet_mm;greutate_palet_kg;buc_pe_palet;stivuibil\r\nSKU-9;;;1.200;800;1.100;260,5;40;da\r\nNOU-1;\"Șosete; bumbac\";per;;;;0,25;;\r\n");
         Assert.Equal(new ProductImport(2, 0), first);
-        Assert.Equal(new ProductSheet("SKU-9", "Tricouri", "BUC", 1_200, 800, 600, 10.5m, 40, Now, "Ana Test"), await products.FindAsync("SKU-9"));
-        Assert.Equal(("Șosete; bumbac", "PER", 0.25m), ((await products.FindAsync("NOU-1"))!.Name, (await products.FindAsync("NOU-1"))!.Unit, (await products.FindAsync("NOU-1"))!.Weight));
+        Assert.Equal(new ProductSheet("SKU-9", "Tricouri", "BUC", 1_200, 800, 1_100, 260.5m, 40, Now, "Ana Test", Stackable: true), await products.FindAsync("SKU-9"));
+        Assert.Equal(("Șosete; bumbac", "PER", 0.25m), ((await products.FindAsync("NOU-1"))!.Name, (await products.FindAsync("NOU-1"))!.Unit, (await products.FindAsync("NOU-1"))!.PalletWeight));
 
         Assert.Equal(new ProductImport(0, 1), await sheets.ImportAsync("Cod,Buc pe palet\nSKU-9,48\n"));
-        Assert.Equal((10.5m, 48, 1_200), ((await products.FindAsync("SKU-9"))!.Weight, (await products.FindAsync("SKU-9"))!.PerPallet, (await products.FindAsync("SKU-9"))!.Length));
+        Assert.Equal((260.5m, 48, 1_200, (bool?)true), ((await products.FindAsync("SKU-9"))!.PalletWeight, (await products.FindAsync("SKU-9"))!.PerPallet, (await products.FindAsync("SKU-9"))!.PalletLength, (await products.FindAsync("SKU-9"))!.Stackable));
 
-        var wrong = await Assert.ThrowsAsync<InvalidProductException>(() => sheets.ImportAsync("cod;greutate_kg\nX;abc\n;1\nX;2"));
-        Assert.Equal(["Rândul 2: „abc” la greutate nu e un număr (zecimalele cu virgulă).", "Rândul 3: lipsește codul.", "Rândul 4: codul X apare de două ori."], wrong.Errors);
-        Assert.Equal("Antetul nu are coloana „cod” (cod;denumire;um;lungime_mm;latime_mm;inaltime_mm;greutate_kg;buc_pe_palet;rotatie).", (await Assert.ThrowsAsync<InvalidProductException>(() => sheets.ImportAsync("produs;greutate\nX;1"))).Errors[0]);
+        var wrong = await Assert.ThrowsAsync<InvalidProductException>(() => sheets.ImportAsync("cod;greutate_palet_kg;stivuibil\nX;abc;da\n;1;\nX;2;poate"));
+        Assert.Equal(
+            ["Rândul 2: „abc” la greutate_palet_kg nu e un număr (zecimalele cu virgulă).", "Rândul 3: lipsește codul.", "Rândul 4: „poate” la stivuibil nu e da sau nu; codul X apare de două ori."],
+            wrong.Errors);
+        Assert.Equal("Antetul nu are coloana „cod” (cod;denumire;um;lungime_palet_mm;latime_palet_mm;inaltime_palet_mm;greutate_palet_kg;buc_pe_palet;stivuibil;rotatie).", (await Assert.ThrowsAsync<InvalidProductException>(() => sheets.ImportAsync("produs;greutate\nX;1"))).Errors[0]);
+
+        // un fișier de dinainte, cu măsurile unei bucăți, nu se citește ca paletul
+        var old = await Assert.ThrowsAsync<InvalidProductException>(() => sheets.ImportAsync("cod;lungime_mm;greutate_kg\nSKU-9;300;10"));
+        Assert.Equal("Coloana „lungime_mm” era a unei bucăți: fișa are acum paletul plin (lungime_palet_mm, latime_palet_mm, inaltime_palet_mm, greutate_palet_kg). Schimbă antetul și măsurile.", old.Errors[0]);
         Assert.Equal(2, history.All.Count(e => e.Action == HistoryAction.ProductsImported));
         Assert.Equal("2 fișe · 2 produse noi", history.All.First(e => e.Action == HistoryAction.ProductsImported).Description());
     }
@@ -199,12 +207,12 @@ public sealed class CapacityTest : IAsyncLifetime
     [Fact]
     public void TheCsvIsWrittenForExcelAndReadBack()
     {
-        var csv = ProductCsv.Write([Sku1 with { Weight = 10.5m }, new ProductSheet("X;1", "A \"bun\"", "KG")]);
+        var csv = ProductCsv.Write([Sku1 with { PalletWeight = 400.5m, Stackable = false }, new ProductSheet("X;1", "A \"bun\"", "KG")]);
 
-        Assert.Equal("cod;denumire;um;lungime_mm;latime_mm;inaltime_mm;greutate_kg;buc_pe_palet;rotatie\r\nSKU-1;Tricouri;BUC;300;200;150;10,5;40;\r\n\"X;1\";\"A \"\"bun\"\"\";KG;;;;;;\r\n", csv);
+        Assert.Equal("cod;denumire;um;lungime_palet_mm;latime_palet_mm;inaltime_palet_mm;greutate_palet_kg;buc_pe_palet;stivuibil;rotatie\r\nSKU-1;Tricouri;BUC;1200;800;375;400,5;40;nu;\r\n\"X;1\";\"A \"\"bun\"\"\";KG;;;;;;;\r\n", csv);
         var (rows, errors) = ProductCsv.Read(csv);
         Assert.Empty(errors);
-        Assert.Equal([new ProductRow(2, "SKU-1", "Tricouri", "BUC", 300, 200, 150, 10.5m, 40), new ProductRow(3, "X;1", "A \"bun\"", "KG", null, null, null, null, null)], rows);
+        Assert.Equal([new ProductRow(2, "SKU-1", "Tricouri", "BUC", 1_200, 800, 375, 400.5m, 40, Stackable: false), new ProductRow(3, "X;1", "A \"bun\"", "KG", null, null, null, null, null)], rows);
     }
 
     /// <summary>O sosire recepționată, cu produsele date (cod, primit).</summary>

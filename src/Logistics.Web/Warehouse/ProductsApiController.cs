@@ -26,7 +26,17 @@ public sealed class ProductsApiController(ProductService products) : Controller
         StepAsync(async () =>
         {
             var sheet = await products.SaveAsync(
-                new ProductSheet(code, request?.Name ?? "", request?.Unit ?? "", request?.Length, request?.Width, request?.Height, request?.Weight, request?.PerPallet, Rotation: request?.Rotation),
+                new ProductSheet(
+                    code,
+                    request?.Name ?? "",
+                    request?.Unit ?? "",
+                    request?.PalletLength,
+                    request?.PalletWidth,
+                    request?.PalletHeight,
+                    request?.PalletWeight,
+                    request?.PerPallet,
+                    Rotation: request?.Rotation,
+                    Stackable: request?.Stackable),
                 cancellationToken);
 
             return new JsonObject { ["product"] = Json(sheet) };
@@ -52,11 +62,12 @@ public sealed class ProductsApiController(ProductService products) : Controller
         ["code"] = sheet.Code,
         ["name"] = sheet.Name,
         ["unit"] = sheet.Unit,
-        ["length"] = sheet.Length,
-        ["width"] = sheet.Width,
-        ["height"] = sheet.Height,
-        ["weight"] = sheet.Weight is { } weight ? Quantities.Normalized(weight) : null,
+        ["palletLength"] = sheet.PalletLength,
+        ["palletWidth"] = sheet.PalletWidth,
+        ["palletHeight"] = sheet.PalletHeight,
+        ["palletWeight"] = sheet.PalletWeight is { } weight ? Quantities.Normalized(weight) : null,
         ["perPallet"] = sheet.PerPallet,
+        ["stackable"] = sheet.Stackable,
         ["rotation"] = sheet.Rotation,
         ["summary"] = ProductService.Summary(sheet),
     };
@@ -81,7 +92,16 @@ public sealed class ProductsApiController(ProductService products) : Controller
 }
 
 /// <summary>Fișa unui produs: denumirea și unitatea (goale: cele știute), laturile (mm), greutatea (kg), bucățile pe palet și regula de rotație (null: implicită).</summary>
-public sealed record ProductRequest(string? Name, string? Unit, int? Length, int? Width, int? Height, decimal? Weight, int? PerPallet, string? Rotation = null);
+public sealed record ProductRequest(
+    string? Name,
+    string? Unit,
+    int? PalletLength,
+    int? PalletWidth,
+    int? PalletHeight,
+    decimal? PalletWeight,
+    int? PerPallet,
+    string? Rotation = null,
+    bool? Stackable = null);
 
 /// <summary>Textul fișierului CSV.</summary>
 public sealed record ImportRequest(string? Csv);

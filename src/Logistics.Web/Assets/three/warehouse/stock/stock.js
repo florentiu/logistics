@@ -73,7 +73,7 @@ export function filled(pieces, fill) {
  * (22 mm scândurile, 78 mm calupurile: 144 mm cu totul).
  * @returns {{ boards: number[][], blocks: number[][] }} câte [x, y, z, w, h, d] (y: mijlocul)
  */
-function palletParts(x, z, { w, d }) {
+export function palletParts(x, z, { w, d }) {
   const board = 0.022;
   const block = PALLET.h - 3 * board;
   const deckW = Math.min(0.145, w * 0.18);
@@ -101,10 +101,11 @@ function instanced(material, count, { shadows = true } = {}) {
 }
 
 /**
- * Materialele unui set de cutii (pline sau estompate), cu suprafețele lor. Sunt ale stratului (nu se
- * eliberează la fiecare set(), doar la dispose()).
+ * Materialele unui set de cutii (pline sau estompate), cu suprafețele lor: corpul, banda, eticheta,
+ * dunga ei, scândurile și calupurile paletului. Sunt ale celui care le cere (stratul de stoc, marfa
+ * simulărilor de încărcare): le eliberează el, cu surfaces.detach, la dispose().
  */
-function cartonLook(dim, surfaces) {
+export function cartonLook(dim, surfaces) {
   const look = (color, roughness, surface = null) => {
     const parameters = {
       color,

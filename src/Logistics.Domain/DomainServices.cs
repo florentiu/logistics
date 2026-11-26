@@ -3,6 +3,7 @@ using Logistics.Domain.History;
 using Logistics.Domain.Inbound;
 using Logistics.Domain.Labels;
 using Logistics.Domain.Loading;
+using Logistics.Domain.LoadPlans;
 using Logistics.Domain.Planning;
 using Logistics.Domain.Planning.Dashboard;
 using Logistics.Domain.Settings;
@@ -64,6 +65,8 @@ public static class DomainServices
             // containerele maritime: sursele (IContainerSource) vin din AddInfrastructure
             services.AddScoped<ContainerSources>();
             services.AddScoped<ContainerService>();
+
+            services.AddScoped<LoadPlanService>();
 
             return services;
         }

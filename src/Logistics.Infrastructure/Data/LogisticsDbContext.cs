@@ -9,6 +9,7 @@ using Logistics.Infrastructure.Inbound;
 using Logistics.Infrastructure.Keys;
 using Logistics.Infrastructure.Labels;
 using Logistics.Infrastructure.Loading;
+using Logistics.Infrastructure.LoadPlans;
 using Logistics.Infrastructure.Orders;
 using Logistics.Infrastructure.Planning;
 using Logistics.Infrastructure.Settings;
@@ -93,6 +94,8 @@ internal sealed class LogisticsDbContext(DbContextOptions<LogisticsDbContext> op
     public DbSet<ContainerRow> Containers => Set<ContainerRow>();
 
     public DbSet<ContainerEventRow> ContainerEvents => Set<ContainerEventRow>();
+
+    public DbSet<LoadPlanRow> LoadPlans => Set<LoadPlanRow>();
 
     public DbSet<ArrivalRow> Arrivals => Set<ArrivalRow>();
 

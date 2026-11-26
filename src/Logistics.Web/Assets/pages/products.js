@@ -46,15 +46,22 @@ export function mount(root, page) {
       body: html`<div class="products-form">
         <label class="quantity-field products-name"><span>Denumirea</span><input type="text" class="form-control" name="name" value="${sheet.name}" maxlength="120" required></label>
         <label class="quantity-field"><span>Unitatea</span><input type="text" class="form-control mono" name="unit" value="${sheet.unit}" maxlength="10" autocapitalize="characters" required></label>
-        <fieldset class="products-size"><legend>O bucată (${sheet.unit})</legend>
+        <fieldset class="products-size"><legend>Paletul plin, cu paletul</legend>
           <div class="products-size-fields">
-            ${field("Lungimea", "length", sheet.length, { unit: "mm" })}
-            ${field("Lățimea", "width", sheet.width, { unit: "mm" })}
-            ${field("Înălțimea", "height", sheet.height, { unit: "mm" })}
-            ${field("Greutatea", "weight", sheet.weight, { unit: "kg", step: "any" })}
+            ${field("Lungimea", "palletLength", sheet.palletLength, { unit: "mm" })}
+            ${field("Lățimea", "palletWidth", sheet.palletWidth, { unit: "mm" })}
+            ${field("Înălțimea", "palletHeight", sheet.palletHeight, { unit: "mm" })}
+            ${field("Greutatea", "palletWeight", sheet.palletWeight, { unit: "kg", step: "any" })}
           </div>
         </fieldset>
-        ${field("Bucăți pe un palet", "perPallet", sheet.perPallet, { hint: "Paleții de pe o locație: un palet început e un palet." })}
+        ${field(`Bucăți (${sheet.unit}) pe un palet`, "perPallet", sheet.perPallet, { hint: "Paleții de pe o locație: un palet început e un palet." })}
+        <label class="quantity-field"><span>Un palet peste altul</span>
+          <select class="form-select" name="stackable">
+            <option value="" ${sheet.stackable == null ? "selected" : ""}>Nu se știe</option>
+            <option value="true" ${sheet.stackable === true ? "selected" : ""}>Se stivuiește</option>
+            <option value="false" ${sheet.stackable === false ? "selected" : ""}>Nu se stivuiește</option>
+          </select>
+        </label>
         <label class="quantity-field products-rotation"><span>Rotația stocului</span>
           <select class="form-select" name="rotation" data-rotation>
             <option value="">Implicită, din Setări (${standard?.title ?? "FEFO"})</option>
@@ -63,18 +70,19 @@ export function mount(root, page) {
           <small class="text-body-secondary" data-rotation-help>${explain(sheet.rotation)}</small>
         </label>
       </div>
-      <p class="layout-note">Ce lași gol nu se socotește. Cu laturile se vede volumul, cu bucățile pe palet câți paleți ocupă marfa, cu greutatea dacă ține raftul (unde are sarcina dată în Configurație).</p>`,
+      <p class="layout-note">Ce lași gol nu se socotește. Cu bucățile pe palet se vede câți paleți ocupă marfa pe o locație; cu laturile și greutatea paletului, volumul și dacă ține raftul (unde are sarcina dată în Configurație), iar produsul se poate pune într-o simulare de încărcare.</p>`,
       submit: "Salvează fișa",
       from: button,
       onSubmit: (data) => modal.send(
         api("PUT", `api/products/${encodeURIComponent(sheet.code)}`, {
           name: String(data.get("name")).trim(),
           unit: String(data.get("unit")).trim(),
-          length: valueOf(data, "length"),
-          width: valueOf(data, "width"),
-          height: valueOf(data, "height"),
-          weight: valueOf(data, "weight"),
+          palletLength: valueOf(data, "palletLength"),
+          palletWidth: valueOf(data, "palletWidth"),
+          palletHeight: valueOf(data, "palletHeight"),
+          palletWeight: valueOf(data, "palletWeight"),
           perPallet: valueOf(data, "perPallet"),
+          stackable: data.get("stackable") ? data.get("stackable") === "true" : null,
           rotation: String(data.get("rotation") ?? "") || null,
         }),
         `Fișa produsului ${sheet.code} e salvată.`,
@@ -85,7 +93,7 @@ export function mount(root, page) {
   function importCsv(button) {
     modal.open({
       title: "Importă fișe din CSV",
-      body: html`<p class="layout-note">Antetul: <span class="mono products-header">cod;denumire;um;lungime_mm;latime_mm;inaltime_mm;greutate_kg;buc_pe_palet;rotatie</span> (coloanele, în orice ordine; trebuie doar „cod”). Cu „;” și virgula zecimală, cum salvează Excel. O celulă goală lasă ce era în fișă. La „rotatie”: <span class="mono">${rotations.map((rule) => rule.key).join(", ")}</span> sau <span class="mono">implicit</span> (regula din Setări). „Exportă CSV” dă toate produsele, de completat.</p>
+      body: html`<p class="layout-note">Antetul: <span class="mono products-header">cod;denumire;um;lungime_palet_mm;latime_palet_mm;inaltime_palet_mm;greutate_palet_kg;buc_pe_palet;stivuibil;rotatie</span> (coloanele, în orice ordine; trebuie doar „cod”). Măsurile și greutatea sunt ale paletului plin; la „stivuibil”: <span class="mono">da</span> sau <span class="mono">nu</span>. Cu „;” și virgula zecimală, cum salvează Excel. O celulă goală lasă ce era în fișă. La „rotatie”: <span class="mono">${rotations.map((rule) => rule.key).join(", ")}</span> sau <span class="mono">implicit</span> (regula din Setări). „Exportă CSV” dă toate produsele, de completat.</p>
         <input type="file" class="form-control" name="file" accept=".csv,.txt,text/csv" aria-label="Fișierul CSV">
         <label class="quantity-field products-paste"><span>Sau lipește rândurile</span><textarea class="form-control mono" name="text" rows="6" spellcheck="false"></textarea></label>`,
       submit: "Importă",

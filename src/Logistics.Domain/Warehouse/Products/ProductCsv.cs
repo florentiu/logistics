@@ -10,22 +10,43 @@ namespace Logistics.Domain.Warehouse.Products;
 /// antetul) și ce s-a dat în el, ca în <see cref="ProductSheet"/>; null = celula lipsește sau e goală.
 /// La rotație, gol ("") înseamnă „înapoi la cea implicită” (în fișier: „implicit”).
 /// </summary>
-public sealed record ProductRow(int Line, string Code, string? Name, string? Unit, int? Length, int? Width, int? Height, decimal? Weight, int? PerPallet, string? Rotation = null);
+public sealed record ProductRow(
+    int Line,
+    string Code,
+    string? Name,
+    string? Unit,
+    int? PalletLength,
+    int? PalletWidth,
+    int? PalletHeight,
+    decimal? PalletWeight,
+    int? PerPallet,
+    string? Rotation = null,
+    bool? Stackable = null);
 
 /// <summary>
 /// Fișele produselor ca CSV, pentru Excel și ERP: antetul
-/// <c>cod;denumire;um;lungime_mm;latime_mm;inaltime_mm;greutate_kg;buc_pe_palet;rotatie</c>, cu „;”
-/// și virgula zecimală (cum le scrie Excel în română); se citește și cu „,” (atunci zecimalele cu
-/// punct). Coloanele se recunosc după nume, în orice ordine; lipsește doar „cod” nu se poate. O
-/// celulă goală nu șterge ce era în fișă. La „rotatie”, cheia regulii (fefo, fifo …,
-/// <see cref="StockRotation"/>) sau „implicit” (regula din Setări).
+/// <c>cod;denumire;um;lungime_palet_mm;latime_palet_mm;inaltime_palet_mm;greutate_palet_kg;buc_pe_palet;stivuibil;rotatie</c>,
+/// cu „;” și virgula zecimală (cum le scrie Excel în română); se citește și cu „,” (atunci zecimalele
+/// cu punct). Măsurile sunt ale paletului plin. Coloanele se recunosc după nume, în orice ordine;
+/// lipsește doar „cod” nu se poate. O celulă goală nu șterge ce era în fișă. La „stivuibil”, da sau
+/// nu; la „rotatie”, cheia regulii (fefo, fifo …, <see cref="StockRotation"/>) sau „implicit”
+/// (regula din Setări). Coloanele de dinainte, cu măsurile unei bucăți (lungime_mm …), sunt refuzate:
+/// citite ca ale paletului, ar da altă capacitate.
 /// </summary>
 public static class ProductCsv
 {
-    public static readonly string[] Columns = ["cod", "denumire", "um", "lungime_mm", "latime_mm", "inaltime_mm", "greutate_kg", "buc_pe_palet", "rotatie"];
+    public static readonly string[] Columns = ["cod", "denumire", "um", "lungime_palet_mm", "latime_palet_mm", "inaltime_palet_mm", "greutate_palet_kg", "buc_pe_palet", "stivuibil", "rotatie"];
+
+    /// <summary>Coloanele de dinainte, cu măsurile unei bucăți (nu mai sunt în fișă).</summary>
+    private static readonly string[] UnitColumns = ["lungime_mm", "lungime", "latime_mm", "latime", "inaltime_mm", "inaltime", "greutate_kg", "greutate"];
 
     /// <summary>În coloana „rotatie”: regula implicită (din Setări).</summary>
     public const string DefaultRotation = "implicit";
+
+    /// <summary>În coloana „stivuibil”.</summary>
+    public const string Yes = "da";
+
+    public const string No = "nu";
 
     /// <summary>Cel mult atâtea rânduri într-un import.</summary>
     public const int MaxRows = 20_000;
@@ -36,11 +57,12 @@ public static class ProductCsv
         ["cod"] = "cod", ["code"] = "cod", ["cod_produs"] = "cod",
         ["denumire"] = "denumire", ["nume"] = "denumire", ["produs"] = "denumire",
         ["um"] = "um", ["unitate"] = "um",
-        ["lungime_mm"] = "lungime_mm", ["lungime"] = "lungime_mm",
-        ["latime_mm"] = "latime_mm", ["latime"] = "latime_mm",
-        ["inaltime_mm"] = "inaltime_mm", ["inaltime"] = "inaltime_mm",
-        ["greutate_kg"] = "greutate_kg", ["greutate"] = "greutate_kg",
+        ["lungime_palet_mm"] = "lungime_palet_mm", ["lungime_palet"] = "lungime_palet_mm",
+        ["latime_palet_mm"] = "latime_palet_mm", ["latime_palet"] = "latime_palet_mm",
+        ["inaltime_palet_mm"] = "inaltime_palet_mm", ["inaltime_palet"] = "inaltime_palet_mm",
+        ["greutate_palet_kg"] = "greutate_palet_kg", ["greutate_palet"] = "greutate_palet_kg",
         ["buc_pe_palet"] = "buc_pe_palet", ["pe_palet"] = "buc_pe_palet", ["buc_palet"] = "buc_pe_palet",
+        ["stivuibil"] = "stivuibil", ["se_stivuieste"] = "stivuibil",
         ["rotatie"] = "rotatie", ["rotatia"] = "rotatie", ["rotation"] = "rotatie", ["regula_rotatie"] = "rotatie",
     };
 
@@ -56,11 +78,12 @@ public static class ProductCsv
                 sheet.Code,
                 sheet.Name,
                 sheet.Unit,
-                Whole(sheet.Length),
-                Whole(sheet.Width),
-                Whole(sheet.Height),
-                sheet.Weight is { } weight ? Quantities.Normalized(weight).ToString("0.###", RomanianFormat.Culture) : "",
+                Whole(sheet.PalletLength),
+                Whole(sheet.PalletWidth),
+                Whole(sheet.PalletHeight),
+                sheet.PalletWeight is { } weight ? Quantities.Normalized(weight).ToString("0.###", RomanianFormat.Culture) : "",
                 Whole(sheet.PerPallet),
+                sheet.Stackable switch { true => Yes, false => No, null => "" },
                 sheet.Rotation ?? "",
             ];
             text.Append(string.Join(';', cells.Select(Quote))).Append("\r\n");
@@ -92,6 +115,10 @@ public static class ProductCsv
         if (!at.ContainsKey("cod"))
         {
             return ([], [$"Antetul nu are coloana „cod” ({string.Join(';', Columns)})."]);
+        }
+        if (header.FirstOrDefault(UnitColumns.Contains) is { } unitColumn)
+        {
+            return ([], [$"Coloana „{unitColumn}” era a unei bucăți: fișa are acum paletul plin (lungime_palet_mm, latime_palet_mm, inaltime_palet_mm, greutate_palet_kg). Schimbă antetul și măsurile."]);
         }
 
         List<ProductRow> rows = [];
@@ -134,12 +161,13 @@ public static class ProductCsv
                 code,
                 Cell("denumire"),
                 Cell("um")?.ToUpperInvariant(),
-                Integer("lungime_mm"),
-                Integer("latime_mm"),
-                Integer("inaltime_mm"),
-                Weight(Cell("greutate_kg"), decimals, problems),
+                Integer("lungime_palet_mm"),
+                Integer("latime_palet_mm"),
+                Integer("inaltime_palet_mm"),
+                Weight(Cell("greutate_palet_kg"), decimals, problems),
                 Integer("buc_pe_palet"),
-                Rotation(Cell("rotatie"), problems));
+                Rotation(Cell("rotatie"), problems),
+                Stackable(Cell("stivuibil"), problems));
             if (code.Length == 0)
             {
                 problems.Add("lipsește codul");
@@ -182,6 +210,24 @@ public static class ProductCsv
         return null;
     }
 
+    private static bool? Stackable(string? cell, List<string> problems)
+    {
+        if (cell is null)
+        {
+            return null;
+        }
+        if (string.Equals(cell, Yes, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+        if (string.Equals(cell, No, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+        problems.Add($"„{cell}” la stivuibil nu e {Yes} sau {No}");
+        return null;
+    }
+
     private static decimal? Weight(string? cell, CultureInfo culture, List<string> problems)
     {
         if (cell is null)
@@ -192,7 +238,7 @@ public static class ProductCsv
         {
             return value;
         }
-        problems.Add($"„{cell}” la greutate nu e un număr (zecimalele cu {(culture == CultureInfo.InvariantCulture ? "punct" : "virgulă")})");
+        problems.Add($"„{cell}” la greutate_palet_kg nu e un număr (zecimalele cu {(culture == CultureInfo.InvariantCulture ? "punct" : "virgulă")})");
         return null;
     }
 

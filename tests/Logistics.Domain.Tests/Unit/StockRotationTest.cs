@@ -83,7 +83,7 @@ public sealed class StockRotationTest
         Assert.Equal(
             ["Rândul 2: „lilo” la rotatie nu e o regulă (fefo, fifo, lifo, fewest-stops, empty-first, at-hand sau implicit)."],
             ProductCsv.Read("cod;rotatie\nSKU-1;lilo\n").Errors);
-        Assert.EndsWith(";buc_pe_palet;rotatie\r\nSKU-1;Tricouri;BUC;;;;;;lifo\r\n", ProductCsv.Write([sheet]), StringComparison.Ordinal);
+        Assert.EndsWith(";buc_pe_palet;stivuibil;rotatie\r\nSKU-1;Tricouri;BUC;;;;;;;lifo\r\n", ProductCsv.Write([sheet]), StringComparison.Ordinal);
 
         // Setările: FEFO până se alege alta; o cheie necunoscută nu trece de validare
         Assert.Same(StockRotation.Fefo, CompanySettings.Defaults().Rotation);

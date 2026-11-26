@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { bake } from "../core/kit.js";
 import { COLORS } from "../core/palette.js";
+import { createCab } from "./cab.js";
 
 // Un camion cu semiremorcă (generic), tras cu spatele la rampă. În sistemul lui: spatele la x = 0,
 // cabina spre +x, podeaua remorcii la TRUCK_FLOOR. Peretele dinspre privitor (+z) e de sticlă
@@ -73,17 +74,9 @@ export function createTruck(kit, { gantry = false, gripper = { x: 0.96, z: 0.78 
   const doors = { left: door(-1), right: door(1) };
 
   // cabina
-  const cab = new THREE.Group();
+  const cab = createCab(kit);
   cab.position.set(6.3, 1.02, 0);
   body.add(cab);
-  const cabGlass = kit.material(COLORS.glass, { roughness: 0.15, metalness: 0.2, surface: "glass" });
-  add(cab, piece(2.25, 2.45, 2.66, COLORS.cabBlue, { surface: "paint" }), 1.15, 1.25);
-  add(cab, piece(1.5, 0.45, 2.5, COLORS.cabBlue, { surface: "paint" }), 0.8, 2.7);
-  add(cab, piece(0.06, 0.92, 2.34, cabGlass), 2.29, 1.72);
-  for (const z of [-1.34, 1.34]) add(cab, piece(1.15, 0.85, 0.05, cabGlass), 1.45, 1.72, z);
-  add(cab, piece(0.08, 0.72, 1.75, COLORS.cabTrim, { surface: "plastic" }), 2.29, 0.72);
-  for (const z of [-0.98, 0.98]) add(cab, piece(0.08, 0.22, 0.38, COLORS.headlight), 2.29, 0.56, z);
-  add(cab, piece(0.32, 0.36, 2.74, COLORS.cabTrim, { surface: "plastic" }), 2.25, 0.16);
 
   // roțile: trei axe, câte două pe fiecare parte
   const wheels = [];

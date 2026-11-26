@@ -61,6 +61,8 @@ export const COLORS = {
 export const RAL = {
   gentianBlue: 0x0e518d, // RAL 5010: stâlpii rafturilor
   pureOrange: 0xf44611, // RAL 2004: grinzile rafturilor
+  oxideRed: 0x6d342d, // RAL 3009: containerele maritime uscate (three/cargo)
+  lightGrey: 0xc5c7c4, // RAL 7035: prelata semiremorcilor (three/cargo)
 };
 
 // Tone mapping-ul (ACES) se aplică la sfârșit, pe toată imaginea (render/effects.js), deci și pe

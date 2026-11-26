@@ -4,7 +4,10 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Logistics.Infrastructure.Warehouse;
 
-/// <summary>Fișa unui produs (tabela product_sheets), după cod: laturile unei bucăți (mm), greutatea (kg) și câte intră pe un palet.</summary>
+/// <summary>
+/// Fișa unui produs (tabela product_sheets), după cod: paletul plin (laturile în mm, greutatea în kg),
+/// câte bucăți sunt pe el și dacă se stivuiește.
+/// </summary>
 internal sealed class ProductSheetRow
 {
     public required string Code { get; set; }
@@ -13,15 +16,17 @@ internal sealed class ProductSheetRow
 
     public required string Unit { get; set; }
 
-    public int? Length { get; set; }
+    public int? PalletLength { get; set; }
 
-    public int? Width { get; set; }
+    public int? PalletWidth { get; set; }
 
-    public int? Height { get; set; }
+    public int? PalletHeight { get; set; }
 
-    public decimal? Weight { get; set; }
+    public decimal? PalletWeight { get; set; }
 
     public int? PerPallet { get; set; }
+
+    public bool? Stackable { get; set; }
 
     public DateTimeOffset? UpdatedAt { get; set; }
 
@@ -35,11 +40,12 @@ internal sealed class ProductSheetRow
         Code = sheet.Code,
         Name = sheet.Name,
         Unit = sheet.Unit,
-        Length = sheet.Length,
-        Width = sheet.Width,
-        Height = sheet.Height,
-        Weight = sheet.Weight,
+        PalletLength = sheet.PalletLength,
+        PalletWidth = sheet.PalletWidth,
+        PalletHeight = sheet.PalletHeight,
+        PalletWeight = sheet.PalletWeight,
         PerPallet = sheet.PerPallet,
+        Stackable = sheet.Stackable,
         UpdatedAt = sheet.UpdatedAt,
         UpdatedBy = sheet.UpdatedBy,
         Rotation = sheet.Rotation,
@@ -49,17 +55,18 @@ internal sealed class ProductSheetRow
     {
         Name = sheet.Name;
         Unit = sheet.Unit;
-        Length = sheet.Length;
-        Width = sheet.Width;
-        Height = sheet.Height;
-        Weight = sheet.Weight;
+        PalletLength = sheet.PalletLength;
+        PalletWidth = sheet.PalletWidth;
+        PalletHeight = sheet.PalletHeight;
+        PalletWeight = sheet.PalletWeight;
         PerPallet = sheet.PerPallet;
+        Stackable = sheet.Stackable;
         UpdatedAt = sheet.UpdatedAt;
         UpdatedBy = sheet.UpdatedBy;
         Rotation = sheet.Rotation;
     }
 
-    public ProductSheet ToSheet() => new(Code, Name, Unit, Length, Width, Height, Weight, PerPallet, UpdatedAt, UpdatedBy, Rotation);
+    public ProductSheet ToSheet() => new(Code, Name, Unit, PalletLength, PalletWidth, PalletHeight, PalletWeight, PerPallet, UpdatedAt, UpdatedBy, Rotation, Stackable);
 
     internal sealed class Table : IEntityTypeConfiguration<ProductSheetRow>
     {
@@ -70,7 +77,7 @@ internal sealed class ProductSheetRow
             sheet.Property(row => row.Code).HasMaxLength(ProductSheet.CodeMaxLength);
             sheet.Property(row => row.Name).HasMaxLength(ProductSheet.NameMaxLength);
             sheet.Property(row => row.Unit).HasMaxLength(ProductSheet.UnitMaxLength);
-            sheet.Property(row => row.Weight).HasPrecision(14, 3);
+            sheet.Property(row => row.PalletWeight).HasPrecision(14, 3);
             sheet.Property(row => row.UpdatedBy).HasMaxLength(120);
             sheet.Property(row => row.Rotation).HasMaxLength(StockRotation.KeyMaxLength);
         }

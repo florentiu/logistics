@@ -604,6 +604,48 @@ namespace Logistics.Infrastructure.Data.Migrations
                     b.ToTable("label_overrides", (string)null);
                 });
 
+            modelBuilder.Entity("Logistics.Infrastructure.LoadPlans.LoadPlanRow", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Document")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("document");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTime>("SavedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("saved_at");
+
+                    b.Property<string>("SavedBy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("saved_by");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SavedAt");
+
+                    b.ToTable("load_plans", (string)null);
+                });
+
             modelBuilder.Entity("Logistics.Infrastructure.Loading.LoadRow", b =>
                 {
                     b.Property<long>("Id")
@@ -1270,19 +1312,28 @@ namespace Logistics.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("code");
 
-                    b.Property<int?>("Height")
-                        .HasColumnType("integer")
-                        .HasColumnName("height");
-
-                    b.Property<int?>("Length")
-                        .HasColumnType("integer")
-                        .HasColumnName("length");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
                         .HasColumnName("name");
+
+                    b.Property<int?>("PalletHeight")
+                        .HasColumnType("integer")
+                        .HasColumnName("pallet_height");
+
+                    b.Property<int?>("PalletLength")
+                        .HasColumnType("integer")
+                        .HasColumnName("pallet_length");
+
+                    b.Property<decimal?>("PalletWeight")
+                        .HasPrecision(14, 3)
+                        .HasColumnType("numeric(14,3)")
+                        .HasColumnName("pallet_weight");
+
+                    b.Property<int?>("PalletWidth")
+                        .HasColumnType("integer")
+                        .HasColumnName("pallet_width");
 
                     b.Property<int?>("PerPallet")
                         .HasColumnType("integer")
@@ -1292,6 +1343,10 @@ namespace Logistics.Infrastructure.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("rotation");
+
+                    b.Property<bool?>("Stackable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("stackable");
 
                     b.Property<string>("Unit")
                         .IsRequired()
@@ -1307,15 +1362,6 @@ namespace Logistics.Infrastructure.Data.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
                         .HasColumnName("updated_by");
-
-                    b.Property<decimal?>("Weight")
-                        .HasPrecision(14, 3)
-                        .HasColumnType("numeric(14,3)")
-                        .HasColumnName("weight");
-
-                    b.Property<int?>("Width")
-                        .HasColumnType("integer")
-                        .HasColumnName("width");
 
                     b.HasKey("Code");
 

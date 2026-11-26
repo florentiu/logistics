@@ -137,7 +137,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         // toate paginile modulelor, cu titlul lor
         foreach (var path in new[]
         {
-            "/", "/inbound", "/inbound/docks", "/inbound/issues", "/warehouse", "/warehouse/putaway", "/warehouse/picking",
+            "/", "/inbound", "/inbound/docks", "/inbound/issues", "/load-plans", "/warehouse", "/warehouse/putaway", "/warehouse/picking",
             "/warehouse/locations", "/warehouse/moves", "/orders", "/orders?method=flota&q=SRL", "/planning", "/trips", "/labels", "/shipments", "/warehouse/loading", "/warehouse/loading/v1", "/history", "/shipments?status=in_transit&q=x&carrier=curier", "/settings",
         })
         {
@@ -200,7 +200,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("<kbd class=\"kbd\">G A</kbd>", switcher);
         foreach (var (url, key) in new[]
         {
-            ("inbound", "o"), ("inbound/docks", "m"), ("inbound/issues", "n"), ("warehouse", "k"), ("warehouse/putaway", "d"),
+            ("inbound", "o"), ("inbound/docks", "m"), ("inbound/issues", "n"), ("load-plans", "j"), ("warehouse", "k"), ("warehouse/putaway", "d"),
             ("warehouse/picking", "g"), ("warehouse/loading", "b"), ("warehouse/locations", "l"), ("warehouse/moves", "u"),
             ("orders", "c"), ("planning", "p"), ("trips", "r"), ("shipments", "e"), ("labels", "f"),
             ("history", "i"), ("settings", "s"),

@@ -117,12 +117,13 @@ public sealed class ProductService(
                         row.Code,
                         row.Name ?? before?.Name ?? inStock?.ProductName ?? "",
                         row.Unit ?? before?.Unit ?? inStock?.Unit ?? "",
-                        row.Length ?? before?.Length,
-                        row.Width ?? before?.Width,
-                        row.Height ?? before?.Height,
-                        row.Weight ?? before?.Weight,
+                        row.PalletLength ?? before?.PalletLength,
+                        row.PalletWidth ?? before?.PalletWidth,
+                        row.PalletHeight ?? before?.PalletHeight,
+                        row.PalletWeight ?? before?.PalletWeight,
                         row.PerPallet ?? before?.PerPallet,
-                        Rotation: row.Rotation is null ? before?.Rotation : row.Rotation.Length == 0 ? null : row.Rotation));
+                        Rotation: row.Rotation is null ? before?.Rotation : row.Rotation.Length == 0 ? null : row.Rotation,
+                        Stackable: row.Stackable ?? before?.Stackable));
                     if (sheet.Problems() is { Count: > 0 } wrong)
                     {
                         problems.Add($"Rândul {row.Line} ({row.Code}): {string.Join(" ", wrong)}");
@@ -151,21 +152,25 @@ public sealed class ProductService(
             },
             cancellationToken);
 
-    /// <summary>„1.200 × 800 × 600 mm · 2,5 kg · 40 pe palet”, ce se știe din fișă.</summary>
+    /// <summary>„Palet 1.200 × 800 × 1.400 mm · 520 kg · 40 pe palet · se stivuiește”, ce se știe din fișă.</summary>
     public static string Summary(ProductSheet sheet)
     {
         List<string> parts = [];
         if (sheet.SizeText is { } size)
         {
-            parts.Add(size);
+            parts.Add($"Palet {size}");
         }
-        if (sheet.Weight is { } weight)
+        if (sheet.PalletWeight is { } weight)
         {
             parts.Add($"{RomanianFormat.Quantity(weight)} kg");
         }
         if (sheet.PerPallet is { } per)
         {
             parts.Add($"{RomanianFormat.Count(per)} pe palet");
+        }
+        if (sheet.Stackable is { } stackable)
+        {
+            parts.Add(stackable ? "se stivuiește" : "nu se stivuiește");
         }
         if (sheet.RotationRule is { } rule)
         {

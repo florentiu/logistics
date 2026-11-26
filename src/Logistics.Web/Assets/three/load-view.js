@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { createViewport } from "./viewport.js";
+import { frame, zoom as zoomCamera } from "./framing.js";
+import { createLandmarks } from "./landmarks.js";
 import { FLOOR, createVan } from "./van.js";
 import { token } from "../app/format.js";
 
@@ -12,11 +14,7 @@ const directions = {
 
 // Vederea 3D: duba (cu spațiul de încărcare transparent) și coletele așezate în ea.
 export function createLoadView(container) {
-  const markers = ["cab", "rear"].map((id) => ({
-    label: container.querySelector(`[data-landmark="${id}"]`),
-    anchor: new THREE.Vector3(),
-    screen: new THREE.Vector3(),
-  }));
+  const landmarks = createLandmarks(container, ["cab", "rear"]);
   let width = 0;
   let height = 0;
   let van;
@@ -27,7 +25,7 @@ export function createLoadView(container) {
       height = h;
       if (van) setPerspective(perspective);
     },
-    onFrame: positionMarkers,
+    onFrame: () => landmarks.update(camera, width, height),
   });
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0xd8dce5, 1.5));
@@ -75,55 +73,18 @@ export function createLoadView(container) {
     hold.add(van.group);
     cargo.position.y = FLOOR; // coletele stau pe podeaua dubei
 
-    markers[0].anchor.set(van.front, van.height + 0.18, 0);
-    markers[1].anchor.set(van.rear, van.height + 0.18, 0);
-    for (const marker of markers) marker.label.hidden = false;
+    landmarks.place("cab", van.front, van.height + 0.18, 0);
+    landmarks.place("rear", van.rear, van.height + 0.18, 0);
     setPerspective(angle);
   }
 
   function setPerspective(angle) {
     if (!van) return;
     perspective = angle;
-    const length = van.front - van.rear;
-    const target = new THREE.Vector3((van.front + van.rear) / 2, van.height / 2, 0);
-    const radius = Math.hypot(length / 2, van.width / 2, van.height / 2);
-    const vFov = THREE.MathUtils.degToRad(camera.fov);
-    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-    const distance = (radius / Math.sin(Math.min(vFov, hFov) / 2)) * 0.92;
-    controls.target.copy(target);
-    camera.position.copy(target).addScaledVector(directions[angle], distance);
-    controls.minDistance = Math.max(1.5, radius * 0.6);
-    controls.maxDistance = distance * 2.5;
-    controls.maxPolarAngle = Math.PI / 2 - 0.05;
-    controls.update();
+    frame(camera, controls, van, directions[angle]);
   }
 
-  function zoom(factor) {
-    const offset = camera.position.clone().sub(controls.target);
-    const distance = THREE.MathUtils.clamp(offset.length() * factor, controls.minDistance, controls.maxDistance);
-    camera.position.copy(controls.target).add(offset.setLength(distance));
-    controls.update();
-  }
-
-  function positionMarkers() {
-    if (!van || !width || !height) return;
-    const clamp = THREE.MathUtils.clamp;
-    for (const marker of markers) {
-      marker.screen.copy(marker.anchor).project(camera);
-      marker.screen.x = clamp((marker.screen.x + 1) * width / 2, 44, width - 44);
-      marker.screen.y = clamp((1 - marker.screen.y) * height / 2, 14, height - 14);
-    }
-    const [cab, rear] = markers;
-    if (Math.abs(cab.screen.x - rear.screen.x) < 78 && Math.abs(cab.screen.y - rear.screen.y) < 25) {
-      const middle = clamp((cab.screen.y + rear.screen.y) / 2, 26, height - 26);
-      cab.screen.y = middle - 12;
-      rear.screen.y = middle + 12;
-    }
-    for (const { label, screen } of markers) {
-      const position = `translate(${Math.round(screen.x)}px, ${Math.round(screen.y)}px) translate(-50%, -50%)`;
-      if (label.style.transform !== position) label.style.transform = position;
-    }
-  }
+  const zoom = (factor) => zoomCamera(camera, controls, factor);
 
   // Desenează coletele așezate (rezultatul din packAll)
   function setParcels(placed, colorFor) {
@@ -167,7 +128,7 @@ export function createLoadView(container) {
   }
 
   function disposeView() {
-    markers.forEach(({ label }) => { label.hidden = true; });
+    landmarks.hide();
     dispose();
   }
 

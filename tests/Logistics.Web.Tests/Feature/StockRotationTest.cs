@@ -69,7 +69,7 @@ public sealed class StockRotationTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal("fifo", saved.Body!["product"]!["rotation"]!.GetValue<string>());
         Assert.Equal("fifo", await database.QueryAsync(db => db.ProductSheets.Where(p => p.Code == "SKU-1").Select(p => p.Rotation).SingleAsync()));
         Assert.Contains("FIFO</span>", await PageAsync("/warehouse/products"), StringComparison.Ordinal);
-        Assert.Contains("\r\nSKU-1;Tricouri din bumbac;BUC;;;;;;fifo\r\n", await (await browser.GetAsync("/warehouse/products.csv")).Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Contains("\r\nSKU-1;Tricouri din bumbac;BUC;;;;;;;fifo\r\n", await (await browser.GetAsync("/warehouse/products.csv")).Content.ReadAsStringAsync(), StringComparison.Ordinal);
 
         // FIFO: de pe A-01-1, din lotul cel mai vechi, deși cel nou expiră mai repede
         Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Post, "/api/picks/prepare")).Status);

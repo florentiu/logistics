@@ -6,8 +6,8 @@ namespace Logistics.Domain.Warehouse;
 
 /// <summary>
 /// Cât e ocupată o locație, după trei măsuri, fiecare cu cât încape în ea (<see cref="LocationSpace"/>):
-/// paleții (produsele cu bucăți pe palet; un palet început e un palet), volumul (produsele cu
-/// laturi) și greutatea (produsele cu greutate, la locațiile cu sarcină). O măsură pe care n-o are
+/// paleții (produsele cu bucăți pe palet; un palet început e un palet), volumul și greutatea (din
+/// paletul plin din fișă, împărțit la bucățile de pe el; greutatea, la locațiile cu sarcină). O măsură pe care n-o are
 /// niciun produs de pe locație e null; <see cref="Unknown"/>: câte produse n-au nimic în fișă
 /// (ocuparea e cel puțin cât arată).
 /// </summary>
@@ -98,11 +98,11 @@ public static class Capacity
             {
                 pallets = (pallets ?? 0) + (int)Math.Ceiling(quantity / per);
             }
-            if (sheet.Volume is { } one)
+            if (sheet.UnitVolume is { } one)
             {
                 volume = (volume ?? 0) + ((double)quantity * one);
             }
-            if (sheet.Weight is { } kg)
+            if (sheet.UnitWeight is { } kg)
             {
                 weight = (weight ?? 0) + (quantity * kg);
             }
@@ -131,11 +131,11 @@ public static class Capacity
         {
             limits.Add(((pallets - (others.Pallets ?? 0)) * (decimal)per) - here);
         }
-        if (sheet.Volume is { } one && one > 0)
+        if (sheet.UnitVolume is { } one && one > 0)
         {
             limits.Add((decimal)((space.Volume - (fill.Volume ?? 0)) / one));
         }
-        if (space.MaxLoad is { } max && sheet.Weight is { } kg && kg > 0)
+        if (space.MaxLoad is { } max && sheet.UnitWeight is { } kg && kg > 0)
         {
             limits.Add((max - (fill.Weight ?? 0)) / kg);
         }

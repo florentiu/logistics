@@ -40,8 +40,8 @@
           <tr>
             <th scope="col">Produs</th>
             <th scope="col" class="d-none d-sm-table-cell">UM</th>
-            <th scope="col" class="d-none d-md-table-cell">O bucată</th>
-            <th scope="col" class="num d-none d-md-table-cell">Greutate</th>
+            <th scope="col" class="d-none d-md-table-cell">Paletul plin</th>
+            <th scope="col" class="num d-none d-md-table-cell">Greutate palet</th>
             <th scope="col" class="num d-none d-md-table-cell">Pe palet</th>
             <th scope="col" class="d-none d-lg-table-cell" title="Din ce lot și de pe ce raft se culege întâi">Rotație</th>
             <th scope="col" class="num d-none d-sm-table-cell">În stoc</th>
@@ -62,7 +62,7 @@
               </td>
               <td class="d-none d-sm-table-cell">@sheet.Unit</td>
               <td class="d-none d-md-table-cell">@(sheet.SizeText ?? "—")</td>
-              <td class="num d-none d-md-table-cell">@(sheet.Weight is { } kg ? $"{RomanianFormat.Quantity(kg)} kg" : "—")</td>
+              <td class="num d-none d-md-table-cell">@(sheet.PalletWeight is { } kg ? $"{RomanianFormat.Quantity(kg)} kg" : "—")</td>
               <td class="num d-none d-md-table-cell">@(sheet.PerPallet is { } per ? RomanianFormat.Count(per) : "—")</td>
               @{ var (rule, own) = Model.RotationOf(sheet); }
               <td class="d-none d-lg-table-cell" title="@rule.Title">@if (own)

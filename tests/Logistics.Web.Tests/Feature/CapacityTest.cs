@@ -62,29 +62,29 @@ public sealed class CapacityTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("SKU-1 · fără măsuri", Text(before), StringComparison.Ordinal);
         Assert.Contains("Doar fără măsuri (1)", before, StringComparison.Ordinal);
 
-        var sheet = await browser.JsonAsync(HttpMethod.Put, "/api/products/SKU-1", new JsonObject { ["length"] = 300, ["width"] = 200, ["height"] = 150, ["weight"] = 10, ["perPallet"] = 40 });
+        var sheet = await browser.JsonAsync(HttpMethod.Put, "/api/products/SKU-1", new JsonObject { ["palletLength"] = 1_200, ["palletWidth"] = 800, ["palletHeight"] = 375, ["palletWeight"] = 400, ["perPallet"] = 40 });
         Assert.Equal(
-            """{"code":"SKU-1","name":"Tricouri din bumbac","unit":"BUC","length":300,"width":200,"height":150,"weight":10,"perPallet":40,"rotation":null,"summary":"300 × 200 × 150 mm · 10 kg · 40 pe palet"}""",
+            """{"code":"SKU-1","name":"Tricouri din bumbac","unit":"BUC","palletLength":1200,"palletWidth":800,"palletHeight":375,"palletWeight":400,"perPallet":40,"stackable":null,"rotation":null,"summary":"Palet 1.200 × 800 × 375 mm · 400 kg · 40 pe palet"}""",
             sheet.Body!["product"]!.ToJsonString(new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
         var wrong = await browser.JsonAsync(HttpMethod.Put, "/api/products/SKU-1", new JsonObject { ["perPallet"] = 0 });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, wrong.Status);
         Assert.Equal("Pe un palet intră între 1 și 1.000.000 de bucăți.", wrong.Body!["detail"]!.GetValue<string>());
 
-        var imported = await browser.JsonAsync(HttpMethod.Post, "/api/products/import", new JsonObject { ["csv"] = "cod;denumire;um;greutate_kg\nNOU-1;Sosete;PER;0,25\n" });
+        var imported = await browser.JsonAsync(HttpMethod.Post, "/api/products/import", new JsonObject { ["csv"] = "cod;denumire;um;greutate_palet_kg;buc_pe_palet\nNOU-1;Sosete;PER;100,5;400\n" });
         Assert.Equal("""{"added":1,"updated":0}""", imported.Text);
-        var refused = await browser.JsonAsync(HttpMethod.Post, "/api/products/import", new JsonObject { ["csv"] = "cod;greutate_kg\nX;abc\n;1" });
+        var refused = await browser.JsonAsync(HttpMethod.Post, "/api/products/import", new JsonObject { ["csv"] = "cod;greutate_palet_kg\nX;abc\n;1" });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.Status);
         Assert.Equal(2, refused.Body!["problems"]!.AsArray().Count);
 
         var page = WebUtility.HtmlDecode(await PageAsync("/warehouse/products"));
-        Assert.Contains("300 × 200 × 150 mm", page, StringComparison.Ordinal);
+        Assert.Contains("1.200 × 800 × 375 mm", page, StringComparison.Ordinal);
         Assert.Contains("Doar fără măsuri (0)", page, StringComparison.Ordinal);
         var csv = await browser.GetAsync("/warehouse/products.csv");
         Assert.Equal("text/csv", csv.Content.Headers.ContentType?.MediaType);
         var bytes = await csv.Content.ReadAsByteArrayAsync();
         Assert.Equal([0xEF, 0xBB, 0xBF], bytes[..3]); // BOM, pentru Excel
         Assert.Equal(
-            "cod;denumire;um;lungime_mm;latime_mm;inaltime_mm;greutate_kg;buc_pe_palet;rotatie\r\nNOU-1;Sosete;PER;;;;0,25;;\r\nSKU-1;Tricouri din bumbac;BUC;300;200;150;10;40;\r\n",
+            "cod;denumire;um;lungime_palet_mm;latime_palet_mm;inaltime_palet_mm;greutate_palet_kg;buc_pe_palet;stivuibil;rotatie\r\nNOU-1;Sosete;PER;;;;100,5;400;;\r\nSKU-1;Tricouri din bumbac;BUC;1200;800;375;400;40;;\r\n",
             System.Text.Encoding.UTF8.GetString(bytes[3..]));
         Assert.Equal(1, await database.QueryAsync(db => db.History.CountAsync(h => h.Action == "product.updated" && h.Subject == "SKU-1")));
     }
@@ -92,7 +92,7 @@ public sealed class CapacityTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task PutawaySuggestsTheRackWithTheMostRoomAndRefusesWhatDoesNotFit()
     {
-        await browser.JsonAsync(HttpMethod.Put, "/api/products/SKU-1", new JsonObject { ["length"] = 300, ["width"] = 200, ["height"] = 150, ["weight"] = 10, ["perPallet"] = 40 });
+        await browser.JsonAsync(HttpMethod.Put, "/api/products/SKU-1", new JsonObject { ["palletLength"] = 1_200, ["palletWidth"] = 800, ["palletHeight"] = 375, ["palletWeight"] = 400, ["perPallet"] = 40 });
 
         // 200 nu încap nicăieri: unde încap cele mai multe (2 paleți × 40), cel mai aproape de rampă
         Assert.Equal("""{"location":"A-02-1","room":80}""", (await browser.JsonAsync(HttpMethod.Get, "/api/stock/suggest?product=SKU-1&quantity=200")).Text);
