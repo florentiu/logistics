@@ -3,7 +3,8 @@
 // aplicației: se schimbă aici, într-un singur loc.
 
 export const COLORS = {
-  background: 0xf1f5f9,
+  background: 0xf1f5f9, // cerul
+  ground: 0xdde3ea, // terenul din jurul halei: puțin mai închis decât cerul
   line: 0x1e293b, // contururile (render/edges.js)
   wire: 0x64748b, // cablurile lămpilor
 
@@ -56,12 +57,20 @@ export const COLORS = {
   hover: 0x38bdf8,
 };
 
+// Vopselele reale (RAL), cu stratul „Texturi” (surfaces.js): desenul CAD are culorile lui, mai vii.
+export const RAL = {
+  gentianBlue: 0x0e518d, // RAL 5010: stâlpii rafturilor
+  pureOrange: 0xf44611, // RAL 2004: grinzile rafturilor
+};
+
 // Tone mapping-ul (ACES) se aplică la sfârșit, pe toată imaginea (render/effects.js), deci și pe
 // fundal și pe ce trebuie să rămână alb. Valorile de mai jos sunt intrările (liniare, peste 1) care
 // ies pe ecran cum trebuie; le verifică tests/js/layout.test.js.
 export const EXPOSURE = 1.04;
-/** Fundalul și ceața: pe ecran, exact COLORS.background (#f1f5f9). */
+/** Fundalul (cerul): pe ecran, exact COLORS.background (#f1f5f9). */
 export const BACKGROUND_LINEAR = [1.6469, 2.3977, 3.6757];
+/** Terenul din jurul halei (hall/floor.js): pe ecran, exact COLORS.ground (#dde3ea). */
+export const GROUND_LINEAR = [0.7848, 0.9821, 1.3034];
 /** Albul a ce luminează (dispersorul lămpilor): pe ecran, #fafafa. */
 export const GLOW_WHITE = 4;
 

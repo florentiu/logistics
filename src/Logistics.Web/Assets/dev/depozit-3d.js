@@ -11,9 +11,11 @@ const layout = params.has("types") ? typesLayout() : demoLayout();
 const classes = new Map(layout.storageClasses.map((c) => [c.id, c.name]));
 let stock = { occupied: [], blocked: [] };
 
-// ?quality=low: calitatea redusă a tabletelor (render/quality.js), și pe calculator
+// ?quality=low: calitatea redusă a tabletelor (render/quality.js), și pe calculator; ?grid=1:
+// caroiajul de pe teren, ca în editor
 const view = createWarehouseView(document.getElementById("scene"), {
   quality: params.get("quality") ?? undefined,
+  grid: params.get("grid") === "1",
   onSelect(hit) {
     if (!hit) {
       info.textContent = "";
@@ -68,10 +70,13 @@ document.getElementById("search").addEventListener("input", (event) => {
   view.setFilter(query ? view.slots.filter((s) => s.code.startsWith(query)).map((s) => s.code) : null);
 });
 
-// din adresă: ?view=dock&structure=0&heat=1&q=C-
+// din adresă: ?view=dock&structure=0&heat=1&textures=1&q=C-
 if (params.has("view")) view.setPerspective(params.get("view"), { instant: true });
-for (const layer of ["structure", "labels", "heat"]) {
-  if (params.has(layer)) view.setLayers({ [layer]: params.get(layer) === "1" });
+for (const layer of ["structure", "labels", "textures", "heat"]) {
+  if (!params.has(layer)) continue;
+  const on = params.get(layer) === "1";
+  view.setLayers({ [layer]: on });
+  document.querySelector(`[data-layer="${layer}"]`)?.setAttribute("aria-pressed", on);
 }
 if (params.has("q")) {
   const query = params.get("q").toUpperCase();

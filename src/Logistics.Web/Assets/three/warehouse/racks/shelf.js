@@ -19,8 +19,8 @@ export function createShelfRack(kit, rack) {
   const H = rack.height * MM;
   const elevations = rack.levels.map((level) => level.elevation * MM);
 
-  const steel = kit.material(COLORS.steelDark, { roughness: 0.6, metalness: 0.3 });
-  const panel = kit.material(COLORS.shelfPanel, { roughness: 0.7, metalness: 0.15 });
+  const steel = kit.material(COLORS.steelDark, { roughness: 0.6, metalness: 0.3, surface: "paint" });
+  const panel = kit.material(COLORS.shelfPanel, { roughness: 0.7, metalness: 0.15, surface: "paint" });
 
   const structure = new THREE.Group();
   const half = D / 2 - POST / 2;

@@ -19,8 +19,8 @@ export function createCantileverRack(kit, rack) {
   const H = rack.height * MM;
   const elevations = rack.levels.map((level) => level.elevation * MM);
 
-  const blue = kit.material(COLORS.rackBlue, { roughness: 0.78, metalness: 0.12 });
-  const orange = kit.material(COLORS.rackOrange, { roughness: 0.75, metalness: 0.08 });
+  const blue = kit.material(COLORS.rackBlue, { roughness: 0.78, metalness: 0.12, surface: "rackBlue" });
+  const orange = kit.material(COLORS.rackOrange, { roughness: 0.75, metalness: 0.08, surface: "rackOrange" });
 
   const structure = new THREE.Group();
   const back = D / 2 - COLUMN / 2;

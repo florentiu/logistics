@@ -1,11 +1,10 @@
 import * as THREE from "three";
-import { SOFT_EDGES, bake } from "../core/kit.js";
+import { FLOOR, SOFT_EDGES, bake } from "../core/kit.js";
 import { COLORS } from "../core/palette.js";
 import { COLUMN_INSET, COLUMN_SIZE, MM, buildingColumns } from "../../../warehouse/layout.js";
-import { mapBoxUv } from "./finishes.js";
 
-// Hala: placa de beton și structura metalică (stâlpii, grinzile de margine, fermele și panele).
-// Structura se poate ascunde (se vede doar podeaua cu rafturile).
+// Hala: placa de beton și structura metalică vopsită (stâlpii, grinzile de margine, fermele și
+// panele). Structura se poate ascunde (se vede doar podeaua cu rafturile).
 
 /** n valori egal depărtate între a și b, cu capetele incluse. */
 function spread(a, b, n) {
@@ -17,22 +16,23 @@ function spread(a, b, n) {
 export function createHallFloor(kit, building) {
   const L = building.length * MM;
   const W = building.width * MM;
-  const slab = new THREE.Mesh(kit.floorPlane(L, W), kit.material(COLORS.floor, { roughness: 0.95, metalness: 0 }));
+  const slab = new THREE.Mesh(kit.floorPlane(L, W), kit.material(COLORS.floor, { roughness: 0.95, metalness: 0, surface: "concrete" }));
   slab.position.set(L / 2, 0.004, W / 2);
   slab.receiveShadow = true;
+  slab.renderOrder = FLOOR.slab; // peste teren, sub tot ce e vopsit pe ea
   return slab;
 }
 
 /** Stâlpii, grinzile de margine, fermele și panele, unite într-un singur grup static. */
-export function createHallStructure(kit, building, columnMaterial = null) {
+export function createHallStructure(kit, building) {
   const group = new THREE.Group();
   const L = building.length * MM;
   const W = building.width * MM;
   const H = building.height * MM;
   const inset = COLUMN_INSET * MM;
 
-  const steel = kit.material(COLORS.hallSteel, { roughness: 0.85 });
-  const piece = (geometry, material = steel) => kit.mesh(geometry, material, { edges: SOFT_EDGES, castShadow: false });
+  const steel = kit.material(COLORS.hallSteel, { roughness: 0.85, surface: "paint" });
+  const piece = (geometry) => kit.mesh(geometry, steel, { edges: SOFT_EDGES, castShadow: false });
 
   // Stâlpii sunt cei din reguli, din plan și din plimbare (buildingColumns, ca în server), câte
   // o pereche nord–sud pe fiecare ax; pe fiecare ax stă și o fermă.
@@ -68,7 +68,7 @@ export function createHallStructure(kit, building, columnMaterial = null) {
   const angle = Math.atan2(rise, pitch);
 
   for (const { x, z } of columns) {
-    const column = piece(kit.box(columnSize, columnHeight, columnSize), columnMaterial ?? steel);
+    const column = piece(kit.box(columnSize, columnHeight, columnSize));
     column.position.set(x, columnHeight / 2, z);
     group.add(column);
   }
@@ -94,8 +94,5 @@ export function createHallStructure(kit, building, columnMaterial = null) {
     group.add(purlin);
   }
 
-  bake(group);
-  const painted = group.children.find((mesh) => mesh.material === columnMaterial);
-  if (painted) mapBoxUv(painted.geometry, 0.45);
-  return group;
+  return bake(group);
 }

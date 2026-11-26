@@ -1,6 +1,9 @@
+import * as THREE from "three";
+
 // Piese „în fundal”: aceleași obiecte, cu materiale-fantomă (aproape transparente, fără umbre), ca
 // să nu încurce vederea a ceea ce e ales. Rafturile își împart materialele (kit.js), deci fantoma se
-// face o dată pe material; restore() pune materialele la loc, dispose() eliberează fantomele.
+// face o dată pe material și se reface când materialul s-a schimbat (texturile pornite sau oprite);
+// restore() pune materialele la loc, dispose() eliberează fantomele.
 
 /**
  * @param {{ opacity?: number }} [options] cât se mai văd fețele (0…1); transparente, nu au nici contur
@@ -11,13 +14,14 @@ export function createGhosts({ opacity = 0.09 } = {}) {
 
   function ghostOf(material) {
     let ghost = ghosts.get(material);
-    if (!ghost) {
-      ghost = material.clone();
-      ghost.transparent = true;
-      ghost.opacity = (material.opacity ?? 1) * opacity;
-      ghost.depthWrite = false;
-      ghosts.set(material, ghost);
-    }
+    if (ghost?.userData.version === material.version) return ghost;
+    if (ghost) ghost.copy(material);
+    else ghosts.set(material, (ghost = material.clone()));
+    // ce se amestecă deja cu ce e sub el (vopseaua de pe podea, core/kit.js) rămâne în ordinea lui
+    ghost.transparent = material.blending === THREE.NormalBlending;
+    ghost.opacity = (material.opacity ?? 1) * opacity;
+    ghost.depthWrite = false;
+    ghost.userData.version = material.version;
     return ghost;
   }
 

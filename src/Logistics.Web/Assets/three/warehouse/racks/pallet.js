@@ -20,9 +20,9 @@ export function createPalletRack(kit, rack) {
   const H = rack.height * MM;
   const elevations = rack.levels.map((level) => level.elevation * MM);
 
-  const blue = kit.material(COLORS.rackBlue, { roughness: 0.78, metalness: 0.12 });
-  const orange = kit.material(COLORS.rackOrange, { roughness: 0.75, metalness: 0.08 });
-  const deck = kit.material(COLORS.rackDeck, { roughness: 0.9 });
+  const blue = kit.material(COLORS.rackBlue, { roughness: 0.78, metalness: 0.12, surface: "rackBlue" });
+  const orange = kit.material(COLORS.rackOrange, { roughness: 0.75, metalness: 0.08, surface: "rackOrange" });
+  const deck = kit.material(COLORS.rackDeck, { roughness: 0.9, surface: "paint" });
 
   const structure = new THREE.Group();
   const halfD = D / 2 - INSET;

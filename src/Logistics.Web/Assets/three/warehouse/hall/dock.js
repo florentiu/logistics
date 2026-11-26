@@ -1,12 +1,13 @@
 import * as THREE from "three";
-import { bake } from "../core/kit.js";
+import { FLOOR, bake } from "../core/kit.js";
 import { floorLabel, signBox } from "../core/text.js";
 import { COLORS } from "../core/palette.js";
 import { MM, dockFrame } from "../../../warehouse/layout.js";
 
-// O rampă de încărcare într-un perete al halei: portalul galben cu plăcuța rampei, nivelatorul cu
-// tampoanele de cauciuc și marcajul de pe asfalt, afară. În sistemul rampei, afară e +x, iar
-// peretele e la x = 0; camionul (truck.js) se trage cu spatele la x = 0,3.
+// O rampă de încărcare într-un perete al halei: portalul vopsit galben cu plăcuța rampei,
+// nivelatorul din tablă striată cu tampoanele de cauciuc și marcajul de pe jos, afară. În
+// sistemul rampei, afară e +x, iar peretele e la x = 0; camionul (truck.js) se trage cu spatele la
+// x = 0,3.
 
 export const TRUCK_OFFSET = 0.3;
 
@@ -21,7 +22,7 @@ export const doorHeight = (building) => Math.min(4.4, building.height * MM - 0.6
 export function createDock(kit, dock, building) {
   const W = dock.width * MM;
   const H = doorHeight(building);
-  const yellow = kit.material(COLORS.accentYellow);
+  const yellow = kit.material(COLORS.accentYellow, { surface: "paint" });
 
   const structure = new THREE.Group();
   for (const z of [-W / 2, W / 2]) {
@@ -34,19 +35,21 @@ export function createDock(kit, dock, building) {
   structure.add(header);
 
   // nivelatorul și tampoanele, la înălțimea podelei camionului
-  const leveler = kit.mesh(kit.box(0.45, 1.12, Math.max(0.5, W - 0.2)), 0xe2e8f0);
+  const leveler = kit.mesh(kit.box(0.45, 1.12, Math.max(0.5, W - 0.2)), kit.material(0xe2e8f0, { surface: "treadPlate" }));
   leveler.position.set(-0.02, 0.56, 0);
   structure.add(leveler);
+  const rubber = kit.material(COLORS.tire, { surface: "rubber" });
   for (const z of [-(W / 2 - 0.55), W / 2 - 0.55]) {
-    const bumper = kit.mesh(kit.box(0.16, 0.45, 0.24), COLORS.tire);
+    const bumper = kit.mesh(kit.box(0.16, 0.45, 0.24), rubber);
     bumper.position.set(0.26, 0.92, z);
     structure.add(bumper);
   }
 
   // marcajul de afară: liniile între care intră camionul
   for (const z of [-W / 2, W / 2]) {
-    const line = new THREE.Mesh(kit.floorPlane(9.5, 0.1), kit.flat(COLORS.accentYellow));
+    const line = new THREE.Mesh(kit.floorPlane(9.5, 0.1), kit.floorPaint(COLORS.accentYellow));
     line.position.set(4.8, 0.008, z);
+    line.renderOrder = FLOOR.mark;
     structure.add(line);
   }
 

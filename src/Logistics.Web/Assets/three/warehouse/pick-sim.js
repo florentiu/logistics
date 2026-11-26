@@ -113,7 +113,7 @@ function arrowPlaces(legs) {
  * @param {{ onChange?: (state: { time: number, duration: number, playing: boolean, pose: object }) => void }} [options]
  */
 export function createPickSimulation(view, { onChange } = {}) {
-  const kit = createKit();
+  const kit = createKit(view.surfaces); // cu texturile scenei, ca restul depozitului
   const group = new THREE.Group();
   group.name = "pick-simulation";
   view.scene.add(group);
@@ -125,7 +125,7 @@ export function createPickSimulation(view, { onChange } = {}) {
   const cargo = new THREE.Group();
   const box = kit.mesh(kit.box(1, 0.66, 0.8), view.cartonMaterial);
   box.position.y = 0.08;
-  const pallet = kit.mesh(kit.box(1.1, 0.14, 0.8), COLORS.palletBoard);
+  const pallet = kit.mesh(kit.box(1.1, 0.14, 0.8), COLORS.palletBoard, { surface: "palletWood" });
   pallet.position.y = -0.32;
   cargo.add(box, pallet);
   forklift.carry.add(cargo);

@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { release } from "../core/kit.js";
 import { COLORS } from "../core/palette.js";
+import { surfaceMaterial } from "../core/surfaces.js";
 import { PALLET, loadPieces } from "../../../warehouse/layout.js";
-import { textureSwitch } from "../core/texture-switch.js";
 
 // Stocul de pe rafturi: pe fiecare locație ocupată, ce încape în ea după felul raftului (loadPieces:
 // paleți pe raftul de paletizare și la sol, colete pe poliță, un pachet lung pe consolă), ca cutii
@@ -10,11 +10,9 @@ import { textureSwitch } from "../core/texture-switch.js";
 // paleți, paletul EUR (scândurile de sus, traversele, calupurile și tălpile); pe locațiile
 // blocate, un volum roșu transparent, cu contur roșu. Totul e desenat cu instanțe (InstancedMesh):
 // câteva apeluri de desenare, oricâte locații ar fi; conturul cutiilor îl desenează placa video
-// (render/edges.js). Cu un filtru (căutarea), ce nu se potrivește devine aproape transparent.
-
-// Plain Cardboard (Paper 0021), TextureCan (CC0): https://www.texturecan.com/details/364/
-const CARTON_COLOR = new URL("../textures/cardboard-color.webp", import.meta.url).href;
-const CARTON_NORMAL = new URL("../textures/cardboard-normal.webp", import.meta.url).href;
+// (render/edges.js). Cu un filtru (căutarea), ce nu se potrivește devine aproape transparent. Cu
+// stratul „Texturi” (surfaces.js): carton ondulat, bandă lucioasă, etichete de expediere tipărite,
+// scânduri de molid și calupuri din așchii presate, fiecare piesă cu altă porțiune a texturii.
 
 const unit = new THREE.BoxGeometry(1, 1, 1);
 const unitEdges = new THREE.EdgesGeometry(unit, 15);
@@ -102,36 +100,42 @@ function instanced(material, count, { shadows = true } = {}) {
   return mesh;
 }
 
-// Materialele sunt ale stratului (nu se eliberează la fiecare set(), doar la dispose()).
-function cartonLook(dim) {
-  const look = (color, roughness) => new THREE.MeshStandardMaterial({
-    color,
-    roughness,
-    metalness: color === COLORS.boxKraft ? 0.04 : 0,
-    transparent: dim,
-    opacity: dim ? 0.12 : 1,
-    depthWrite: !dim,
-  });
+/**
+ * Materialele unui set de cutii (pline sau estompate), cu suprafețele lor. Sunt ale stratului (nu se
+ * eliberează la fiecare set(), doar la dispose()).
+ */
+function cartonLook(dim, surfaces) {
+  const look = (color, roughness, surface = null) => {
+    const parameters = {
+      color,
+      roughness,
+      metalness: color === COLORS.boxKraft ? 0.04 : 0,
+      transparent: dim,
+      opacity: dim ? 0.12 : 1,
+      depthWrite: !dim,
+    };
+    if (!surface) return new THREE.MeshStandardMaterial(parameters);
+    const material = surfaceMaterial(surface, parameters);
+    surfaces?.attach(material, surface);
+    return material;
+  };
   return {
-    body: look(COLORS.boxKraft, 0.88),
-    tape: look(COLORS.boxTape, 0.9),
-    label: look(COLORS.label, 0.8),
+    body: look(COLORS.boxKraft, 0.88, "cardboard"),
+    tape: look(COLORS.boxTape, 0.9, "tape"),
+    label: look(COLORS.label, 0.8, "label"),
     stripe: look(0xffffff, 0.55),
-    board: look(COLORS.palletBoard, 0.92),
-    block: look(COLORS.palletBlock, 0.95),
+    board: look(COLORS.palletBoard, 0.92, "palletWood"),
+    block: look(COLORS.palletBlock, 0.95, "palletBlock"),
   };
 }
 
-export function createStockLayer(anisotropy = 1) {
+/**
+ * @param {ReturnType<import("../core/surfaces.js").createSurfaces> | null} [surfaces] texturile
+ *        scenei (stratul „Texturi”); fără ele, cutiile rămân desenul CAD
+ */
+export function createStockLayer(surfaces = null) {
   const group = new THREE.Group();
-  const looks = { normal: cartonLook(false), dim: cartonLook(true) };
-  const cartonBodies = [looks.normal.body, looks.dim.body];
-  for (const body of cartonBodies) body.normalScale.setScalar(0.3);
-  const loader = new THREE.TextureLoader();
-  const cartonColor = textureSwitch(loader, CARTON_COLOR, anisotropy, "map", cartonBodies, (map) => {
-    for (const body of cartonBodies) body.color.setHex(map ? 0xffffff : COLORS.boxKraft);
-  });
-  const cartonNormal = textureSwitch(loader, CARTON_NORMAL, anisotropy, "normalMap", cartonBodies);
+  const looks = { normal: cartonLook(false, surfaces), dim: cartonLook(true, surfaces) };
   const blockedLook = {
     volume: new THREE.MeshBasicMaterial({ color: COLORS.red, transparent: true, opacity: 0.16, depthWrite: false }),
     edges: new THREE.LineBasicMaterial({ color: COLORS.red }),
@@ -214,10 +218,6 @@ export function createStockLayer(anisotropy = 1) {
   return {
     group,
     cartonMaterial: looks.normal.body,
-    setTextured(on) {
-      cartonColor.set(on);
-      cartonNormal.set(on);
-    },
     /**
      * @param {{ slot: object, color?: number, fill?: number | null }[]} occupied locațiile cu marfă, culoarea clasei ei și ocuparea (1 = plină)
      * @param {object[]} blocked locațiile blocate
@@ -235,9 +235,12 @@ export function createStockLayer(anisotropy = 1) {
     },
     dispose() {
       release(group);
-      cartonColor.dispose();
-      cartonNormal.dispose();
-      for (const look of [looks.normal, looks.dim, blockedLook]) for (const material of Object.values(look)) material.dispose();
+      for (const look of [looks.normal, looks.dim, blockedLook]) {
+        for (const material of Object.values(look)) {
+          surfaces?.detach(material);
+          material.dispose();
+        }
+      }
     },
   };
 }

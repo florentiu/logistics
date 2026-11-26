@@ -23,10 +23,10 @@ export function createAgv(kit, { code = "", load = { y: 0.82 } } = {}) {
     return mesh;
   };
 
-  at(body, piece(1.18, 0.34, 0.92, COLORS.agvBody), -0.08, 0.28);
-  at(body, piece(1.22, 0.1, 0.96, COLORS.accentYellow), -0.08, 0.14);
-  at(body, piece(0.56, 0.52, 0.86, COLORS.cabBlue), -0.36, 0.68);
-  at(body, kit.mesh(kit.cylinder(0.11, 0.13, 0.12, 12), COLORS.tire), -0.36, 1.0);
+  at(body, piece(1.18, 0.34, 0.92, COLORS.agvBody, { surface: "plastic" }), -0.08, 0.28);
+  at(body, piece(1.22, 0.1, 0.96, COLORS.accentYellow, { surface: "plastic" }), -0.08, 0.14);
+  at(body, piece(0.56, 0.52, 0.86, COLORS.cabBlue, { surface: "plastic" }), -0.36, 0.68);
+  at(body, kit.mesh(kit.cylinder(0.11, 0.13, 0.12, 12), COLORS.tire, { surface: "plastic" }), -0.36, 1.0);
 
   const beacon = kit.material(COLORS.cyan, { emissive: true, roughness: 0.25, live: true });
   at(group, new THREE.Mesh(kit.cylinder(0.055, 0.055, 0.1, 10), beacon), -0.36, 1.11);
@@ -34,27 +34,27 @@ export function createAgv(kit, { code = "", load = { y: 0.82 } } = {}) {
   at(group, new THREE.Mesh(kit.box(0.04, 0.1, 0.52), battery), -0.65, 0.72);
 
   for (const [x, z] of [[-0.45, -0.44], [-0.45, 0.44], [0.34, -0.44], [0.34, 0.44]]) {
-    at(body, kit.mesh(kit.cylinder(0.14, 0.14, 0.11, 12, "z"), COLORS.tire, { edges: 0 }), x, 0.14, z);
+    at(body, kit.mesh(kit.cylinder(0.14, 0.14, 0.11, 12, "z"), COLORS.tire, { edges: 0, surface: "rubber" }), x, 0.14, z);
   }
 
   // catargul fix
   const mastX = 0.46;
-  for (const z of [-0.26, 0.26]) at(body, piece(0.08, 2.35, 0.08, COLORS.steelDark), mastX, 1.28, z);
-  at(body, piece(0.08, 0.08, 0.6, COLORS.steelDark), mastX, 2.42);
+  for (const z of [-0.26, 0.26]) at(body, piece(0.08, 2.35, 0.08, COLORS.steelDark, { surface: "paint" }), mastX, 1.28, z);
+  at(body, piece(0.08, 0.08, 0.6, COLORS.steelDark, { surface: "paint" }), mastX, 2.42);
 
   // catargul telescopic: urcă după furci, când acestea trec de ~1,95 m
   const inner = new THREE.Group();
   inner.userData.live = true;
-  for (const z of [-0.19, 0.19]) at(inner, piece(0.06, 2.25, 0.06, COLORS.steelLight), mastX + 0.03, 1.25, z);
-  at(inner, piece(0.06, 0.06, 0.44, COLORS.accentOrange), mastX + 0.03, 2.36);
+  for (const z of [-0.19, 0.19]) at(inner, piece(0.06, 2.25, 0.06, COLORS.steelLight, { surface: "paint" }), mastX + 0.03, 1.25, z);
+  at(inner, piece(0.06, 0.06, 0.44, COLORS.accentOrange, { surface: "paint" }), mastX + 0.03, 2.36);
   group.add(inner);
 
   // căruciorul cu furci
   const carriage = new THREE.Group();
   carriage.userData.live = true;
   carriage.position.set(mastX + 0.08, 0.25, 0);
-  at(carriage, piece(0.06, 0.46, 0.66, COLORS.accentOrange), 0, 0.22);
-  for (const z of [-0.22, 0.22]) at(carriage, piece(0.96, 0.04, 0.1, COLORS.steelDark), 0.48, -0.02, z);
+  at(carriage, piece(0.06, 0.46, 0.66, COLORS.accentOrange, { surface: "paint" }), 0, 0.22);
+  for (const z of [-0.22, 0.22]) at(carriage, piece(0.96, 0.04, 0.1, COLORS.steelDark, { surface: "paint" }), 0.48, -0.02, z);
   const carry = new THREE.Group();
   carry.position.set(0.51, load.y / 2 + 0.005, 0);
   carriage.add(carry);
@@ -93,11 +93,11 @@ export function createCharger(kit) {
   group.userData = { entity };
   const body = new THREE.Group();
 
-  const pedestal = kit.mesh(kit.box(0.42, 1.25, 0.62), COLORS.steelDark);
+  const pedestal = kit.mesh(kit.box(0.42, 1.25, 0.62), COLORS.steelDark, { surface: "paint" });
   pedestal.position.set(0, 0.625, 0);
-  const face = kit.mesh(kit.box(0.06, 0.65, 0.44), COLORS.chargerFace);
+  const face = kit.mesh(kit.box(0.06, 0.65, 0.44), COLORS.chargerFace, { surface: "plastic" });
   face.position.set(-0.22, 0.72, 0);
-  const pad = kit.mesh(kit.box(1.3, 0.03, 1.1), COLORS.chargerPad, { edges: SOFT_EDGES, castShadow: false });
+  const pad = kit.mesh(kit.box(1.3, 0.03, 1.1), COLORS.chargerPad, { edges: SOFT_EDGES, castShadow: false, surface: "plastic" });
   pad.position.set(-0.95, 0.02, 0);
   body.add(pedestal, face, pad);
 

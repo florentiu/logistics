@@ -230,6 +230,7 @@ export function mount(root, page) {
         const { createWarehouseView } = await import("../three/warehouse/view.js");
         if (page.disposed || mode !== "3d") return;
         scene = createWarehouseView(els.scene, {
+          grid: true, // aici se așază rafturile și zonele: caroiajul ajută la măsurat
           onSelect(hit) {
             const rack = hit?.type === "location" ? history.present.racks.find((r) => r.id === hit.slot.rack) : null;
             selection = rack ? new Set([rack.id]) : new Set();

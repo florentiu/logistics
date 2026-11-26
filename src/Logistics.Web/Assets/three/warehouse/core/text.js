@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Text } from "troika-three-text";
-import { owned } from "./kit.js";
+import { FLOOR, owned } from "./kit.js";
 
 // Textul din scenă (plăcuțele rândurilor, ale rampelor, ale zonelor, etichetele de pe grinzi,
 // opririle simulării), desenat pe placa video din forma literelor (SDF, troika-three-text): clar de
@@ -54,15 +54,20 @@ export function signBox(kit, text, [thick, height, width], { background, color }
   return sign;
 }
 
-/** O plăcuță cu text întinsă pe podea (m), lată cât îi trebuie textului, dar nu mai mult de maxWidth. */
+/**
+ * O plăcuță cu text întinsă pe podea (m), lată cât îi trebuie textului, dar nu mai mult de maxWidth.
+ * Fundalul e cel mai de sus strat de pe jos (FLOOR.plate), iar textul se desenează după el.
+ */
 export function floorLabel(kit, text, { x, z, height = 0.9, maxWidth = Infinity, background, color }) {
   const width = Math.min(maxWidth, Math.max(height * 2.5, text.length * height * 0.42 + height * 0.6));
   const label = new THREE.Group();
   label.userData.live = true;
   label.position.set(x, 0.012, z);
-  const words = sceneText(text, { size: height * 0.48, color, maxWidth: width - height * 0.3 });
+  const plate = new THREE.Mesh(kit.floorPlane(width, height), kit.floorPaint(background));
+  plate.renderOrder = FLOOR.plate;
+  const words = sceneText(text, { size: height * 0.48, color, maxWidth: width - height * 0.3, material: kit.floorText() });
   words.rotation.x = -Math.PI / 2;
   words.position.y = 0.002;
-  label.add(new THREE.Mesh(kit.floorPlane(width, height), kit.flat(background)), words);
+  label.add(plate, words);
   return label;
 }

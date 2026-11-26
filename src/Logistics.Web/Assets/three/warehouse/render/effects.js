@@ -20,11 +20,14 @@ class AmbientOcclusion extends GTAOPass {
   }
 }
 
-/** Efectele, în ordinea în care se aplică; fără ocluzia ambientală la calitatea redusă (quality.js). */
+/**
+ * Efectele, în ordinea în care se aplică (passes); fără ocluzia ambientală la calitatea redusă
+ * (quality.js). edges: contururile CAD, pe care scena le oprește cu texturile (edges.enabled).
+ */
 export function createEffects(scene, camera, { ambientOcclusion = true } = {}) {
   // contururile la sfârșit, peste umbre
   const edges = new Edges(scene, camera, { color: COLORS.line, strength: 0.9 });
-  return ambientOcclusion ? [createAmbientOcclusion(scene, camera), edges] : [edges];
+  return { passes: ambientOcclusion ? [createAmbientOcclusion(scene, camera), edges] : [edges], edges };
 }
 
 function createAmbientOcclusion(scene, camera) {

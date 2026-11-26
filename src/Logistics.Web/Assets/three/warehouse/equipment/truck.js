@@ -31,26 +31,27 @@ export function createTruck(kit, { gantry = false, gripper = { x: 0.96, z: 0.78 
     return mesh;
   };
   const piece = (w, h, d, look, options) => kit.mesh(kit.box(w, h, d), look, options);
+  const panel = { surface: "plastic" }; // pereții remorcii: panouri compozite albe
 
   // șasiul și spatele
-  add(body, piece(8.5, 0.28, 2.2, COLORS.steelDark), 4.35, 0.88);
-  add(body, piece(0.18, 0.24, 2.75, COLORS.steelLight), -0.02, 0.65);
-  for (const z of [-1.08, 1.08]) add(body, piece(0.06, 0.12, 0.32, COLORS.red), -0.1, 0.65, z);
+  add(body, piece(8.5, 0.28, 2.2, COLORS.steelDark, { surface: "paint" }), 4.35, 0.88);
+  add(body, piece(0.18, 0.24, 2.75, COLORS.steelLight, { surface: "paint" }), -0.02, 0.65);
+  for (const z of [-1.08, 1.08]) add(body, piece(0.06, 0.12, 0.32, COLORS.red, { surface: "plastic" }), -0.1, 0.65, z);
 
   // remorca: podeaua, acoperișul, peretele din față și cel din spate (dinspre -z)
-  add(body, piece(6.08, 0.16, 2.86, COLORS.trailerFloor), 3.04, TRUCK_FLOOR - 0.08);
-  add(body, piece(6.08, 0.1, 2.86, COLORS.trailerWhite), 3.04, 4.05);
-  add(body, piece(0.1, 2.84, 2.86, COLORS.trailerWhite), 6.03, 2.6);
-  add(body, piece(6.08, 2.84, 0.08, COLORS.trailerWhite), 3.04, 2.6, -1.39);
-  for (const z of [-1.37, 1.37]) add(body, piece(0.12, 2.84, 0.12, COLORS.steelLight), 0.06, 2.6, z);
-  add(body, piece(0.12, 0.12, 2.86, COLORS.steelLight), 0.06, 3.96);
+  add(body, piece(6.08, 0.16, 2.86, COLORS.trailerFloor, { surface: "treadPlate" }), 3.04, TRUCK_FLOOR - 0.08);
+  add(body, piece(6.08, 0.1, 2.86, COLORS.trailerWhite, panel), 3.04, 4.05);
+  add(body, piece(0.1, 2.84, 2.86, COLORS.trailerWhite, panel), 6.03, 2.6);
+  add(body, piece(6.08, 2.84, 0.08, COLORS.trailerWhite, panel), 3.04, 2.6, -1.39);
+  for (const z of [-1.37, 1.37]) add(body, piece(0.12, 2.84, 0.12, COLORS.steelLight, { surface: "aluminium" }), 0.06, 2.6, z);
+  add(body, piece(0.12, 0.12, 2.86, COLORS.steelLight, { surface: "aluminium" }), 0.06, 3.96);
 
   // peretele dinspre privitor: sticlă (secțiune) sau plin
   const glass = kit.material(COLORS.glass, { transparent: true, opacity: 0.15, roughness: 0.15, metalness: 0.1 });
   const cutaway = piece(5.88, 2.68, 0.04, glass, { castShadow: false, receiveShadow: false });
   cutaway.userData.live = true;
   add(group, cutaway, 3.04, 2.6, 1.39);
-  const solid = piece(6.08, 2.84, 0.08, COLORS.trailerWhite);
+  const solid = piece(6.08, 2.84, 0.08, COLORS.trailerWhite, panel);
   solid.userData.live = true;
   solid.visible = false;
   add(group, solid, 3.04, 2.6, 1.39);
@@ -60,9 +61,9 @@ export function createTruck(kit, { gantry = false, gripper = { x: 0.96, z: 0.78 
     const pivot = new THREE.Group();
     pivot.userData.live = true;
     pivot.position.set(0, 2.58, side * 1.39);
-    const leaf = piece(0.08, 2.74, DOOR_WIDTH, COLORS.trailerWhite);
+    const leaf = piece(0.08, 2.74, DOOR_WIDTH, COLORS.trailerWhite, panel);
     leaf.position.z = -side * (DOOR_WIDTH / 2);
-    const handle = piece(0.05, 1.8, 0.05, COLORS.steelDark);
+    const handle = piece(0.05, 1.8, 0.05, COLORS.steelDark, { surface: "paint" });
     handle.position.set(-0.06, 0, -side * (DOOR_WIDTH / 2 - 0.18));
     leaf.add(handle);
     pivot.add(leaf);
@@ -75,14 +76,14 @@ export function createTruck(kit, { gantry = false, gripper = { x: 0.96, z: 0.78 
   const cab = new THREE.Group();
   cab.position.set(6.3, 1.02, 0);
   body.add(cab);
-  const cabGlass = kit.material(COLORS.glass, { roughness: 0.15, metalness: 0.2 });
-  add(cab, piece(2.25, 2.45, 2.66, COLORS.cabBlue), 1.15, 1.25);
-  add(cab, piece(1.5, 0.45, 2.5, COLORS.cabBlue), 0.8, 2.7);
+  const cabGlass = kit.material(COLORS.glass, { roughness: 0.15, metalness: 0.2, surface: "glass" });
+  add(cab, piece(2.25, 2.45, 2.66, COLORS.cabBlue, { surface: "paint" }), 1.15, 1.25);
+  add(cab, piece(1.5, 0.45, 2.5, COLORS.cabBlue, { surface: "paint" }), 0.8, 2.7);
   add(cab, piece(0.06, 0.92, 2.34, cabGlass), 2.29, 1.72);
   for (const z of [-1.34, 1.34]) add(cab, piece(1.15, 0.85, 0.05, cabGlass), 1.45, 1.72, z);
-  add(cab, piece(0.08, 0.72, 1.75, COLORS.cabTrim), 2.29, 0.72);
+  add(cab, piece(0.08, 0.72, 1.75, COLORS.cabTrim, { surface: "plastic" }), 2.29, 0.72);
   for (const z of [-0.98, 0.98]) add(cab, piece(0.08, 0.22, 0.38, COLORS.headlight), 2.29, 0.56, z);
-  add(cab, piece(0.32, 0.36, 2.74, COLORS.cabTrim), 2.25, 0.16);
+  add(cab, piece(0.32, 0.36, 2.74, COLORS.cabTrim, { surface: "plastic" }), 2.25, 0.16);
 
   // roțile: trei axe, câte două pe fiecare parte
   const wheels = [];
@@ -91,9 +92,9 @@ export function createTruck(kit, { gantry = false, gripper = { x: 0.96, z: 0.78 
       const wheel = new THREE.Group();
       wheel.userData.live = true;
       wheel.position.set(x, WHEEL_R, z);
-      wheel.add(kit.mesh(kit.cylinder(WHEEL_R, WHEEL_R, 0.34, 20, "z"), COLORS.tire));
-      wheel.add(kit.mesh(kit.cylinder(0.28, 0.28, 0.37, 12, "z"), COLORS.rim));
-      wheel.add(kit.mesh(kit.box(0.46, 0.06, 0.39), COLORS.steelDark, { edges: 0 }));
+      wheel.add(kit.mesh(kit.cylinder(WHEEL_R, WHEEL_R, 0.34, 20, "z"), COLORS.tire, { surface: "rubber" }));
+      wheel.add(kit.mesh(kit.cylinder(0.28, 0.28, 0.37, 12, "z"), COLORS.rim, { surface: "aluminium" }));
+      wheel.add(kit.mesh(kit.box(0.46, 0.06, 0.39), COLORS.steelDark, { edges: 0, surface: "paint" }));
       group.add(wheel);
       wheels.push(wheel);
     }
@@ -107,23 +108,23 @@ export function createTruck(kit, { gantry = false, gripper = { x: 0.96, z: 0.78 
   // podul rulant: șinele, puntea pe x, căruciorul pe z, brațul și prinderea
   let crane = null;
   if (gantry) {
-    for (const z of [-1.22, 1.22]) add(body, piece(5.55, 0.08, 0.08, COLORS.steelDark), 3.05, 3.92, z);
+    for (const z of [-1.22, 1.22]) add(body, piece(5.55, 0.08, 0.08, COLORS.steelDark, { surface: "paint" }), 3.05, 3.92, z);
     const bridge = new THREE.Group();
     bridge.userData.live = true;
     bridge.position.set(0.78, 3.82, 0);
-    bridge.add(piece(0.2, 0.14, 2.58, COLORS.accentYellow));
+    bridge.add(piece(0.2, 0.14, 2.58, COLORS.accentYellow, { surface: "paint" }));
     const trolley = new THREE.Group();
     trolley.position.y = -0.1;
-    trolley.add(piece(0.32, 0.16, 0.34, COLORS.steelDark));
+    trolley.add(piece(0.32, 0.16, 0.34, COLORS.steelDark, { surface: "paint" }));
     bridge.add(trolley);
-    const mast = piece(0.1, 1.0, 0.1, COLORS.steelLight);
+    const mast = piece(0.1, 1.0, 0.1, COLORS.steelLight, { surface: "aluminium" });
     mast.position.y = -0.25;
     trolley.add(mast);
     const grip = new THREE.Group();
     grip.position.y = -0.35;
-    grip.add(piece(gripper.x * 0.82, 0.08, gripper.z * 0.82, COLORS.accentOrange));
+    grip.add(piece(gripper.x * 0.82, 0.08, gripper.z * 0.82, COLORS.accentOrange, { surface: "paint" }));
     for (const [x, z] of [[-0.28, -0.22], [0.28, -0.22], [-0.28, 0.22], [0.28, 0.22]]) {
-      add(grip, kit.mesh(kit.cylinder(0.06, 0.07, 0.06, 10), COLORS.tire, { edges: 0 }), x, -0.06, z);
+      add(grip, kit.mesh(kit.cylinder(0.06, 0.07, 0.06, 10), COLORS.tire, { edges: 0, surface: "rubber" }), x, -0.06, z);
     }
     const carry = new THREE.Group();
     grip.add(carry);

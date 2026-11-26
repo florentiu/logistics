@@ -659,7 +659,7 @@ pentru Comenzi).
 - **Scena 3D a depozitului** (`Assets/three/warehouse/`): desenul configurației, în stil CAD —
   hala, zonele, rafturile, rampele, echipamentele și stocul. Paginile folosesc doar `view.js`
   (scena) și `pick-sim.js` (simularea culegerii); piesele sunt pe grupuri: `core/` (geometriile și
-  materialele refolosite, culorile, texturile la cerere), `hall/` (hala, podeaua cu zonele,
+  materialele refolosite, culorile, suprafețele reale cu texturile lor), `hall/` (hala, podeaua cu zonele,
   rampele), `racks/` (câte un modul pe fel de raft: `pallet.js`, `shelf.js`, `floor.js`,
   `cantilever.js`), `equipment/` (registrul din `registry.js`: banda cu scanner, stația de
   încărcare, AGV-ul; camionul de la rampă îl pune pagina, cu `showTruck`), `stock/` (stocul și
@@ -675,16 +675,30 @@ pentru Comenzi).
   contururile CAD (`render/edges.js`), calculate pe placa video din normalele și adâncimea a ce e
   opac (cât de tare e conturul o spune materialul, `userData.edges`: hala are linii mai șterse), apoi
   tone mapping-ul, pe toată imaginea; fundalul are în `palette.js` culoarea care iese pe ecran exact
-  `#f1f5f9` (o verifică testele). Tot pe placa video: caroiajul terenului (`hall/floor.js`, din
-  coordonatele lumii, estompat în depărtare) și plutirea săgeților căutării; harta de căldură e un
+  `#f1f5f9` (o verifică testele). Fără ceață: depozitul se vede întreg de oricât de departe. Ce
+  e pe jos (terenul, placa, zonele, urmele de roți, marcajele, plăcuțele) se desenează în straturi,
+  de jos în sus (`FLOOR` din `core/kit.js`), nu după milimetrii dintre ele: de departe, placa video
+  nu-i mai deosebește, iar două marcaje suprapuse s-ar „bate” pixel cu pixel. Tot pe placa video:
+  caroiajul terenului (`hall/floor.js`, doar în editor, unde se așază lucrurile; din coordonatele
+  lumii, estompat în depărtare și spre margine) și plutirea săgeților căutării; harta de căldură e un
   singur obiect, cu culoarea fiecărui raft. Textul (plăcuțele rândurilor, ale rampelor și zonelor,
   etichetele de pe grinzi, opririle simulării) e desenat din forma literelor (`core/text.js`, cu
   troika-three-text), clar de aproape și din unghi, cu fonturile IBM Plex ale aplicației
   (`three/warehouse/fonts/`, licența OFL): nimic de pe alte servere. Pe tablete și telefoane
   (ecranul tactil e dispozitivul principal) desenul e la calitate redusă (`render/quality.js`): un
-  pixel pe pixel CSS, fără ocluzia ambientală și cu umbre mai mici; contururile rămân. Pagina de probă:
+  pixel pe pixel CSS, fără ocluzia ambientală și cu umbre mai mici; contururile rămân. Stratul
+  „Texturi” (`setLayers({ textures: true })`) face desenul realist: fiecare piesă e din suprafața ei
+  (`core/surfaces.js`: beton sigilat, vopsea în câmp electrostatic, panouri sandwich, tablă cutată,
+  beton prefabricat, aluminiu, carton ondulat, etichete de expediere tipărite, lemn de palet și
+  așchii presate, tablă striată, cauciuc, plastic), din fotografii CC0 de pe
+  ambientCG și Poly Haven (`three/warehouse/textures/`, sursa fiecăreia e în catalog), calibrate la
+  albedo-ul și rugozitatea materialului real; se descarcă la prima pornire a stratului (1,4 MB).
+  Textura se așază în metri, pe placa video (`core/surface-material.js`), și pe piesele unite și pe
+  instanțe; fiecare cutie și fiecare palet ia altă porțiune a ei. Cu stratul pornit, contururile CAD
+  se opresc, iar reflexiile și lumina difuză vin dintr-un mediu generat de three.js
+  (`render/environment.js`), fără fișiere descărcate. Pagina de probă:
   `npm run dev`, apoi `http://localhost:5173/dev/depozit-3d.html` (nu intră în build; din adresă:
-  `?view=dock`, `&heat=1`, `&q=C-`, `&click=x,y`; `?types=1`: un depozit mic cu toate felurile de raft;
+  `?view=dock`, `&heat=1`, `&textures=1`, `&grid=1` (caroiajul editorului), `&q=C-`, `&click=x,y`; `?types=1`: un depozit mic cu toate felurile de raft;
   `?walk=C-03-2`: plimbarea, în fața locației; `&seed=7`: același stoc la fiecare încărcare, pentru
   capturi de comparat; `&quality=low`: calitatea tabletelor).
 

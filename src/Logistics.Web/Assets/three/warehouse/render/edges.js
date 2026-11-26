@@ -5,7 +5,7 @@ import { FullScreenQuad, Pass } from "three/addons/postprocessing/Pass.js";
 // (adâncimea sare față de cât arată suprafața) și unde se întâlnesc două fețe cu altă orientare
 // (colțul unei cutii). Grosimea e aceeași peste tot, oricât de multe piese ar fi; procesorul nu mai
 // calculează nicio muchie. Ce e transparent (rafturile estompate, harta de căldură, evidențierile)
-// nu primește contur. Cât de tare e conturul o spune materialul (userData.edges, 0…1, implicit 1):
+// și ce nu scrie adâncime (vopseaua de pe podea: straturile FLOOR, core/kit.js) nu primește contur. Cât de tare e conturul o spune materialul (userData.edges, 0…1, implicit 1):
 // structura halei, de exemplu, are linii mai șterse, ca să rămână în fundal.
 
 const vertexShader = /* glsl */ `
@@ -28,7 +28,6 @@ const fragmentShader = /* glsl */ `
   uniform float cameraFar;
   uniform vec3 color;
   uniform float strength;
-  uniform vec2 fade; // m: de unde se estompează liniile și unde dispar (ca ceața)
 
   varying vec2 vUv;
 
@@ -57,7 +56,7 @@ const fragmentShader = /* glsl */ `
     float z = distanceAt(vUv);
     vec3 n = normalAt(vUv);
     float edge = max(edgeAlong(vec2(pixel.x, 0.0), z, n), edgeAlong(vec2(0.0, pixel.y), z, n));
-    edge *= strength * texture2D(tNormal, vUv).a * (1.0 - smoothstep(fade.x, fade.y, z));
+    edge *= strength * texture2D(tNormal, vUv).a;
     gl_FragColor = vec4(mix(scene.rgb, color, edge), scene.a);
   }
 `;
@@ -66,7 +65,8 @@ const _clearColor = new THREE.Color();
 
 /**
  * Normalele și adâncimea a ce e opac, în target: scena desenată încă o dată, fiecare piesă cu
- * materialul de normale al tăriei ei de contur; fără linii, fără ce e transparent, fără ce se mișcă
+ * materialul de normale al tăriei ei de contur; fără linii, fără ce e transparent sau nu scrie
+ * adâncime (vopseaua de pe podea, desenată în straturi peste placă), fără ce se mișcă
  * pe placa video (userData.edges = false: normalele de aici n-ar ști unde e), fără fundal și fără să
  * refacă umbrele.
  */
@@ -76,7 +76,7 @@ function renderNormals(renderer, scene, camera, target, normalsFor) {
     if (!(object.isMesh || object.isLine || object.isPoints)) return;
     const materials = [object.material].flat();
     if (!materials.every((m) => m.visible)) return; // nu se desenează oricum (țintele pentru clic)
-    if (!object.isMesh || object.userData.edges === false || materials.some((m) => m.transparent)) {
+    if (!object.isMesh || object.userData.edges === false || materials.some((m) => m.transparent || !m.depthWrite)) {
       object.visible = false;
       swapped.push([object, null]);
       return;
@@ -128,7 +128,6 @@ export class Edges extends Pass {
         cameraFar: { value: 1000 },
         color: { value: new THREE.Color(color) },
         strength: { value: strength },
-        fade: { value: new THREE.Vector2(1e6, 1e6 + 1) },
       },
       vertexShader,
       fragmentShader,
@@ -161,8 +160,6 @@ export class Edges extends Pass {
     uniforms.tDiffuse.value = readBuffer.texture;
     uniforms.cameraNear.value = this.camera.near;
     uniforms.cameraFar.value = this.camera.far;
-    const fog = this.scene.fog;
-    if (fog) uniforms.fade.value.set(fog.near, fog.far);
 
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     this.quad.render(renderer);

@@ -2,11 +2,11 @@ import * as THREE from "three";
 import { createViewport } from "../viewport.js";
 import { createKit, owned, release } from "./core/kit.js";
 import { BACKGROUND_LINEAR, COLORS, EXPOSURE, hexColor } from "./core/palette.js";
+import { createSurfaces } from "./core/surfaces.js";
 import { MM, layoutBounds, layoutSlots, normalizeLayout, piecesBounds, rackFrame, rackLength, rackToWorld, dockFrame } from "../../warehouse/layout.js";
-import { createConcreteFinish, createGround, createZones } from "./hall/floor.js";
+import { createGround, createZones } from "./hall/floor.js";
 import { createHallFloor, createHallStructure } from "./hall/hall.js";
 import { createHallShell } from "./hall/shell.js";
-import { createHallFinishes } from "./hall/finishes.js";
 import { createRack } from "./racks/rack.js";
 import { TRUCK_OFFSET, createDock } from "./hall/dock.js";
 import { createTruck } from "./equipment/truck.js";
@@ -20,11 +20,15 @@ import { createFly } from "./navigation/fly.js";
 import { createGoodsHighlight } from "./stock/highlight.js";
 import { createGhosts } from "./stock/ghosts.js";
 import { createEffects } from "./render/effects.js";
+import { createEnvironment } from "./render/environment.js";
 import { QUALITY, deviceQuality } from "./render/quality.js";
 
 // Scena unui depozit, din configurația lui (layout.js): hala, zonele, rafturile, rampele și
 // echipamentele, cu stocul pe locații deasupra. Pagina îi dă documentul (setLayout), stocul
 // (setStock) și ascultă ce se alege cu un clic (onSelect: o locație, un echipament sau nimic).
+// Implicit e un desen CAD; stratul „textures” (setLayers) îl face realist: fiecare piesă cu
+// suprafața ei (core/surfaces.js), reflexiile mediului în locul cerului și fără contururi. Fără
+// ceață: depozitul se vede întreg de oricât de departe.
 //
 // const view = createWarehouseView(element, { onSelect: (hit) => … });
 // view.setLayout(layout);
@@ -62,14 +66,14 @@ function wrapSlot(outline, slot) {
 
 /**
  * @param {HTMLElement} container
- * @param {{ onSelect?: (hit: object | null) => void, onHover?: (hit: object | null) => void, keyboard?: boolean, quality?: "high" | "low" }} [options]
+ * @param {{ onSelect?: (hit: object | null) => void, onHover?: (hit: object | null) => void, keyboard?: boolean, quality?: "high" | "low", grid?: boolean }} [options]
  *        keyboard: camera se mută și din tastatură, peste depozit (fly.js; nu în editor, unde
  *        săgețile mută rafturile); quality: cât de bine se desenează (render/quality.js),
- *        implicit după dispozitiv (pe tablete, „low”)
+ *        implicit după dispozitiv (pe tablete, „low”); grid: caroiajul de 1 m pe teren, doar în
+ *        editor (acolo se așază lucrurile pe hală)
  */
-export function createWarehouseView(container, { onSelect, onHover, keyboard = false, quality = deviceQuality() } = {}) {
+export function createWarehouseView(container, { onSelect, onHover, keyboard = false, quality = deviceQuality(), grid = false } = {}) {
   const look = QUALITY[quality] ?? QUALITY.high;
-  let kit = createKit();
   let layout = null;
   let presets = null;
   let slots = [];
@@ -83,6 +87,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   const layers = { structure: true, labels: true, textures: false, heat: false };
   const tickers = new Set();
   let rig = null;
+  let outlines = null; // contururile CAD (render/edges.js), oprite cu texturile
 
   const viewport = createViewport(container, {
     background: new THREE.Color().setRGB(...BACKGROUND_LINEAR),
@@ -90,7 +95,11 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     far: 240,
     exposure: EXPOSURE,
     pixelRatio: look.pixelRatio,
-    effects: (scene, camera) => createEffects(scene, camera, look),
+    effects: (scene, camera) => {
+      const effects = createEffects(scene, camera, look);
+      outlines = effects.edges;
+      return effects.passes;
+    },
     powerPreference: "high-performance",
     onResize() {
       if (layout) presets = cameraPresets(layout, viewport.camera);
@@ -113,8 +122,10 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     },
   });
   const { scene, camera, controls, renderer } = viewport;
-  const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const finishes = createHallFinishes(anisotropy);
+  // texturile trăiesc cât scena; trusa (refăcută la fiecare document) le atașează materialele ei
+  const surfaces = createSurfaces({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()), onChange: () => refreshGhosts() });
+  const environment = createEnvironment(renderer);
+  let kit = createKit(surfaces);
   rig = createCameraRig(viewport);
   // plimbarea la ochii unui om (walk.js); Esc o oprește, iar pagina află prin onWalkExit
   let onWalkExit = null;
@@ -127,16 +138,15 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   scene.add(walkLabels.group);
   const SIGN_AT_EYE = 1.95; // m: plăcuța rândului, puțin peste ochi
   let eyeLevel = false;
-  let concrete = null;
 
+  /** Stratul „Texturi”: suprafețele reale, reflexiile mediului, fără contururi. */
   function updateTextures() {
-    if (!parts) return;
     const on = layers.textures;
-    if (on) concrete ??= createConcreteFinish(anisotropy);
-    parts.floor.material = on ? concrete.forBuilding(layout.building) : parts.floorMaterial;
-    parts.zones.setTranslucent(on);
-    finishes.setTextured(on && layers.structure, indoors);
-    stock.setTextured(on);
+    surfaces.setTextured(on);
+    scene.environment = on ? environment.texture : null;
+    if (outlines) outlines.enabled = !on;
+    aimLights();
+    parts?.zones.setTextured(on);
   }
 
   function atEyeLevel(on) {
@@ -166,19 +176,21 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   sun.shadow.bias = -0.0006;
   const fill = new THREE.DirectionalLight(0xe0f2fe, 0.35);
   scene.add(sky, sun, sun.target, fill, fill.target, root);
+  // environment: cât luminează mediul (render/environment.js) cu texturile, în locul cerului
   const LIGHTS = {
-    outdoors: { sky: 0xffffff, ground: 0xdbeafe, skyIntensity: 1.08, sun: new THREE.Vector3(-15, 36, 25).normalize(), sunIntensity: 0.9, fill: 0.35 },
-    indoors: { sky: 0xfff8ef, ground: 0xc9ced6, skyIntensity: 2.1, sun: new THREE.Vector3(-0.22, 1, 0.16).normalize(), sunIntensity: 1.1, fill: 0.25 },
+    outdoors: { sky: 0xffffff, ground: 0xdbeafe, skyIntensity: 1.08, sun: new THREE.Vector3(-15, 36, 25).normalize(), sunIntensity: 0.9, fill: 0.35, environment: 0.4 },
+    indoors: { sky: 0xfff8ef, ground: 0xc9ced6, skyIntensity: 2.1, sun: new THREE.Vector3(-0.22, 1, 0.16).normalize(), sunIntensity: 1.1, fill: 0.25, environment: 0.6 },
   };
   let indoors = false;
   const lit = { cx: 0, cz: 0, radius: 10 };
 
-  /** Lumina după loc: afară (ansamblul) sau înăuntru (plimbarea). */
+  /** Lumina după loc: afară (ansamblul) sau înăuntru (plimbarea); cu texturile, mediul în locul cerului. */
   function aimLights() {
     const look = indoors ? LIGHTS.indoors : LIGHTS.outdoors;
     sky.color.set(look.sky);
     sky.groundColor.set(look.ground);
-    sky.intensity = look.skyIntensity;
+    sky.intensity = layers.textures ? 0 : look.skyIntensity;
+    scene.environmentIntensity = look.environment;
     sun.intensity = look.sunIntensity;
     fill.intensity = look.fill;
     sun.position.set(lit.cx, 0, lit.cz).addScaledVector(look.sun, lit.radius * 1.7);
@@ -186,12 +198,11 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
 
   function goIndoors(on) {
     indoors = on;
-    finishes.setTextured(layers.textures && layers.structure, on);
     if (parts?.shell) parts.shell.visible = on;
     aimLights();
   }
 
-  const stock = createStockLayer(anisotropy);
+  const stock = createStockLayer(surfaces);
   const selection = outlineBox(COLORS.selection);
   const hover = outlineBox(COLORS.hover, 0.85);
   scene.add(stock.group, selection, hover);
@@ -213,9 +224,19 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     const next = walk?.active ? null : rackId ?? null;
     if (next === focused || !parts) return;
     focused = next;
+    fadeOthers();
+    renderStock();
+  }
+
+  /** Rafturile din spatele celui din față, estompate (cu materialele lor de acum). */
+  function fadeOthers() {
     ghosts.restore();
     if (focused) ghosts.fade([...parts.racks].filter(([id]) => id !== focused).map(([, group]) => group));
-    renderStock();
+  }
+
+  /** Materialele s-au schimbat (texturile): fantomele lor se refac. */
+  function refreshGhosts() {
+    if (focused && parts) fadeOthers();
   }
 
   // săgețile roșii deasupra rafturilor cu ce s-a căutat (pointers.js)
@@ -251,7 +272,6 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     fill.target.position.set(cx, 0, cz);
     fill.position.set(cx, 0, cz).addScaledVector(new THREE.Vector3(22, 16, -22).normalize(), radius * 1.7);
 
-    scene.fog = new THREE.Fog(scene.background, radius * 2.05, radius * 4.75); // spre fundal
     camera.far = radius * 9;
     camera.updateProjectionMatrix();
     controls.minDistance = 3;
@@ -295,21 +315,20 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     if (parts) {
       release(root);
       kit.dispose();
-      kit = createKit();
+      kit = createKit(surfaces);
       root = new THREE.Group();
       scene.add(root);
     }
     const bounds = layoutBounds(layout);
-    const floor = createHallFloor(kit, layout.building);
     const zones = createZones(kit, layout.zones);
-    parts = { racks: new Map(), docks: new Map(), equipment: new Map(), labels: [], floor, floorMaterial: floor.material, zones };
+    parts = { racks: new Map(), docks: new Map(), equipment: new Map(), labels: [], zones };
 
-    root.add(createGround(bounds));
-    root.add(floor);
-    parts.structure = createHallStructure(kit, layout.building, finishes.materials.column);
+    root.add(createGround(bounds, { grid }));
+    root.add(createHallFloor(kit, layout.building));
+    parts.structure = createHallStructure(kit, layout.building);
     parts.structure.visible = layers.structure;
     root.add(parts.structure);
-    parts.shell = createHallShell(kit, layout, finishes.materials);
+    parts.shell = createHallShell(kit, layout);
     parts.shell.visible = indoors;
     root.add(parts.shell);
 
@@ -461,7 +480,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     if (!parts) return;
     parts.structure.visible = layers.structure;
     for (const group of parts.labels) group.visible = layers.labels;
-    if ("textures" in changes || "structure" in changes) updateTextures();
+    if ("textures" in changes) updateTextures();
     if ("heat" in changes) {
       if (layers.heat) showOccupancy();
       parts.heat.visible = layers.heat;
@@ -651,6 +670,8 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     },
     /** Materialul cutiilor din stoc și al cutiei din simularea culegerii. */
     cartonMaterial: stock.cartonMaterial,
+    /** Texturile scenei (core/surfaces.js): și piesele altora (simularea culegerii) le primesc. */
+    surfaces,
     /** Un echipament din document, după id (cu animațiile lui). */
     equipment: (id) => parts?.equipment.get(id) ?? null,
     /** O rampă, după id: { dock, group, truck }. */
@@ -681,10 +702,10 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
       targets?.geometry.dispose();
       targets?.dispose();
       targetMaterial.dispose();
-      if (parts) parts.floor.material = parts.floorMaterial;
-      concrete?.dispose();
-      finishes.dispose();
       kit.dispose();
+      scene.environment = null;
+      environment.dispose();
+      surfaces.dispose();
       viewport.dispose();
     },
   };
