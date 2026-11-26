@@ -33,7 +33,7 @@ public static class AreaExtensions
 
         public string Description => area switch
         {
-            Area.Inbound => "Avize, poartă, rampe, recepție",
+            Area.Inbound => "Avize, poartă, rampe, recepție, containere",
             Area.Warehouse => "Stoc, depozitare, locații",
             Area.Transport => "Comenzi, plan, curse, expedieri",
             Area.Administration => "Firma și regulile",

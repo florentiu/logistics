@@ -28,6 +28,9 @@ public sealed class ContainerService(
     TimeProvider clock,
     ICurrentUser user)
 {
+    /// <summary>Sursele pe care le știe aplicația, folosite sau nu.</summary>
+    public IReadOnlyList<IContainerSource> KnownSources => sources.Known;
+
     /// <summary>
     /// Pune containerul la urmărit și întreabă sursele de el. Unul urmărit deja se întoarce așa cum
     /// e; unul oprit se urmărește din nou.
@@ -102,28 +105,17 @@ public sealed class ContainerService(
 
     public Task<IReadOnlyList<TrackedContainer>> AllAsync(CancellationToken cancellationToken = default) => containers.AllAsync(cancellationToken);
 
-    /// <summary>Containerul și evenimentele lui.</summary>
-    /// <exception cref="InvalidContainerException">Codul nu e al unui container.</exception>
-    /// <exception cref="ContainerNotFoundException">Containerul nu e urmărit.</exception>
-    public async Task<(TrackedContainer Container, IReadOnlyList<ContainerEvent> Events)> DetailAsync(string text, CancellationToken cancellationToken = default)
-    {
-        var container = await GetAsync(text, cancellationToken).ConfigureAwait(false);
-        var events = await containers.EventsAsync([container.Id!.Value], cancellationToken).ConfigureAwait(false);
-
-        return (container, events.GetValueOrDefault(container.Id.Value, []));
-    }
-
     public Task<IReadOnlyDictionary<int, IReadOnlyList<ContainerEvent>>> EventsAsync(IReadOnlyCollection<int> containerIds, CancellationToken cancellationToken = default) =>
         containers.EventsAsync(containerIds, cancellationToken);
 
     /// <summary>Toate sursele știute: cele folosite întâi, în ordinea lor, apoi celelalte.</summary>
     public async Task<IReadOnlyList<SourceState>> SourcesAsync(CancellationToken cancellationToken = default)
     {
-        var chosen = (await settings.LoadAsync(cancellationToken).ConfigureAwait(false)).Sources;
+        var chosen = (await settings.LoadAsync(cancellationToken).ConfigureAwait(false)).Sources.ToList();
         List<SourceState> states = [];
         foreach (var source in sources.Known)
         {
-            var index = chosen.ToList().FindIndex(choice => choice.Source == source.Key);
+            var index = chosen.FindIndex(choice => choice.Source == source.Key);
             states.Add(new SourceState(
                 source,
                 index < 0 ? null : index + 1,
@@ -182,7 +174,10 @@ public sealed class ContainerService(
         return choice.MonthlyLimit is { } limit ? $"{name} ({limit}/lună)" : name;
     }
 
-    private async Task<TrackedContainer> GetAsync(string text, CancellationToken cancellationToken)
+    /// <summary>Containerul cu codul dat (scris de om).</summary>
+    /// <exception cref="InvalidContainerException">Codul nu e al unui container.</exception>
+    /// <exception cref="ContainerNotFoundException">Containerul nu e urmărit.</exception>
+    public async Task<TrackedContainer> GetAsync(string text, CancellationToken cancellationToken = default)
     {
         var number = ContainerNumber.Parse(text);
 

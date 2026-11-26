@@ -1,0 +1,66 @@
+@model Logistics.Web.Containers.SourcesPage
+@using Logistics.Domain.Shared
+@* Sursele containerelor: care se folosesc, în ce ordine, cu ce limită lunară și cheie (Assets/pages/containers.js le salvează). *@
+<div class="container-sources-page" data-module="containers">
+  <div class="page-toolbar">
+    <a class="btn btn-sm btn-outline-secondary" href="@Url.Content("~/containers")">← Containerele</a>
+  </div>
+  @if (!Model.CanEdit)
+  {
+    <div class="alert alert-info small">Sursele le poate schimba doar un administrator.</div>
+  }
+  <form class="app-card container-sources" data-ref="sources-form" novalidate>
+    <header class="app-card-head"><h2>Surse</h2></header>
+    <p class="form-text px-3">
+      Un container nou se caută la sursele bifate, în ordinea lor; prima care îl găsește îl urmărește până la capăt
+      (reîntrebarea e gratuită). Limita lunară oprește sursa după atâtea containere noi în luna curentă, ca să nu
+      treacă peste cota gratuită a contului. Cheia API se scrie doar când e nouă.
+    </p>
+    <fieldset disabled="@(!Model.CanEdit)">
+      <div class="list-table">
+        <table class="table align-middle app-table">
+          <thead>
+            <tr>
+              <th scope="col">Sursa</th>
+              <th scope="col">Folosită</th>
+              <th scope="col">Ordinea</th>
+              <th scope="col">Containere noi pe lună</th>
+              <th scope="col">Cheia API</th>
+              <th scope="col" class="num">Luna asta</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (var i = 0; i < Model.Sources.Count; i++)
+            {
+              var state = Model.Sources[i];
+              var key = state.Source.Key;
+              <tr data-source="@key">
+                <th scope="row">@state.Source.Name</th>
+                <td><input type="checkbox" class="form-check-input" name="used" id="used-@key" aria-label="@($"Folosește {state.Source.Name}")" checked="@(state.Position is not null)"></td>
+                <td><input type="number" class="form-control form-control-sm" name="position" min="1" step="1" value="@(state.Position ?? i + 1)" aria-label="@($"Ordinea pentru {state.Source.Name}")"></td>
+                <td><input type="number" class="form-control form-control-sm" name="monthlyLimit" min="1" step="1" value="@state.MonthlyLimit" placeholder="Fără limită" aria-label="@($"Containere noi pe lună la {state.Source.Name}")"></td>
+                <td>
+                  @if (Model.CanEdit)
+                  {
+                    <input type="password" class="form-control form-control-sm" name="key" autocomplete="new-password" placeholder="@(state.HasKey ? "Salvată" : $"Din contul {state.Source.Name}")" aria-label="@($"Cheia API {state.Source.Name}")">
+                  }
+                  else
+                  {
+                    <span class="cell-muted">@(state.HasKey ? "Salvată" : "Lipsește")</span>
+                  }
+                </td>
+                <td class="num mono">@RomanianFormat.Count(state.TakenThisMonth)</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </fieldset>
+    @if (Model.CanEdit)
+    {
+      <footer class="container-sources-actions">
+        <button type="submit" class="btn btn-sm btn-primary">Salvează</button>
+      </footer>
+    }
+  </form>
+</div>

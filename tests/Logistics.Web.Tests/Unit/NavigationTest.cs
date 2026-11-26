@@ -24,7 +24,7 @@ public sealed class NavigationTest
 
         Assert.Equal([Area.Inbound, Area.Warehouse, Area.Transport], navigation.Bar.Select(s => s.Area)); // în ordinea drumului mărfii
         Assert.Equal([Area.Administration], navigation.Account.Select(s => s.Area));
-        Assert.Equal(["inbound", "inbound/docks", "inbound/issues"], Urls(navigation.Bar[0]));
+        Assert.Equal(["inbound", "inbound/docks", "inbound/issues", "containers"], Urls(navigation.Bar[0]));
         Assert.Equal(["warehouse", "warehouse/putaway", "warehouse/picking", "warehouse/loading", "warehouse/locations", "warehouse/layout", "warehouse/moves"], Urls(navigation.Bar[1]));
         Assert.Equal(["orders", "planning", "trips", "shipments", "labels", "history"], Urls(navigation.Bar[2]));
         Assert.Equal(["settings"], Urls(navigation.Account[0]));
@@ -43,6 +43,8 @@ public sealed class NavigationTest
         Assert.Equal("labels", navigation.PageAt("labels/order/CMD-1")?.Url); // ce e sub pagină ține de pagină
         Assert.Equal("inbound/docks", navigation.PageAt("inbound/docks")?.Url); // nu „inbound”, pagina de deasupra
         Assert.Equal("inbound", navigation.PageAt("inbound/receive/7")?.Url);
+        Assert.Equal("containers", navigation.PageAt("containers/MRSU6859427")?.Url); // un container ține de Containere
+        Assert.Equal(Area.Inbound, navigation.SectionOf("containers/sources")?.Area);
         Assert.Equal("warehouse/locations", navigation.PageAt("warehouse/locations/counts/3")?.Url); // inventarul ține de locații
         Assert.Null(navigation.SectionOf("/")); // panoul principal nu e în nicio secțiune
         Assert.Null(navigation.SectionOf("nu-exista"));

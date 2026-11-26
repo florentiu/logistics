@@ -65,6 +65,8 @@ dacă lipsește, pregătește interfața și aplică migrările. Aplicația porn
 | `Logistics__Routing__OsrmUrl` | serverul de rutare (implicit `http://localhost:5050`) |
 | `Logistics__Url` | adresa aplicației, pentru linkuri făcute fără o cerere (din consolă) |
 | `Logistics__Shipping__TrackEveryMinutes` | la câte minute se întreabă transportatorii de stări (implicit 15; 0 oprește, de pildă pe a doua instanță) |
+| `Logistics__Containers__TrackEveryMinutes` | la câte minute se întreabă sursele de containere (implicit 60; 0 oprește) |
+| `Logistics__Containers__TraqoUrl` | adresa API-ului Traqo (implicit `https://traqocontainer.com/api/v1/`) |
 | `Logistics__Innoship__ApiUrl`, `Logistics__Innoship__QueryUrl` | adresele Innoship (implicit cele de producție) |
 | `Logistics__Version` | versiunea din bara de status |
 
@@ -102,6 +104,7 @@ se schimbă. Ce se face din consolă apare pe numele „Sistem”.
 | Funcția | Ce face |
 |---|---|
 | Sosiri | avizele furnizorilor, poarta, rampele pe ore, recepția, neconformitățile (căutate după aviz, furnizor, număr auto) |
+| Containere | containerele maritime pe drum: linia, porturile, nava, ETA, prin platforme de urmărire (Traqo …) |
 | Depozit | stocul pe locații, depozitarea mărfii recepționate, culegerea pentru comenzi, rafturile (cu blocare), registrul mișcărilor (căutat după cod de produs sau locație) |
 | Comenzi | comenzile zilei (căutate după număr, client, localitate) |
 | Planificare | Planificare, Curse (mașinile, căutate după număr auto, șofer), panoul principal, rutarea, bara de status |
@@ -354,7 +357,7 @@ Fără bară laterală: pagina are toată lățimea, iar navigarea stă în dou�
   răspunsul.
 - **Scurtături:** G apoi litera: A Panou principal, O Sosiri, M Rampe, N Neconformități, K
   Stoc, D Depozitare, G Culegere, B Încărcare, L Locații, H Configurație, U Mișcări, C Comenzi, P Planificare,
-  R Curse, E Expedieri, F Foi colete, I Istoric, S Setări.
+  R Curse, E Expedieri, F Foi colete, I Istoric, S Setări, T Containere.
 - **Pe telefon** secțiunile trec în panoul cu toate paginile (butonul cu secțiunea curentă),
   iar taburile se derulează orizontal.
 - Codul: `Shell/Navigation.cs` (secțiunile, pagina și secțiunea de la o adresă) și
@@ -388,6 +391,43 @@ al furnizorului (din ERP): ce produse vin, cât, când și pe ce rampă e progra
   aleagă în Setări.
 - **De rezolvat:** camioanele întârziate (critic), cele care așteaptă la poartă și recepțiile cu
   diferențe nelămurite.
+
+## Containere
+
+Containerele maritime care vin spre firmă (logica în `Logistics.Domain.Containers`): se scrie codul
+containerului, iar aplicația aduce linia, portul de încărcare și cel de destinație, nava, ETA-ul și
+toate evenimentele, apoi le întreabă din nou singură până când containerul iese din terminalul de
+destinație.
+
+- **Codul** se verifică după ISO 6346 (4 litere, 7 cifre, cifra de control) înainte de orice întrebare;
+  spațiile și liniuțele nu contează (`mrsu 685942-7` = `MRSU6859427`).
+- **Sursele** sunt platforme de urmărire, fiecare cu contul și cota ei. Fiecare are un adaptor în
+  `Logistics.Infrastructure/Containers/<Platforma>/` (`IContainerSource`) care traduce răspunsul ei
+  în forma aplicației (`ContainerTrack`: linia, porturile UN/LOCODE, ETA, evenimentele pe vocabularul
+  DCSA: intrat în terminal, încărcat, plecat, sosit, descărcat, ieșit). Drumul (`ContainerJourney`:
+  starea, nava de acum, porturile pe rând, ETA trecut) se calculează doar din forma asta, deci arată
+  la fel oricare a fost sursa. O sursă nouă: un adaptor, o înregistrare în `AddContainerSources` și
+  testele lui pe răspunsuri înregistrate.
+- **Alegerea sursei** (`ContainerSources`): un container rămâne la sursa care l-a găsit, fiindcă
+  reîntrebarea e gratuită. Unul nou încearcă sursele în ordinea din **Containere → Surse**, sărind
+  sursele care au luat deja în luna curentă cât le e limita, pe cele fără cheie și pe cele care nu-l
+  găsesc sau nu mai au cotă. Dacă o sursă nu răspunde acum, containerul așteaptă rândul următor, nu
+  trece la altă sursă (ar consuma încă o cotă). Dacă sursa unui container nu mai primește cheia, îl
+  preia următoarea.
+- **Urmărirea** (`ContainerTracking`) rulează la fiecare oră și întreabă doar containerele urmărite,
+  neajunse, pentru care sursa nu a cerut să aștepte (de pildă Traqo nu are date noi mai des de
+  12 ore). „Întreabă acum”, din pagina containerului, nu așteaptă.
+- **Paginile:** Containere (`/containers`: lista și adăugarea unui cod), pagina unui container
+  (`/containers/{cod}`: unde e, drumul pe porturi, evenimentele efective și cele estimate) și Surse
+  (`/containers/sources`: sursele folosite, ordinea, limita lunară, cheile). Sursele și cheile le
+  schimbă doar administratorul; cheile stau în secretele firmei și nu se trimit înapoi.
+- **API:** `GET /api/containers`, `GET /api/containers/{cod}`, `POST /api/containers` (`{ number }`),
+  `POST /api/containers/{cod}/refresh`, `DELETE /api/containers/{cod}`, `GET` și `PUT
+  /api/containers/sources`.
+- **Traqo** (`Containers/Traqo/`, API v1): `GET container/{cod}` cu cheia ca `Authorization: Bearer`;
+  Traqo găsește singur linia. Un cod nou ia un loc din cota contului, iar reîntrebarea unuia deja în
+  cont e gratuită. Cheia se face din contul Traqo, pagina Developer, cu „Developer mode” pornit.
+- Adăugarea, oprirea urmăririi și schimbarea surselor intră în istoric.
 
 ## Depozit
 
