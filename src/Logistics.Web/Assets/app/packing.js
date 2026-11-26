@@ -1,81 +1,173 @@
-// Așezarea coletelor în spațiul de încărcare.
+// Așezarea mărfii într-un spațiu de încărcare: duba, containerul, remorca.
 //
-// Unități: cm. Axele:
-//   x = de la peretele din față (cabina) spre uși
+// Măsurile sunt într-o singură unitate, aceeași pentru spațiu și pentru marfă (cm la dube, mm la
+// containere). Axele:
+//   x = de la peretele din față (cabina, capătul containerului) spre uși
 //   y = în sus
 //   z = pe lățime
 //
-// Reguli: coletele stau mereu cu fața în sus și se pot roti doar pe podea (90°).
-// Se încarcă de la cabină spre uși: întâi rândul din față, pe podea, apoi în
-// sus, apoi mai spre spate. Un colet pus pe altele trebuie să stea pe ele cu
-// cel puțin MIN_SUPPORT din bază.
+// Spațiul: { l, w, h, door?: { w, h } | null, payload?: number | null }. Ușa e cea prin care intră
+// marfa, dacă e mai mică decât interiorul (fără ea: prelata, încărcată pe lateral). Sarcina utilă e
+// în kg (fără ea, greutatea nu se verifică).
+// Marfa: { l, w, h, kg?, stackable? } (stackable implicit da), plus ce mai pune pagina în ea.
+//
+// Regulile unei poziții (problem): marfa stă înăuntru, nu se suprapune, stă cu fața în sus și se
+// poate roti doar pe podea (90°). Peste alta stă pe ea cu cel puțin MIN_SUPPORT din bază, iar ea și
+// cea de sub ea trebuie să se poată stivui. Pe ușă intră cum stă: lățimea și înălțimea ei încap în ușă.
 
-const MIN_SUPPORT = 0.7;
+export const MIN_SUPPORT = 0.7;
+
+/** De ce rămâne marfa afară la așezarea automată. */
+export const REASONS = {
+  door: "nu trece prin ușă",
+  payload: "trece de sarcina utilă",
+  room: "nu mai încape",
+};
 
 /**
- * Așază coletele în ordinea primită.
- * @returns {{ placed: Array<{x,y,z,l,w,h,parcel}>, rejected: Array }}
+ * Așază marfa în ordinea primită, de la capăt spre uși: întâi rândul din față, pe podea, apoi în
+ * sus, apoi mai spre spate. Ce ar trece de sarcina utilă rămâne afară, dar marfa mai ușoară de după
+ * ea încă se încearcă.
+ * @returns {{ placed: Array<{x,y,z,l,w,h,item}>, rejected: Array<{item, reason}> }}
  */
-export function packAll(cargo, parcels) {
+export function packAll(space, items) {
   const placed = [];
   const rejected = [];
   const points = [{ x: 0, y: 0, z: 0 }];
+  const noRoom = new Set(); // ce n-a mai încăput de la ultima marfă pusă: la fel nu încape nici acum
+  let kg = 0;
 
-  for (const parcel of parcels) {
-    const box = findSpot(cargo, placed, points, parcel);
+  for (const item of items) {
+    const turns = orientations(item).filter((box) => passesDoor(space, box));
+    if (!turns.length) {
+      rejected.push({ item, reason: REASONS.door });
+      continue;
+    }
+    if (space.payload != null && kg + (item.kg ?? 0) > space.payload) {
+      rejected.push({ item, reason: REASONS.payload });
+      continue;
+    }
+    const shape = `${item.l}×${item.w}×${item.h}${item.stackable === false ? "" : "+"}`;
+    const box = noRoom.has(shape) ? null : findSpot(space, placed, points, item, turns);
     if (!box) {
-      rejected.push(parcel);
+      noRoom.add(shape);
+      rejected.push({ item, reason: REASONS.room });
       continue;
     }
 
+    noRoom.clear();
     placed.push(box);
-    points.push(
+    kg += item.kg ?? 0;
+    // un punct acoperit de marfă sau în afara spațiului nu mai primește nimic: nu se mai încearcă
+    const open = (p) => p.x < space.l && p.y < space.h && p.z < space.w && !placed.some((o) => covers(o, p));
+    const next = points.filter((p) => !covers(box, p));
+    for (const p of [
       { x: box.x + box.l, y: box.y, z: box.z }, // în spatele lui
       { x: box.x, y: box.y + box.h, z: box.z }, // deasupra lui
       { x: box.x, y: box.y, z: box.z + box.w }, // lângă el
-    );
-    points.sort((a, b) => a.x - b.x || a.y - b.y || a.z - b.z);
+    ]) {
+      if (open(p) && !next.some((q) => q.x === p.x && q.y === p.y && q.z === p.z)) next.push(p);
+    }
+    points.splice(0, points.length, ...next.sort((a, b) => a.x - b.x || a.y - b.y || a.z - b.z));
   }
 
   return { placed, rejected };
 }
 
-function findSpot(cargo, placed, points, parcel) {
-  const orientations =
-    parcel.l === parcel.w
-      ? [[parcel.l, parcel.w]]
-      : [
-          [parcel.l, parcel.w],
-          [parcel.w, parcel.l],
-        ];
+const covers = (box, p) =>
+  box.x <= p.x && p.x < box.x + box.l && box.y <= p.y && p.y < box.y + box.h && box.z <= p.z && p.z < box.z + box.w;
 
-  for (const point of points) {
-    for (const [l, w] of orientations) {
-      const box = { ...point, l, w, h: parcel.h, parcel };
-      if (fits(cargo, box) && !placed.some((other) => overlaps(other, box)) && isSupported(placed, box)) {
-        return box;
+/**
+ * Așezarea cea mai plină dintre două: cu fiecare marfă încercată întâi cum e dată, apoi întâi
+ * rotită. Așa se formează singure culoarele de paleți puși pe lat lângă cei puși pe lung (11 paleți
+ * EUR într-un 20', nu 9). Câștigă cea cu mai mult volum pus; la egalitate, prima.
+ */
+export function packBest(space, items) {
+  const asGiven = packAll(space, items);
+  const original = new Map(items.map((item) => [{ ...item, l: item.w, w: item.l }, item]));
+  const turned = packAll(space, [...original.keys()]);
+  const volume = ({ placed }) => placed.reduce((sum, box) => sum + box.l * box.w * box.h, 0);
+  if (volume(turned) <= volume(asGiven)) return asGiven;
+
+  // înapoi la marfa primită (pagina o recunoaște după obiect); poziția și laturile rămân cele puse
+  return {
+    placed: turned.placed.map((box) => ({ ...box, item: original.get(box.item) })),
+    rejected: turned.rejected.map((entry) => ({ ...entry, item: original.get(entry.item) })),
+  };
+}
+
+/**
+ * Poziția trasă de mână, lipită de pereți și de marfa de lângă ea (cu fața de fața ei, sau aliniată
+ * cu ea), dacă e la cel mult `tolerance` de ele: { x, z }.
+ */
+export function snap(space, placed, box, tolerance) {
+  const others = placed.filter((o) => o !== box);
+  const nearest = (value, candidates) => {
+    let best = value;
+    let distance = tolerance;
+    for (const candidate of candidates) {
+      if (Math.abs(candidate - value) <= distance) {
+        best = candidate;
+        distance = Math.abs(candidate - value);
       }
+    }
+    return best;
+  };
+  return {
+    x: nearest(box.x, [0, space.l - box.l, ...others.flatMap((o) => [o.x + o.l, o.x - box.l, o.x, o.x + o.l - box.l])]),
+    z: nearest(box.z, [0, space.w - box.w, ...others.flatMap((o) => [o.z + o.w, o.z - box.w, o.z, o.z + o.w - box.w])]),
+  };
+}
+
+/** Marfa care stă direct pe `box` (fără ea, ar rămâne în aer). */
+export const onTop = (placed, box) => placed.filter((o) => o !== box && o.y === box.y + box.h && overlapsFloor(o, box));
+
+/** Înălțimea la care ajunge marfa lăsată în jos la x, z: pe podea sau pe cea mai înaltă de sub ea. */
+export function restingHeight(placed, box) {
+  let y = 0;
+  for (const o of placed) {
+    if (o !== box && overlapsFloor(o, box)) y = Math.max(y, o.y + o.h);
+  }
+  return y;
+}
+
+/** Ce nu e bine la poziția dată (mesajul, pentru om), sau null dacă marfa poate sta acolo. */
+export function problem(space, placed, box) {
+  const others = placed.filter((o) => o !== box);
+  if (box.x < 0 || box.y < 0 || box.z < 0 || box.x + box.l > space.l || box.y + box.h > space.h || box.z + box.w > space.w) {
+    return "iese din spațiu";
+  }
+  if (!passesDoor(space, box)) return REASONS.door;
+  if (others.some((o) => overlaps(o, box))) return "se suprapune cu altă marfă";
+  if (box.y === 0) return null;
+
+  if (box.item.stackable === false) return "nu se stivuiește";
+  const below = others.filter((o) => o.y + o.h === box.y && overlapsFloor(o, box));
+  if (below.some((o) => o.item.stackable === false)) return "sub el e marfă care nu se stivuiește";
+  const area = below.reduce((sum, o) => sum + floorOverlap(o, box), 0);
+  return area >= MIN_SUPPORT * box.l * box.w ? null : "nu stă pe destulă marfă";
+}
+
+function orientations(item) {
+  const flat = { l: item.l, w: item.w, h: item.h };
+  return item.l === item.w ? [flat] : [flat, { l: item.w, w: item.l, h: item.h }];
+}
+
+const passesDoor = (space, box) => !space.door || (box.w <= space.door.w && box.h <= space.door.h);
+
+function findSpot(space, placed, points, item, turns) {
+  for (const point of points) {
+    for (const turn of turns) {
+      const box = { ...point, ...turn, item };
+      if (problem(space, placed, box) === null) return box;
     }
   }
   return null;
 }
 
-const fits = (cargo, b) => b.x + b.l <= cargo.l && b.y + b.h <= cargo.h && b.z + b.w <= cargo.w;
+const overlaps = (a, b) => overlapsFloor(a, b) && a.y < b.y + b.h && b.y < a.y + a.h;
 
-const overlaps = (a, b) =>
-  a.x < b.x + b.l && b.x < a.x + a.l &&
-  a.y < b.y + b.h && b.y < a.y + a.h &&
-  a.z < b.z + b.w && b.z < a.z + a.w;
+const overlapsFloor = (a, b) => a.x < b.x + b.l && b.x < a.x + a.l && a.z < b.z + b.w && b.z < a.z + a.w;
 
-function isSupported(placed, b) {
-  if (b.y === 0) return true;
-
-  let area = 0;
-  for (const o of placed) {
-    if (o.y + o.h !== b.y) continue;
-    const dx = Math.min(b.x + b.l, o.x + o.l) - Math.max(b.x, o.x);
-    const dz = Math.min(b.z + b.w, o.z + o.w) - Math.max(b.z, o.z);
-    if (dx > 0 && dz > 0) area += dx * dz;
-  }
-  return area >= MIN_SUPPORT * b.l * b.w;
-}
+const floorOverlap = (a, b) =>
+  (Math.min(a.x + a.l, b.x + b.l) - Math.max(a.x, b.x)) * (Math.min(a.z + a.w, b.z + b.w) - Math.max(a.z, b.z));

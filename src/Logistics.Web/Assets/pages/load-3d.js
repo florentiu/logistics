@@ -44,8 +44,8 @@ export function mount(root, page) {
     if (clearStop) clearStop.hidden = !order;
     if (!scene || !els.sceneStatus) return;
 
-    const shown = order ? layout.placed.filter(({ parcel }) => parcel.id === order.id).length : layout.placed.length;
-    const rejected = order ? layout.rejected.filter((parcel) => parcel.id === order.id).length : layout.rejected.length;
+    const shown = order ? layout.placed.filter(({ item }) => item.id === order.id).length : layout.placed.length;
+    const rejected = order ? layout.rejected.filter(({ item }) => item.id === order.id).length : layout.rejected.length;
     // planul e confirmat: ce nu încape în așezarea calculată se vede la rampă, nu se mai mută din Planificare
     setHtml(els.sceneStatus, html`
       ${order ? html`<strong>Oprirea ${order.stop} · ${order.city}</strong>` : ""}
@@ -102,7 +102,7 @@ export function mount(root, page) {
   if (view) {
     page.cleanup(() => view.dispose());
     view.setVehicle(scene.vehicle, scene.company, "overview");
-    view.setParcels(layout.placed, (parcel) => stopColor(parcel.stop));
+    view.setParcels(layout.placed, (item) => stopColor(item.stop));
   } else {
     els.sceneMessage.textContent = "Vederea 3D necesită WebGL. Poți consulta ordinea din lista opririlor.";
   }

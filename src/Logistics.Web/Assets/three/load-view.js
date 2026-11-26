@@ -131,7 +131,7 @@ export function createLoadView(container) {
     const { L, W } = size;
 
     for (const b of placed) {
-      const color = new THREE.Color(colorFor(b.parcel));
+      const color = new THREE.Color(colorFor(b.item));
       const geometry = new THREE.BoxGeometry(b.l * CM - 0.01, b.h * CM - 0.01, b.w * CM - 0.01);
       const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.75 }));
       mesh.position.set(
@@ -141,7 +141,7 @@ export function createLoadView(container) {
       );
       mesh.castShadow = true;
       mesh.receiveShadow = true;
-      mesh.userData.id = b.parcel.id;
+      mesh.userData.id = b.item.id;
 
       const edges = new THREE.LineSegments(
         new THREE.EdgesGeometry(geometry),
