@@ -22,7 +22,8 @@ export function firstEnd(rack) {
 
 /**
  * Plăcuța rândului, la capătul cu coloana 01, la înălțimea y (m), cu `gap` (m) față de capăt; se
- * poate ascunde (stratul etichetelor), deci nu se unește cu structura.
+ * poate ascunde (stratul etichetelor), deci nu se unește cu structura. E ținta clicului care alege
+ * tot rândul (userData.entity), nu o locație.
  */
 export function rowSign(kit, rack, y, { gap = 0.06, width, z = 0 } = {}) {
   const labels = new THREE.Group();
@@ -32,6 +33,7 @@ export function rowSign(kit, rack, y, { gap = 0.06, width, z = 0 } = {}) {
   const sign = signBox(kit, rack.row, [0.06, 0.44, width ?? Math.max(0.3, D - 0.16)], { background: "#0f172a", color: "#ffffff" });
   sign.position.set(firstEnd(rack) * (L / 2 + gap), y, z);
   labels.add(sign);
+  labels.userData.entity = { type: "rack", id: rack.id, row: rack.row }; // un clic pe ea alege rândul
   return labels;
 }
 

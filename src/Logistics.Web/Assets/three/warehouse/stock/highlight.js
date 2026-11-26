@@ -28,6 +28,29 @@ export function goodsBoxes(slot, fill = null) {
   });
 }
 
+const _inverse = new THREE.Matrix4();
+const _ray = new THREE.Ray();
+const _box = new THREE.Box3();
+const _hit = new THREE.Vector3();
+
+/**
+ * Unde lovește raza (în lume) marfa locației, cum se vede în stoc (după ocupare), în m de la
+ * originea razei; null dacă n-o atinge. Locația e doar rotită și mutată, deci distanța e aceeași.
+ */
+export function goodsOnRay(slot, fill, ray) {
+  _inverse.makeRotationAxis(_up, slot.angle).setPosition(slot.x, slot.y, slot.z).invert();
+  _ray.copy(ray).applyMatrix4(_inverse);
+  let nearest = null;
+  for (const { x, y, z, w, h, d } of goodsBoxes(slot, fill)) {
+    _box.min.set(x - w / 2, y - h / 2, z - d / 2);
+    _box.max.set(x + w / 2, y + h / 2, z + d / 2);
+    if (!_ray.intersectBox(_box, _hit)) continue;
+    const distance = _hit.distanceTo(_ray.origin);
+    if (nearest === null || distance < nearest) nearest = distance;
+  }
+  return nearest;
+}
+
 /**
  * @param {{ color: number, opacity?: number, pulse?: number, edges?: boolean, xray?: boolean }} style
  *        culoarea, cât de acoperitor e stratul, cât pulsează (0: deloc), dacă are contur și dacă

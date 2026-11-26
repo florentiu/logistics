@@ -29,7 +29,7 @@ import { BACKGROUND_LINEAR, COLORS, EXPOSURE, GLOW_WHITE, GROUND_LINEAR } from "
 import { FORKLIFT, buildTimeline, floorGrid, planRoute, poseAt, stopTime } from "../../src/Logistics.Web/Assets/warehouse/route.js";
 import { arrowGeometry, createPointers, pointerSpots } from "../../src/Logistics.Web/Assets/three/warehouse/stock/pointers.js";
 import { createFly, flySpeed } from "../../src/Logistics.Web/Assets/three/warehouse/navigation/fly.js";
-import { createGoodsHighlight, goodsBoxes } from "../../src/Logistics.Web/Assets/three/warehouse/stock/highlight.js";
+import { createGoodsHighlight, goodsBoxes, goodsOnRay } from "../../src/Logistics.Web/Assets/three/warehouse/stock/highlight.js";
 import { createGhosts } from "../../src/Logistics.Web/Assets/three/warehouse/stock/ghosts.js";
 import * as THREE from "three";
 
@@ -854,6 +854,65 @@ test("marfa scoasă în evidență: cutiile cu paleții lor, cât e ocupat, cu u
   glow.hide();
   assert.equal(glow.visible, false);
   glow.dispose();
+});
+
+test("rândul se alege din plăcuța lui de sus; restul raftului rămâne al locațiilor", () => {
+  const kit = createKit();
+  const layout = normalizeLayout(hall(rack("A"), rack("F", { type: "floor", z: 9_000, height: 1_500, levels: [{ elevation: 0 }] })));
+  const racks = layout.racks.map((item) => createRack(kit, item));
+  for (const group of racks) group.updateMatrixWorld(true); // pozițiile în lume, pentru țintele de mai jos
+  // ce ar alege un clic: primul obiect lovit care are o entitate, urcând prin părinți (ca view.js)
+  const entityAt = (group, from, to) => {
+    const direction = new THREE.Vector3().subVectors(to, from).normalize();
+    for (const hit of new THREE.Raycaster(from, direction).intersectObject(group, true)) {
+      if (!hit.object.isMesh) continue;
+      let object = hit.object;
+      while (object && !object.userData.entity) object = object.parent;
+      return object?.userData.entity ?? null;
+    }
+    return undefined; // nimic lovit
+  };
+
+  try {
+    for (const [index, group] of racks.entries()) {
+      const { id, row } = layout.racks[index];
+      const sign = group.userData.labels;
+      assert.deepEqual(sign.userData.entity, { type: "rack", id, row });
+      // spre mijlocul plăcuței: rândul
+      const at = new THREE.Box3().setFromObject(sign.children[0].children[0]).getCenter(new THREE.Vector3());
+      assert.deepEqual(entityAt(group, at.clone().add(new THREE.Vector3(0, 0, -5)), at), { type: "rack", id, row });
+    }
+    // pe structura raftului (un montant, o grindă): nu rândul; acolo clicul alege locația
+    const structure = racks[0].children.find((child) => child !== racks[0].userData.labels);
+    const beam = new THREE.Box3().setFromObject(structure).getCenter(new THREE.Vector3());
+    assert.equal(entityAt(racks[0], beam.clone().add(new THREE.Vector3(0, 0, -5)), beam) ?? null, null);
+  } finally {
+    for (const group of racks) release(group);
+    kit.dispose();
+  }
+});
+
+test("marfa unei locații pe raza clicului: unde o lovește, ca să nu fure clicul plăcuței din spatele locației goale", () => {
+  const layout = normalizeLayout(hall(rack("A", { rotation: 90 })));
+  const slot = layoutSlots(layout).slots[0];
+  const [box] = goodsBoxes(slot);
+  // centrul mărfii, în lume (locația e rotită cu raftul)
+  const center = new THREE.Vector3(box.x, box.y, box.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), slot.angle).add(new THREE.Vector3(slot.x, slot.y, slot.z));
+  const from = center.clone().add(new THREE.Vector3(0, 0.2, -6));
+  const through = new THREE.Ray(from, center.clone().sub(from).normalize());
+  const distance = goodsOnRay(slot, null, through);
+  assert.ok(distance > 0 && distance < from.distanceTo(center), "o lovește înainte de mijlocul ei");
+  // pe lângă marfă (deasupra ei, prin locație): nimic
+  const above = new THREE.Ray(from.clone().add(new THREE.Vector3(0, box.h + 0.3, 0)), through.direction.clone());
+  assert.equal(goodsOnRay(slot, null, above), null);
+  // mai puțină marfă: din doi paleți rămâne unul, deci raza prin al doilea nu mai atinge nimic
+  const second = goodsBoxes(slot)[1];
+  const middle = new THREE.Vector3(second.x, second.y, second.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), slot.angle).add(new THREE.Vector3(slot.x, slot.y, slot.z));
+  // din fața raftului, pe adâncimea lui: trece doar prin al doilea palet
+  const start = middle.clone().add(new THREE.Vector3(0, 0, -6).applyAxisAngle(new THREE.Vector3(0, 1, 0), slot.angle));
+  const toSecond = new THREE.Ray(start, middle.clone().sub(start).normalize());
+  assert.ok(goodsOnRay(slot, null, toSecond) !== null);
+  assert.equal(goodsOnRay(slot, 0.4, toSecond), null);
 });
 
 test("rafturile din fundal: aproape transparente, fără umbre, cu materialele împărțite; apoi înapoi", () => {

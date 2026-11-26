@@ -504,12 +504,13 @@ pentru Comenzi).
     rânduri în panou). Sub mouse, o locație goală își arată conturul (unde ar sta marfa), iar una
     cu marfă își colorează marfa (cutiile cu paleții lor) în albastru deschis; locația aleasă are
     marfa într-un albastru care pulsează, fără linii în jur (goală, doar conturul ei;
-    `highlight.js`). Cât e aleasă o locație, celelalte rafturi și marfa lor sunt aproape
-    transparente (`ghosts.js`), ca să nu încurce vederea; în plimbare, nu. Un
-    clic pe raft îl alege: alături, unde e, clasa rândului, ce e în el și
-    blocarea sau deblocarea, din aceeași fereastră ca harta; fără o locație aleasă, depozitul pe
-    scurt (ocuparea, clasele de marfă, ce s-a găsit). După o blocare, camera și locația aleasă
-    rămân. Datele vin în pagină (`Warehouse/LocationsScene`); three.js se încarcă doar aici
+    `highlight.js`). Un clic pe o locație o alege doar pe ea: alături, unde e, clasa rândului, ce e
+    în ea și blocarea sau deblocarea, din aceeași fereastră ca harta. Un clic pe plăcuța de sus a
+    unui rând alege tot rândul: e adus în față, cu celelalte rafturi și marfa lor aproape
+    transparente (`ghosts.js`; în plimbare, nu), iar alături sunt felul raftului, coloanele și
+    nivelurile, clasa și ocuparea lui. O locație goală din fața plăcuței nu-i fură clicul: doar
+    marfa ei, dacă o acoperă. Fără nimic ales, depozitul pe scurt (ocuparea, clasele de marfă, ce
+    s-a găsit). După o blocare, camera și locația sau rândul ales rămân. Datele vin în pagină (`Warehouse/LocationsScene`); three.js se încarcă doar aici
     (`Assets/app/locations-3d.js`).
   - **Zborul peste depozit, din tastatură** (`Assets/three/warehouse/navigation/fly.js`, doar în Locații 3D;
     în editor săgețile mută rafturile): W/S sau săgețile sus/jos merg înainte și înapoi (încotro
@@ -528,7 +529,7 @@ pentru Comenzi).
     jur, Esc iese (tastele sunt și în panoul de info). Rotița, ca în Street View: înainte mărește
     (până la ~×4), înapoi micșorează la loc, iar de acolo încă puțin înapoi ridică lin camera
     deasupra locului unde e omul, în vederea obișnuită (nu unde era camera înainte de plimbare). Nu se trece prin rafturi, stâlpi, echipamente sau pereți. Cu o locație aleasă,
-    plimbarea pornește în culoar, în fața ei; clicul pe un raft alege locația și în plimbare. Pe
+    plimbarea pornește în culoar, în fața ei; clicul alege locația sau rândul și în plimbare. Pe
     tabletă, mersul are butoane pe ecran. După o blocare, plimbarea continuă de unde era. Cu stratul
     „Hala” pornit, în plimbare hala e închisă (`hall/shell.js`): pereți din panouri pe soclu de
     beton, cu golurile ușilor de la rampe, acoperișul peste ferme și lămpi atârnate cam la 6 m una
@@ -670,7 +671,8 @@ pentru Comenzi).
   roșii). Pe paletizare și la sol, marfa stă pe paleți EUR (`PALLET` din `layout.js`: 0,8 × 1,2 m,
   cu scândurile, traversele, calupurile și tălpile), câte unul la 0,9 m din lățimea coloanei, ca
   la capacitatea locației. Piesele statice sunt unite, iar stocul e desenat cu instanțe: câteva apeluri de desenare
-  pe raft, oricâte locații ar fi. Un clic alege locația (`onSelect`). După scenă vin efectele pe
+  pe raft, oricâte locații ar fi. Un clic alege locația sau, pe plăcuța de sus a unui rând, rândul
+  (`onSelect`; `select` o scoate în evidență, `selectRack` aduce rândul în față). După scenă vin efectele pe
   tot ecranul (`render/effects.js`): ocluzia ambientală, din adâncimea scenei deja desenate, și
   contururile CAD (`render/edges.js`), calculate pe placa video din normalele și adâncimea a ce e
   opac (cât de tare e conturul o spune materialul, `userData.edges`: hala are linii mai șterse), apoi

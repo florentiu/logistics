@@ -27,7 +27,7 @@ const view = createWarehouseView(document.getElementById("scene"), {
       info.textContent = `Locația ${hit.code} (rândul ${hit.slot.row}, coloana ${hit.slot.column}, nivelul ${hit.slot.level}): ${state}`;
       return;
     }
-    info.textContent = `${hit.type}${hit.code ? ` ${hit.code}` : ""}${hit.id ? ` (${hit.id})` : ""}`;
+    info.textContent = hit.type === "rack" ? `Rândul ${hit.row}` : `${hit.type}${hit.code ? ` ${hit.code}` : ""}${hit.id ? ` (${hit.id})` : ""}`;
   },
 });
 view.setLayout(layout);

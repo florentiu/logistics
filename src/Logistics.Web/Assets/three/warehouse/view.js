@@ -17,7 +17,7 @@ import { createWalk } from "./navigation/walk.js";
 import { createWalkLabels } from "./navigation/walk-labels.js";
 import { createPointers, pointerSpots } from "./stock/pointers.js";
 import { createFly } from "./navigation/fly.js";
-import { createGoodsHighlight } from "./stock/highlight.js";
+import { createGoodsHighlight, goodsOnRay } from "./stock/highlight.js";
 import { createGhosts } from "./stock/ghosts.js";
 import { createEffects } from "./render/effects.js";
 import { createEnvironment } from "./render/environment.js";
@@ -25,7 +25,9 @@ import { QUALITY, deviceQuality } from "./render/quality.js";
 
 // Scena unui depozit, din configurația lui (layout.js): hala, zonele, rafturile, rampele și
 // echipamentele, cu stocul pe locații deasupra. Pagina îi dă documentul (setLayout), stocul
-// (setStock) și ascultă ce se alege cu un clic (onSelect: o locație, un echipament sau nimic).
+// (setStock) și ascultă ce se alege cu un clic (onSelect: o locație, un rând, din plăcuța lui de
+// sus, un echipament sau nimic). Locația aleasă e scoasă în evidență (select); rândul ales e adus
+// în față, cu celelalte rafturi aproape transparente (selectRack).
 // Implicit e un desen CAD; stratul „textures” (setLayers) îl face realist: fiecare piesă cu
 // suprafața ei (core/surfaces.js), reflexiile mediului în locul cerului și fără contururi. Fără
 // ceață: depozitul se vede întreg de oricât de departe.
@@ -34,6 +36,7 @@ import { QUALITY, deviceQuality } from "./render/quality.js";
 // view.setLayout(layout);
 // view.setStock({ occupied: [{ code: "A-01-1", color: 0x2563eb }], blocked: ["B-04-2"] });
 // view.select("A-01-1", { focus: true });
+// view.selectRack("rack-A");
 // page.cleanup(() => view.dispose());
 
 const _matrix = new THREE.Matrix4();
@@ -82,7 +85,8 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   let parts = null;
   let stockState = { occupied: [], blocked: [] };
   let filter = null;
-  let selected = null;
+  let selected = null; // codul locației alese
+  let chosenRack = null; // id-ul rândului ales (în față, celelalte aproape transparente)
   let fitted = false;
   const layers = { structure: true, labels: true, textures: false, heat: false };
   const tickers = new Set();
@@ -152,8 +156,8 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   function atEyeLevel(on) {
     eyeLevel = on;
     if (!on) walkLabels.clear();
-    // în plimbare rafturile sunt toate pline (ca în realitate); după ea, iar raftul ales în față
-    focusOn(on || !selected ? null : byCode.get(selected)?.rack);
+    // în plimbare rafturile sunt toate pline (ca în realitate); după ea, iar rândul ales în față
+    focusOn(on ? null : chosenRack);
     for (const group of parts?.racks.values() ?? []) {
       for (const sign of group.userData.labels?.children ?? []) {
         sign.userData.top ??= sign.position.y;
@@ -368,6 +372,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     buildTargets();
     renderStock();
     if (selected && !byCode.has(selected)) select(null);
+    selectRack(chosenRack); // altă configurație: rândul, dacă mai e, din nou în față
     placePointers();
 
     fitLights(bounds);
@@ -494,7 +499,6 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
       selection.visible = false;
       chosenGoods.hide();
       hoverOn(hovered ? byCode.get(hovered) : null);
-      focusOn(null);
       return;
     }
     // cu marfă: doar marfa ei, care pulsează; goală: conturul locației (unde ar sta marfa)
@@ -506,8 +510,13 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
       chosenGoods.hide();
     }
     hoverOn(hovered ? byCode.get(hovered) : null); // cea de sub mouse poate fi chiar ea, sau cea aleasă înainte
-    focusOn(slot.rack);
     if (focus) rig.focus(new THREE.Vector3(slot.x, slot.y + 0.4, slot.z));
+  }
+
+  /** Rândul ales (id), în față: celelalte rafturi, cu marfa lor, aproape transparente; null = niciunul. */
+  function selectRack(id) {
+    chosenRack = id && parts?.racks.has(id) ? id : null;
+    focusOn(chosenRack);
   }
 
   /** Unghiul camerei: overview, top, racks, dock (lin, sau pe loc cu instant). */
@@ -553,15 +562,25 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     const rect = renderer.domElement.getBoundingClientRect();
     ndc.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
-    const objects = [targets, ...[...parts.equipment.values()].map((e) => e.group), ...[...parts.docks.values()].flatMap((d) => (d.truck ? [d.truck.group] : []))];
-    for (const hit of raycaster.intersectObjects(objects, true)) {
-      if (hit.object.isLine || hit.object.isLineSegments) continue;
+    // plăcuțele rândurilor (alegerea rândului) doar cât se văd: raza nu se uită la ce e ascuns
+    const signs = layers.labels ? [...parts.racks.values()].map((group) => group.userData.labels) : [];
+    const objects = [targets, ...signs, ...[...parts.equipment.values()].map((e) => e.group), ...[...parts.docks.values()].flatMap((d) => (d.truck ? [d.truck.group] : []))];
+    const hits = raycaster.intersectObjects(objects, true).filter((hit) => !hit.object.isLine && !hit.object.isLineSegments);
+    const owner = (object) => {
+      while (object && !object.userData.entity) object = object.parent;
+      return object;
+    };
+    // locațiile sunt volume nevăzute: una din fața plăcuței unui rând o acoperă doar cu marfa ei,
+    // altfel prin ea se vede plăcuța, iar clicul e al ei
+    const sign = hits.find((hit) => owner(hit.object)?.userData.entity.type === "rack");
+    for (const hit of hits) {
       if (hit.object === targets && hit.instanceId !== undefined) {
         const slot = slots[hit.instanceId];
+        const goods = fills.has(slot.code) ? goodsOnRay(slot, fills.get(slot.code), raycaster.ray) : null;
+        if (sign && (goods === null || goods > sign.distance)) continue;
         return { type: "location", code: slot.code, slot };
       }
-      let object = hit.object;
-      while (object && !object.userData.entity) object = object.parent;
+      const object = owner(hit.object);
       if (object) return { ...object.userData.entity, object };
     }
     return null;
@@ -572,7 +591,9 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   const onUp = (event) => {
     if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > 5) return; // a rotit camera
     const hit = hitAt(event);
+    // pe o locație: doar ea; pe plăcuța unui rând: tot rândul, în față
     select(hit?.type === "location" ? hit.code : null);
+    selectRack(hit?.type === "rack" ? hit.id : null);
     onSelect?.(hit);
   };
   let pending = null;
@@ -610,6 +631,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     showHeat,
     setLayers,
     select,
+    selectRack,
     setPerspective,
     showTruck,
     /**

@@ -9,12 +9,14 @@ import { visit } from "../navigator.js";
 
 // Locațiile în 3D (Views/Warehouse/Locations.cshtml, cu ?view=3d): depozitul desenat după
 // configurația lui (Warehouse/LocationsScene), cu stocul pe locații și rezultatele căutării scoase
-// în evidență. Alături: locația aleasă (unde e, ce e în ea, blocarea, din aceeași fereastră ca harta)
-// sau, fără una aleasă, depozitul pe scurt (ocuparea, clasele de marfă, ce s-a găsit). Cu ?pick=,
+// în evidență. Alături: locația aleasă (unde e, ce e în ea, blocarea, din aceeași fereastră ca harta),
+// rândul ales din plăcuța lui de sus (felul, câte locații, ocuparea; în față, cu celelalte rafturi
+// aproape transparente) sau, fără nimic ales, depozitul pe scurt (ocuparea, clasele de marfă, ce
+// s-a găsit). Cu ?pick=,
 // simularea culegerii unei liste (app/pick-simulation.js) ține locul depozitului în panou.
 // După o blocare pagina vine din nou de pe server: camera, straturile și locația aleasă rămân.
 
-let remembered = null; // { camera, selected, layers }, între încărcările paginii
+let remembered = null; // { camera, selected, rack, layers, walk }, între încărcările paginii
 
 const phone = () => window.matchMedia("(max-width: 767.98px)").matches;
 
@@ -41,13 +43,18 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
   const matches = scene.matches ?? null;
   const layers = { structure: true, labels: true, textures: false, heat: false, activity: false, ...remembered?.layers };
   const activity = scene.activity ?? {};
-  let selected = null;
+  let selected = null; // codul locației alese
+  let chosenRack = null; // id-ul rândului ales
 
   const entry = (code) => scene.locations[code] ?? { blocked: null, class: null, stock: [] };
 
   let view;
   try {
-    view = createWarehouseView(els.viewport, { onSelect: (hit) => choose(hit?.type === "location" ? hit.code : null), keyboard: true });
+    view = createWarehouseView(els.viewport, {
+      // pe o locație: doar ea; pe plăcuța de sus a unui rând: tot rândul
+      onSelect: (hit) => (hit?.type === "rack" ? chooseRack(hit.id) : choose(hit?.type === "location" ? hit.code : null)),
+      keyboard: true,
+    });
   } catch {
     els.sceneMessage.textContent = "Vederea 3D are nevoie de WebGL, pe care browserul nu-l are. Folosește harta rafturilor.";
     return;
@@ -56,7 +63,7 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
     // plimbarea continuă de unde era (pagina se ia din nou după o blocare); camera, cea de dinainte
     const walk = view.walkState();
     if (view.walking) view.walk(false);
-    remembered = { camera: view.cameraState(), selected, layers: { ...layers }, walk };
+    remembered = { camera: view.cameraState(), selected, rack: chosenRack, layers: { ...layers }, walk };
     simulation?.dispose();
     view.dispose();
   });
@@ -158,10 +165,19 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
 
   // ---------- panoul ----------
 
+  /** Câte locații sunt, câte ocupate, libere, blocate, dintre codurile date. */
+  function figures(codes) {
+    const full = occupied.filter(({ code }) => codes.has(code)).length;
+    const locked = blocked.filter((code) => codes.has(code)).length;
+    return html`<dl class="locations-figures">
+      <div><dt>Locații</dt><dd>${codes.size}</dd></div>
+      <div><dt>Ocupate</dt><dd>${full}</dd></div>
+      <div><dt>Libere</dt><dd>${codes.size - full - locked}</dd></div>
+      <div><dt>Blocate</dt><dd>${locked}</dd></div>
+    </dl>`;
+  }
+
   function summary() {
-    const total = slots.size;
-    const full = occupied.filter(({ code }) => slots.has(code)).length;
-    const locked = blocked.filter((code) => slots.has(code)).length;
     const byClass = new Map();
     for (const { code } of occupied) {
       const id = scene.locations[code].class ?? "";
@@ -184,12 +200,7 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
 
     return html`
       ${found}
-      <dl class="locations-figures">
-        <div><dt>Locații</dt><dd>${total}</dd></div>
-        <div><dt>Ocupate</dt><dd>${full}</dd></div>
-        <div><dt>Libere</dt><dd>${total - full - locked}</dd></div>
-        <div><dt>Blocate</dt><dd>${locked}</dd></div>
-      </dl>
+      ${figures(new Set(slots.keys()))}
       ${legend.length ? html`<ul class="locations-legend" role="list" aria-label="Clasele de marfă">${legend}</ul>` : ""}
       ${picksByRow.size ? html`<section class="locations-found">
           <h3>Cele mai folosite rânduri (${scene.activityDays} de zile)</h3>
@@ -205,7 +216,7 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
           <p class="locations-note">Traseul stivuitorului pentru o listă de cules: pe unde merge, în ce ordine și cât durează.</p>
           ${pickChooser(scene.picks)}
         </section>` : ""}
-      <p class="locations-hint">Alege o locație în desen: un clic pe raft.</p>`;
+      <p class="locations-hint">Alege o locație în desen: un clic pe ea; tot rândul, din plăcuța lui de sus.</p>`;
   }
 
   function location(code) {
@@ -227,17 +238,47 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
       </div>`;
   }
 
-  function render() {
-    els.inspectorTitle.textContent = selected ? `Raftul ${selected}` : simulation ? simulation.title : "Depozitul";
-    setHtml(els.inspector, selected ? location(selected) : simulation ? simulation.panel() : summary());
-    if (!selected) simulation?.attach(els.inspector);
+  /** Rândul ales: felul raftului, coloanele și nivelurile, clasa lui, ocuparea și culegerile. */
+  function rackPanel(rack) {
+    const own = classes.get(rack.storageClass);
+    const codes = new Set([...slots.values()].filter((slot) => slot.rack === rack.id).map((slot) => slot.code));
+    const floor = rack.type === "floor";
+    const picks = picksByRack.get(rack.id) ?? 0;
+    return html`
+      <p class="locations-where">${rackTypeOf(rack).label} · ${count(rack.bays.length, floor ? "loc" : "coloană", floor ? "locuri" : "coloane")}${floor ? "" : html` · ${count(rack.levels.length, "nivel", "niveluri")}`}</p>
+      ${own ? html`<p class="locations-class"><span class="locations-swatch" style="--swatch: ${own.color}" aria-hidden="true"></span>Rând pentru ${own.name}${own.mode === "exclusive" ? " (doar ea)" : ""}</p>` : ""}
+      ${figures(codes)}
+      ${picks ? html`<p class="locations-note">${count(picks, "culegere", "culegeri")} în ultimele ${scene.activityDays} de zile.</p>` : ""}
+      <div class="locations-actions">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="deselect">${simulation ? "Înapoi la traseu" : "Înapoi la depozit"}</button>
+      </div>`;
   }
 
+  function render() {
+    const rack = chosenRack ? layout.racks.find((item) => item.id === chosenRack) : null;
+    els.inspectorTitle.textContent = selected ? `Raftul ${selected}` : rack ? `Rândul ${rack.row}` : simulation ? simulation.title : "Depozitul";
+    setHtml(els.inspector, selected ? location(selected) : rack ? rackPanel(rack) : simulation ? simulation.panel() : summary());
+    if (!selected && !rack) simulation?.attach(els.inspector);
+  }
+
+  /** O locație (codul) sau nimic: doar ea, scoasă în evidență; niciun rând în față. */
   function choose(code, { focus = false } = {}) {
     selected = code && slots.has(code) ? code : null;
+    chosenRack = null;
+    view.selectRack(null);
     view.select(selected, { focus });
     render();
     if (selected && phone()) els.inspector.scrollIntoView({ block: "nearest" });
+  }
+
+  /** Un rând (id): în față, cu datele lui în panou; nicio locație aleasă. */
+  function chooseRack(id) {
+    chosenRack = layout.racks.some((rack) => rack.id === id) ? id : null;
+    selected = null;
+    view.select(null);
+    view.selectRack(chosenRack);
+    render();
+    if (chosenRack && phone()) els.inspector.scrollIntoView({ block: "nearest" });
   }
 
   root.addEventListener("click", delegate({
@@ -283,6 +324,7 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
   // după o căutare cu un singur rezultat, direct la el (camera rămâne doar dacă e aceeași locație,
   // adică pagina a venit din nou după o blocare); altfel locația aleasă înainte
   if (matches?.length === 1) choose(matches[0], { focus: restore?.selected !== matches[0] });
+  else if (restore?.rack) chooseRack(restore.rack);
   else choose(restore?.selected ?? null);
   if (restore?.walk) walking(true, restore.walk);
 }

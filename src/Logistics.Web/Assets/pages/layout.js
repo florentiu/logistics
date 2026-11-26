@@ -232,7 +232,9 @@ export function mount(root, page) {
         scene = createWarehouseView(els.scene, {
           grid: true, // aici se așază rafturile și zonele: caroiajul ajută la măsurat
           onSelect(hit) {
-            const rack = hit?.type === "location" ? history.present.racks.find((r) => r.id === hit.slot.rack) : null;
+            // aici se editează raftul: un clic oriunde pe el (o locație sau plăcuța lui) îl alege
+            const id = hit?.type === "rack" ? hit.id : hit?.type === "location" ? hit.slot.rack : null;
+            const rack = id ? history.present.racks.find((r) => r.id === id) : null;
             selection = rack ? new Set([rack.id]) : new Set();
             render();
           },
@@ -261,7 +263,8 @@ export function mount(root, page) {
       drawnLayout = layout;
     }
     const rack = layout.racks.find((item) => selection.has(item.id));
-    scene.select(rack ? `${rack.row}-01-1` : null);
+    scene.select(null);
+    scene.selectRack(rack?.id ?? null);
   }
 
   let sceneTimer = null;
