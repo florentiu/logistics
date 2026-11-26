@@ -1,15 +1,16 @@
-# La fiecare push (pe orice branch) și la fiecare pull request:
+# Doar la push pe main: pe celelalte ramuri și în pull request-uri nu rulează nimic, ca să nu
+# consume minute de Actions; acolo verificarea se face local (README, „Teste”).
 #  - aplicația .NET: compilarea cu analizoarele (avertismentele sunt erori) și toate testele,
 #    pe PostgreSQL 17
 #  - interfața: build-ul Vite
-# Pe main, dacă au trecut amândouă: deploy în producție (jobul deploy, la sfârșit).
+# Dacă au trecut amândouă: deploy în producție (jobul deploy, la sfârșit).
 name: CI
 
 on:
   push:
-  pull_request:
+    branches: [main]
 
-# un push nou pe același branch oprește verificarea veche
+# un push nou pe main oprește verificarea veche
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true

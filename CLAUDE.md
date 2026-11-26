@@ -28,7 +28,8 @@ mesajele din interfață și mesajele de commit sunt în română.
 4. Implementezi minimul corect, în stratul potrivit.
 5. Verifici: toate testele (.NET și `npm test`), build fără avertismente, iar pentru interfață, capturi.
 6. Recitești diff-ul ca un reviewer: responsabilități, nume, cod mort, comentarii care spun „de ce”.
-7. Commit mic, pe o ramură, cu „de ce” în mesaj; CI verde; în `main` numai la cerere.
+7. Commit mic, pe o ramură, cu „de ce” în mesaj; în `main` numai la cerere, iar acolo CI verde (CI
+   rulează doar pe `main`, ca să nu consume minute: pe ramură verificarea e cea locală, de la pasul 5).
 
 ## Gata înseamnă
 

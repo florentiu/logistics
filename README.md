@@ -967,7 +967,8 @@ npm test              # interfața: configurația depozitului în browser (tests
 ```
 
 - **CI** (`.github/workflows/ci.yml`) compilează aplicația și interfața și rulează testele .NET
-  pe PostgreSQL 17 și testele interfeței (`npm test`) la fiecare push și pull request.
+  pe PostgreSQL 17 și testele interfeței (`npm test`) doar la push pe `main`, apoi face deploy-ul.
+  Pe celelalte ramuri și în pull request-uri nu rulează: comenzile de mai sus se rulează local.
 - `tests/js`: ce face interfața fără browser (Node, `node --test`): locațiile din configurație,
   regulile ei (aceleași mesaje ca în server, pe aceleași cazuri ca testele C#, plus depozitul demo
   din `tests/Support/fixtures/warehouse-layout.json`) și schimbările din editor.
