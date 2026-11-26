@@ -32,6 +32,8 @@ import { createEffects } from "./render/effects.js";
 // page.cleanup(() => view.dispose());
 
 const _matrix = new THREE.Matrix4();
+const _size = new THREE.Vector3();
+const _color = new THREE.Color();
 const _up = new THREE.Vector3(0, 1, 0);
 
 /** Un contur de cutie (selecția, hover), desenat peste tot (fără test de adâncime). */
@@ -403,25 +405,29 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     renderStock();
   }
 
-  /** Harta de căldură pe rânduri: o valoare 0…1 pe raft (id), de la albastru (rece) la roșu. */
+  /**
+   * Harta de căldură pe rânduri: o valoare 0…1 pe raft (id), de la albastru (rece) la roșu. Un singur
+   * obiect (instanțe), cu culoarea fiecărui raft: un apel de desenare, oricâte rafturi ar fi.
+   */
   function setHeat(values) {
     buildHeat();
-    if (!values) return;
-    for (const rack of layout.racks) {
-      const value = values.get(rack.id);
-      if (value === undefined) continue;
-      const heat = THREE.MathUtils.clamp(value, 0, 1);
-      const color = new THREE.Color().setHSL((1 - heat) * 0.55, 0.85, 0.5);
-      const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.22 + heat * 0.24, depthWrite: false });
-      const box = owned(new THREE.Mesh(
-        new THREE.BoxGeometry(rackLength(rack) * MM + 0.15, rack.height * MM + 0.08, rack.depth * MM + 0.14),
-        material,
-      ));
+    const racks = values ? layout.racks.filter((rack) => values.has(rack.id)) : [];
+    if (racks.length === 0) return;
+    const boxes = owned(new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.34, depthWrite: false }),
+      racks.length,
+    ));
+    racks.forEach((rack, i) => {
       const frame = rackFrame(rack);
-      box.position.set(frame.x, (rack.height * MM) / 2, frame.z);
-      box.rotation.y = frame.angle;
-      parts.heat.add(box);
-    }
+      const height = rack.height * MM;
+      _size.set(rackLength(rack) * MM + 0.15, height + 0.08, rack.depth * MM + 0.14);
+      boxes.setMatrixAt(i, _matrix.makeRotationY(frame.angle).scale(_size).setPosition(frame.x, height / 2, frame.z));
+      const heat = THREE.MathUtils.clamp(values.get(rack.id), 0, 1);
+      boxes.setColorAt(i, _color.setHSL((1 - heat) * 0.55, 0.85, 0.5));
+    });
+    boxes.computeBoundingSphere();
+    parts.heat.add(boxes);
   }
 
   /**

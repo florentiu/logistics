@@ -66,8 +66,9 @@ const _clearColor = new THREE.Color();
 
 /**
  * Normalele și adâncimea a ce e opac, în target: scena desenată încă o dată, fiecare piesă cu
- * materialul de normale al tăriei ei de contur; fără linii, fără ce e transparent, fără fundal și
- * fără să refacă umbrele.
+ * materialul de normale al tăriei ei de contur; fără linii, fără ce e transparent, fără ce se mișcă
+ * pe placa video (userData.edges = false: normalele de aici n-ar ști unde e), fără fundal și fără să
+ * refacă umbrele.
  */
 function renderNormals(renderer, scene, camera, target, normalsFor) {
   const swapped = [];
@@ -75,7 +76,7 @@ function renderNormals(renderer, scene, camera, target, normalsFor) {
     if (!(object.isMesh || object.isLine || object.isPoints)) return;
     const materials = [object.material].flat();
     if (!materials.every((m) => m.visible)) return; // nu se desenează oricum (țintele pentru clic)
-    if (!object.isMesh || materials.some((m) => m.transparent)) {
+    if (!object.isMesh || object.userData.edges === false || materials.some((m) => m.transparent)) {
       object.visible = false;
       swapped.push([object, null]);
       return;

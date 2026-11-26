@@ -5,7 +5,9 @@ import { MM } from "../../../warehouse/layout.js";
 
 // Săgețile roșii care arată unde e ce s-a căutat: câte una deasupra fiecărei coloane de raft cu o
 // locație găsită, cu vârful în jos, plutind: urcă și coboară încet. De departe se fac mai mari (ca
-// să se vadă și din ansamblu), dar nu trec de acoperiș. Toate sunt o singură plasă (instanțe).
+// să se vadă și din ansamblu), dar nu trec de acoperiș. Toate sunt o singură plasă (instanțe), iar
+// mișcarea o face placa video: procesorul pune locurile o dată (set) și trimite pe cadru doar
+// timpul și locul camerei (update).
 
 const MAX = 240; // câte săgeți, cel mult
 const PERIOD = 2.6; // s: o urcare și o coborâre
@@ -22,20 +24,6 @@ export function arrowGeometry() {
   shaft.dispose();
   arrow.computeVertexNormals();
   return arrow;
-}
-
-/**
- * Cât de mare e săgeata de la distanța dată (m) a camerei, ca să nu treacă de `room` metri deasupra
- * locului ei (până la acoperiș).
- */
-export function pointerScale(distance, room = Infinity) {
-  const wanted = THREE.MathUtils.clamp(distance / 22, 1, 3);
-  return Math.max(0.5, Math.min(wanted, room / (GAP + LIFT + LENGTH)));
-}
-
-/** Înălțimea vârfului peste locul săgeții (m), la momentul t (s); faza o decalează puțin pe fiecare. */
-export function pointerLift(t, scale = 1, phase = 0) {
-  return (GAP + LIFT * (0.5 + 0.5 * Math.sin((t / PERIOD + phase) * Math.PI * 2))) * scale;
 }
 
 /**
@@ -57,48 +45,75 @@ export function pointerSpots(layout, byCode, codes) {
   return [...columns.values()];
 }
 
+/**
+ * Mărimea și plutirea, pe placa video (în locul lui begin_vertex din three.js). Săgeata stă la locul
+ * ei (instanceMatrix); de departe e mai mare (cel mult de 3 ori), dar încape sub acoperiș (room), și
+ * urcă și coboară, fiecare cu faza ei.
+ */
+const glsl = (n) => n.toFixed(4); // un număr GLSL cu zecimale, și când e întreg
+const FLOAT = /* glsl */ `
+  vec3 spot = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  float wanted = clamp(distance(viewer, spot) / 22.0, 1.0, 3.0);
+  float scale = max(0.5, min(wanted, room / ${glsl(GAP + LIFT + LENGTH)}));
+  float wave = 0.5 + 0.5 * sin((time / ${glsl(PERIOD)} + float(gl_InstanceID) * 0.11) * 6.2831853);
+  vec3 transformed = position * scale + vec3(0.0, (${glsl(GAP)} + ${glsl(LIFT)} * wave) * scale, 0.0);
+`;
+
+/** Pune plutirea într-un material (al săgeților sau al umbrei lor), cu uniformele comune. */
+function floating(material, uniforms) {
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float time;\nuniform vec3 viewer;\nattribute float room;")
+      .replace("#include <begin_vertex>", FLOAT);
+  };
+  return material;
+}
+
 export function createPointers() {
   const geometry = arrowGeometry();
-  const material = new THREE.MeshStandardMaterial({ color: COLORS.red, emissive: COLORS.red, emissiveIntensity: 0.4, roughness: 0.4, metalness: 0.05 });
+  const rooms = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1);
+  geometry.setAttribute("room", rooms);
+  // viewer: camera care privește (nu cea a umbrei, care desenează și ea săgețile)
+  const uniforms = { time: { value: 0 }, viewer: { value: new THREE.Vector3() } };
+  const material = floating(new THREE.MeshStandardMaterial({ color: COLORS.red, emissive: COLORS.red, emissiveIntensity: 0.4, roughness: 0.4, metalness: 0.05 }), uniforms);
   const mesh = new THREE.InstancedMesh(geometry, material, MAX);
+  mesh.customDepthMaterial = floating(new THREE.MeshDepthMaterial(), uniforms);
   mesh.name = "pointers";
   mesh.count = 0;
   mesh.visible = false;
   mesh.castShadow = true; // umbra care urcă și coboară pe raft arată și ea locul
-  mesh.frustumCulled = false; // se mișcă: limitele s-ar schimba la fiecare cadru
-  let spots = [];
-  let time = 0;
-  const matrix = new THREE.Matrix4();
-  const at = new THREE.Vector3();
-  const size = new THREE.Vector3();
-  const still = new THREE.Quaternion();
+  mesh.frustumCulled = false; // se mișcă pe placa video: limitele de aici nu știu de asta
+  mesh.userData.edges = false; // nici conturul (render/edges.js) nu știe unde e: fără contur
+  const place = new THREE.Matrix4();
 
   return {
     mesh,
     /** Unde stau săgețile: [{ x, y, z, room }] (m; y = deasupra raftului, room = cât loc e până la acoperiș). */
     set(points) {
-      spots = points.slice(0, MAX);
+      const spots = points.slice(0, MAX);
+      spots.forEach((spot, i) => {
+        mesh.setMatrixAt(i, place.makeTranslation(spot.x, spot.y, spot.z));
+        rooms.setX(i, spot.room);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      rooms.needsUpdate = true;
       mesh.count = spots.length;
       mesh.visible = spots.length > 0;
     },
     get count() {
-      return spots.length;
+      return mesh.count;
     },
-    /** La fiecare cadru: urcă și coboară, cât de mari după depărtarea camerei. */
+    /** La fiecare cadru: doar timpul și locul camerei; restul îl face placa video. */
     update(dt, camera) {
-      if (!spots.length) return;
-      time += dt;
-      spots.forEach((spot, i) => {
-        const scale = pointerScale(camera.position.distanceTo(at.set(spot.x, spot.y, spot.z)), spot.room);
-        at.set(spot.x, spot.y + pointerLift(time, scale, i * 0.11), spot.z);
-        mesh.setMatrixAt(i, matrix.compose(at, still, size.setScalar(scale)));
-      });
-      mesh.instanceMatrix.needsUpdate = true;
+      uniforms.time.value += dt;
+      uniforms.viewer.value.copy(camera.position);
     },
     dispose() {
       mesh.removeFromParent();
       geometry.dispose();
       material.dispose();
+      mesh.customDepthMaterial.dispose();
       mesh.dispose();
     },
   };

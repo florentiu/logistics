@@ -497,7 +497,8 @@ pentru Comenzi).
     publicată (fără ea, cea de pornire), cu stocul pe locații (dunga în culoarea clasei mărfii) și
     locațiile blocate în roșu. Căutarea lasă pline doar locațiile găsite și pune deasupra fiecărei
     coloane de raft cu ce s-a găsit o **săgeată roșie** care plutește (urcă și coboară încet, cu
-    umbra ei pe raft; de departe e mai mare, dar nu trece de acoperiș; `pointers.js`); cu o
+    umbra ei pe raft; de departe e mai mare, dar nu trece de acoperiș; mișcarea o face placa video,
+    `pointers.js`); cu o
     singură locație găsită, camera merge la ea. Unghiuri (ansamblu, plan, rafturi, rampe) și straturi (hala, etichetele, ocuparea
     pe rânduri, activitatea: culegerile din ultimele 30 de zile pe rânduri, cu cele mai folosite
     rânduri în panou). Sub mouse, o locație goală își arată conturul (unde ar sta marfa), iar una
@@ -674,7 +675,9 @@ pentru Comenzi).
   contururile CAD (`render/edges.js`), calculate pe placa video din normalele și adâncimea a ce e
   opac (cât de tare e conturul o spune materialul, `userData.edges`: hala are linii mai șterse), apoi
   tone mapping-ul, pe toată imaginea; fundalul are în `palette.js` culoarea care iese pe ecran exact
-  `#f1f5f9` (o verifică testele). Pagina de probă:
+  `#f1f5f9` (o verifică testele). Tot pe placa video: caroiajul terenului (`hall/floor.js`, din
+  coordonatele lumii, estompat în depărtare) și plutirea săgeților căutării; harta de căldură e un
+  singur obiect, cu culoarea fiecărui raft. Pagina de probă:
   `npm run dev`, apoi `http://localhost:5173/dev/depozit-3d.html` (nu intră în build; din adresă:
   `?view=dock`, `&heat=1`, `&q=C-`, `&click=x,y`; `?types=1`: un depozit mic cu toate felurile de raft;
   `?walk=C-03-2`: plimbarea, în fața locației; `&seed=7`: același stoc la fiecare încărcare, pentru

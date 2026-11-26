@@ -49,6 +49,65 @@ export function createConcreteFinish(anisotropy) {
   };
 }
 
+const GRID_VERTEX = /* glsl */ `
+  #include <fog_pars_vertex>
+  varying vec2 vGround;
+
+  void main() {
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vGround = world.xz;
+    vec4 mvPosition = viewMatrix * world;
+    gl_Position = projectionMatrix * mvPosition;
+    #include <fog_vertex>
+  }
+`;
+
+const GRID_FRAGMENT = /* glsl */ `
+  uniform float cell; // m: latura unei celule
+  uniform vec3 minor;
+  uniform vec3 major; // la fiecare 10 celule
+  varying vec2 vGround;
+  #include <fog_pars_fragment>
+
+  // 1 pe o linie a caroiajului (în celule), 0 de la un pixel încolo; unde celulele ies mai mici de
+  // câțiva pixeli (departe), liniile s-ar contopi în dungi, așa că se estompează
+  float lineAt(vec2 cells) {
+    vec2 pixel = fwidth(cells);
+    vec2 away = abs(fract(cells - 0.5) - 0.5) / pixel;
+    float line = 1.0 - min(min(away.x, away.y), 1.0);
+    return line * (1.0 - smoothstep(0.12, 0.3, max(pixel.x, pixel.y)));
+  }
+
+  void main() {
+    vec2 cells = vGround / cell;
+    float thin = lineAt(cells);
+    float thick = lineAt(cells / 10.0);
+    gl_FragColor = vec4(mix(minor, major, thick), max(thin, thick));
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    #include <fog_fragment>
+  }
+`;
+
+/**
+ * Caroiajul terenului, desenat pe placa video din coordonatele lumii: linii netezite de un pixel,
+ * mai închise la fiecare 10 celule, estompate în depărtare și în ceață.
+ */
+function gridMaterial(cell) {
+  return new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+      cell: { value: cell },
+      minor: { value: new THREE.Color(COLORS.gridMinor) },
+      major: { value: new THREE.Color(COLORS.gridMajor) },
+    }]),
+    vertexShader: GRID_VERTEX,
+    fragmentShader: GRID_FRAGMENT,
+    transparent: true,
+    depthWrite: false,
+    fog: true,
+  });
+}
+
 /** Terenul: un plan care primește doar umbre și caroiajul, cât să cuprindă hala de câteva ori. */
 export function createGround(bounds) {
   const group = new THREE.Group();
@@ -62,8 +121,8 @@ export function createGround(bounds) {
   shadows.position.set(cx, 0, cz);
   shadows.receiveShadow = true;
 
-  const step = reach > 120 ? 5 : 1;
-  const grid = owned(new THREE.GridHelper(size, size / step, COLORS.gridMajor, COLORS.gridMinor));
+  const grid = owned(new THREE.Mesh(new THREE.PlaneGeometry(size, size), gridMaterial(reach > 120 ? 5 : 1)));
+  grid.rotation.x = -Math.PI / 2;
   grid.position.set(cx, 0.002, cz);
 
   group.add(shadows, grid);

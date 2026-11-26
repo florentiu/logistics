@@ -23,7 +23,7 @@ import { createStockLayer } from "../../src/Logistics.Web/Assets/three/warehouse
 import { SOFT_EDGES, createKit, release } from "../../src/Logistics.Web/Assets/three/warehouse/core/kit.js";
 import { BACKGROUND_LINEAR, COLORS, EXPOSURE, GLOW_WHITE } from "../../src/Logistics.Web/Assets/three/warehouse/core/palette.js";
 import { FORKLIFT, buildTimeline, floorGrid, planRoute, poseAt, stopTime } from "../../src/Logistics.Web/Assets/warehouse/route.js";
-import { arrowGeometry, pointerLift, pointerScale, pointerSpots } from "../../src/Logistics.Web/Assets/three/warehouse/stock/pointers.js";
+import { arrowGeometry, createPointers, pointerSpots } from "../../src/Logistics.Web/Assets/three/warehouse/stock/pointers.js";
 import { createFly, flySpeed } from "../../src/Logistics.Web/Assets/three/warehouse/navigation/fly.js";
 import { createGoodsHighlight, goodsBoxes } from "../../src/Logistics.Web/Assets/three/warehouse/stock/highlight.js";
 import { createGhosts } from "../../src/Logistics.Web/Assets/three/warehouse/stock/ghosts.js";
@@ -770,7 +770,7 @@ test("traseul în timp: pleacă de la expediere, ridică furcile la nivel, se î
   assert.ok(Math.hypot(end.x - route.start.x, end.z - route.start.z) < 1e-6, "înapoi la expediere");
 });
 
-test("săgețile căutării: una deasupra fiecărei coloane găsite, plutind, fără să treacă de acoperiș", () => {
+test("săgețile căutării: una deasupra fiecărei coloane găsite; plutirea o face placa video", () => {
   const layout = normalizeLayout(hall(rack("A", { height: 3_500 }), rack("B", { z: 5_000, rotation: 180, numbering: "forward" })));
   const { byCode } = layoutSlots(layout);
   // A-01-1 și A-01-2 sunt aceeași coloană: o săgeată; B-02-1 alta; X-99-9 nu e pe plan
@@ -787,14 +787,35 @@ test("săgețile căutării: una deasupra fiecărei coloane găsite, plutind, f�
   geometry.computeBoundingBox();
   assert.ok(Math.abs(geometry.boundingBox.min.y) < 1e-6 && Math.abs(geometry.boundingBox.max.y - 0.82) < 1e-6);
 
-  // urcă și coboară încet (o dată la 2,6 s), între 0,25 și 0,57 m peste raft
-  const heights = Array.from({ length: 27 }, (_, i) => pointerLift(i * 0.1));
-  assert.ok(Math.abs(Math.min(...heights) - 0.25) < 0.01 && Math.abs(Math.max(...heights) - 0.57) < 0.01);
-  assert.ok(Math.abs(pointerLift(0) - pointerLift(2.6)) < 1e-9);
-  // de aproape, mărimea ei; de departe, mai mare (cel mult de 3 ori), dar sub acoperiș
-  assert.equal(pointerScale(5), 1);
-  assert.equal(pointerScale(200), 3);
-  assert.ok(Math.abs(pointerScale(200, 2.74) - 2) < 1e-9);
+  // set() pune locurile o dată (și cât loc e până la acoperiș); mărimea și plutirea sunt în shader
+  const pointers = createPointers();
+  pointers.set(spots);
+  assert.equal(pointers.count, 2);
+  const place = new THREE.Matrix4();
+  pointers.mesh.getMatrixAt(1, place);
+  assert.ok(new THREE.Vector3().setFromMatrixPosition(place).distanceTo(spots[1]) < 1e-5); // float32, pe placa video
+  assert.equal(pointers.mesh.geometry.getAttribute("room").getX(0), Math.fround(spots[0].room));
+  const shaders = [pointers.mesh.material, pointers.mesh.customDepthMaterial].map((material) => {
+    const shader = { uniforms: {}, vertexShader: "#include <common>\nvoid main() {\n#include <begin_vertex>\n}" };
+    material.onBeforeCompile(shader);
+    return shader;
+  });
+  for (const shader of shaders) {
+    assert.match(shader.vertexShader, /attribute float room;/);
+    assert.match(shader.vertexShader, /vec3 transformed = position \* scale/);
+  }
+  assert.equal(shaders[0].uniforms.time, shaders[1].uniforms.time, "săgeata și umbra ei plutesc la fel");
+
+  // pe cadru, procesorul trimite doar timpul și locul camerei; săgețile nu le mai mută el
+  const moved = pointers.mesh.instanceMatrix.version;
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(1, 2, 3);
+  pointers.update(0.5, camera);
+  pointers.update(0.25, camera);
+  assert.equal(shaders[0].uniforms.time.value, 0.75);
+  assert.deepEqual(shaders[0].uniforms.viewer.value.toArray(), [1, 2, 3]);
+  assert.equal(pointers.mesh.instanceMatrix.version, moved);
+  pointers.dispose();
 });
 
 test("zborul peste depozit: WASD pe direcția camerei, la aceeași înălțime, în hală; Q/E rotesc, R/F apropie", () => {
