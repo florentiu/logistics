@@ -4,56 +4,43 @@ namespace Logistics.Infrastructure.Shipping;
 
 /// <summary>
 /// Urmărirea periodică a expedierilor, în aplicație: la fiecare 15 minute de la pornire, o rulare după
-/// alta (niciodată două deodată). Programul pornește odată cu aplicația; la oprire, rularea începută e
-/// anulată și așteptată. Intervalul se schimbă din <c>Logistics:Shipping:TrackEveryMinutes</c>;
+/// alta (niciodată două deodată). Intervalul se schimbă din <c>Logistics:Shipping:TrackEveryMinutes</c>;
 /// 0 o oprește (de exemplu pe o a doua instanță a aplicației).
 /// </summary>
-internal sealed partial class ShipmentTracking(IServiceScopeFactory scopes, IConfiguration configuration, TimeProvider clock, ILogger<ShipmentTracking> logger)
-    : IHostedService, IDisposable
+internal sealed partial class ShipmentTracking(IServiceScopeFactory scopes, IConfiguration configuration, TimeProvider clock, ILogger<ShipmentTracking> logger) : BackgroundService
 {
     public const string Setting = "Logistics:Shipping:TrackEveryMinutes";
 
-    private readonly CancellationTokenSource stopping = new();
     private PeriodicTimer? schedule;
-    private Task running = Task.CompletedTask;
 
-    public Task StartAsync(CancellationToken cancellationToken)
+    /// <summary>Programul pornește odată cu aplicația: primul interval se numără de la pornire.</summary>
+    public override Task StartAsync(CancellationToken cancellationToken)
     {
         var minutes = configuration.GetValue(Setting, 15);
         if (minutes > 0)
         {
             schedule = new PeriodicTimer(TimeSpan.FromMinutes(minutes), clock);
-            running = RunAsync(schedule, stopping.Token);
         }
 
-        return Task.CompletedTask;
+        return base.StartAsync(cancellationToken);
     }
 
-    public async Task StopAsync(CancellationToken cancellationToken)
-    {
-        await stopping.CancelAsync().ConfigureAwait(false);
-        // rularea începută primește anularea; o așteptăm cât lasă oprirea aplicației
-        await running.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-    }
-
-    public void Dispose()
+    public override void Dispose()
     {
         schedule?.Dispose();
-        stopping.Dispose();
+        base.Dispose();
     }
 
-    private async Task RunAsync(PeriodicTimer timer, CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        try
+        if (schedule is null)
         {
-            while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
-            {
-                await TrackAsync(stoppingToken).ConfigureAwait(false);
-            }
+            return;
         }
-        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+
+        while (await schedule.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
         {
-            // aplicația se oprește
+            await TrackAsync(stoppingToken).ConfigureAwait(false);
         }
     }
 
