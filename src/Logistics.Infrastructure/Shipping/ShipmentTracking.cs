@@ -3,43 +3,79 @@ using Logistics.Domain.Shipping;
 namespace Logistics.Infrastructure.Shipping;
 
 /// <summary>
-/// Urmărirea periodică a expedierilor, în aplicație: la fiecare 15 minute, o rulare după alta
-/// (niciodată două deodată). Intervalul se schimbă din <c>Logistics:Shipping:TrackEveryMinutes</c>;
+/// Urmărirea periodică a expedierilor, în aplicație: la fiecare 15 minute de la pornire, o rulare după
+/// alta (niciodată două deodată). Programul pornește odată cu aplicația; la oprire, rularea începută e
+/// anulată și așteptată. Intervalul se schimbă din <c>Logistics:Shipping:TrackEveryMinutes</c>;
 /// 0 o oprește (de exemplu pe o a doua instanță a aplicației).
 /// </summary>
-internal sealed partial class ShipmentTracking(IServiceScopeFactory scopes, IConfiguration configuration, TimeProvider clock, ILogger<ShipmentTracking> logger) : BackgroundService
+internal sealed partial class ShipmentTracking(IServiceScopeFactory scopes, IConfiguration configuration, TimeProvider clock, ILogger<ShipmentTracking> logger)
+    : IHostedService, IDisposable
 {
     public const string Setting = "Logistics:Shipping:TrackEveryMinutes";
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    private readonly CancellationTokenSource stopping = new();
+    private PeriodicTimer? schedule;
+    private Task running = Task.CompletedTask;
+
+    public Task StartAsync(CancellationToken cancellationToken)
     {
         var minutes = configuration.GetValue(Setting, 15);
-        if (minutes <= 0)
+        if (minutes > 0)
         {
-            return;
+            schedule = new PeriodicTimer(TimeSpan.FromMinutes(minutes), clock);
+            running = RunAsync(schedule, stopping.Token);
         }
 
-        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(minutes), clock);
-        while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
+        return Task.CompletedTask;
+    }
+
+    public async Task StopAsync(CancellationToken cancellationToken)
+    {
+        await stopping.CancelAsync().ConfigureAwait(false);
+        // rularea începută primește anularea; o așteptăm cât lasă oprirea aplicației
+        await running.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+    }
+
+    public void Dispose()
+    {
+        schedule?.Dispose();
+        stopping.Dispose();
+    }
+
+    private async Task RunAsync(PeriodicTimer timer, CancellationToken stoppingToken)
+    {
+        try
         {
-            try
+            while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
             {
-                await using var scope = scopes.CreateAsyncScope();
-                var outcome = await scope.ServiceProvider.GetRequiredService<ShipmentTracker>().TrackAsync(stoppingToken).ConfigureAwait(false);
-                switch (outcome.Result)
-                {
-                    case TrackingResult.Tracked:
-                        Tracked(logger, outcome.Message);
-                        break;
-                    case TrackingResult.CarrierUnavailable:
-                        CarrierUnavailable(logger, outcome.Message);
-                        break;
-                }
+                await TrackAsync(stoppingToken).ConfigureAwait(false);
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // aplicația se oprește
+        }
+    }
+
+    private async Task TrackAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var outcome = await scope.ServiceProvider.GetRequiredService<ShipmentTracker>().TrackAsync(stoppingToken).ConfigureAwait(false);
+            switch (outcome.Result)
             {
-                Failed(logger, exception);
+                case TrackingResult.Tracked:
+                    Tracked(logger, outcome.Message);
+                    break;
+                case TrackingResult.CarrierUnavailable:
+                    CarrierUnavailable(logger, outcome.Message);
+                    break;
             }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            Failed(logger, exception);
         }
     }
 
