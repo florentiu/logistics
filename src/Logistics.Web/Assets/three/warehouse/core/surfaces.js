@@ -7,7 +7,8 @@ import { SurfaceMaterial } from "./surface-material.js";
 // (beton, vopsea în câmp electrostatic, panou sandwich, carton, lemn de palet, tablă striată…), cu
 // hărțile ei și cum arată. Fără strat, piesele rămân desenul CAD (culorile din palette.js).
 //
-// Hărțile sunt fotografii CC0 (ambientCG, Poly Haven) din textures/, pregătite pentru scenă: culoarea
+// Hărțile sunt fotografii CC0 (ambientCG, Poly Haven) din textures/, pregătite pentru scenă de
+// scripts/textures/build.py (rețeta fiecăreia e acolo; tot de acolo se refac): culoarea
 // calibrată la albedo-ul materialului real (betonul unei hale e gri mediu, nu închis cum iese din
 // scanare), micșorate cât se repetă fără margini (1024 px podeaua, 512 px restul) și cu rugozitatea,
 // ocluzia și metalul într-o singură imagine („orm”: R = ocluzia, G = rugozitatea, B = metalul, cum le

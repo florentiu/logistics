@@ -693,6 +693,9 @@ pentru Comenzi).
   așchii presate, tablă striată, cauciuc, plastic), din fotografii CC0 de pe
   ambientCG și Poly Haven (`three/warehouse/textures/`, sursa fiecăreia e în catalog), calibrate la
   albedo-ul și rugozitatea materialului real; se descarcă la prima pornire a stratului (1,4 MB).
+  Hărțile se refac din surse cu `python3 scripts/textures/build.py` (numpy și Pillow, din
+  `scripts/textures/requirements.txt`; `--check` le reface în altă parte și le compară cu cele din
+  repo).
   Textura se așază în metri, pe placa video (`core/surface-material.js`), și pe piesele unite și pe
   instanțe; fiecare cutie și fiecare palet ia altă porțiune a ei. Cu stratul pornit, contururile CAD
   se opresc, iar reflexiile și lumina difuză vin dintr-un mediu generat de three.js
