@@ -3,8 +3,8 @@ using System.Collections.Frozen;
 namespace Logistics.Domain.History;
 
 /// <summary>
-/// Ce s-a făcut: acțiunile din plan, de pe foi, din expedieri, din sosiri și din depozit
-/// (culegere, încărcare, configurația), care rămân în istoric.
+/// Ce s-a făcut: acțiunile din plan, de pe foi, din expedieri, din sosiri, din depozit
+/// (culegere, încărcare, configurația) și din urmărirea containerelor, care rămân în istoric.
 /// </summary>
 public enum HistoryAction
 {
@@ -38,6 +38,9 @@ public enum HistoryAction
     CountCancelled,
     ProductUpdated,
     ProductsImported,
+    ContainerAdded,
+    ContainerStopped,
+    ContainerSourcesChanged,
 }
 
 public static class HistoryActionExtensions
@@ -76,6 +79,9 @@ public static class HistoryActionExtensions
             [HistoryAction.CountCancelled] = ("count.cancelled", "Inventar anulat"),
             [HistoryAction.ProductUpdated] = ("product.updated", "Fișa produsului"),
             [HistoryAction.ProductsImported] = ("product.imported", "Fișe de produs importate"),
+            [HistoryAction.ContainerAdded] = ("container.added", "Container urmărit"),
+            [HistoryAction.ContainerStopped] = ("container.stopped", "Urmărire oprită"),
+            [HistoryAction.ContainerSourcesChanged] = ("container.sources", "Surse containere"),
         }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<string, HistoryAction> ByValue =

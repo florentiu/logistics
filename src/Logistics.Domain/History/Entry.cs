@@ -49,6 +49,9 @@ public sealed partial record Entry(DateTimeOffset At, Actor Actor, HistoryAction
         HistoryAction.ProductUpdated => $"{Text("name")}: {Text("summary")}",
         HistoryAction.ProductsImported => $"{Count("count", "fișă", "fișe")} · {Count("added", "produs nou", "produse noi")}",
         HistoryAction.LayoutPublished => $"{Count("locations", "locație", "locații")} · {Count("added", "nouă", "noi")}, {Count("removed", "scoasă", "scoase")}",
+        HistoryAction.ContainerAdded => "Container urmărit",
+        HistoryAction.ContainerStopped => "Nu se mai urmărește",
+        HistoryAction.ContainerSourcesChanged => List("sources") is { Count: > 0 } sources ? string.Join(", ", sources) : "Nicio sursă",
         _ => throw new ArgumentOutOfRangeException(nameof(Action), Action, null),
     };
 
