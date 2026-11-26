@@ -107,6 +107,175 @@ namespace Logistics.Infrastructure.Data.Migrations
                     b.ToTable("user_logins", (string)null);
                 });
 
+            modelBuilder.Entity("Logistics.Infrastructure.Containers.ContainerEventRow", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("Actual")
+                        .HasColumnType("boolean")
+                        .HasColumnName("actual");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<long>("ContainerId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("container_id");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("PortCode")
+                        .HasColumnType("text")
+                        .HasColumnName("port_code");
+
+                    b.Property<string>("PortName")
+                        .HasColumnType("text")
+                        .HasColumnName("port_name");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("VesselImo")
+                        .HasColumnType("text")
+                        .HasColumnName("vessel_imo");
+
+                    b.Property<string>("VesselName")
+                        .HasColumnType("text")
+                        .HasColumnName("vessel_name");
+
+                    b.Property<string>("Voyage")
+                        .HasColumnType("text")
+                        .HasColumnName("voyage");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContainerId", "Position");
+
+                    b.ToTable("container_events", (string)null);
+                });
+
+            modelBuilder.Entity("Logistics.Infrastructure.Containers.ContainerRow", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.Property<string>("AddedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("added_by");
+
+                    b.Property<DateTime?>("AskAgainAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ask_again_at");
+
+                    b.Property<DateTime?>("Ata")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ata");
+
+                    b.Property<DateTime?>("CheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("checked_at");
+
+                    b.Property<DateTime?>("DeliveredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("delivered_at");
+
+                    b.Property<string>("DestinationCode")
+                        .HasColumnType("text")
+                        .HasColumnName("destination_code");
+
+                    b.Property<string>("DestinationName")
+                        .HasColumnType("text")
+                        .HasColumnName("destination_name");
+
+                    b.Property<DateTime?>("Eta")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("eta");
+
+                    b.Property<string>("LastResult")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("last_result");
+
+                    b.Property<string>("LineCode")
+                        .HasColumnType("text")
+                        .HasColumnName("line_code");
+
+                    b.Property<string>("LineName")
+                        .HasColumnType("text")
+                        .HasColumnName("line_name");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("number");
+
+                    b.Property<string>("OriginCode")
+                        .HasColumnType("text")
+                        .HasColumnName("origin_code");
+
+                    b.Property<string>("OriginName")
+                        .HasColumnType("text")
+                        .HasColumnName("origin_name");
+
+                    b.Property<string>("Problem")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("problem");
+
+                    b.Property<string>("Source")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("source");
+
+                    b.Property<DateTime?>("SourceSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("source_since");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
+
+                    b.HasIndex("Source", "SourceSince");
+
+                    b.ToTable("containers", (string)null);
+                });
+
             modelBuilder.Entity("Logistics.Infrastructure.Data.LockRow", b =>
                 {
                     b.Property<string>("Name")
@@ -1454,6 +1623,15 @@ namespace Logistics.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Logistics.Infrastructure.Containers.ContainerEventRow", b =>
+                {
+                    b.HasOne("Logistics.Infrastructure.Containers.ContainerRow", null)
+                        .WithMany()
+                        .HasForeignKey("ContainerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Logistics.Infrastructure.Inbound.ArrivalLineRow", b =>

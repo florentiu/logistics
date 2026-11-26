@@ -27,7 +27,8 @@ internal sealed class TraqoSource(IHttpTransport http, ISecrets secrets, TimePro
 
     public static Uri DefaultUrl { get; } = new("https://traqocontainer.com/api/v1/");
 
-    private readonly Uri baseUrl = apiUrl ?? DefaultUrl;
+    // adresele relative (container/…) se pun după ultima bară
+    private readonly Uri baseUrl = apiUrl is null ? DefaultUrl : new Uri(apiUrl.ToString().TrimEnd('/') + "/");
 
     public string Key => SourceKey;
 

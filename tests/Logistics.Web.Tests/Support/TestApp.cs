@@ -1,5 +1,6 @@
 using Logistics.Infrastructure;
 using Logistics.Infrastructure.Accounts;
+using Logistics.Infrastructure.Containers;
 using Logistics.Infrastructure.Data;
 using Logistics.Infrastructure.Http;
 using Logistics.Infrastructure.Keys;
@@ -145,6 +146,7 @@ public sealed class TestApp(
         }
         // urmărirea periodică a expedierilor: oprită, dacă testul nu o cere
         builder.UseSetting(ShipmentTracking.Setting, trackEveryMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.UseSetting(ContainerTracking.Setting, "0"); // containerele se întreabă doar din test
         builder.ConfigureTestServices(services =>
         {
             services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock));

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using Logistics.Domain.Shared;
 using Logistics.Infrastructure.Accounts;
+using Logistics.Infrastructure.Containers;
 using Logistics.Infrastructure.Fleet;
 using Logistics.Infrastructure.History;
 using Logistics.Infrastructure.Inbound;
@@ -88,6 +89,10 @@ internal sealed class LogisticsDbContext(DbContextOptions<LogisticsDbContext> op
     public DbSet<ShipmentEventRow> ShipmentEvents => Set<ShipmentEventRow>();
 
     public DbSet<LoadRow> Loads => Set<LoadRow>();
+
+    public DbSet<ContainerRow> Containers => Set<ContainerRow>();
+
+    public DbSet<ContainerEventRow> ContainerEvents => Set<ContainerEventRow>();
 
     public DbSet<ArrivalRow> Arrivals => Set<ArrivalRow>();
 

@@ -1,3 +1,4 @@
+using Logistics.Domain.Containers;
 using Logistics.Domain.Fleet;
 using Logistics.Domain.History;
 using Logistics.Domain.Inbound;
@@ -17,6 +18,8 @@ using Logistics.Domain.Warehouse.Counts;
 using Logistics.Domain.Warehouse.Layout;
 using Logistics.Domain.Warehouse.Products;
 using Logistics.Infrastructure.Accounts;
+using Logistics.Infrastructure.Containers;
+using Logistics.Infrastructure.Containers.Traqo;
 using Logistics.Infrastructure.Data;
 using Logistics.Infrastructure.Fleet;
 using Logistics.Infrastructure.History;
@@ -100,11 +103,15 @@ public static class InfrastructureServices
             services.AddScoped<IShipmentSearch, ShipmentSearch>();
             services.AddScoped<IShipmentAlerts, ShipmentAlerts>();
             services.AddScoped<ILoadRepository, DbLoadRepository>();
+            services.AddScoped<IContainerRepository, DbContainerRepository>();
+            services.AddScoped<IContainerSettings, DbContainerSettings>();
 
             services.AddRouting();
             services.AddCarriers();
+            services.AddContainerSources();
             services.AddHealthChecks().AddDbContextCheck<LogisticsDbContext>(tags: [DatabaseReady]);
             services.AddHostedService<ShipmentTracking>(); // pornește doar cu aplicația, nu la o comandă
+            services.AddHostedService<ContainerTracking>();
 
             return services;
         }
@@ -149,6 +156,17 @@ public static class InfrastructureServices
                 },
             }));
         }
+
+        /// <summary>
+        /// Platformele de urmărire a containerelor (câte un adaptor <see cref="IContainerSource"/>);
+        /// una nouă = încă o înregistrare. Cheile lor sunt în secretele firmei (Containere → Surse).
+        /// </summary>
+        private void AddContainerSources() =>
+            services.AddScoped<IContainerSource>(provider => new TraqoSource(
+                provider.GetRequiredService<IHttpTransport>(),
+                provider.GetRequiredService<ISecrets>(),
+                provider.GetRequiredService<TimeProvider>(),
+                provider.GetRequiredService<IConfiguration>()[TraqoSource.UrlSetting] is { Length: > 0 } url ? new Uri(url) : null));
     }
 
     // citit abia când e nevoie de bază, ca testele să-l poată schimba

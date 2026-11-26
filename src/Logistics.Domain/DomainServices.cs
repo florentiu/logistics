@@ -1,3 +1,4 @@
+using Logistics.Domain.Containers;
 using Logistics.Domain.History;
 using Logistics.Domain.Inbound;
 using Logistics.Domain.Labels;
@@ -59,6 +60,10 @@ public static class DomainServices
             services.AddScoped<ShipmentTracker>();
 
             services.AddScoped<LoadingService>();
+
+            // containerele maritime: sursele (IContainerSource) vin din AddInfrastructure
+            services.AddScoped<ContainerSources>();
+            services.AddScoped<ContainerService>();
 
             return services;
         }

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Logistics.Domain.Containers;
 using Logistics.Domain.Geo;
 using Logistics.Domain.Inbound;
 using Logistics.Domain.Loading;
@@ -7,6 +8,7 @@ using Logistics.Domain.Planning.Routing;
 using Logistics.Domain.Settings;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
+using Logistics.Infrastructure.Containers;
 using Logistics.Infrastructure.Fleet;
 using Logistics.Infrastructure.Inbound;
 using Logistics.Infrastructure.Loading;
@@ -228,6 +230,41 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(["v1", "curier"], found.Keys);
         Assert.Equal(new Loaded(Day, "v1", "Mașina B 01 LOG", 4, 9, At("2026-11-18 17:30:00"), "Ana Test"), found["v1"]); // nu cea de a doua zi
         Assert.Equal(new Loaded(Day, "curier", "Curier", 2, 3, At("2026-11-18 17:45:00"), "Ana Test"), found["curier"]);
+    }
+
+    [Fact]
+    public async Task ContainersComeBackWithTheirEventsAndTheChosenSources()
+    {
+        var containers = new DbContainerRepository(database.Context);
+        var at = At("2026-11-18 17:00:00");
+        var added = await containers.SaveAsync(TrackedContainer.New(ContainerNumber.Parse("MRSU6859427"), "Ana Test", at));
+        var track = new ContainerTrack(
+            new ShippingLine("MAEU", "Maersk"),
+            new Port("INMUN", "Mundra"),
+            new Port("ROCND", "Constanța"),
+            At("2026-12-02 08:00:00"),
+            null,
+            [
+                new(At("2026-10-22 09:30:00"), ContainerEventKind.Loaded, true, new Port("INMUN", "Mundra"), new Vessel("ONE APUS", "9496631"), "612W", "Loaded on vessel"),
+                new(At("2026-10-20 06:45:00"), ContainerEventKind.GateIn, true, new Port("INMUN", "Mundra"), null, null, "Gate in full"),
+                new(At("2026-12-02 08:00:00"), ContainerEventKind.Arrived, false, new Port("ROCND", "Constanța"), new Vessel("CONTSHIP ART", null), "647N", "Vessel arrival"),
+            ]);
+        var answered = await containers.SaveAsync(added.Answered(SourceAnswer.Found(track, at.AddHours(12)), "traqo", at));
+        await containers.ReplaceEventsAsync(answered.Id!.Value, track.Events);
+        await containers.ReplaceEventsAsync(answered.Id.Value, track.Events); // a doua oară: înlocuite, nu adăugate
+
+        Assert.Equal(answered, await containers.FindAsync(ContainerNumber.Parse("MRSU6859427")));
+        Assert.Equal(track.Events.OrderBy(e => e.At), (await containers.EventsAsync([answered.Id.Value, 99]))[answered.Id.Value]); // în ordinea orelor
+        Assert.Equal(1, await containers.TakenSinceAsync("traqo", at));
+        Assert.Equal(0, await containers.TakenSinceAsync("traqo", at.AddMinutes(1)));
+        Assert.Empty(await containers.DueAsync(at.AddHours(11))); // sursa a cerut 12 ore
+        Assert.Equal([answered.Id], (await containers.DueAsync(at.AddHours(12))).Select(c => c.Id));
+        await Assert.ThrowsAsync<ConcurrentChangeException>(() => containers.SaveAsync(added with { Active = false })); // peste versiunea veche
+
+        var settings = new DbContainerSettings(database.Context);
+        Assert.Equal(ContainerSettings.None, await settings.LoadAsync());
+        await settings.SaveAsync(new ContainerSettings([new SourceChoice("traqo", 4), new SourceChoice("shipsgo", null)]));
+        Assert.Equal([new SourceChoice("traqo", 4), new SourceChoice("shipsgo", null)], (await settings.LoadAsync()).Sources);
     }
 
     private static DateTimeOffset At(string local) => RomanianClock.At(DateTime.Parse(local, CultureInfo.InvariantCulture));
