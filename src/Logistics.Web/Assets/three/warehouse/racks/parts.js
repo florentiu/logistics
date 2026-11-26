@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { bake } from "../core/kit.js";
+import { signBox } from "../core/text.js";
 import { MM, rackColumns, rackFrame, rackLength } from "../../../warehouse/layout.js";
 
 // Ce au în comun desenele rafturilor (pallet.js, shelf.js, floor.js, cantilever.js, din
@@ -28,7 +29,7 @@ export function rowSign(kit, rack, y, { gap = 0.06, width, z = 0 } = {}) {
   labels.userData.live = true;
   const L = rackLength(rack) * MM;
   const D = rack.depth * MM;
-  const sign = new THREE.Mesh(kit.box(0.06, 0.44, width ?? Math.max(0.3, D - 0.16)), kit.signMaterial(rack.row, { width: 160, height: 80 }));
+  const sign = signBox(kit, rack.row, [0.06, 0.44, width ?? Math.max(0.3, D - 0.16)], { background: "#0f172a", color: "#ffffff" });
   sign.position.set(firstEnd(rack) * (L / 2 + gap), y, z);
   labels.add(sign);
   return labels;

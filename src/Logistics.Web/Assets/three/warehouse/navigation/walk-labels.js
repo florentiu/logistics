@@ -1,10 +1,12 @@
 import * as THREE from "three";
+import { release } from "../core/kit.js";
+import { sceneText } from "../core/text.js";
 
 // Etichetele de plimbare: codul fiecărei locații din jurul omului (până la RADIUS metri), lipit pe
 // grinda ei, pe fața raftului, cu fața spre culoar, cum sunt etichetele adevărate de pe grinzi
 // (fixe: nu se întorc după om; din spatele raftului nu se văd). Se fac doar pentru locațiile
-// apropiate și se refolosesc: oricât de mare e depozitul, pe ecran sunt cel mult MAX, iar
-// texturile lor se eliberează când omul se îndepărtează.
+// apropiate și se refolosesc: oricât de mare e depozitul, pe ecran sunt cel mult MAX, iar ce nu
+// mai e aproape se eliberează. Rama e aceeași pentru toate; codul e text pe placa video (text.js).
 
 const RADIUS = 9; // m
 const MAX = 90;
@@ -12,7 +14,8 @@ const KEEP = 160; // câte plăcuțe rămân făcute (pentru întoarceri), peste
 const WIDTH = 0.34; // m
 const HEIGHT = 0.12;
 
-function labelTexture(code) {
+/** Rama etichetei: albă, cu chenar închis la culoare; una singură, pentru toate etichetele. */
+function frameTexture() {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
   canvas.height = 90;
@@ -22,17 +25,6 @@ function labelTexture(code) {
   ctx.strokeStyle = "#0f172a";
   ctx.lineWidth = 6;
   ctx.strokeRect(3, 3, 250, 84);
-  ctx.fillStyle = "#0f172a";
-  let size = 46;
-  ctx.font = `700 ${size}px "IBM Plex Mono", ui-monospace, monospace`;
-  const fit = 228 / Math.max(1, ctx.measureText(code).width);
-  if (fit < 1) {
-    size = Math.floor(size * fit);
-    ctx.font = `700 ${size}px "IBM Plex Mono", ui-monospace, monospace`;
-  }
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(code, 128, 47);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
@@ -69,29 +61,30 @@ export function createWalkLabels() {
   group.name = "walk-labels";
   const made = new Map(); // cod → plăcuța
   const plate = new THREE.PlaneGeometry(WIDTH, HEIGHT); // aceeași pentru toate
+  const frame = new THREE.MeshBasicMaterial({ map: frameTexture() });
   let last = null;
 
   function label(slot) {
-    let mesh = made.get(slot.code);
-    if (!mesh) {
-      const material = new THREE.MeshBasicMaterial({ map: labelTexture(slot.code) });
-      mesh = new THREE.Mesh(plate, material);
+    let tag = made.get(slot.code);
+    if (!tag) {
+      tag = new THREE.Group();
+      const code = sceneText(slot.code, { size: HEIGHT * 0.5, color: "#0f172a", font: "mono", maxWidth: WIDTH * 0.88 });
+      code.position.z = 0.001;
+      tag.add(new THREE.Mesh(plate, frame), code);
       const p = labelPoint(slot);
-      mesh.position.set(p.x, p.y, p.z);
+      tag.position.set(p.x, p.y, p.z);
       // fața plăcii (+z) spre culoar: fața raftului e spre -z în sistemul lui, rotit cu angle
-      mesh.rotation.y = slot.angle + Math.PI;
-      group.add(mesh);
-      made.set(slot.code, mesh);
+      tag.rotation.y = slot.angle + Math.PI;
+      group.add(tag);
+      made.set(slot.code, tag);
     }
-    return mesh;
+    return tag;
   }
 
   function forget(code) {
-    const mesh = made.get(code);
-    if (!mesh) return;
-    mesh.removeFromParent();
-    mesh.material.map.dispose();
-    mesh.material.dispose();
+    const tag = made.get(code);
+    if (!tag) return;
+    release(tag);
     made.delete(code);
   }
 
@@ -110,7 +103,7 @@ export function createWalkLabels() {
       const shown = new Set(near.map((slot) => slot.code));
       for (const slot of near) label(slot).visible = true;
       for (const [code, label] of made) label.visible = shown.has(code);
-      // cele departe nu mai țin textura (păstrăm câteva, pentru întoarceri)
+      // cele departe se eliberează (păstrăm câteva, pentru întoarceri)
       if (made.size > KEEP) {
         for (const code of [...made.keys()].filter((code) => !shown.has(code)).slice(0, made.size - KEEP)) forget(code);
       }
@@ -126,6 +119,8 @@ export function createWalkLabels() {
     dispose() {
       this.clear();
       plate.dispose();
+      frame.map.dispose();
+      frame.dispose();
       group.removeFromParent();
     },
   };

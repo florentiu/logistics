@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { SOFT_EDGES, bake, floorLabel } from "../core/kit.js";
+import { SOFT_EDGES, bake } from "../core/kit.js";
+import { floorLabel, signBox } from "../core/text.js";
 import { COLORS } from "../core/palette.js";
 
 // O bandă transportoare: cadrul, banda cu lamele care se mișcă, rolele, ghidajele galbene și
@@ -87,7 +88,7 @@ export function createConveyor(kit, {
   if (rfid) {
     for (const z of [-width / 2 - 0.1, width / 2 + 0.1]) at(body, kit.mesh(kit.box(0.22, 1.85, 0.16), COLORS.cabBlue), rfid.at, height + 0.8, z);
     at(body, kit.mesh(kit.box(0.48, 0.28, width + 0.38), COLORS.cabBlue), rfid.at, height + 1.72);
-    const sign = new THREE.Mesh(kit.box(0.5, 0.2, 0.7), kit.signMaterial(rfid.name ?? "RFID", { background: "#0f172a", color: "#38bdf8", width: 192, height: 64 }));
+    const sign = signBox(kit, rfid.name ?? "RFID", [0.5, 0.2, 0.7], { background: "#0f172a", color: "#38bdf8" });
     at(body, sign, rfid.at, height + 1.72, width / 2 + 0.2);
     const beacon = kit.material(COLORS.cyan, { emissive: true, emissiveIntensity: 0.65, live: true });
     at(group, new THREE.Mesh(kit.cylinder(0.08, 0.08, 0.16, 12), beacon), rfid.at, height + 1.94);

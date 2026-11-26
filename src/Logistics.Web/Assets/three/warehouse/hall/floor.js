@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { bake, floorLabel, owned } from "../core/kit.js";
+import { bake, owned } from "../core/kit.js";
+import { floorLabel } from "../core/text.js";
 import { COLORS, ZONE_STYLES } from "../core/palette.js";
 import { MM } from "../../../warehouse/layout.js";
 

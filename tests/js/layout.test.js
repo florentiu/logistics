@@ -21,6 +21,7 @@ import { createHallFinishes } from "../../src/Logistics.Web/Assets/three/warehou
 import { createConcreteFinish, createZones } from "../../src/Logistics.Web/Assets/three/warehouse/hall/floor.js";
 import { createStockLayer } from "../../src/Logistics.Web/Assets/three/warehouse/stock/stock.js";
 import { SOFT_EDGES, createKit, release } from "../../src/Logistics.Web/Assets/three/warehouse/core/kit.js";
+import { sceneText } from "../../src/Logistics.Web/Assets/three/warehouse/core/text.js";
 import { BACKGROUND_LINEAR, COLORS, EXPOSURE, GLOW_WHITE } from "../../src/Logistics.Web/Assets/three/warehouse/core/palette.js";
 import { FORKLIFT, buildTimeline, floorGrid, planRoute, poseAt, stopTime } from "../../src/Logistics.Web/Assets/warehouse/route.js";
 import { arrowGeometry, createPointers, pointerSpots } from "../../src/Logistics.Web/Assets/three/warehouse/stock/pointers.js";
@@ -425,6 +426,16 @@ test("conturul pieselor e al materialului: placa video îl citește din userData
   } finally {
     kit.dispose();
   }
+});
+
+test("textul din scenă: din fonturile aplicației, desenat și când e la marginea cadrului, eliberat cu grupul", () => {
+  const label = sceneText("STAȚII ÎNCĂRCARE", { size: 0.4, color: "#fbbf24", maxWidth: 3 });
+  assert.match(label.font, /fonts\/IBMPlexSans-Bold\.woff$/); // nu de pe alte servere
+  assert.equal(sceneText("C-03-2", { size: 0.06, font: "mono" }).font.endsWith("IBMPlexMono-Bold.woff"), true);
+  assert.equal(label.frustumCulled, false); // literele se pregătesc la prima desenare
+  assert.equal(label.userData.live, true); // nu se unește cu piesele statice (bake)
+  assert.equal(label.geometry.userData.owned, true); // release() o eliberează
+  assert.equal(label.material.userData.owned, true);
 });
 
 test("fundalul și albul lămpilor ies pe ecran cum trebuie, după tone mapping-ul de la sfârșit", () => {
@@ -924,6 +935,9 @@ test("rafturile din fundal: aproape transparente, fără umbre, cu materialele �
     return group;
   };
   const [a, b, c] = [rack("A"), rack("B"), rack("C")];
+  const sign = sceneText("B", { size: 0.2 }); // plăcuța rândului
+  b.add(sign);
+  const signMaterial = sign.material;
   const ghosts = createGhosts();
 
   ghosts.fade([b, c]); // A e cel ales
@@ -932,14 +946,18 @@ test("rafturile din fundal: aproape transparente, fără umbre, cu materialele �
   assert.equal(bodyB.material, bodyC.material); // o fantomă pe material
   assert.ok(bodyB.material.transparent && bodyB.material.opacity < 0.2 && !bodyB.material.depthWrite);
   assert.equal(bodyB.castShadow, false);
-  assert.equal(ghosts.count, 2);
+  // textul se estompează prin opacitatea lui: clonat, materialul de text s-ar deriva de două ori
+  assert.ok(sign.fillOpacity < 0.2);
+  assert.equal(sign.material, signMaterial);
+  assert.equal(ghosts.count, 3);
 
   ghosts.fade([b]); // de două ori: nimic nou
-  assert.equal(ghosts.count, 2);
+  assert.equal(ghosts.count, 3);
 
   ghosts.restore();
   assert.equal(bodyB.material, steel);
   assert.equal(bodyB.castShadow, true);
+  assert.equal(sign.fillOpacity, 1);
   assert.equal(steel.transparent, false); // originalul nu s-a atins
   ghosts.dispose();
 });

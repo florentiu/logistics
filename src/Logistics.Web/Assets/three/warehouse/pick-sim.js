@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { createKit, owned, release } from "./core/kit.js";
+import { sceneText } from "./core/text.js";
 import { createAgv } from "./equipment/agv.js";
 import { COLORS } from "./core/palette.js";
 import { buildTimeline, poseAt } from "../../warehouse/route.js";
@@ -16,35 +17,35 @@ const RIBBON = 0.18; // m, lățimea benzii
 const ARROW_EVERY = 2.4; // m între săgeți
 const FLOOR = 0.022; // m peste podea (deasupra marcajelor zonelor)
 
-/** Un disc cu numărul opririi (sau „2 · 3” pentru mai multe în același loc), pe o textură. */
-function markerTexture(text, { background = "#1d4ed8", color = "#ffffff", width = 128 } = {}) {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = 128;
-  const ctx = canvas.getContext("2d");
-  ctx.fillStyle = background;
-  ctx.beginPath();
-  if (width === 128) ctx.arc(64, 64, 60, 0, Math.PI * 2);
-  else ctx.roundRect(4, 4, width - 8, 120, 28);
-  ctx.fill();
-  ctx.lineWidth = 8;
-  ctx.strokeStyle = "#ffffff";
-  ctx.stroke();
-  ctx.fillStyle = color;
-  let size = 64;
-  ctx.font = `700 ${size}px "IBM Plex Sans", Inter, system-ui, sans-serif`;
-  const fit = (width - 28) / Math.max(1, ctx.measureText(text).width);
-  if (fit < 1) {
-    size = Math.floor(size * fit);
-    ctx.font = `700 ${size}px "IBM Plex Sans", Inter, system-ui, sans-serif`;
-  }
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(text, width / 2, 68);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
+/** Un disc culcat pe podea, sau o pastilă, când e mai lată decât înaltă (m). */
+function pill(width, height) {
+  const r = height / 2;
+  const a = width / 2 - r;
+  const shape = new THREE.Shape();
+  shape.absarc(a, 0, r, -Math.PI / 2, Math.PI / 2, false);
+  shape.absarc(-a, 0, r, Math.PI / 2, (Math.PI * 3) / 2, false);
+  return new THREE.ShapeGeometry(shape, 24).rotateX(-Math.PI / 2);
+}
+
+/**
+ * Semnul unei opriri pe podea: numărul (sau „2 · 3” pentru mai multe în același loc, „START”) pe
+ * un disc colorat cu margine albă. Trase spre cameră (polygonOffset), ca să rămână peste bandă.
+ */
+function marker(text, { size, wide, background = "#1d4ed8" }) {
+  const width = wide ? size * 2 : size;
+  const flat = (color, offset) => new THREE.MeshBasicMaterial({ color, depthWrite: false, polygonOffset: true, polygonOffsetFactor: offset, polygonOffsetUnits: offset });
+  const rim = owned(new THREE.Mesh(pill(width, size), flat("#ffffff", -4)));
+  const disc = owned(new THREE.Mesh(pill(width - 0.06, size - 0.06), flat(background, -5)));
+  // textul: transparent la marginile literelor, deci cu materialul lui, tras și mai în față
+  const above = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
+  const label = sceneText(text, { size: size * 0.42, maxWidth: width - size * 0.3, material: above });
+  label.rotation.x = -Math.PI / 2;
+  rim.renderOrder = 2;
+  disc.renderOrder = 3;
+  label.renderOrder = 4;
+  const mark = new THREE.Group();
+  mark.add(rim, disc, label);
+  return mark;
 }
 
 /** Banda traseului: un dreptunghi pe fiecare bucată de drum și un disc în fiecare colț (fără goluri). */
@@ -113,7 +114,6 @@ function arrowPlaces(legs) {
  */
 export function createPickSimulation(view, { onChange } = {}) {
   const kit = createKit();
-  const textures = [];
   const group = new THREE.Group();
   group.name = "pick-simulation";
   view.scene.add(group);
@@ -185,7 +185,6 @@ export function createPickSimulation(view, { onChange } = {}) {
     if (!drawn) return;
     release(drawn);
     drawn = null;
-    for (const texture of textures.splice(0)) texture.dispose();
   }
 
   /** Traseul unui plan (planRoute): desenat, cu stivuitorul la plecare. */
@@ -217,19 +216,13 @@ export function createPickSimulation(view, { onChange } = {}) {
       if (!spots.has(key)) spots.set(key, { point: stop.point, numbers: [] });
       spots.get(key).numbers.push(k + 1);
     });
-    const plate = (text, point, { size = 0.62, width = 128, background } = {}) => {
-      const texture = markerTexture(text, { width, background });
-      textures.push(texture);
-      const mesh = owned(new THREE.Mesh(
-        new THREE.PlaneGeometry(size * (width / 128), size).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
-      ));
-      mesh.position.set(point.x, FLOOR + 0.004, point.z);
-      mesh.renderOrder = 2;
-      drawn.add(mesh);
+    const plate = (text, point, options) => {
+      const mark = marker(text, options);
+      mark.position.set(point.x, FLOOR + 0.004, point.z);
+      drawn.add(mark);
     };
-    for (const { point, numbers } of spots.values()) plate(numbers.join(" · "), point, { width: numbers.length > 1 ? 256 : 128 });
-    plate("START", route.start, { size: 0.7, width: 256, background: "#0f172a" });
+    for (const { point, numbers } of spots.values()) plate(numbers.join(" · "), point, { size: 0.62, wide: numbers.length > 1 });
+    plate("START", route.start, { size: 0.7, wide: true, background: "#0f172a" });
 
     group.add(drawn);
     timeline = buildTimeline(route, plan);

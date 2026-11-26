@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { bake, floorLabel } from "../core/kit.js";
+import { bake } from "../core/kit.js";
+import { floorLabel, signBox } from "../core/text.js";
 import { COLORS } from "../core/palette.js";
 import { MM, dockFrame } from "../../../warehouse/layout.js";
 
@@ -52,7 +53,7 @@ export function createDock(kit, dock, building) {
   const labels = new THREE.Group();
   labels.userData.live = true;
   const name = dock.name ?? `RAMPA ${String(dock.number).padStart(2, "0")}`;
-  const sign = new THREE.Mesh(kit.box(0.08, 0.52, 1.6), kit.signMaterial(name, { background: "#0f172a", color: "#fbbf24", width: 256, height: 80 }));
+  const sign = signBox(kit, name, [0.08, 0.52, 1.6], { background: "#0f172a", color: "#fbbf24" });
   sign.position.set(0.06, H + 0.42, 0);
   labels.add(sign);
   if (dock.floorLabel) {

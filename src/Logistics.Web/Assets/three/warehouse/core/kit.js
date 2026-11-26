@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-// Trusa unei scene de depozit: geometriile, materialele și plăcuțele cu text, refolosite între piese
+// Trusa unei scene de depozit: geometriile și materialele, refolosite între piese
 // (o singură cutie 0,09 × 5 × 0,09 pentru toți stâlpii, un singur material albastru). Conturul CAD
 // al pieselor îl desenează placa video (render/edges.js); materialul spune doar cât de tare e
 // (userData.edges). Fiecare scenă are trusa ei; dispose() eliberează tot ce a făcut trusa.
@@ -14,7 +14,6 @@ const round = (n) => Math.round(n * 1e4) / 1e4;
 export function createKit() {
   const geometries = new Map();
   const materials = new Map();
-  const textures = new Map();
   const unique = new Set(); // materialele care își schimbă culoarea (LED-uri), una pe piesă
 
   function cached(map, key, create) {
@@ -102,63 +101,15 @@ export function createKit() {
     return piece;
   }
 
-  /** Plăcuță cu text pe o textură (numele rândului, al rampei, al zonei). */
-  function signTexture(text, { background = "#0f172a", color = "#ffffff", width = 256, height = 96 } = {}) {
-    return cached(textures, `${text}:${background}:${color}:${width}:${height}`, () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = background;
-      ctx.fillRect(0, 0, width, height);
-      ctx.strokeStyle = "#94a3b8";
-      ctx.lineWidth = 6;
-      ctx.strokeRect(3, 3, width - 6, height - 6);
-      ctx.fillStyle = color;
-      let size = Math.floor(height * 0.48);
-      ctx.font = `700 ${size}px "IBM Plex Sans", Inter, system-ui, sans-serif`;
-      const fit = (width - 24) / Math.max(1, ctx.measureText(text).width);
-      if (fit < 1) {
-        size = Math.floor(size * fit);
-        ctx.font = `700 ${size}px "IBM Plex Sans", Inter, system-ui, sans-serif`;
-      }
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(text, width / 2, height / 2 + 2);
-      const texture = new THREE.CanvasTexture(canvas);
-      texture.anisotropy = 4;
-      return texture;
-    });
-  }
-
-  const signMaterial = (text, options) => {
-    const texture = signTexture(text, options);
-    return cached(materials, `sign:${texture.uuid}`, () => new THREE.MeshBasicMaterial({ map: texture }));
-  };
-
   function dispose() {
     for (const geometry of geometries.values()) geometry.dispose();
-    for (const texture of textures.values()) texture.dispose();
     for (const mat of [...materials.values(), ...unique]) mat.dispose();
     geometries.clear();
-    textures.clear();
     materials.clear();
     unique.clear();
   }
 
-  return { box, cylinder, floorPlane, material, flat, mesh, signTexture, signMaterial, dispose };
-}
-
-/** O plăcuță cu text întinsă pe podea (m), lată cât îi trebuie textului, dar nu mai mult de maxWidth. */
-export function floorLabel(kit, text, { x, z, height = 0.9, maxWidth = Infinity, background, color }) {
-  const width = Math.min(maxWidth, Math.max(height * 2.5, text.length * height * 0.42 + height * 0.6));
-  const px = Math.round((width / height) * 96);
-  const plane = new THREE.Mesh(
-    kit.floorPlane(width, height),
-    kit.signMaterial(text, { background, color, width: Math.min(1024, px), height: 96 }),
-  );
-  plane.position.set(x, 0.012, z);
-  return plane;
+  return { box, cylinder, floorPlane, material, flat, mesh, dispose };
 }
 
 /**

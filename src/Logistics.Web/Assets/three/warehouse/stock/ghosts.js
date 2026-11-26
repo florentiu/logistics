@@ -27,18 +27,25 @@ export function createGhosts({ opacity = 0.09 } = {}) {
       for (const group of groups) {
         group.traverse((object) => {
           if (!object.isMesh || faded.has(object)) return;
+          faded.add(object);
+          if (object.material.isTroikaTextMaterial) {
+            // textul (core/text.js) are opacitatea lui; materialul lui nu se clonează (s-ar deriva de două ori)
+            object.userData.solid = { fillOpacity: object.fillOpacity };
+            object.fillOpacity = opacity;
+            return;
+          }
           object.userData.solid = { material: object.material, castShadow: object.castShadow };
           object.material = Array.isArray(object.material) ? object.material.map(ghostOf) : ghostOf(object.material);
           object.castShadow = false; // fără umbre: nu mai e în cale
-          faded.add(object);
         });
       }
     },
     /** Totul înapoi, cum era. */
     restore() {
       for (const object of faded) {
-        object.material = object.userData.solid.material;
-        object.castShadow = object.userData.solid.castShadow;
+        const { material, castShadow, fillOpacity } = object.userData.solid;
+        if (fillOpacity !== undefined) object.fillOpacity = fillOpacity;
+        else Object.assign(object, { material, castShadow });
         delete object.userData.solid;
       }
       faded.clear();

@@ -677,7 +677,10 @@ pentru Comenzi).
   tone mapping-ul, pe toată imaginea; fundalul are în `palette.js` culoarea care iese pe ecran exact
   `#f1f5f9` (o verifică testele). Tot pe placa video: caroiajul terenului (`hall/floor.js`, din
   coordonatele lumii, estompat în depărtare) și plutirea săgeților căutării; harta de căldură e un
-  singur obiect, cu culoarea fiecărui raft. Pagina de probă:
+  singur obiect, cu culoarea fiecărui raft. Textul (plăcuțele rândurilor, ale rampelor și zonelor,
+  etichetele de pe grinzi, opririle simulării) e desenat din forma literelor (`core/text.js`, cu
+  troika-three-text), clar de aproape și din unghi, cu fonturile IBM Plex ale aplicației
+  (`three/warehouse/fonts/`, licența OFL): nimic de pe alte servere. Pagina de probă:
   `npm run dev`, apoi `http://localhost:5173/dev/depozit-3d.html` (nu intră în build; din adresă:
   `?view=dock`, `&heat=1`, `&q=C-`, `&click=x,y`; `?types=1`: un depozit mic cu toate felurile de raft;
   `?walk=C-03-2`: plimbarea, în fața locației; `&seed=7`: același stoc la fiecare încărcare, pentru
