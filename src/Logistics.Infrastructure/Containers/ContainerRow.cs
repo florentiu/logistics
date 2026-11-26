@@ -1,4 +1,5 @@
 using Logistics.Domain.Containers;
+using Logistics.Domain.Geo;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Logistics.Infrastructure.Containers;
@@ -32,9 +33,17 @@ internal sealed class ContainerRow
 
     public string? OriginName { get; set; }
 
+    public double? OriginLat { get; set; }
+
+    public double? OriginLng { get; set; }
+
     public string? DestinationCode { get; set; }
 
     public string? DestinationName { get; set; }
+
+    public double? DestinationLat { get; set; }
+
+    public double? DestinationLng { get; set; }
 
     public DateTimeOffset? Eta { get; set; }
 
@@ -65,8 +74,12 @@ internal sealed class ContainerRow
         LineName = container.Line?.Name,
         OriginCode = container.Origin?.Code,
         OriginName = container.Origin?.Name,
+        OriginLat = container.Origin?.Location?.Lat,
+        OriginLng = container.Origin?.Location?.Lng,
         DestinationCode = container.Destination?.Code,
         DestinationName = container.Destination?.Name,
+        DestinationLat = container.Destination?.Location?.Lat,
+        DestinationLng = container.Destination?.Location?.Lng,
         Eta = container.Eta,
         Ata = container.Ata,
         DeliveredAt = container.DeliveredAt,
@@ -87,8 +100,8 @@ internal sealed class ContainerRow
         Source = Source,
         SourceSince = SourceSince,
         Line = LineCode is null ? null : new ShippingLine(LineCode, LineName ?? LineCode),
-        Origin = Place(OriginCode, OriginName),
-        Destination = Place(DestinationCode, DestinationName),
+        Origin = Place(OriginCode, OriginName, OriginLat, OriginLng),
+        Destination = Place(DestinationCode, DestinationName, DestinationLat, DestinationLng),
         Eta = Eta,
         Ata = Ata,
         DeliveredAt = DeliveredAt,
@@ -100,7 +113,9 @@ internal sealed class ContainerRow
         Version = Version,
     };
 
-    private static Port? Place(string? code, string? name) => name is null ? null : new Port(code ?? "", name);
+    /// <summary>Portul unei coloane (cod, nume, loc); fără nume, niciunul.</summary>
+    public static Port? Place(string? code, string? name, double? lat, double? lng) =>
+        name is null ? null : new Port(code ?? "", name, lat is { } latitude && lng is { } longitude ? new Point(latitude, longitude) : null);
 
     internal sealed class Table : IEntityTypeConfiguration<ContainerRow>
     {

@@ -15,6 +15,7 @@ namespace Logistics.Web.Containers;
 /// POST   /api/containers         { number }  îl urmărește și întreabă sursele acum
 /// POST   /api/containers/{cod}/refresh       întreabă sursa acum
 /// DELETE /api/containers/{cod}               nu-l mai urmărește
+/// GET    /api/containers/map                 harta celor pe drum (GeoJSON): drumul parcurs, cel rămas, unde sunt acum
 /// GET    /api/containers/sources             sursele: ordinea, limita lunară, dacă au cheie
 /// PUT    /api/containers/sources { sources: [{ source, monthlyLimit }], keys: { source: cheie } }   (administratorul)
 /// </code>
@@ -22,7 +23,7 @@ namespace Logistics.Web.Containers;
 /// </summary>
 [ApiController]
 [Route("api/containers")]
-public sealed class ContainersApiController(ContainerService containers, TimeProvider clock) : Controller
+public sealed class ContainersApiController(ContainerService containers, ISeaRoutes routes, TimeProvider clock) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> ListAsync(CancellationToken cancellationToken)
@@ -36,6 +37,19 @@ public sealed class ContainersApiController(ContainerService containers, TimePro
             ["containers"] = new JsonArray([.. all.Select(container => (JsonNode)ContainerJson.Container(
                 ContainerView.Of(container, events.GetValueOrDefault(container.Id!.Value, []), containers.KnownSources, now)))]),
         });
+    }
+
+    [HttpGet("map")]
+    public async Task<IActionResult> MapAsync(CancellationToken cancellationToken)
+    {
+        var all = await containers.AllAsync(cancellationToken);
+        var events = await containers.EventsAsync([.. all.Select(container => container.Id!.Value)], cancellationToken);
+        var now = clock.GetLocalNow();
+
+        return Json(ContainerJson.Map(
+            all.Select(container => ContainerView.Of(container, events.GetValueOrDefault(container.Id!.Value, []), containers.KnownSources, now)),
+            routes,
+            now));
     }
 
     [HttpGet("{number}")]

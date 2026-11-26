@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Logistics.Web.Containers;
 
 /// <summary>
-/// Paginile Containere: lista (cu adăugarea unui cod), un container (drumul pe porturi) și
+/// Paginile Containere: lista (cu adăugarea unui cod), harta, un container (drumul pe porturi) și
 /// sursele, randate pe server (<c>Assets/pages/containers.js</c> face pașii prin
 /// <see cref="ContainersApiController"/>).
 /// </summary>
@@ -24,6 +24,15 @@ public sealed class ContainersPagesController(ContainerService containers, TimeP
 
         return View("~/Views/Containers/Index.cshtml", all.Select(container =>
             ContainerView.Of(container, events.GetValueOrDefault(container.Id!.Value, []), containers.KnownSources, now)).ToList());
+    }
+
+    /// <summary>Harta: unde e fiecare container pe drum (datele vin din <c>GET /api/containers/map</c>).</summary>
+    [HttpGet("containers/map")]
+    public IActionResult Map()
+    {
+        ViewData["Title"] = "Harta containerelor";
+
+        return View("~/Views/Containers/Map.cshtml");
     }
 
     /// <summary>Sursele: ordinea, limita lunară și cheile (le schimbă doar administratorul).</summary>

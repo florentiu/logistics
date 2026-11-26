@@ -1,5 +1,4 @@
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import { L, baseMap } from "./base-map.js";
 import { carrierIds, count, http, km, m3, methodBadge, methodDot, methodOf, METHODS, stopColor } from "./format.js";
 import { html, setHtml } from "./html.js";
 
@@ -82,11 +81,7 @@ const depotIcon = L.divIcon({ className: "", html: '<span class="map-depot">D</s
  *   popup: fereastra unei destinații, ca html`…` (de exemplu assignPopup)
  */
 export function createRoutesMap(el, options = {}) {
-  const map = L.map(el, { zoomSnap: 0.5 });
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 18,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · rute OSRM',
-  }).addTo(map);
+  const map = baseMap(el, { attribution: "rute OSRM" });
 
   const routesLayer = L.layerGroup().addTo(map);
   const markersLayer = L.layerGroup().addTo(map);

@@ -97,6 +97,40 @@ public sealed class ContainersTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TheMapShowsWhereEachContainerIsOnItsWayToConstanta()
+    {
+        using var browser = app.Browser();
+        await browser.LoginAsync("admin@example.com");
+        await SaveSourcesAsync(browser, ("traqo", null, "cheie-traqo"));
+        traqo.On("GET", "/container/MRSU6859427", 200, JsonNode.Parse(File.ReadAllText(Path.Combine(Repository.Root, "tests", "Support", "fixtures", "containers", "traqo-container.json"))));
+        await browser.LoginAsync("dispecer@example.com");
+        await browser.JsonAsync(HttpMethod.Post, "/api/containers", new JsonObject { ["number"] = "MRSU6859427" });
+
+        Assert.Contains("<title>Harta containerelor · Logistics</title>", await PageAsync(browser, "/containers/map"), StringComparison.Ordinal);
+        var features = (await browser.JsonAsync(HttpMethod.Get, "/api/containers/map")).Body!["features"]!.AsArray();
+        var kinds = features.Select(f => Text(f!["properties"]!["kind"])).ToList();
+        Assert.Equal(["traveled", "remaining", "container", "port", "port", "port"], kinds);
+
+        // plecat din Piraeus pe 17.11 la 11:00, așteptat la Constanța pe 02.12: acum (18.11, 17:00) e în Marea Egee
+        // (drumul iese întâi spre sud, din golful Saronic, apoi urcă spre Dardanele)
+        var container = features[2]!;
+        Assert.Equal(("MRSU6859427", "Pe mare", "CONTSHIP ART", true), (Text(container["properties"]!["number"]), Text(container["properties"]!["statusTitle"]), Text(container["properties"]!["vessel"]), container["properties"]!["atSea"]!.GetValue<bool>()));
+        var (lng, lat) = Coordinates(container["geometry"]!["coordinates"]!);
+        Assert.InRange(lat, 36.5, 40.5);
+        Assert.InRange(lng, 23, 27);
+        var traveled = features[0]!["geometry"]!["coordinates"]!.AsArray();
+        var remaining = features[1]!["geometry"]!["coordinates"]!.AsArray();
+        Assert.Equal(((69.727, 22.839), (lng, lat)), (Coordinates(traveled[0]!), Coordinates(traveled[^1]!))); // din Mundra până acum
+        Assert.Equal(((lng, lat), (28.65, 44.17)), (Coordinates(remaining[0]!), Coordinates(remaining[^1]!))); // de acum până la Constanța
+        Assert.Equal(
+            [("INMUN", false), ("GRPIR", false), ("ROCND", true)],
+            features.Skip(3).Select(f => (Text(f!["properties"]!["code"]), f!["properties"]!["destination"]!.GetValue<bool>())));
+
+        await browser.JsonAsync(HttpMethod.Delete, "/api/containers/MRSU6859427");
+        Assert.Empty((await browser.JsonAsync(HttpMethod.Get, "/api/containers/map")).Body!["features"]!.AsArray()); // cel oprit nu mai e pe hartă
+    }
+
+    [Fact]
     public async Task AWrongCodeOrAnUntrackedContainerIsRefusedAndWithoutSourcesTheContainerSaysWhy()
     {
         using var browser = app.Browser();
@@ -130,4 +164,6 @@ public sealed class ContainersTest(TestDatabase database) : IAsyncLifetime
     }
 
     private static string? Text(JsonNode? node) => node?.GetValue<string>();
+
+    private static (double Lng, double Lat) Coordinates(JsonNode point) => (point[0]!.GetValue<double>(), point[1]!.GetValue<double>());
 }

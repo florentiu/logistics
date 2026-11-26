@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Logistics.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(LogisticsDbContext))]
-    [Migration("20261126202317_Containers")]
+    [Migration("20261126204433_Containers")]
     partial class Containers
     {
         /// <inheritdoc />
@@ -146,6 +146,14 @@ namespace Logistics.Infrastructure.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("port_code");
 
+                    b.Property<double?>("PortLat")
+                        .HasColumnType("double precision")
+                        .HasColumnName("port_lat");
+
+                    b.Property<double?>("PortLng")
+                        .HasColumnType("double precision")
+                        .HasColumnName("port_lng");
+
                     b.Property<string>("PortName")
                         .HasColumnType("text")
                         .HasColumnName("port_name");
@@ -215,6 +223,14 @@ namespace Logistics.Infrastructure.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("destination_code");
 
+                    b.Property<double?>("DestinationLat")
+                        .HasColumnType("double precision")
+                        .HasColumnName("destination_lat");
+
+                    b.Property<double?>("DestinationLng")
+                        .HasColumnType("double precision")
+                        .HasColumnName("destination_lng");
+
                     b.Property<string>("DestinationName")
                         .HasColumnType("text")
                         .HasColumnName("destination_name");
@@ -245,6 +261,14 @@ namespace Logistics.Infrastructure.Data.Migrations
                     b.Property<string>("OriginCode")
                         .HasColumnType("text")
                         .HasColumnName("origin_code");
+
+                    b.Property<double?>("OriginLat")
+                        .HasColumnType("double precision")
+                        .HasColumnName("origin_lat");
+
+                    b.Property<double?>("OriginLng")
+                        .HasColumnType("double precision")
+                        .HasColumnName("origin_lng");
 
                     b.Property<string>("OriginName")
                         .HasColumnType("text")

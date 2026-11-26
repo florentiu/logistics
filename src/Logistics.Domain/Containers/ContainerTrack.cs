@@ -1,10 +1,15 @@
+using Logistics.Domain.Geo;
+
 namespace Logistics.Domain.Containers;
 
 /// <summary>Linia maritimă (armatorul): codul SCAC („MAEU”) și numele.</summary>
 public sealed record ShippingLine(string Code, string Name);
 
-/// <summary>Un port: codul UN/LOCODE („ROCND”; gol dacă sursa nu-l dă) și numele.</summary>
-public sealed record Port(string Code, string Name)
+/// <summary>
+/// Un port: codul UN/LOCODE („ROCND”; gol dacă sursa nu-l dă), numele și unde e pe hartă, dacă
+/// îl știe sursa (un port fără loc nu se desenează).
+/// </summary>
+public sealed record Port(string Code, string Name, Point? Location = null)
 {
     /// <summary>Același port: după cod, iar fără cod după nume.</summary>
     public bool IsSameAs(Port? other) =>

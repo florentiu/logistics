@@ -1,5 +1,5 @@
 import { api } from "../app/store.js";
-import { url } from "../app/format.js";
+import { count, url } from "../app/format.js";
 import { delegate, refs } from "../app/dom.js";
 import { actionModal, reload, step } from "../app/action-modal.js";
 import { html } from "../app/html.js";
@@ -7,13 +7,34 @@ import { toast } from "../app/toast.js";
 import { visit } from "../navigator.js";
 
 // Containere: listele și drumul vin gata de pe server. Aici: un cod nou se urmărește (și deschide
-// pagina lui), un container se întreabă din nou sau se oprește, iar sursele se salvează.
+// pagina lui), un container se întreabă din nou sau se oprește, sursele se salvează, iar harta se
+// desenează (Leaflet se încarcă doar pe pagina ei).
 
 export function mount(root, page) {
   const els = refs(root);
   if (els.addForm) adding(els.addForm);
   if (root.dataset.container) actions(root, page, els.modal);
   if (els.sourcesForm) sources(els.sourcesForm);
+  if (els.map) showMap(els, page);
+}
+
+/** Harta: modulul ei și datele, apoi desenul; la plecarea de pe pagină, harta se închide. */
+async function showMap(els, page) {
+  let loaded;
+  try {
+    loaded = await Promise.all([import("../app/containers-map.js"), api("GET", "api/containers/map")]);
+  } catch (error) {
+    els.mapSummary.textContent = `Harta nu s-a încărcat: ${error.message}`;
+    return;
+  }
+  if (page.disposed) return;
+  const [{ createContainersMap }, collection] = loaded;
+  const map = createContainersMap(els.map);
+  page.cleanup(map.destroy);
+  const shown = map.draw(collection);
+  els.mapSummary.textContent = shown === 0
+    ? "Niciun container pe drum cu locul știut încă."
+    : `${count(shown, "container", "containere")} pe hartă`;
 }
 
 /** Codul scris: îl urmărește, apoi pagina lui (sursele au fost deja întrebate). */

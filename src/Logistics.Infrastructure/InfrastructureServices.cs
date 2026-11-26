@@ -19,6 +19,7 @@ using Logistics.Domain.Warehouse.Layout;
 using Logistics.Domain.Warehouse.Products;
 using Logistics.Infrastructure.Accounts;
 using Logistics.Infrastructure.Containers;
+using Logistics.Infrastructure.Containers.SeaRoutes;
 using Logistics.Infrastructure.Containers.Traqo;
 using Logistics.Infrastructure.Data;
 using Logistics.Infrastructure.Fleet;
@@ -161,12 +162,15 @@ public static class InfrastructureServices
         /// Platformele de urmărire a containerelor (câte un adaptor <see cref="IContainerSource"/>);
         /// una nouă = încă o înregistrare. Cheile lor sunt în secretele firmei (Containere → Surse).
         /// </summary>
-        private void AddContainerSources() =>
+        private void AddContainerSources()
+        {
+            services.AddSingleton<ISeaRoutes, MarnetRoutes>(); // drumurile hărții: rețeaua se citește o dată
             services.AddScoped<IContainerSource>(provider => new TraqoSource(
                 provider.GetRequiredService<IHttpTransport>(),
                 provider.GetRequiredService<ISecrets>(),
                 provider.GetRequiredService<TimeProvider>(),
                 provider.GetRequiredService<IConfiguration>()[TraqoSource.UrlSetting] is { Length: > 0 } url ? new Uri(url) : null));
+        }
     }
 
     // citit abia când e nevoie de bază, ca testele să-l poată schimba

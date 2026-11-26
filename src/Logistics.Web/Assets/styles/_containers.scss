@@ -88,6 +88,109 @@
   border-top: $border-width solid $line;
 }
 
+// ---------- harta ----------
+
+.containers-map-card {
+  overflow: hidden;
+}
+
+.containers-map {
+  height: min(72dvh, 46rem);
+  min-height: 22rem;
+  isolation: isolate;
+  background: $surface-2;
+
+  .leaflet-popup-content {
+    max-width: calc(100vw - 5rem);
+  }
+
+  @media (pointer: coarse) {
+    .leaflet-control-zoom a {
+      width: 44px;
+      height: 44px;
+      line-height: 44px;
+    }
+  }
+}
+
+// drumul pe mare: parcurs plin, de parcurs întrerupt (culorile vin din temă, peste cele din Leaflet)
+.map-sea-route {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+
+  &.is-traveled {
+    stroke: $accent;
+    stroke-opacity: 0.85;
+  }
+
+  &.is-remaining {
+    stroke: $ink-3;
+    stroke-opacity: 0.8;
+    stroke-dasharray: 6 7;
+  }
+}
+
+.map-port {
+  fill: $surface;
+  fill-opacity: 1;
+  stroke: $ink-2;
+  stroke-width: 2;
+
+  &.is-destination {
+    fill: $success;
+    stroke: $surface;
+  }
+}
+
+// un container: nava, în culoarea stării
+.map-ship {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: $surface;
+  background: $ink-2;
+  border: 2px solid $surface;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
+
+  .icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  &.is-accent {
+    background: $accent;
+  }
+
+  &.is-success {
+    background: $success;
+  }
+
+  &.is-legend {
+    width: 18px;
+    height: 18px;
+    border-width: 1px;
+    box-shadow: none;
+
+    .icon {
+      width: 11px;
+      height: 11px;
+    }
+  }
+}
+
+.map-legend-line {
+  display: inline-block;
+  width: 18px;
+  border-top: 3px solid $accent;
+
+  &.is-remaining {
+    border-top: 3px dashed $ink-3;
+  }
+}
+
 @include media-breakpoint-down(sm) {
   .container-facts dl {
     grid-template-columns: repeat(2, minmax(0, 1fr));

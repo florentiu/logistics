@@ -240,12 +240,12 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
         var added = await containers.SaveAsync(TrackedContainer.New(ContainerNumber.Parse("MRSU6859427"), "Ana Test", at));
         var track = new ContainerTrack(
             new ShippingLine("MAEU", "Maersk"),
-            new Port("INMUN", "Mundra"),
-            new Port("ROCND", "Constanța"),
+            new Port("INMUN", "Mundra", new Point(22.839, 69.727)),
+            new Port("ROCND", "Constanța", new Point(44.17, 28.65)),
             At("2026-12-02 08:00:00"),
             null,
             [
-                new(At("2026-10-22 09:30:00"), ContainerEventKind.Loaded, true, new Port("INMUN", "Mundra"), new Vessel("ONE APUS", "9496631"), "612W", "Loaded on vessel"),
+                new(At("2026-10-22 09:30:00"), ContainerEventKind.Loaded, true, new Port("INMUN", "Mundra", new Point(22.839, 69.727)), new Vessel("ONE APUS", "9496631"), "612W", "Loaded on vessel"),
                 new(At("2026-10-20 06:45:00"), ContainerEventKind.GateIn, true, new Port("INMUN", "Mundra"), null, null, "Gate in full"),
                 new(At("2026-12-02 08:00:00"), ContainerEventKind.Arrived, false, new Port("ROCND", "Constanța"), new Vessel("CONTSHIP ART", null), "647N", "Vessel arrival"),
             ]);

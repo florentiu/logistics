@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Logistics.Domain.Containers;
+using Logistics.Domain.Geo;
 using Logistics.Domain.Shared;
 using Logistics.Infrastructure.Containers.Traqo;
 using Logistics.Tests.Support;
@@ -38,7 +39,8 @@ public sealed class TraqoTest
         Assert.Equal((SourceResult.Found, At(2026, 11, 19, 4, 0)), (answer.Result, answer.AskAgainAt)); // next_refresh_eligible_at
         var track = answer.Track!;
         Assert.Equal(new ShippingLine("MAEU", "Maersk"), track.Line);
-        Assert.Equal((new Port("INMUN", "Mundra"), new Port("ROCND", "Constanta")), (track.Origin, track.Destination));
+        Assert.Equal((new Port("INMUN", "Mundra", new Point(22.839, 69.727)), new Port("ROCND", "Constanta", new Point(44.17, 28.65))), (track.Origin, track.Destination));
+        Assert.Equal(new Point(37.94, 23.64), track.Events.First(e => e.Port?.Code == "GRPIR").Port!.Location); // din locations_table
         Assert.Equal((At(2026, 12, 2, 8, 0), (DateTimeOffset?)null), (track.Eta, track.Ata));
         Assert.Equal(
             [

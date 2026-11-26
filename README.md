@@ -104,7 +104,7 @@ se schimbă. Ce se face din consolă apare pe numele „Sistem”.
 | Funcția | Ce face |
 |---|---|
 | Sosiri | avizele furnizorilor, poarta, rampele pe ore, recepția, neconformitățile (căutate după aviz, furnizor, număr auto) |
-| Containere | containerele maritime pe drum: linia, porturile, nava, ETA, prin platforme de urmărire (Traqo …) |
+| Containere | containerele maritime pe drum: linia, porturile, nava, ETA și harta, prin platforme de urmărire (Traqo …) |
 | Depozit | stocul pe locații, depozitarea mărfii recepționate, culegerea pentru comenzi, rafturile (cu blocare), registrul mișcărilor (căutat după cod de produs sau locație) |
 | Comenzi | comenzile zilei (căutate după număr, client, localitate) |
 | Planificare | Planificare, Curse (mașinile, căutate după număr auto, șofer), panoul principal, rutarea, bara de status |
@@ -421,9 +421,28 @@ destinație.
   (`/containers/{cod}`: unde e, drumul pe porturi, evenimentele efective și cele estimate) și Surse
   (`/containers/sources`: sursele folosite, ordinea, limita lunară, cheile). Sursele și cheile le
   schimbă doar administratorul; cheile stau în secretele firmei și nu se trimit înapoi.
+- **Harta** (`/containers/map`, butonul „Harta” din listă): containerele urmărite care n-au ieșit din
+  port, fiecare unde e acum (culoarea stării), cu drumul parcurs (linie plină) și cel rămas până la
+  destinație (întreruptă), plus porturile (destinațiile mai mari). Clic pe un container: unde e,
+  nava, drumul, ETA-ul și pagina lui.
+  - **Unde e** (`ContainerTrace`, din forma aplicației): în port, portul ultimului eveniment
+    efectiv; pe mare, un loc estimat pe drumul dintre portul din care a plecat și următorul, după
+    cât s-a scurs din timpul dintre plecare și sosirea așteptată acolo (sau ETA-ul destinației).
+  - **Porturile** se pun pe hartă cu locul dat de sursă (Traqo îl dă pentru fiecare port); unul fără
+    loc nu se desenează. Listele publice (UN/LOCODE) au coordonate lipsă sau greșite la porturi mari,
+    deci nu le folosim.
+  - **Drumul pe mare** (`ISeaRoutes`, `Containers/SeaRoutes/MarnetRoutes`): cel mai scurt drum pe
+    rețeaua maritimă Eurostat SeaRoute (MARNET, licență EUPL-1.2, `MARNET-LICENSE.txt`), prin
+    strâmtori și canale (Bosfor, Suez, Malacca), nu peste uscat. Rețeaua (~56.000 de puncte,
+    1,6 MB comprimată) e o resursă a infrastructurii, pusă de `scripts/sea-routes.sh` din pachetul
+    npm `@ssroute/data-eurostat`; se citește o dată, la prima hartă (~0,2 s), un drum nou durează
+    câteva milisecunde, iar drumurile calculate se păstrează cât merge aplicația. E un drum pentru
+    desen, nu pentru navigație.
+  - Leaflet se încarcă doar pe pagina hărții. Harta de bază (OpenStreetMap) e în
+    `Assets/app/base-map.js`, singurul modul care importă Leaflet (îl folosește și harta curselor).
 - **API:** `GET /api/containers`, `GET /api/containers/{cod}`, `POST /api/containers` (`{ number }`),
-  `POST /api/containers/{cod}/refresh`, `DELETE /api/containers/{cod}`, `GET` și `PUT
-  /api/containers/sources`.
+  `POST /api/containers/{cod}/refresh`, `DELETE /api/containers/{cod}`, `GET /api/containers/map`
+  (GeoJSON), `GET` și `PUT /api/containers/sources`.
 - **Traqo** (`Containers/Traqo/`, API v1): `GET container/{cod}` cu cheia ca `Authorization: Bearer`;
   Traqo găsește singur linia. Un cod nou ia un loc din cota contului, iar reîntrebarea unuia deja în
   cont e gratuită. Cheia se face din contul Traqo, pagina Developer, cu „Developer mode” pornit.

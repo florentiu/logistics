@@ -22,6 +22,10 @@ internal sealed class ContainerEventRow
 
     public string? PortName { get; set; }
 
+    public double? PortLat { get; set; }
+
+    public double? PortLng { get; set; }
+
     public string? VesselName { get; set; }
 
     public string? VesselImo { get; set; }
@@ -39,6 +43,8 @@ internal sealed class ContainerEventRow
         Actual = item.Actual,
         PortCode = item.Port?.Code,
         PortName = item.Port?.Name,
+        PortLat = item.Port?.Location?.Lat,
+        PortLng = item.Port?.Location?.Lng,
         VesselName = item.Vessel?.Name,
         VesselImo = item.Vessel?.Imo,
         Voyage = item.Voyage,
@@ -49,7 +55,7 @@ internal sealed class ContainerEventRow
         At,
         Enum.TryParse<ContainerEventKind>(Kind, out var kind) ? kind : ContainerEventKind.Other,
         Actual,
-        PortName is null ? null : new Port(PortCode ?? "", PortName),
+        ContainerRow.Place(PortCode, PortName, PortLat, PortLng),
         VesselName is null ? null : new Vessel(VesselName, VesselImo),
         Voyage,
         Description);

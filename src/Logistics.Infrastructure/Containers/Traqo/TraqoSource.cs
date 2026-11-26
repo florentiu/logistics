@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Logistics.Domain.Containers;
+using Logistics.Domain.Geo;
 using Logistics.Domain.Shared;
 using Logistics.Infrastructure.Http;
 
@@ -75,23 +76,30 @@ internal sealed class TraqoSource(IHttpTransport http, ISecrets secrets, TimePro
             return null;
         }
         var plan = Rows(shipment["voyage_plan_table"]);
-        var imo = Rows(shipment["vessels_table"])
-            .Where(vessel => Text(vessel["vessel_id"]) is not null)
-            .GroupBy(vessel => Text(vessel["vessel_id"])!)
-            .ToDictionary(group => group.Key, group => Text(group.First()["imo"]));
+        var tables = new Tables(
+            Rows(shipment["vessels_table"])
+                .Where(vessel => Text(vessel["vessel_id"]) is not null)
+                .GroupBy(vessel => Text(vessel["vessel_id"])!)
+                .ToDictionary(group => group.Key, group => Text(group.First()["imo"])),
+            // locul porturilor: lat/lng ca numere, latitude/longitude ca text (Traqo le dă pe amândouă)
+            Rows(shipment["locations_table"])
+                .Select(row => (Code: Text(row["locode"]), At: Location(row["lat"] ?? row["latitude"], row["lng"] ?? row["longitude"])))
+                .Where(place => place.Code is not null && place.At is not null)
+                .GroupBy(place => place.Code!)
+                .ToDictionary(group => group.Key, group => group.First().At!));
         var line = Text(shipment["sealine"]) ?? "";
 
         return new ContainerTrack(
             new ShippingLine(line, Text(shipment["sealine_name"]) ?? line),
-            Leg(plan, "pol"),
-            Leg(plan, "pod"),
+            Leg(plan, "pol", tables),
+            Leg(plan, "pod", tables),
             Utc(shipment["eta_utc"]) ?? Local(shipment["eta"], shipment["eta_timezone"] ?? shipment["pod_timezone"]),
             Utc(shipment["ata_utc"]) ?? Local(shipment["ata"], shipment["ata_timezone"] ?? shipment["pod_timezone"]),
-            [.. Rows(shipment["events_table"]).Select(row => Event(row, imo)).OfType<ContainerEvent>().OrderBy(e => e.At)]);
+            [.. Rows(shipment["events_table"]).Select(row => Event(row, tables)).OfType<ContainerEvent>().OrderBy(e => e.At)]);
     }
 
     // un eveniment fără oră nu se poate pune pe drum
-    private static ContainerEvent? Event(JsonObject row, Dictionary<string, string?> imo)
+    private static ContainerEvent? Event(JsonObject row, Tables tables)
     {
         if ((Utc(row["timestamp_utc"]) ?? Local(row["timestamp"] ?? row["date"], row["timezone"])) is not { } at)
         {
@@ -104,8 +112,8 @@ internal sealed class TraqoSource(IHttpTransport http, ISecrets secrets, TimePro
             at,
             Kind(code),
             Text(row["is_actual"]) is not ("0" or "false"),
-            Place(Text(row["locode"]), Text(row["location"])),
-            vessel is null ? null : new Vessel(vessel, Text(row["vessel_id"]) is { } id ? imo.GetValueOrDefault(id) : null),
+            tables.Place(Text(row["locode"]), Text(row["location"]), Location(row["latitude"], row["longitude"])),
+            vessel is null ? null : new Vessel(vessel, Text(row["vessel_id"]) is { } id ? tables.Imo.GetValueOrDefault(id) : null),
             Text(row["voyage"]),
             Text(row["status_description"]) ?? Text(row["description"]) ?? code ?? "");
     }
@@ -121,11 +129,12 @@ internal sealed class TraqoSource(IHttpTransport http, ISecrets secrets, TimePro
         _ => ContainerEventKind.Other,
     };
 
-    private static Port? Leg(IEnumerable<JsonObject> plan, string leg) =>
-        plan.FirstOrDefault(row => Text(row["leg"]) == leg) is { } row ? Place(Text(row["locode"]), Text(row["port"])) : null;
+    private static Port? Leg(IEnumerable<JsonObject> plan, string leg, Tables tables) =>
+        plan.FirstOrDefault(row => Text(row["leg"]) == leg) is { } row ? tables.Place(Text(row["locode"]), Text(row["port"]), null) : null;
 
-    private static Port? Place(string? code, string? name) =>
-        code is null && name is null ? null : new Port(code ?? "", name ?? code!);
+    // un loc pe hartă doar dacă latitudinea și longitudinea sunt amândouă și pe glob
+    private static Point? Location(JsonNode? lat, JsonNode? lng) =>
+        Number(lat) is { } latitude and >= -90 and <= 90 && Number(lng) is { } longitude and >= -180 and <= 180 ? new Point(latitude, longitude) : null;
 
     // 429: până la resetAt, sau după retryAfter secunde, sau (pentru reîntrebările zilei) după retry_after_hours ore
     private DateTimeOffset? Pause(JsonNode? data) =>
@@ -171,4 +180,12 @@ internal sealed class TraqoSource(IHttpTransport http, ISecrets secrets, TimePro
 
     private static double? Number(JsonNode? node) =>
         double.TryParse(Text(node), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : null;
+
+    /// <summary>Tabelele de referință ale răspunsului: IMO-ul navelor (după vessel_id) și locul porturilor (după cod).</summary>
+    private sealed record Tables(Dictionary<string, string?> Imo, Dictionary<string, Point> Places)
+    {
+        /// <summary>Portul, cu locul din tabelul porturilor sau, fără el, cel dat.</summary>
+        public Port? Place(string? code, string? name, Point? location) =>
+            code is null && name is null ? null : new Port(code ?? "", name ?? code!, (code is null ? null : Places.GetValueOrDefault(code)) ?? location);
+    }
 }

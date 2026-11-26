@@ -33,6 +33,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- rețeaua maritimă a hărții containerelor (scripts/sea-routes.sh), citită de MarnetRoutes -->
+    <EmbeddedResource Include="Containers/SeaRoutes/marnet-nodes.json.gz" LogicalName="marnet-nodes.json.gz" />
+    <EmbeddedResource Include="Containers/SeaRoutes/marnet-edges.json.gz" LogicalName="marnet-edges.json.gz" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Logistics.Domain.Tests" />
     <InternalsVisibleTo Include="Logistics.Testing" />
     <InternalsVisibleTo Include="Logistics.Web.Tests" />

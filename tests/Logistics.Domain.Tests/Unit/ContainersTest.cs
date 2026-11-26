@@ -1,4 +1,5 @@
 using Logistics.Domain.Containers;
+using Logistics.Domain.Geo;
 using Logistics.Domain.History;
 using Logistics.Domain.Shared;
 using Logistics.Tests.Support;
@@ -15,9 +16,9 @@ namespace Logistics.Tests.Unit;
 /// </summary>
 public sealed class ContainersTest
 {
-    private static readonly Port Mundra = new("INMUN", "Mundra");
-    private static readonly Port Piraeus = new("GRPIR", "Piraeus");
-    private static readonly Port Constanta = new("ROCND", "Constanța");
+    private static readonly Port Mundra = new("INMUN", "Mundra", new Point(22.84, 69.73));
+    private static readonly Port Piraeus = new("GRPIR", "Piraeus", new Point(37.94, 23.64));
+    private static readonly Port Constanta = new("ROCND", "Constanța", new Point(44.17, 28.65));
     private static readonly Vessel Apus = new("ONE APUS", "9496631");
     private static readonly Vessel Feeder = new("MSC BLACK SEA", null);
 
@@ -214,7 +215,71 @@ public sealed class ContainersTest
         Assert.Equal((ContainerStatus.Unknown, "Fără evenimente încă"), (ContainerJourney.Of(container, [], Now).Status, ContainerJourney.Of(container, [], Now).Text));
     }
 
+    // ---------- harta ----------
+
+    [Fact]
+    public void AtSeaThePositionIsWhereTheTimeSinceDepartureSaysOnTheRouteToTheNextPort()
+    {
+        var container = OnMap() with { Eta = Now.AddDays(3) };
+        // plecat din Piraeus acum o zi, sosește la Constanța peste 3 zile: un sfert din drum
+        List<ContainerEvent> events =
+        [
+            .. Events().Take(3).Select(Located),
+            Located(Event(K.Arrived, -5, Piraeus, Apus)),
+            Located(Event(K.Discharged, -4, Piraeus, null)),
+            Located(Event(K.Loaded, -2, Piraeus, Feeder)),
+            Located(Event(K.Departed, -1, Piraeus, Feeder)),
+            Located(Event(K.Arrived, 3, Constanta, Feeder, actual: false)),
+        ];
+
+        var trace = Trace(container, events);
+
+        Assert.True(trace.AtSea);
+        Assert.Equal(["INMUN", "GRPIR", "ROCND"], trace.Places.Select(p => p.Code));
+        var piraeus = Piraeus.Location!;
+        var constanta = Constanta.Location!;
+        Assert.Equal(piraeus.Lat + ((constanta.Lat - piraeus.Lat) * 0.25), trace.Position!.Lat, 1);
+        Assert.Equal(piraeus.Lng + ((constanta.Lng - piraeus.Lng) * 0.25), trace.Position.Lng, 1);
+        Assert.Equal((Mundra.Location, trace.Position), (trace.Traveled[0], trace.Traveled[^1])); // de la plecare până acum
+        Assert.Equal((trace.Position, constanta), (trace.Remaining[0], trace.Remaining[^1])); // de acum până la Constanța
+    }
+
+    [Fact]
+    public void InPortThePositionIsThePortAndTheDestinationEndsTheRouteEvenWithoutEvents()
+    {
+        var container = OnMap() with { Destination = Constanta };
+
+        var transshipment = Trace(container, [.. Events().Take(3).Select(Located), Located(Event(K.Discharged, -4, Piraeus, null))]);
+        Assert.Equal((false, Piraeus.Location), (transshipment.AtSea, transshipment.Position));
+        Assert.Equal(["INMUN", "GRPIR", "ROCND"], transshipment.Places.Select(p => p.Code)); // Constanța din destinație
+        Assert.Equal((Mundra.Location, Piraeus.Location), (transshipment.Traveled[0], transshipment.Traveled[^1]));
+
+        var waiting = Trace(container, [Located(Event(K.GateIn, 1, Mundra, null, actual: false))]);
+        Assert.Equal((false, Mundra.Location, 0), (waiting.AtSea, waiting.Position, waiting.Traveled.Count)); // n-a plecat
+
+        var delivered = Trace(container, [.. Events().Take(3).Select(Located), Located(Event(K.GateOut, 1, Constanta, null))]);
+        Assert.Equal((Constanta.Location, 0), (delivered.Position, delivered.Remaining.Count));
+
+        var nowhere = Events().Select(e => e with { Port = e.Port! with { Location = null } }).ToList();
+        Assert.Equal(ContainerTrace.None, Trace(container with { Destination = new Port("ROCND", "Constanța") }, nowhere)); // fără loc pe hartă, nimic
+    }
+
     private DateTimeOffset Now => clock.GetLocalNow();
+
+    private ContainerTrace Trace(TrackedContainer container, List<ContainerEvent> events) =>
+        ContainerTrace.Of(container, ContainerJourney.Of(container, events, Now), new StraightRoutes(), Now);
+
+    private TrackedContainer OnMap() => TrackedContainer.New(ContainerNumber.Parse("MRSU6859427"), "Ana", Now) with { Destination = Constanta };
+
+    // portul evenimentului, cu locul lui pe hartă
+    private static ContainerEvent Located(ContainerEvent item) =>
+        item with { Port = new[] { Mundra, Piraeus, Constanta }.First(port => port.IsSameAs(item.Port)) };
+
+    /// <summary>Drumul pe mare simulat: linia dreaptă dintre porturi.</summary>
+    private sealed class StraightRoutes : ISeaRoutes
+    {
+        public IReadOnlyList<Point> Between(Point from, Point to) => [from, to];
+    }
 
     private ContainerService Service() => new(
         containers,
