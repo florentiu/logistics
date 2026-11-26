@@ -20,8 +20,14 @@ class AmbientOcclusion extends GTAOPass {
   }
 }
 
-/** Efectele, în ordinea în care se aplică. */
-export function createEffects(scene, camera) {
+/** Efectele, în ordinea în care se aplică; fără ocluzia ambientală la calitatea redusă (quality.js). */
+export function createEffects(scene, camera, { ambientOcclusion = true } = {}) {
+  // contururile la sfârșit, peste umbre
+  const edges = new Edges(scene, camera, { color: COLORS.line, strength: 0.9 });
+  return ambientOcclusion ? [createAmbientOcclusion(scene, camera), edges] : [edges];
+}
+
+function createAmbientOcclusion(scene, camera) {
   const ao = new AmbientOcclusion(scene, camera, 1, 1, undefined, {
     radius: 0.5, // m: cât de departe caută umbra (colțurile dintre cutii, piciorul raftului)
     samples: 16,
@@ -29,7 +35,5 @@ export function createEffects(scene, camera) {
   // pe jumătate: umbra de contact se vede, dar golurile adânci (sub paleți) nu ies negre și nici
   // granulația de pe suprafețele văzute foarte din unghi (podeaua de sub grinzi, în plimbare)
   ao.blendIntensity = 0.5;
-  // contururile la sfârșit, peste umbre
-  const edges = new Edges(scene, camera, { color: COLORS.line, strength: 0.9 });
-  return [ao, edges];
+  return ao;
 }

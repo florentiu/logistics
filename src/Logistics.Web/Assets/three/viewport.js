@@ -9,7 +9,8 @@ import { token } from "../app/format.js";
 // onUpdate(dt) rulează la fiecare cadru înainte de randare (animații, camera care se mută),
 // onFrame() după randare (etichetele HTML puse peste scenă). dt e în secunde, cel mult 0,05.
 //
-// Opțional: exposure pornește tone mapping-ul (ACES, cu expunerea dată); effects(scene, camera),
+// Opțional: pixelRatio, câți pixeli de desen pe pixel CSS, cel mult (pe ecranele dense);
+// exposure pornește tone mapping-ul (ACES, cu expunerea dată); effects(scene, camera),
 // efectele pe tot ecranul (de exemplu warehouse/render/effects.js). Cu efecte, scena se desenează
 // în HDR, efectele lucrează pe ea, iar tone mapping-ul și culorile pentru ecran le pune
 // renderer-ul la sfârșit, pe toată imaginea.
@@ -18,6 +19,7 @@ export function createViewport(container, {
   fov = 40,
   near = 0.1,
   far = 500,
+  pixelRatio = 2,
   exposure = null,
   effects = null,
   powerPreference = "default",
@@ -35,7 +37,7 @@ export function createViewport(container, {
     powerPreference,
     outputBufferType: effects ? THREE.HalfFloatType : THREE.UnsignedByteType,
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, pixelRatio));
   renderer.shadowMap.enabled = true;
   if (exposure) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;

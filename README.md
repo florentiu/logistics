@@ -680,11 +680,13 @@ pentru Comenzi).
   singur obiect, cu culoarea fiecărui raft. Textul (plăcuțele rândurilor, ale rampelor și zonelor,
   etichetele de pe grinzi, opririle simulării) e desenat din forma literelor (`core/text.js`, cu
   troika-three-text), clar de aproape și din unghi, cu fonturile IBM Plex ale aplicației
-  (`three/warehouse/fonts/`, licența OFL): nimic de pe alte servere. Pagina de probă:
+  (`three/warehouse/fonts/`, licența OFL): nimic de pe alte servere. Pe tablete și telefoane
+  (ecranul tactil e dispozitivul principal) desenul e la calitate redusă (`render/quality.js`): un
+  pixel pe pixel CSS, fără ocluzia ambientală și cu umbre mai mici; contururile rămân. Pagina de probă:
   `npm run dev`, apoi `http://localhost:5173/dev/depozit-3d.html` (nu intră în build; din adresă:
   `?view=dock`, `&heat=1`, `&q=C-`, `&click=x,y`; `?types=1`: un depozit mic cu toate felurile de raft;
   `?walk=C-03-2`: plimbarea, în fața locației; `&seed=7`: același stoc la fiecare încărcare, pentru
-  capturi de comparat).
+  capturi de comparat; `&quality=low`: calitatea tabletelor).
 
 ## Încărcare
 

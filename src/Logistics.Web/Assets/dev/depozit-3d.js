@@ -11,7 +11,9 @@ const layout = params.has("types") ? typesLayout() : demoLayout();
 const classes = new Map(layout.storageClasses.map((c) => [c.id, c.name]));
 let stock = { occupied: [], blocked: [] };
 
+// ?quality=low: calitatea redusă a tabletelor (render/quality.js), și pe calculator
 const view = createWarehouseView(document.getElementById("scene"), {
+  quality: params.get("quality") ?? undefined,
   onSelect(hit) {
     if (!hit) {
       info.textContent = "";

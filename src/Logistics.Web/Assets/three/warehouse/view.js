@@ -20,6 +20,7 @@ import { createFly } from "./navigation/fly.js";
 import { createGoodsHighlight } from "./stock/highlight.js";
 import { createGhosts } from "./stock/ghosts.js";
 import { createEffects } from "./render/effects.js";
+import { QUALITY, deviceQuality } from "./render/quality.js";
 
 // Scena unui depozit, din configurația lui (layout.js): hala, zonele, rafturile, rampele și
 // echipamentele, cu stocul pe locații deasupra. Pagina îi dă documentul (setLayout), stocul
@@ -61,11 +62,13 @@ function wrapSlot(outline, slot) {
 
 /**
  * @param {HTMLElement} container
- * @param {{ onSelect?: (hit: object | null) => void, onHover?: (hit: object | null) => void, keyboard?: boolean }} [options]
+ * @param {{ onSelect?: (hit: object | null) => void, onHover?: (hit: object | null) => void, keyboard?: boolean, quality?: "high" | "low" }} [options]
  *        keyboard: camera se mută și din tastatură, peste depozit (fly.js; nu în editor, unde
- *        săgețile mută rafturile)
+ *        săgețile mută rafturile); quality: cât de bine se desenează (render/quality.js),
+ *        implicit după dispozitiv (pe tablete, „low”)
  */
-export function createWarehouseView(container, { onSelect, onHover, keyboard = false } = {}) {
+export function createWarehouseView(container, { onSelect, onHover, keyboard = false, quality = deviceQuality() } = {}) {
+  const look = QUALITY[quality] ?? QUALITY.high;
   let kit = createKit();
   let layout = null;
   let presets = null;
@@ -86,7 +89,8 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     fov: 36,
     far: 240,
     exposure: EXPOSURE,
-    effects: createEffects,
+    pixelRatio: look.pixelRatio,
+    effects: (scene, camera) => createEffects(scene, camera, look),
     powerPreference: "high-performance",
     onResize() {
       if (layout) presets = cameraPresets(layout, viewport.camera);
@@ -238,7 +242,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     const reach = radius * 1.25;
     Object.assign(shadow, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: radius * 4 });
     shadow.updateProjectionMatrix();
-    const size = radius > 60 ? 4096 : 2048;
+    const size = (radius > 60 ? 2 : 1) * look.shadowMap;
     if (sun.shadow.mapSize.x !== size) {
       sun.shadow.mapSize.set(size, size);
       sun.shadow.map?.dispose();

@@ -22,6 +22,9 @@ import { createConcreteFinish, createZones } from "../../src/Logistics.Web/Asset
 import { createStockLayer } from "../../src/Logistics.Web/Assets/three/warehouse/stock/stock.js";
 import { SOFT_EDGES, createKit, release } from "../../src/Logistics.Web/Assets/three/warehouse/core/kit.js";
 import { sceneText } from "../../src/Logistics.Web/Assets/three/warehouse/core/text.js";
+import { createEffects } from "../../src/Logistics.Web/Assets/three/warehouse/render/effects.js";
+import { Edges } from "../../src/Logistics.Web/Assets/three/warehouse/render/edges.js";
+import { QUALITY, deviceQuality } from "../../src/Logistics.Web/Assets/three/warehouse/render/quality.js";
 import { BACKGROUND_LINEAR, COLORS, EXPOSURE, GLOW_WHITE } from "../../src/Logistics.Web/Assets/three/warehouse/core/palette.js";
 import { FORKLIFT, buildTimeline, floorGrid, planRoute, poseAt, stopTime } from "../../src/Logistics.Web/Assets/warehouse/route.js";
 import { arrowGeometry, createPointers, pointerSpots } from "../../src/Logistics.Web/Assets/three/warehouse/stock/pointers.js";
@@ -436,6 +439,23 @@ test("textul din scenă: din fonturile aplicației, desenat și când e la margi
   assert.equal(label.userData.live, true); // nu se unește cu piesele statice (bake)
   assert.equal(label.geometry.userData.owned, true); // release() o eliberează
   assert.equal(label.material.userData.owned, true);
+});
+
+test("calitatea redusă, pe tablete: fără ocluzia ambientală, mai puțini pixeli, umbre mai mici; contururile rămân", () => {
+  const media = (coarse) => (query) => ({ matches: coarse && query === "(pointer: coarse)" });
+  assert.equal(deviceQuality(media(true)), "low"); // ecranul tactil e dispozitivul principal
+  assert.equal(deviceQuality(media(false)), "high");
+  assert.equal(deviceQuality(null), "high"); // fără matchMedia
+  assert.ok(QUALITY.low.pixelRatio < QUALITY.high.pixelRatio && QUALITY.low.shadowMap < QUALITY.high.shadowMap);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera();
+  const high = createEffects(scene, camera, QUALITY.high);
+  const low = createEffects(scene, camera, QUALITY.low);
+  assert.equal(high.length, 2);
+  assert.equal(low.length, 1);
+  assert.ok(low[0] instanceof Edges);
+  for (const pass of [...high, ...low]) pass.dispose();
 });
 
 test("fundalul și albul lămpilor ies pe ecran cum trebuie, după tone mapping-ul de la sfârșit", () => {
