@@ -1,0 +1,64 @@
+{
+  "success": true,
+  "cached": false,
+  "carrier": { "sealine": null, "provided": false },
+  "data": {
+    "reference_number": "MRSU6859427",
+    "sealine": "MAEU",
+    "sealine_name": "Maersk",
+    "status": "IN_TRANSIT",
+    "origin": "Mundra, India",
+    "destination": "Constanta, Romania",
+    "eta": "2026-12-02 08:00:00",
+    "eta_utc": "2026-12-02T06:00:00Z",
+    "eta_timezone": "Europe/Bucharest",
+    "ata": null,
+    "ata_utc": null,
+    "ata_timezone": null,
+    "pod_timezone": "Europe/Bucharest",
+    "eta_reliable": true,
+    "eta_warning": null,
+    "closed_at": null,
+    "is_active": true,
+    "is_delayed": false,
+    "journey_stale": false,
+    "journey_ended_at": null,
+    "last_synced_at": "2026-11-18T14:00:00Z",
+    "next_refresh_eligible_at": "2026-11-19T02:00:00Z",
+    "refresh_eligible_now": false,
+    "container_summary": "1×40HC",
+    "latitude": "37.94",
+    "longitude": "23.64",
+    "containers_table": [
+      { "idx": 1, "container_number": "MRSU6859427", "iso_code": "45G1", "size_type": "40HC", "container_description": "40ft High Cube General Purpose", "status": "IN_TRANSIT", "equipment_source": "carrier" }
+    ],
+    "events_table": [
+      { "idx": 1, "location": "Mundra", "country": "India", "locode": "INMUN", "description": "Gate in full", "date": "2026-10-20 09:15:00", "timestamp": "2026-10-20 09:15:00", "type": "land", "event_type": "EQUIPMENT", "event_code": "GTIN", "transport_type": "TRUCK", "is_actual": 1, "status": "CGI", "status_description": "Gate in full", "vessel": null, "voyage": null, "container_number": "MRSU6859427", "event_id": 1, "vessel_id": null, "event_uid": "0f1e2d3c4b5a6978", "timestamp_utc": "2026-10-20T03:45:00Z", "timezone": "Asia/Kolkata" },
+      { "idx": 2, "location": "Mundra", "country": "India", "locode": "INMUN", "description": "Loaded on vessel", "date": "2026-10-22 12:00:00", "timestamp": "2026-10-22 12:00:00", "type": "sea", "event_type": "EQUIPMENT", "event_code": "LOAD", "transport_type": "VESSEL", "is_actual": 1, "status": "CLL", "status_description": "Loaded on vessel", "vessel": "ONE APUS", "voyage": "612W", "container_number": "MRSU6859427", "event_id": 2, "vessel_id": 7, "event_uid": "1a2b3c4d5e6f7081", "timestamp_utc": "2026-10-22T06:30:00Z", "timezone": "Asia/Kolkata" },
+      { "idx": 3, "location": "Mundra", "country": "India", "locode": "INMUN", "description": "Vessel departure", "date": "2026-10-23 15:30:00", "timestamp": "2026-10-23 15:30:00", "type": "sea", "event_type": "TRANSPORT", "event_code": "DEPA", "transport_type": "VESSEL", "is_actual": 1, "status": "VDL", "status_description": "Vessel departure from first POL", "vessel": "ONE APUS", "voyage": "612W", "container_number": "MRSU6859427", "event_id": 3, "vessel_id": 7, "event_uid": "2b3c4d5e6f708192", "timestamp_utc": "2026-10-23T10:00:00Z", "timezone": "Asia/Kolkata" },
+      { "idx": 4, "location": "Piraeus", "country": "Greece", "locode": "GRPIR", "description": "Vessel arrival", "date": "2026-11-10 06:00:00", "timestamp": "2026-11-10 06:00:00", "type": "sea", "event_type": "TRANSPORT", "event_code": "ARRI", "transport_type": "VESSEL", "is_actual": 1, "status": "VAT", "status_description": "Vessel arrival at transshipment port", "vessel": "ONE APUS", "voyage": "612W", "container_number": "MRSU6859427", "event_id": 4, "vessel_id": 7, "event_uid": "3c4d5e6f70819203", "timestamp_utc": "2026-11-10T04:00:00Z", "timezone": "Europe/Athens" },
+      { "idx": 5, "location": "Piraeus", "country": "Greece", "locode": "GRPIR", "description": "Discharged at transshipment port", "date": "2026-11-11 10:00:00", "timestamp": "2026-11-11 10:00:00", "type": "land", "event_type": "EQUIPMENT", "event_code": "DISC", "transport_type": "VESSEL", "is_actual": 1, "status": "CDT", "status_description": "Discharged at transshipment port", "vessel": "ONE APUS", "voyage": "612W", "container_number": "MRSU6859427", "event_id": 5, "vessel_id": 7, "event_uid": "4d5e6f7081920314", "timestamp_utc": "2026-11-11T08:00:00Z", "timezone": "Europe/Athens" },
+      { "idx": 6, "location": "Piraeus", "country": "Greece", "locode": "GRPIR", "description": "Customs inspection", "date": "2026-11-12 09:00:00", "timestamp": "2026-11-12 09:00:00", "type": "land", "event_type": "EQUIPMENT", "event_code": "INSP", "transport_type": null, "is_actual": 1, "status": "INS", "status_description": null, "vessel": null, "voyage": null, "container_number": "MRSU6859427", "event_id": 6, "vessel_id": null, "event_uid": "5e6f708192031425", "timestamp_utc": null, "timezone": null },
+      { "idx": 7, "location": "Piraeus", "country": "Greece", "locode": "GRPIR", "description": "Loaded at transshipment port", "date": "2026-11-16 14:00:00", "timestamp": "2026-11-16 14:00:00", "type": "sea", "event_type": "EQUIPMENT", "event_code": "LOAD", "transport_type": "VESSEL", "is_actual": "1", "status": "CLT", "status_description": "Loaded at transshipment port", "vessel": "CONTSHIP ART", "voyage": "647N", "container_number": "MRSU6859427", "event_id": 7, "vessel_id": 9, "event_uid": "6f70819203142536", "timestamp_utc": "2026-11-16T12:00:00Z", "timezone": "Europe/Athens" },
+      { "idx": 8, "location": "Piraeus", "country": "Greece", "locode": "GRPIR", "description": "Vessel departure", "date": "2026-11-17 11:00:00", "timestamp": "2026-11-17 11:00:00", "type": "sea", "event_type": "TRANSPORT", "event_code": "DEPA", "transport_type": "VESSEL", "is_actual": true, "status": "VDT", "status_description": "Vessel departure from transshipment port", "vessel": "CONTSHIP ART", "voyage": "647N", "container_number": "MRSU6859427", "event_id": 8, "vessel_id": 9, "event_uid": "7081920314253647", "timestamp_utc": "2026-11-17T09:00:00Z", "timezone": "Europe/Athens" },
+      { "idx": 9, "location": "Constanta", "country": "Romania", "locode": "ROCND", "description": "Vessel arrival", "date": "2026-12-02 08:00:00", "timestamp": "2026-12-02 08:00:00", "type": "sea", "event_type": "TRANSPORT", "event_code": "ARRI", "transport_type": "VESSEL", "is_actual": 0, "status": "VAD", "status_description": "Vessel arrival at final POD", "vessel": "CONTSHIP ART", "voyage": "647N", "container_number": "MRSU6859427", "event_id": 9, "vessel_id": 9, "event_uid": "8192031425364758", "timestamp_utc": "2026-12-02T06:00:00Z", "timezone": "Europe/Bucharest" },
+      { "idx": 10, "location": "Constanta", "country": "Romania", "locode": "ROCND", "description": "Discharged at final POD", "date": "2026-12-02 16:00:00", "timestamp": "2026-12-02 16:00:00", "type": "land", "event_type": "EQUIPMENT", "event_code": "DISC", "transport_type": "VESSEL", "is_actual": false, "status": "CDD", "status_description": "Discharged at final POD", "vessel": "CONTSHIP ART", "voyage": "647N", "container_number": "MRSU6859427", "event_id": 10, "vessel_id": 9, "event_uid": "9203142536475869", "timestamp_utc": null, "timezone": "Europe/Bucharest" },
+      { "idx": 11, "location": null, "country": null, "locode": null, "description": "Booking confirmed", "date": null, "timestamp": null, "type": null, "event_type": "SHIPMENT", "event_code": "CONF", "is_actual": 1, "event_id": 11, "event_uid": "a314253647586970", "timestamp_utc": null, "timezone": null }
+    ],
+    "vessels_table": [
+      { "idx": 1, "vessel_id": 7, "vessel": "ONE APUS", "imo": "9496631", "mmsi": "563000123", "is_current": 0 },
+      { "idx": 2, "vessel_id": 9, "vessel": "CONTSHIP ART", "imo": "9227314", "mmsi": "255805000", "is_current": 1 }
+    ],
+    "locations_table": [
+      { "idx": 1, "name": 1, "country": "India", "country_code": "IN", "locode": "INMUN", "lat": 22.839, "lng": 69.727, "timezone": "Asia/Kolkata", "location": "Mundra", "latitude": "22.839", "longitude": "69.727" },
+      { "idx": 2, "name": 2, "country": "Greece", "country_code": "GR", "locode": "GRPIR", "lat": 37.94, "lng": 23.64, "timezone": "Europe/Athens", "location": "Piraeus", "latitude": "37.94", "longitude": "23.64" },
+      { "idx": 3, "name": 3, "country": "Romania", "country_code": "RO", "locode": "ROCND", "lat": 44.17, "lng": 28.65, "timezone": "Europe/Bucharest", "location": "Constanta", "latitude": "44.17", "longitude": "28.65" }
+    ],
+    "voyage_plan_table": [
+      { "idx": 1, "port": "Mundra", "locode": "INMUN", "country": "India", "vessel": "ONE APUS", "voyage": null, "leg": "pol", "phase": "departed", "date": "2026-10-23 15:30:00", "atd": "2026-10-23 15:30:00", "is_actual": 1, "predictive_eta": null },
+      { "idx": 2, "port": "Piraeus", "locode": "GRPIR", "country": "Greece", "vessel": "CONTSHIP ART", "voyage": null, "leg": "ts", "phase": "departed", "date": "2026-11-17 11:00:00", "atd": "2026-11-17 11:00:00", "is_actual": 1, "predictive_eta": null },
+      { "idx": 3, "port": "Constanta", "locode": "ROCND", "country": "Romania", "vessel": "CONTSHIP ART", "voyage": null, "leg": "pod", "phase": "sailing", "date": "2026-12-02 08:00:00", "eta": "2026-12-02 08:00:00", "is_actual": 0, "predictive_eta": null }
+    ]
+  },
+  "warnings": []
+}
