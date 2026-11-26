@@ -1,4 +1,6 @@
 import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
+import { COLORS } from "../core/palette.js";
+import { Edges } from "./edges.js";
 
 // Efectele pe tot ecranul, după ce s-a desenat scena depozitului. Le primește viewport.js (effects)
 // și le dă renderer-ului (setEffects), care le rulează în ordine și pune la sfârșit tone mapping-ul
@@ -27,5 +29,7 @@ export function createEffects(scene, camera) {
   // pe jumătate: umbra de contact se vede, dar golurile adânci (sub paleți) nu ies negre și nici
   // granulația de pe suprafețele văzute foarte din unghi (podeaua de sub grinzi, în plimbare)
   ao.blendIntensity = 0.5;
-  return [ao];
+  // contururile la sfârșit, peste umbre
+  const edges = new Edges(scene, camera, { color: COLORS.line, strength: 0.9 });
+  return [ao, edges];
 }

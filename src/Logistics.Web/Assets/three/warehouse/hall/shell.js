@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { bake, owned } from "../core/kit.js";
+import { SOFT_EDGES, bake, owned } from "../core/kit.js";
 import { COLORS, GLOW_WHITE } from "../core/palette.js";
 import { MM, rackFootprint } from "../../../warehouse/layout.js";
 import { doorHeight } from "./dock.js";
@@ -96,7 +96,7 @@ export function createHallShell(kit, layout, finishes) {
   const top = layout.building.height * MM + ROOF;
 
   // nimic din carcasă nu aruncă umbre: lumina vine de sus, prin acoperiș
-  const piece = (geometry, look) => kit.mesh(geometry, look, { line: kit.lines.hall, castShadow: false });
+  const piece = (geometry, look) => kit.mesh(geometry, look, { edges: SOFT_EDGES, castShadow: false });
   const panel = finishes?.wall ?? kit.material(COLORS.wallPanel, { roughness: 0.9 });
   const ceiling = finishes?.ceiling ?? kit.material(COLORS.roofPanel, { roughness: 0.95 });
   const plinth = kit.material(COLORS.wallPlinth, { roughness: 0.95 });
@@ -155,7 +155,7 @@ export function createHallShell(kit, layout, finishes) {
   for (const spot of spots) {
     const body = piece(kit.box(LAMP.length, 0.08, LAMP.width), housing);
     body.position.set(spot.x, y, spot.z);
-    const light = kit.mesh(kit.box(LAMP.length - 0.08, 0.02, LAMP.width - 0.08), glow, { outline: false, castShadow: false, receiveShadow: false });
+    const light = kit.mesh(kit.box(LAMP.length - 0.08, 0.02, LAMP.width - 0.08), glow, { edges: 0, castShadow: false, receiveShadow: false });
     light.position.set(spot.x, y - 0.05, spot.z);
     solid.add(body, light);
     for (const dx of [-0.45, 0.45]) wires.push(spot.x + dx, y + 0.04, spot.z, spot.x + dx, top, spot.z);
@@ -167,6 +167,6 @@ export function createHallShell(kit, layout, finishes) {
     if (mesh.material === housing) mapBoxUv(mesh.geometry, 0.24);
   }
   group.add(solid);
-  if (wires.length) group.add(lines(wires, kit.lines.soft));
+  if (wires.length) group.add(lines(wires, new THREE.LineBasicMaterial({ color: COLORS.wire, transparent: true, opacity: 0.45 })));
   return group;
 }

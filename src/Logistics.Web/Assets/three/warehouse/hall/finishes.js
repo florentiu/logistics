@@ -33,12 +33,11 @@ function createDiffuserTexture() {
 
 /** Materiale refolosite la refacerea scenei, cu texturile încărcate la cerere. */
 export function createHallFinishes(anisotropy) {
-  const outlined = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
   const materials = {
     wall: new THREE.MeshStandardMaterial({ color: COLORS.wallPanel, roughness: 0.68, metalness: 0.08, normalScale: new THREE.Vector2(0.55, 0.55) }),
-    ceiling: new THREE.MeshStandardMaterial({ color: COLORS.roofPanel, roughness: 0.95, metalness: 0.06, normalScale: new THREE.Vector2(0.8, 0.8), aoMapIntensity: 0.7, ...outlined }),
-    column: new THREE.MeshStandardMaterial({ color: COLORS.hallSteel, roughness: 0.85, metalness: 0.06, normalScale: new THREE.Vector2(0.5, 0.5), ...outlined }),
-    lampBody: new THREE.MeshStandardMaterial({ color: COLORS.lampBody, roughness: 0.85, metalness: 0.06, normalScale: new THREE.Vector2(0.65, 0.65), ...outlined }),
+    ceiling: new THREE.MeshStandardMaterial({ color: COLORS.roofPanel, roughness: 0.95, metalness: 0.06, normalScale: new THREE.Vector2(0.8, 0.8), aoMapIntensity: 0.7 }),
+    column: new THREE.MeshStandardMaterial({ color: COLORS.hallSteel, roughness: 0.85, metalness: 0.06, normalScale: new THREE.Vector2(0.5, 0.5) }),
+    lampBody: new THREE.MeshStandardMaterial({ color: COLORS.lampBody, roughness: 0.85, metalness: 0.06, normalScale: new THREE.Vector2(0.65, 0.65) }),
     lampLens: new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(GLOW_WHITE) }),
   };
 

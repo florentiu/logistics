@@ -670,7 +670,9 @@ pentru Comenzi).
   cu scândurile, traversele, calupurile și tălpile), câte unul la 0,9 m din lățimea coloanei, ca
   la capacitatea locației. Piesele statice sunt unite, iar stocul e desenat cu instanțe: câteva apeluri de desenare
   pe raft, oricâte locații ar fi. Un clic alege locația (`onSelect`). După scenă vin efectele pe
-  tot ecranul (`render/effects.js`: ocluzia ambientală, din adâncimea scenei deja desenate), apoi
+  tot ecranul (`render/effects.js`): ocluzia ambientală, din adâncimea scenei deja desenate, și
+  contururile CAD (`render/edges.js`), calculate pe placa video din normalele și adâncimea a ce e
+  opac (cât de tare e conturul o spune materialul, `userData.edges`: hala are linii mai șterse), apoi
   tone mapping-ul, pe toată imaginea; fundalul are în `palette.js` culoarea care iese pe ecran exact
   `#f1f5f9` (o verifică testele). Pagina de probă:
   `npm run dev`, apoi `http://localhost:5173/dev/depozit-3d.html` (nu intră în build; din adresă:

@@ -4,9 +4,8 @@
 
 export const COLORS = {
   background: 0xf1f5f9,
-  line: 0x1e293b,
-  lineSoft: 0x64748b,
-  lineHall: 0x94a3b8,
+  line: 0x1e293b, // contururile (render/edges.js)
+  wire: 0x64748b, // cablurile lămpilor
 
   floor: 0xedf2f7,
   gridMajor: 0xcbd5e1,

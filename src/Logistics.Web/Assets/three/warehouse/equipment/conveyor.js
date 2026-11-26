@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { bake, floorLabel } from "../core/kit.js";
+import { SOFT_EDGES, bake, floorLabel } from "../core/kit.js";
 import { COLORS } from "../core/palette.js";
 
 // O bandă transportoare: cadrul, banda cu lamele care se mișcă, rolele, ghidajele galbene și
@@ -39,14 +39,14 @@ export function createConveyor(kit, {
   };
 
   at(body, kit.mesh(kit.box(length, 0.18, width), COLORS.steelLight), center, height - 0.11);
-  at(body, kit.mesh(kit.box(length - 0.1, 0.03, width - 0.16), COLORS.beltSurface, { outline: false }), center, height - 0.015);
+  at(body, kit.mesh(kit.box(length - 0.1, 0.03, width - 0.16), COLORS.beltSurface, { edges: 0 }), center, height - 0.015);
 
   // lamelele care se mișcă (advance)
   const slats = [];
   const slatMaterial = kit.material(COLORS.beltSlat, { roughness: 0.8 });
   const slatCount = Math.max(4, Math.round(length * 2.55));
   for (let i = 0; i < slatCount; i++) {
-    const slat = kit.mesh(kit.box(0.08, 0.02, width - 0.18), slatMaterial, { line: kit.lines.soft, castShadow: false });
+    const slat = kit.mesh(kit.box(0.08, 0.02, width - 0.18), slatMaterial, { edges: SOFT_EDGES, castShadow: false });
     slat.userData.live = true;
     at(group, slat, 0.15 + (i / slatCount) * (length - 0.25), height - 0.004);
     slats.push(slat);
@@ -54,7 +54,7 @@ export function createConveyor(kit, {
 
   const rollers = [];
   for (const x of spread(0.1, length - 0.05, Math.max(2, Math.ceil(length / 3) + 1))) {
-    const roller = kit.mesh(kit.cylinder(0.11, 0.11, width - 0.12, 12, "z"), COLORS.steelDark, { threshold: 25 });
+    const roller = kit.mesh(kit.cylinder(0.11, 0.11, width - 0.12, 12, "z"), COLORS.steelDark);
     roller.userData.live = true;
     at(group, roller, x, height - 0.11);
     rollers.push(roller);
@@ -109,9 +109,9 @@ export function createConveyor(kit, {
     telescope.userData.live = true;
     const span = 1.65;
     at(telescope, kit.mesh(kit.box(span, 0.12, width - 0.14), COLORS.accentOrange), 0, height - 0.07);
-    at(telescope, kit.mesh(kit.box(span - 0.08, 0.025, width - 0.24), COLORS.beltSurface, { outline: false }), 0, height - 0.005);
+    at(telescope, kit.mesh(kit.box(span - 0.08, 0.025, width - 0.24), COLORS.beltSurface, { edges: 0 }), 0, height - 0.005);
     for (let i = 0; i < 5; i++) {
-      bridgeSlats.push(at(telescope, kit.mesh(kit.box(0.07, 0.015, width - 0.26), COLORS.beltSlat, { line: kit.lines.soft, castShadow: false }), -0.72 + i * 0.36, height + 0.002));
+      bridgeSlats.push(at(telescope, kit.mesh(kit.box(0.07, 0.015, width - 0.26), COLORS.beltSlat, { edges: SOFT_EDGES, castShadow: false }), -0.72 + i * 0.36, height + 0.002));
     }
     at(telescope, kit.mesh(kit.box(0.05, 0.16, width - 0.24), COLORS.accentYellow), span / 2 - 0.04, height + 0.08);
     group.add(telescope);

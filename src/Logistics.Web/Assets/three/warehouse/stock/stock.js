@@ -8,8 +8,9 @@ import { textureSwitch } from "../core/texture-switch.js";
 // paleți pe raftul de paletizare și la sol, colete pe poliță, un pachet lung pe consolă), ca cutii
 // kraft cu bandă adezivă și etichete albe cu dunga în culoarea clasei de marfă; sub cutiile de pe
 // paleți, paletul EUR (scândurile de sus, traversele, calupurile și tălpile); pe locațiile
-// blocate, un volum roșu transparent. Totul e desenat cu instanțe (InstancedMesh): câteva apeluri de desenare, oricâte
-// locații ar fi. Cu un filtru (căutarea), ce nu se potrivește devine aproape transparent.
+// blocate, un volum roșu transparent, cu contur roșu. Totul e desenat cu instanțe (InstancedMesh):
+// câteva apeluri de desenare, oricâte locații ar fi; conturul cutiilor îl desenează placa video
+// (render/edges.js). Cu un filtru (căutarea), ce nu se potrivește devine aproape transparent.
 
 // Plain Cardboard (Paper 0021), TextureCan (CC0): https://www.texturecan.com/details/364/
 const CARTON_COLOR = new URL("../textures/cardboard-color.webp", import.meta.url).href;
@@ -37,7 +38,7 @@ function compose(place, x, y, z, w, h, d) {
   return _matrix.multiplyMatrices(place, _piece).multiply(_scale);
 }
 
-/** Conturul tuturor cutiilor, într-o singură linie (pozițiile calculate aici, nu pe placa video). */
+/** Conturul roșu al volumelor blocate, într-o singură linie (sunt puține: pozițiile se calculează aici). */
 function edgesFor(matrices, material) {
   const source = unitEdges.attributes.position;
   const positions = new Float32Array(matrices.length * source.count * 3);
@@ -110,9 +111,6 @@ function cartonLook(dim) {
     transparent: dim,
     opacity: dim ? 0.12 : 1,
     depthWrite: !dim,
-    polygonOffset: true,
-    polygonOffsetFactor: 1,
-    polygonOffsetUnits: 1,
   });
   return {
     body: look(COLORS.boxKraft, 0.88),
@@ -121,7 +119,6 @@ function cartonLook(dim) {
     stripe: look(0xffffff, 0.55),
     board: look(COLORS.palletBoard, 0.92),
     block: look(COLORS.palletBlock, 0.95),
-    edges: new THREE.LineBasicMaterial({ color: COLORS.line, transparent: dim, opacity: dim ? 0.12 : 1 }),
   };
 }
 
@@ -150,13 +147,11 @@ export function createStockLayer(anisotropy = 1) {
     const tape = instanced(look.tape, pieces.length, { shadows: false });
     const labels = instanced(look.label, pieces.length * 2, { shadows: false });
     const stripes = instanced(look.stripe, pieces.length * 2, { shadows: false });
-    const outlines = [];
 
     pieces.forEach(({ slot, color, piece }, i) => {
       const { x, y, z, w, h, d } = piece;
       placeOf(slot, _place);
       body.setMatrixAt(i, compose(_place, x, y + h / 2, z, w, h, d));
-      outlines.push(_matrix.clone());
       tape.setMatrixAt(i, compose(_place, x, y + h + 0.005, z, w + 0.008, 0.015, Math.min(0.14, d * 0.3)));
       // eticheta (cu dunga deasupra) în colțul de sus, pe fața și pe spatele cutiei; mai mică la colete
       const labelW = Math.min(0.28, w * 0.45);
@@ -178,31 +173,27 @@ export function createStockLayer(anisotropy = 1) {
       parts.add(mesh);
     }
     stripes.instanceColor.needsUpdate = true;
-    parts.add(edgesFor(outlines, look.edges));
     pallets(pieces.filter(({ piece }) => piece.pallet), look);
   }
 
-  /** Paleții de sub cutii: scândurile și calupurile, câte o instanță pe piesă; conturul, doar pe placa de sus. */
+  /** Paleții de sub cutii: scândurile și calupurile, câte o instanță pe piesă. */
   function pallets(pieces, look) {
     if (pieces.length === 0) return;
     const shapes = pieces.map(({ slot, piece }) => ({ slot, piece, ...palletParts(piece.x, piece.z, piece.pallet) }));
     const boards = instanced(look.board, shapes.reduce((n, s) => n + s.boards.length, 0));
     const blocks = instanced(look.block, shapes.reduce((n, s) => n + s.blocks.length, 0));
-    const outlines = [];
     let b = 0;
     let k = 0;
-    for (const { slot, piece, boards: planks, blocks: feet } of shapes) {
+    for (const { slot, boards: planks, blocks: feet } of shapes) {
       placeOf(slot, _place);
       for (const [x, y, z, w, h, d] of planks) boards.setMatrixAt(b++, compose(_place, x, y, z, w, h, d));
       for (const [x, y, z, w, h, d] of feet) blocks.setMatrixAt(k++, compose(_place, x, y, z, w, h, d));
-      outlines.push(compose(_place, piece.x, PALLET.h - 0.011, piece.z, piece.pallet.w, 0.022, piece.pallet.d).clone());
     }
     for (const mesh of [boards, blocks]) {
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
       parts.add(mesh);
     }
-    parts.add(edgesFor(outlines, look.edges));
   }
 
   function blockedVolumes(slots) {

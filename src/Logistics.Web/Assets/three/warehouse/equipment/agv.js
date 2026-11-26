@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { bake } from "../core/kit.js";
+import { SOFT_EDGES, bake } from "../core/kit.js";
 import { COLORS } from "../core/palette.js";
 
 // Un AGV cu furci (stivuitor autonom): șasiul, contragreutatea, lidarul cu girofarul, LED-ul de
@@ -34,7 +34,7 @@ export function createAgv(kit, { code = "", load = { y: 0.82 } } = {}) {
   at(group, new THREE.Mesh(kit.box(0.04, 0.1, 0.52), battery), -0.65, 0.72);
 
   for (const [x, z] of [[-0.45, -0.44], [-0.45, 0.44], [0.34, -0.44], [0.34, 0.44]]) {
-    at(body, kit.mesh(kit.cylinder(0.14, 0.14, 0.11, 12, "z"), COLORS.tire, { outline: false }), x, 0.14, z);
+    at(body, kit.mesh(kit.cylinder(0.14, 0.14, 0.11, 12, "z"), COLORS.tire, { edges: 0 }), x, 0.14, z);
   }
 
   // catargul fix
@@ -97,7 +97,7 @@ export function createCharger(kit) {
   pedestal.position.set(0, 0.625, 0);
   const face = kit.mesh(kit.box(0.06, 0.65, 0.44), COLORS.chargerFace);
   face.position.set(-0.22, 0.72, 0);
-  const pad = kit.mesh(kit.box(1.3, 0.03, 1.1), COLORS.chargerPad, { line: kit.lines.soft, castShadow: false });
+  const pad = kit.mesh(kit.box(1.3, 0.03, 1.1), COLORS.chargerPad, { edges: SOFT_EDGES, castShadow: false });
   pad.position.set(-0.95, 0.02, 0);
   body.add(pedestal, face, pad);
 

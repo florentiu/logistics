@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { bake } from "../core/kit.js";
+import { SOFT_EDGES, bake } from "../core/kit.js";
 import { COLORS } from "../core/palette.js";
 import { COLUMN_INSET, COLUMN_SIZE, MM, buildingColumns } from "../../../warehouse/layout.js";
 import { mapBoxUv } from "./finishes.js";
@@ -17,7 +17,7 @@ function spread(a, b, n) {
 export function createHallFloor(kit, building) {
   const L = building.length * MM;
   const W = building.width * MM;
-  const slab = new THREE.Mesh(kit.floorPlane(L, W), kit.material(COLORS.floor, { roughness: 0.95, metalness: 0, offset: false }));
+  const slab = new THREE.Mesh(kit.floorPlane(L, W), kit.material(COLORS.floor, { roughness: 0.95, metalness: 0 }));
   slab.position.set(L / 2, 0.004, W / 2);
   slab.receiveShadow = true;
   return slab;
@@ -32,7 +32,7 @@ export function createHallStructure(kit, building, columnMaterial = null) {
   const inset = COLUMN_INSET * MM;
 
   const steel = kit.material(COLORS.hallSteel, { roughness: 0.85 });
-  const piece = (geometry, material = steel) => kit.mesh(geometry, material, { line: kit.lines.hall, castShadow: false });
+  const piece = (geometry, material = steel) => kit.mesh(geometry, material, { edges: SOFT_EDGES, castShadow: false });
 
   // Stâlpii sunt cei din reguli, din plan și din plimbare (buildingColumns, ca în server), câte
   // o pereche nord–sud pe fiecare ax; pe fiecare ax stă și o fermă.

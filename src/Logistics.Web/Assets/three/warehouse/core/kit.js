@@ -1,11 +1,13 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { COLORS } from "./palette.js";
 
 // Trusa unei scene de depozit: geometriile, materialele și plăcuțele cu text, refolosite între piese
-// (o singură cutie 0,09 × 5 × 0,09 pentru toți stâlpii, un singur material albastru), plus felul de
-// a le desena în stil CAD: fețe pline cu contur (polygonOffset ține conturul deasupra feței).
-// Fiecare scenă are trusa ei; dispose() eliberează tot ce a făcut trusa.
+// (o singură cutie 0,09 × 5 × 0,09 pentru toți stâlpii, un singur material albastru). Conturul CAD
+// al pieselor îl desenează placa video (render/edges.js); materialul spune doar cât de tare e
+// (userData.edges). Fiecare scenă are trusa ei; dispose() eliberează tot ce a făcut trusa.
+
+/** Conturul șters: structura halei, șipcile benzii, ce trebuie să rămână în fundal. */
+export const SOFT_EDGES = 0.3;
 
 const round = (n) => Math.round(n * 1e4) / 1e4;
 
@@ -13,14 +15,7 @@ export function createKit() {
   const geometries = new Map();
   const materials = new Map();
   const textures = new Map();
-  const edges = new Map();
   const unique = new Set(); // materialele care își schimbă culoarea (LED-uri), una pe piesă
-
-  const lines = {
-    main: new THREE.LineBasicMaterial({ color: COLORS.line }),
-    soft: new THREE.LineBasicMaterial({ color: COLORS.lineSoft, transparent: true, opacity: 0.45 }),
-    hall: new THREE.LineBasicMaterial({ color: COLORS.lineHall, transparent: true, opacity: 0.52 }),
-  };
 
   function cached(map, key, create) {
     let value = map.get(key);
@@ -46,13 +41,10 @@ export function createKit() {
   const floorPlane = (w, d) =>
     cached(geometries, `floor:${round(w)}:${round(d)}`, () => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2));
 
-  const edgesOf = (geometry, threshold = 15) =>
-    cached(edges, `${geometry.uuid}:${threshold}`, () => new THREE.EdgesGeometry(geometry, threshold));
-
   /**
-   * Material CAD (MeshStandardMaterial cu polygonOffset), comun tuturor pieselor cu aceeași culoare
-   * și aceleași opțiuni. Cu live: true e al piesei (o culoare care se schimbă, un LED). Fără contur
-   * deasupra (podeaua), offset: false: altfel caroiajul de sub ea trece prin ea.
+   * Material CAD (MeshStandardMaterial), comun tuturor pieselor cu aceeași culoare și aceleași
+   * opțiuni. Cu live: true e al piesei (o culoare care se schimbă, un LED). edges: cât de tare e
+   * conturul (0…1).
    */
   function material(color, {
     roughness = 0.85,
@@ -63,29 +55,30 @@ export function createKit() {
     emissiveIntensity = 0.75,
     side = THREE.FrontSide,
     depthWrite = !transparent,
-    offset = true,
+    edges = 1,
     live = false,
   } = {}) {
-    const create = () => new THREE.MeshStandardMaterial({
-      color,
-      roughness,
-      metalness,
-      transparent,
-      opacity,
-      side,
-      depthWrite,
-      emissive: emissive ? color : 0x000000,
-      emissiveIntensity: emissive ? emissiveIntensity : 1,
-      polygonOffset: offset,
-      polygonOffsetFactor: offset ? 1 : 0,
-      polygonOffsetUnits: offset ? 1 : 0,
-    });
+    const create = () => {
+      const made = new THREE.MeshStandardMaterial({
+        color,
+        roughness,
+        metalness,
+        transparent,
+        opacity,
+        side,
+        depthWrite,
+        emissive: emissive ? color : 0x000000,
+        emissiveIntensity: emissive ? emissiveIntensity : 1,
+      });
+      if (edges !== 1) made.userData.edges = edges;
+      return made;
+    };
     if (live) {
       const own = create();
       unique.add(own);
       return own;
     }
-    const key = [color, roughness, metalness, transparent, opacity, emissive, emissiveIntensity, side, depthWrite, offset].join(":");
+    const key = [color, roughness, metalness, transparent, opacity, emissive, emissiveIntensity, side, depthWrite, edges].join(":");
     return cached(materials, key, create);
   }
 
@@ -95,22 +88,17 @@ export function createKit() {
       new THREE.MeshBasicMaterial({ color, transparent, opacity, depthWrite: !transparent }));
 
   /**
-   * O piesă: fețele în culoarea dată (sau materialul dat) și conturul ei.
+   * O piesă, în culoarea dată (sau cu materialul dat). edges: cât de tare e conturul (0: deloc); e al
+   * materialului, deci piesele cu același material au același contur.
    * @param {THREE.BufferGeometry} geometry
    * @param {number | THREE.Material} look culoarea sau materialul
    */
-  function mesh(geometry, look, {
-    outline = true,
-    threshold = 15,
-    line = lines.main,
-    castShadow = true,
-    receiveShadow = true,
-  } = {}) {
-    const mat = look instanceof THREE.Material ? look : material(look);
+  function mesh(geometry, look, { edges, castShadow = true, receiveShadow = true } = {}) {
+    const mat = look instanceof THREE.Material ? look : material(look, { edges });
+    if (edges !== undefined) mat.userData.edges = edges;
     const piece = new THREE.Mesh(geometry, mat);
     piece.castShadow = castShadow && !mat.transparent;
     piece.receiveShadow = receiveShadow;
-    if (outline) piece.add(new THREE.LineSegments(edgesOf(geometry, threshold), line));
     return piece;
   }
 
@@ -149,17 +137,16 @@ export function createKit() {
   };
 
   function dispose() {
-    for (const geometry of [...geometries.values(), ...edges.values()]) geometry.dispose();
+    for (const geometry of geometries.values()) geometry.dispose();
     for (const texture of textures.values()) texture.dispose();
-    for (const mat of [...materials.values(), ...unique, ...Object.values(lines)]) mat.dispose();
+    for (const mat of [...materials.values(), ...unique]) mat.dispose();
     geometries.clear();
-    edges.clear();
     textures.clear();
     materials.clear();
     unique.clear();
   }
 
-  return { lines, box, cylinder, floorPlane, edgesOf, material, flat, mesh, signTexture, signMaterial, dispose };
+  return { box, cylinder, floorPlane, material, flat, mesh, signTexture, signMaterial, dispose };
 }
 
 /** O plăcuță cu text întinsă pe podea (m), lată cât îi trebuie textului, dar nu mai mult de maxWidth. */
@@ -175,8 +162,7 @@ export function floorLabel(kit, text, { x, z, height = 0.9, maxWidth = Infinity,
 }
 
 /**
- * Unește piesele statice ale unui grup: o plasă pe material și o linie pe material de contur, în
- * locul a sute de piese. Un raft de 30 de coloane rămâne câteva apeluri de desenare, deci scena
+ * Unește piesele statice ale unui grup: o plasă pe material, în locul a sute de piese. Un raft de 30 de coloane rămâne câteva apeluri de desenare, deci scena
  * merge și cu sute de rafturi. Ce are userData.live (uși, LED-uri, plăcuțe ascunse la cerere)
  * rămâne neatins, cu tot ce e sub el.
  */
@@ -189,13 +175,12 @@ export function bake(group) {
   (function collect(object) {
     for (const child of object.children) {
       if (child.userData.live) continue;
-      const mergeable = (child.isMesh && !child.isInstancedMesh) || child.isLineSegments;
+      const mergeable = child.isMesh && !child.isInstancedMesh;
       if (mergeable && child.geometry && !Array.isArray(child.material)) {
-        const kind = child.isLineSegments ? "line" : "mesh";
-        const key = `${kind}:${child.material.uuid}:${child.castShadow}:${child.receiveShadow}:${child.geometry.index ? 1 : 0}`;
+        const key = `${child.material.uuid}:${child.castShadow}:${child.receiveShadow}:${child.geometry.index ? 1 : 0}`;
         let bucket = buckets.get(key);
         if (!bucket) {
-          bucket = { kind, material: child.material, castShadow: child.castShadow, receiveShadow: child.receiveShadow, parts: [] };
+          bucket = { material: child.material, castShadow: child.castShadow, receiveShadow: child.receiveShadow, parts: [] };
           buckets.set(key, bucket);
         }
         bucket.parts.push(child.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(toGroup, child.matrixWorld)));
@@ -219,9 +204,7 @@ export function bake(group) {
     for (const part of bucket.parts) part.dispose();
     if (!geometry) continue;
     geometry.userData.baked = true;
-    const merged = bucket.kind === "line"
-      ? new THREE.LineSegments(geometry, bucket.material)
-      : new THREE.Mesh(geometry, bucket.material);
+    const merged = new THREE.Mesh(geometry, bucket.material);
     merged.castShadow = bucket.castShadow;
     merged.receiveShadow = bucket.receiveShadow;
     group.add(merged);

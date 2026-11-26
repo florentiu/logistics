@@ -3,9 +3,9 @@
 // face o dată pe material; restore() pune materialele la loc, dispose() eliberează fantomele.
 
 /**
- * @param {{ opacity?: number, lines?: number }} [options] cât se mai văd fețele și liniile (0…1)
+ * @param {{ opacity?: number }} [options] cât se mai văd fețele (0…1); transparente, nu au nici contur
  */
-export function createGhosts({ opacity = 0.09, lines = 0.12 } = {}) {
+export function createGhosts({ opacity = 0.09 } = {}) {
   const ghosts = new Map(); // material → fantoma lui
   const faded = new Set(); // obiectele estompate acum
 
@@ -14,7 +14,7 @@ export function createGhosts({ opacity = 0.09, lines = 0.12 } = {}) {
     if (!ghost) {
       ghost = material.clone();
       ghost.transparent = true;
-      ghost.opacity = (material.opacity ?? 1) * (material.isLineBasicMaterial ? lines : opacity);
+      ghost.opacity = (material.opacity ?? 1) * opacity;
       ghost.depthWrite = false;
       ghosts.set(material, ghost);
     }
@@ -26,7 +26,7 @@ export function createGhosts({ opacity = 0.09, lines = 0.12 } = {}) {
     fade(groups) {
       for (const group of groups) {
         group.traverse((object) => {
-          if (!(object.isMesh || object.isLine) || faded.has(object)) return;
+          if (!object.isMesh || faded.has(object)) return;
           object.userData.solid = { material: object.material, castShadow: object.castShadow };
           object.material = Array.isArray(object.material) ? object.material.map(ghostOf) : ghostOf(object.material);
           object.castShadow = false; // fără umbre: nu mai e în cale

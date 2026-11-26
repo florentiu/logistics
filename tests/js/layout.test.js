@@ -20,7 +20,7 @@ import { createHallShell, lampSpots, solidSpans, wallOpenings } from "../../src/
 import { createHallFinishes } from "../../src/Logistics.Web/Assets/three/warehouse/hall/finishes.js";
 import { createConcreteFinish, createZones } from "../../src/Logistics.Web/Assets/three/warehouse/hall/floor.js";
 import { createStockLayer } from "../../src/Logistics.Web/Assets/three/warehouse/stock/stock.js";
-import { createKit, release } from "../../src/Logistics.Web/Assets/three/warehouse/core/kit.js";
+import { SOFT_EDGES, createKit, release } from "../../src/Logistics.Web/Assets/three/warehouse/core/kit.js";
 import { BACKGROUND_LINEAR, COLORS, EXPOSURE, GLOW_WHITE } from "../../src/Logistics.Web/Assets/three/warehouse/core/palette.js";
 import { FORKLIFT, buildTimeline, floorGrid, planRoute, poseAt, stopTime } from "../../src/Logistics.Web/Assets/warehouse/route.js";
 import { arrowGeometry, pointerLift, pointerScale, pointerSpots } from "../../src/Logistics.Web/Assets/three/warehouse/stock/pointers.js";
@@ -408,6 +408,21 @@ test("diagonalele leagă grinzile fermei", () => {
     assert.ok(hasSteel(7.8, 0.2 + (20 - 0.4) / 12), "între cele două tălpi există o diagonală");
   } finally {
     release(structure);
+    kit.dispose();
+  }
+});
+
+test("conturul pieselor e al materialului: placa video îl citește din userData.edges", () => {
+  const kit = createKit();
+  try {
+    const plain = kit.mesh(kit.box(1, 1, 1), 0x1d4ed8);
+    const soft = kit.mesh(kit.box(1, 1, 1), 0x1d4ed8, { edges: SOFT_EDGES });
+    assert.equal(plain.material.userData.edges, undefined); // implicit: contur plin
+    assert.equal(soft.material.userData.edges, SOFT_EDGES);
+    assert.notEqual(soft.material, plain.material); // aceeași culoare, alt contur: alt material
+    assert.equal(kit.mesh(kit.box(2, 1, 1), 0x1d4ed8).material, plain.material);
+    assert.equal(plain.children.length, 0); // nicio linie: conturul îl desenează render/edges.js
+  } finally {
     kit.dispose();
   }
 });
@@ -879,12 +894,10 @@ test("marfa scoasă în evidență: cutiile cu paleții lor, cât e ocupat, cu u
 
 test("rafturile din fundal: aproape transparente, fără umbre, cu materialele împărțite; apoi înapoi", () => {
   const steel = new THREE.MeshStandardMaterial({ color: 0x1d4ed8 });
-  const outline = new THREE.LineBasicMaterial({ color: 0x1e293b });
   const rack = (n) => {
     const group = new THREE.Group();
     const upright = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), steel);
     upright.castShadow = true;
-    upright.add(new THREE.LineSegments(new THREE.EdgesGeometry(upright.geometry), outline));
     group.add(upright);
     group.name = n;
     return group;
@@ -898,16 +911,14 @@ test("rafturile din fundal: aproape transparente, fără umbre, cu materialele �
   assert.equal(bodyB.material, bodyC.material); // o fantomă pe material
   assert.ok(bodyB.material.transparent && bodyB.material.opacity < 0.2 && !bodyB.material.depthWrite);
   assert.equal(bodyB.castShadow, false);
-  assert.ok(bodyB.children[0].material.opacity < 0.2); // și liniile
-  assert.equal(ghosts.count, 4);
+  assert.equal(ghosts.count, 2);
 
   ghosts.fade([b]); // de două ori: nimic nou
-  assert.equal(ghosts.count, 4);
+  assert.equal(ghosts.count, 2);
 
   ghosts.restore();
   assert.equal(bodyB.material, steel);
   assert.equal(bodyB.castShadow, true);
-  assert.equal(bodyB.children[0].material, outline);
   assert.equal(steel.transparent, false); // originalul nu s-a atins
   ghosts.dispose();
 });

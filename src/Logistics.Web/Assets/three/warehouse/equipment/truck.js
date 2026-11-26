@@ -47,7 +47,7 @@ export function createTruck(kit, { gantry = false, gripper = { x: 0.96, z: 0.78 
 
   // peretele dinspre privitor: sticlă (secțiune) sau plin
   const glass = kit.material(COLORS.glass, { transparent: true, opacity: 0.15, roughness: 0.15, metalness: 0.1 });
-  const cutaway = piece(5.88, 2.68, 0.04, glass, { line: kit.lines.soft, castShadow: false, receiveShadow: false });
+  const cutaway = piece(5.88, 2.68, 0.04, glass, { castShadow: false, receiveShadow: false });
   cutaway.userData.live = true;
   add(group, cutaway, 3.04, 2.6, 1.39);
   const solid = piece(6.08, 2.84, 0.08, COLORS.trailerWhite);
@@ -91,9 +91,9 @@ export function createTruck(kit, { gantry = false, gripper = { x: 0.96, z: 0.78 
       const wheel = new THREE.Group();
       wheel.userData.live = true;
       wheel.position.set(x, WHEEL_R, z);
-      wheel.add(kit.mesh(kit.cylinder(WHEEL_R, WHEEL_R, 0.34, 20, "z"), COLORS.tire, { threshold: 28 }));
-      wheel.add(kit.mesh(kit.cylinder(0.28, 0.28, 0.37, 12, "z"), COLORS.rim, { threshold: 25 }));
-      wheel.add(kit.mesh(kit.box(0.46, 0.06, 0.39), COLORS.steelDark, { outline: false }));
+      wheel.add(kit.mesh(kit.cylinder(WHEEL_R, WHEEL_R, 0.34, 20, "z"), COLORS.tire));
+      wheel.add(kit.mesh(kit.cylinder(0.28, 0.28, 0.37, 12, "z"), COLORS.rim));
+      wheel.add(kit.mesh(kit.box(0.46, 0.06, 0.39), COLORS.steelDark, { edges: 0 }));
       group.add(wheel);
       wheels.push(wheel);
     }
@@ -123,7 +123,7 @@ export function createTruck(kit, { gantry = false, gripper = { x: 0.96, z: 0.78 
     grip.position.y = -0.35;
     grip.add(piece(gripper.x * 0.82, 0.08, gripper.z * 0.82, COLORS.accentOrange));
     for (const [x, z] of [[-0.28, -0.22], [0.28, -0.22], [-0.28, 0.22], [0.28, 0.22]]) {
-      add(grip, kit.mesh(kit.cylinder(0.06, 0.07, 0.06, 10), COLORS.tire, { outline: false }), x, -0.06, z);
+      add(grip, kit.mesh(kit.cylinder(0.06, 0.07, 0.06, 10), COLORS.tire, { edges: 0 }), x, -0.06, z);
     }
     const carry = new THREE.Group();
     grip.add(carry);
