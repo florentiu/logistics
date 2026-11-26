@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { bake } from "../core/kit.js";
 import { COLORS } from "../core/palette.js";
-import { MM } from "../../../warehouse/layout.js";
+import { COLUMN_INSET, COLUMN_SIZE, MM, buildingColumns } from "../../../warehouse/layout.js";
 import { mapBoxUv } from "./finishes.js";
 
 // Hala: placa de beton și structura metalică (stâlpii, grinzile de margine, fermele și panele).
@@ -29,15 +29,18 @@ export function createHallStructure(kit, building, columnMaterial = null) {
   const L = building.length * MM;
   const W = building.width * MM;
   const H = building.height * MM;
-  const inset = 0.2;
+  const inset = COLUMN_INSET * MM;
 
   const steel = kit.material(COLORS.hallSteel, { roughness: 0.85 });
   const piece = (geometry, material = steel) => kit.mesh(geometry, material, { line: kit.lines.hall, castShadow: false });
 
-  const columnsX = spread(inset, L - inset, Math.ceil((L - 2 * inset) / ((building.columnSpacing ?? 7700) * MM)) + 1);
+  // Stâlpii sunt cei din reguli, din plan și din plimbare (buildingColumns, ca în server), câte
+  // o pereche nord–sud pe fiecare ax; pe fiecare ax stă și o fermă.
+  const columns = buildingColumns(building).map((c) => ({ x: (c.x + c.length / 2) * MM, z: (c.z + c.width / 2) * MM }));
+  const columnsX = [...new Set(columns.map((c) => c.x))];
   const purlinsZ = spread(inset, W - inset, Math.ceil((W - 2 * inset) / ((building.purlinSpacing ?? 9100) * MM)) + 1);
   const span = W - 2 * inset;
-  const columnSize = 0.32;
+  const columnSize = COLUMN_SIZE * MM;
   const purlinSize = 0.14;
   const purlinY = H + 0.3;
   const eaveHeight = 0.34;
@@ -64,12 +67,13 @@ export function createHallStructure(kit, building, columnMaterial = null) {
   const brace = kit.box(0.08, 0.08, Math.hypot(pitch, rise));
   const angle = Math.atan2(rise, pitch);
 
+  for (const { x, z } of columns) {
+    const column = piece(kit.box(columnSize, columnHeight, columnSize), columnMaterial ?? steel);
+    column.position.set(x, columnHeight / 2, z);
+    group.add(column);
+  }
+
   for (const x of columnsX) {
-    for (const z of sideZ) {
-      const column = piece(kit.box(columnSize, columnHeight, columnSize), columnMaterial ?? steel);
-      column.position.set(x, columnHeight / 2, z);
-      group.add(column);
-    }
     const bottom = piece(chord);
     bottom.position.set(x, bottomY, W / 2);
     const top = piece(chord);
@@ -91,7 +95,7 @@ export function createHallStructure(kit, building, columnMaterial = null) {
   }
 
   bake(group);
-  const columns = group.children.find((mesh) => mesh.material === columnMaterial);
-  if (columns) mapBoxUv(columns.geometry, 0.45);
+  const painted = group.children.find((mesh) => mesh.material === columnMaterial);
+  if (painted) mapBoxUv(painted.geometry, 0.45);
   return group;
 }

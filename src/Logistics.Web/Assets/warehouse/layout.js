@@ -280,8 +280,8 @@ export function racksBounds(layout) {
   return box;
 }
 
-const COLUMN_INSET = 200;
-const COLUMN_SIZE = 320;
+export const COLUMN_INSET = 200; // axa stâlpilor, de la peretele halei (mm)
+export const COLUMN_SIZE = 320; // latura stâlpului (mm)
 
 /** Stâlpii halei (ca Building.Columns din server), în mm: pe pereții de nord și de sud. */
 export function buildingColumns(building) {

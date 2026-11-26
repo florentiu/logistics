@@ -1,10 +1,13 @@
-// Configurația depozitului în browser (Assets/warehouse) și piesele scenei 3D (Assets/three/warehouse): locațiile, regulile (aceleași
-// mesaje ca LayoutValidator din server) și schimbările din editor. node --test (npm test).
+// Configurația depozitului în browser (Assets/warehouse) și piesele scenei 3D (Assets/three/warehouse):
+// locațiile, regulile (aceleași mesaje ca LayoutValidator din server) și schimbările din editor.
+// node --test (npm test).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { PALLET, layoutSlots, loadPieces, normalizeLayout, piecesBounds, rackFootprint, walkObstacles } from "../../src/Logistics.Web/Assets/warehouse/layout.js";
+import {
+  MM, PALLET, buildingColumns, layoutSlots, loadPieces, normalizeLayout, piecesBounds, rackFootprint, walkObstacles,
+} from "../../src/Logistics.Web/Assets/warehouse/layout.js";
 import { locationCount, structureIssues, validate } from "../../src/Logistics.Web/Assets/warehouse/rules.js";
 import {
   addClass, freeRows, generateRows, keepLevel, move, pairRack, pasteItems, removeClass, retypeRack, rotateRack,
@@ -404,6 +407,30 @@ test("diagonalele leagă grinzile fermei", () => {
     assert.ok(hasSteel(7.8, 0.2 + (20 - 0.4) / 12), "între cele două tălpi există o diagonală");
   } finally {
     release(structure);
+    kit.dispose();
+  }
+});
+
+test("stâlpii desenați sunt cei din reguli și din plan (buildingColumns)", () => {
+  // 18,4 m cu stâlpi la 6 m: socotit în metri, (18,4 − 0,4) / 6 iese puțin peste 3 și desenul
+  // punea o pereche de stâlpi în plus față de reguli, plan și plimbare
+  const kit = createKit();
+  const painted = kit.material(0xff0000);
+  const corners = (pairs) => [...new Set(pairs.map(([x, z]) => `${x.toFixed(3)},${z.toFixed(3)}`))].sort();
+
+  try {
+    for (const building of [hall().building, { length: 18_400, width: 20_000, height: 8_000, columnSpacing: 6_000 }]) {
+      const structure = createHallStructure(kit, building, painted);
+      const position = structure.children.find((mesh) => mesh.material === painted).geometry.getAttribute("position");
+      const drawn = Array.from({ length: position.count }, (_, i) => [position.getX(i), position.getZ(i)]);
+      const expected = buildingColumns(building).flatMap((c) => [
+        [c.x * MM, c.z * MM], [(c.x + c.length) * MM, c.z * MM],
+        [c.x * MM, (c.z + c.width) * MM], [(c.x + c.length) * MM, (c.z + c.width) * MM],
+      ]);
+      assert.deepEqual(corners(drawn), corners(expected), `hala de ${building.length / 1000} m`);
+      release(structure);
+    }
+  } finally {
     kit.dispose();
   }
 });
