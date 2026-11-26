@@ -3,7 +3,7 @@ import { delegate, refs } from "./dom.js";
 import { html, setHtml } from "./html.js";
 import { count, url } from "./format.js";
 import { toast } from "./toast.js";
-import { rackTypeOf } from "../three/warehouse/rack-types.js";
+import { rackTypeOf } from "../warehouse/rack-types.js";
 import { mountPickSimulation, pickChooser } from "./pick-simulation.js";
 import { visit } from "../navigator.js";
 

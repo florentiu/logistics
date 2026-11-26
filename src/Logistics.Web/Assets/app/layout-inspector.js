@@ -1,11 +1,11 @@
 import { html } from "./html.js";
 import { count, url } from "./format.js";
-import { locationCode } from "../three/warehouse/layout.js";
-import { aisleOf, locationCount, zoneKinds } from "../three/warehouse/rules.js";
+import { locationCode } from "../warehouse/layout.js";
+import { aisleOf, locationCount, zoneKinds } from "../warehouse/rules.js";
 import {
   baysOf, keepLevel, levelsOf, numberingFor, retypeRack, rotateRack, updateDock, updateEquipment, updateRack, updateZone,
-} from "../three/warehouse/edit.js";
-import { RACK_TYPES, heightFor, rackTypeOf, rackTypes } from "../three/warehouse/rack-types.js";
+} from "../warehouse/edit.js";
+import { RACK_TYPES, heightFor, rackTypeOf, rackTypes } from "../warehouse/rack-types.js";
 
 // Panoul de proprietăți al editorului (pages/layout.js): ce se vede pentru elementul ales (un raft,
 // o zonă, o rampă, un echipament, mai multe) sau, fără niciunul, hala, clasele de marfă și ce

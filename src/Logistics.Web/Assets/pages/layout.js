@@ -6,13 +6,13 @@ import { toast } from "../app/toast.js";
 import { actionModal, reload } from "../app/action-modal.js";
 import { createPlan } from "../app/layout-plan.js";
 import { fieldChange, inspector, toggleCell } from "../app/layout-inspector.js";
-import { aisleOf, locationCount, structureIssues, validate } from "../three/warehouse/rules.js";
+import { aisleOf, locationCount, structureIssues, validate } from "../warehouse/rules.js";
 import {
   addClass, addDock, addEquipment, addRack, addZone, duplicateRack, freeRows, generateRows, move, pairRack,
   pasteItems, remove, removeClass, rotateRack,
-} from "../three/warehouse/edit.js";
-import { rackFootprint } from "../three/warehouse/layout.js";
-import { RACK_TYPES, rackTypes } from "../three/warehouse/rack-types.js";
+} from "../warehouse/edit.js";
+import { rackFootprint } from "../warehouse/layout.js";
+import { RACK_TYPES, rackTypes } from "../warehouse/rack-types.js";
 
 // Configurația depozitului (Views/Warehouse/Layout.cshtml): editorul. Pagina vine cu starea în JSON
 // (Warehouse/LayoutJson): ciorna, versiunea publicată, ce oprește publicarea, dacă omul o poate

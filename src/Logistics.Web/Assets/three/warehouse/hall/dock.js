@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { bake } from "./kit.js";
+import { bake } from "../core/kit.js";
 import { floorLabel } from "./floor.js";
-import { COLORS } from "./palette.js";
-import { MM, dockFrame } from "./layout.js";
+import { COLORS } from "../core/palette.js";
+import { MM, dockFrame } from "../../../warehouse/layout.js";
 
 // O rampă de încărcare într-un perete al halei: portalul galben cu plăcuța rampei, nivelatorul cu
 // tampoanele de cauciuc și marcajul de pe asfalt, afară. În sistemul rampei, afară e +x, iar
@@ -14,9 +14,9 @@ export const TRUCK_OFFSET = 0.3;
 export const doorHeight = (building) => Math.min(4.4, building.height * MM - 0.6);
 
 /**
- * @param {ReturnType<import("./kit.js").createKit>} kit
- * @param {import("./layout.js").Dock} dock
- * @param {import("./layout.js").Building} building
+ * @param {ReturnType<import("../core/kit.js").createKit>} kit
+ * @param {import("../../../warehouse/layout.js").Dock} dock
+ * @param {import("../../../warehouse/layout.js").Building} building
  */
 export function createDock(kit, dock, building) {
   const W = dock.width * MM;

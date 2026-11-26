@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { dockFrame, layoutBounds, racksBounds, rackToWorld } from "./layout.js";
+import { dockFrame, layoutBounds, racksBounds, rackToWorld } from "../../../warehouse/layout.js";
 
 // Camera scenei: unghiurile gata făcute (ansamblul, planul de sus, rafturile, prima rampă), calculate
 // din mărimea depozitului, mutarea lină între ele, apropierea de un punct și urmărirea unui obiect

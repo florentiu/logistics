@@ -20,7 +20,7 @@ namespace Logistics.Web.Warehouse;
 /// GET  /api/warehouse/layout/versions/{n}                          o versiune, cu documentul ei
 /// POST /api/warehouse/layout/versions/{n}/restore { revision }     versiunea, înapoi în ciornă
 /// </code>
-/// Documentul (<c>layout</c>) are forma din <c>Assets/three/warehouse/layout.js</c>; câmpurile din
+/// Documentul (<c>layout</c>) are forma din <c>Assets/warehouse/layout.js</c>; câmpurile din
 /// erori sunt ale lui (<c>racks[3].row</c>).
 /// </summary>
 [ApiController]

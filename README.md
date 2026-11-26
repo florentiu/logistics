@@ -510,7 +510,7 @@ pentru Comenzi).
     scurt (ocuparea, clasele de marfă, ce s-a găsit). După o blocare, camera și locația aleasă
     rămân. Datele vin în pagină (`Warehouse/LocationsScene`); three.js se încarcă doar aici
     (`Assets/app/locations-3d.js`).
-  - **Zborul peste depozit, din tastatură** (`Assets/three/warehouse/fly.js`, doar în Locații 3D;
+  - **Zborul peste depozit, din tastatură** (`Assets/three/warehouse/navigation/fly.js`, doar în Locații 3D;
     în editor săgețile mută rafturile): W/S sau săgețile sus/jos merg înainte și înapoi (încotro
     privește camera), A/D sau săgețile stânga/dreapta în lături, Q/E rotesc, R/F (sau + și −)
     apropie și depărtează, Shift grăbește. Camera rămâne la aceeași înălțime și același unghi,
@@ -521,7 +521,7 @@ pentru Comenzi).
     se vede (hala, etichetele, ocuparea, activitatea), în dreapta iconițele: info (cum se folosește desenul și plimbarea, într-un
     panou care se închide la un clic în afară sau la Esc), plimbarea (omul care merge) și ecranul
     complet.
-  - **Plimbare** (iconița cu omul care merge; `Assets/three/warehouse/walk.js`): prin depozit, la
+  - **Plimbare** (iconița cu omul care merge; `Assets/three/warehouse/navigation/walk.js`): prin depozit, la
     ochii unui om de 1,7 m. W/S sau săgețile sus/jos merg, A/D pășesc în lături, săgețile
     stânga/dreapta (sau Q/E) întorc, Shift aleargă, trasul cu mouse-ul (sau cu degetul) privește în
     jur, Esc iese (tastele sunt și în panoul de info). Rotița, ca în Street View: înainte mărește
@@ -529,7 +529,7 @@ pentru Comenzi).
     deasupra locului unde e omul, în vederea obișnuită (nu unde era camera înainte de plimbare). Nu se trece prin rafturi, stâlpi, echipamente sau pereți. Cu o locație aleasă,
     plimbarea pornește în culoar, în fața ei; clicul pe un raft alege locația și în plimbare. Pe
     tabletă, mersul are butoane pe ecran. După o blocare, plimbarea continuă de unde era. Cu stratul
-    „Hala” pornit, în plimbare hala e închisă (`hall-shell.js`): pereți din panouri pe soclu de
+    „Hala” pornit, în plimbare hala e închisă (`hall/shell.js`): pereți din panouri pe soclu de
     beton, cu golurile ușilor de la rampe, acoperișul peste ferme și lămpi atârnate cam la 6 m una
     de alta (nu deasupra rafturilor prea înalte), cu lumina lor, albă, de sus. Cu
     etichetele pornite, în plimbare ele sunt la nivelul omului: codul fiecărei locații din jur (cam
@@ -543,7 +543,7 @@ pentru Comenzi).
     cât durează. Pleacă din zona de expediere (altfel de pregătire, altfel de la prima rampă),
     trece pe la fiecare locație o dată și se întoarce. Drumurile ocolesc rafturile, stâlpii și
     echipamentele: hala e o grilă de cel puțin 25 cm, cu obstacolele lățite cu jumătate din
-    stivuitor, iar distanțele vin din Dijkstra din fiecare oprire (`Assets/three/warehouse/route.js`).
+    stivuitor, iar distanțele vin din Dijkstra din fiecare oprire (`Assets/warehouse/route.js`).
     „Traseul scurt” (cel mai apropiat următor, îmbunătățit cu 2-opt, pornind și din ordinea
     listei, deci niciodată mai lung) se compară cu „Ordinea listei”: metri și timp economisiți.
     Timpul estimat: 1,6 m/s mersul, 0,35 m/s furcile, 15 s pe produs luat, 4 s întorsul la
@@ -597,9 +597,9 @@ pentru Comenzi).
   rampele (cu numerele de la Sosiri), echipamentele și **clasele de marfă** (nume, culoare,
   produsele după începutul codului sau după cod; un rând le preferă sau le primește doar pe ele).
   Măsurile sunt în mm; documentul are aceeași formă în server (`WarehouseLayout`) și în desen
-  (`Assets/three/warehouse/layout.js`). Din el ies **locațiile de raft**: rândul A cu 3 coloane și
+  (`Assets/warehouse/layout.js`). Din el ies **locațiile de raft**: rândul A cu 3 coloane și
   2 niveluri dă A-01-1 … A-03-2.
-  - **Felurile de raft** (`Assets/three/warehouse/rack-types.js`, `Rack.Types` în server), cu
+  - **Felurile de raft** (`Assets/warehouse/rack-types.js`, `Rack.Types` în server), cu
     aceleași coduri de locații la toate:
     - **paletizare**: grinzi; nivelurile sunt grinzile;
     - **polițe**: pentru colete și marfă mică (cel mult 1,5 m adâncime, coloane de cel mult 3 m);
@@ -639,7 +639,7 @@ pentru Comenzi).
     - **Generatorul de rânduri**: N rânduri × M coloane, de la un colț, de-a lungul halei sau
       de-a latul ei, perechi spate în spate sau câte unul, cu culoarul în față și, dacă vrei,
       culoarele marcate pe podea.
-    - Regulile se verifică pe loc (`Assets/three/warehouse/rules.js`, aceleași mesaje ca în
+    - Regulile se verifică pe loc (`Assets/warehouse/rules.js`, aceleași mesaje ca în
       server): ce le încalcă e roșu pe plan, iar lista „De rezolvat înainte de publicare” duce la
       element. Ciorna se salvează singură după fiecare schimbare (dacă structura e bună); peste
       una salvată între timp de altcineva, pagina spune să fie încărcată din nou.
@@ -656,9 +656,15 @@ pentru Comenzi).
   marfa, iar publicarea configurației locațiile pe care le scoate: o locație nu dispare cu marfă
   pusă pe ea între timp.
 - **Scena 3D a depozitului** (`Assets/three/warehouse/`): desenul configurației, în stil CAD —
-  hala, zonele, rafturile (câte un modul pe fel: `rack-pallet.js`, `rack-shelf.js`,
-  `rack-floor.js`, `rack-cantilever.js`), rampele, echipamentele (registrul din `equipment.js`: banda cu scanner,
-  stația de încărcare, AGV-ul; camionul de la rampă îl pune pagina, cu `showTruck`) și stocul pe
+  hala, zonele, rafturile, rampele, echipamentele și stocul. Paginile folosesc doar `view.js`
+  (scena) și `pick-sim.js` (simularea culegerii); piesele sunt pe grupuri: `core/` (geometriile și
+  materialele refolosite, culorile, texturile la cerere), `hall/` (hala, podeaua cu zonele,
+  rampele), `racks/` (câte un modul pe fel de raft: `pallet.js`, `shelf.js`, `floor.js`,
+  `cantilever.js`), `equipment/` (registrul din `registry.js`: banda cu scanner, stația de
+  încărcare, AGV-ul; camionul de la rampă îl pune pagina, cu `showTruck`), `stock/` (stocul și
+  scoaterea lui în evidență) și `navigation/` (camera, zborul, plimbarea). Configurația pe care o
+  desenează e în `Assets/warehouse/`, fără three.js (documentul, regulile, schimbările din editor,
+  traseul de culegere): o folosesc și editorul și testele. Stocul pe
   locații (pe fiecare locație ocupată, ce încape după felul raftului, cu dunga în culoarea clasei de marfă; cele blocate,
   roșii). Pe paletizare și la sol, marfa stă pe paleți EUR (`PALLET` din `layout.js`: 0,8 × 1,2 m,
   cu scândurile, traversele, calupurile și tălpile), câte unul la 0,9 m din lățimea coloanei, ca

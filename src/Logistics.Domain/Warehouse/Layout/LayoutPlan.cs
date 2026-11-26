@@ -8,7 +8,7 @@ namespace Logistics.Domain.Warehouse.Layout;
 /// orice locație primește orice marfă, iar ordinea e cea a codurilor.
 /// </summary>
 /// <remarks>
-/// Geometria e aceeași ca în desen (<c>rackSlots</c> din <c>Assets/three/warehouse/layout.js</c>):
+/// Geometria e aceeași ca în desen (<c>rackSlots</c> din <c>Assets/warehouse/layout.js</c>):
 /// raftul are coloanele de-a lungul lui, fața spre -z în sistemul lui, și e rotit în jurul mijlocului.
 /// </remarks>
 public sealed class LayoutPlan
@@ -162,7 +162,7 @@ public sealed class LayoutPlan
 
     /// <summary>
     /// Înălțimea liberă a unui nivel (mm, de la 0): până la nivelul de deasupra; la ultimul, cât cel
-    /// de dedesubt, dacă stâlpii îl lasă (ca rackSlots din Assets/three/warehouse/layout.js).
+    /// de dedesubt, dacă stâlpii îl lasă (ca rackSlots din Assets/warehouse/layout.js).
     /// </summary>
     private static int Clearance(Rack rack, int level)
     {

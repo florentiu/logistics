@@ -10,7 +10,7 @@ namespace Logistics.Web.Warehouse;
 /// Ce desenează vederea 3D a locațiilor (<c>Assets/app/locations-3d.js</c>), ca JSON în pagină:
 /// <code>
 /// {
-///   layout:    configurația (forma din Assets/three/warehouse/layout.js),
+///   layout:    configurația (forma din Assets/warehouse/layout.js),
 ///   version:   versiunea publicată, sau null: configurația de pornire, din locațiile de acum,
 ///   locations: { "A-01-1": { blocked: motiv | null, class: id | null, fill: ocuparea (1 = plină) | null, fillText, stock: [{ code, name, quantity, amount, unit, lots: LotJson }] } },
 ///   outside:   locațiile de raft care nu sunt pe plan,

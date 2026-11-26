@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { bake, owned } from "./kit.js";
-import { COLORS } from "./palette.js";
-import { MM, rackFootprint } from "./layout.js";
+import { bake, owned } from "../core/kit.js";
+import { COLORS } from "../core/palette.js";
+import { MM, rackFootprint } from "../../../warehouse/layout.js";
 import { doorHeight } from "./dock.js";
-import { mapBoxUv, PROFILE_TILE } from "./hall-finishes.js";
+import { mapBoxUv, PROFILE_TILE } from "./finishes.js";
 
 // Hala închisă, pentru plimbare: pereții din panouri pe un soclu de beton (cu golurile ușilor de la
 // rampe, prin care se văd camioanele), acoperișul peste ferme și lămpile atârnate sub el. Se vede
@@ -84,9 +84,9 @@ function lines(points, material) {
 }
 
 /**
- * @param {ReturnType<import("./kit.js").createKit>} kit
- * @param {import("./layout.js").WarehouseLayout} layout normalizat
- * @param {ReturnType<import("./hall-finishes.js").createHallFinishes>["materials"]} [finishes]
+ * @param {ReturnType<import("../core/kit.js").createKit>} kit
+ * @param {import("../../../warehouse/layout.js").WarehouseLayout} layout normalizat
+ * @param {ReturnType<import("./finishes.js").createHallFinishes>["materials"]} [finishes]
  */
 export function createHallShell(kit, layout, finishes) {
   const group = new THREE.Group();

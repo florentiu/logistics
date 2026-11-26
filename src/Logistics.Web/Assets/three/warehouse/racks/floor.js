@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { COLORS } from "./palette.js";
-import { MM, rackLength } from "./layout.js";
-import { finishRack, firstEnd, frameXs, rowSign } from "./rack-parts.js";
+import { COLORS } from "../core/palette.js";
+import { MM, rackLength } from "../../../warehouse/layout.js";
+import { finishRack, firstEnd, frameXs, rowSign } from "./parts.js";
 
 // Stivuirea la sol: fără structură. Locurile sunt marcate pe podea cu linii galbene (față, spate
 // și despărțiturile dintre locuri), cu o dungă mai lată pe față, spre culoar. Rândul are plăcuța
@@ -12,8 +12,8 @@ const FRONT = 0.12;
 const Y = 0.011; // peste marcajele zonelor
 
 /**
- * @param {ReturnType<import("./kit.js").createKit>} kit
- * @param {import("./layout.js").Rack} rack
+ * @param {ReturnType<import("../core/kit.js").createKit>} kit
+ * @param {import("../../../warehouse/layout.js").Rack} rack
  */
 export function createFloorRack(kit, rack) {
   const L = rackLength(rack) * MM;

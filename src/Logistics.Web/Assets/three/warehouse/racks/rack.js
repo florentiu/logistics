@@ -1,7 +1,7 @@
-import { createCantileverRack } from "./rack-cantilever.js";
-import { createFloorRack } from "./rack-floor.js";
-import { createPalletRack } from "./rack-pallet.js";
-import { createShelfRack } from "./rack-shelf.js";
+import { createCantileverRack } from "./cantilever.js";
+import { createFloorRack } from "./floor.js";
+import { createPalletRack } from "./pallet.js";
+import { createShelfRack } from "./shelf.js";
 
 // Un raft al depozitului, desenat după felul lui (rack.type, vezi rack-types.js): paletizare,
 // polițe, stivuire la sol sau consolă. Fiecare desen e în modulul lui; piesele sunt unite (bake):
@@ -16,8 +16,8 @@ const MODELS = {
 };
 
 /**
- * @param {ReturnType<import("./kit.js").createKit>} kit
- * @param {import("./layout.js").Rack} rack
+ * @param {ReturnType<import("../core/kit.js").createKit>} kit
+ * @param {import("../../../warehouse/layout.js").Rack} rack
  * @returns {import("three").Group} raftul, așezat pe hală; userData.labels = plăcuța (se poate ascunde)
  */
 export function createRack(kit, rack) {

@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { release } from "./kit.js";
-import { COLORS } from "./palette.js";
-import { PALLET, loadPieces } from "./layout.js";
-import { textureSwitch } from "./texture-switch.js";
+import { release } from "../core/kit.js";
+import { COLORS } from "../core/palette.js";
+import { PALLET, loadPieces } from "../../../warehouse/layout.js";
+import { textureSwitch } from "../core/texture-switch.js";
 
 // Stocul de pe rafturi: pe fiecare locație ocupată, ce încape în ea după felul raftului (loadPieces:
 // paleți pe raftul de paletizare și la sol, colete pe poliță, un pachet lung pe consolă), ca cutii
@@ -12,8 +12,8 @@ import { textureSwitch } from "./texture-switch.js";
 // locații ar fi. Cu un filtru (căutarea), ce nu se potrivește devine aproape transparent.
 
 // Plain Cardboard (Paper 0021), TextureCan (CC0): https://www.texturecan.com/details/364/
-const CARTON_COLOR = new URL("./textures/cardboard-color.webp", import.meta.url).href;
-const CARTON_NORMAL = new URL("./textures/cardboard-normal.webp", import.meta.url).href;
+const CARTON_COLOR = new URL("../textures/cardboard-color.webp", import.meta.url).href;
+const CARTON_NORMAL = new URL("../textures/cardboard-normal.webp", import.meta.url).href;
 
 const unit = new THREE.BoxGeometry(1, 1, 1);
 const unitEdges = new THREE.EdgesGeometry(unit, 15);

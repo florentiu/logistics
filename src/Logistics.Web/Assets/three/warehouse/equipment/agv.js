@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { bake } from "./kit.js";
-import { COLORS } from "./palette.js";
+import { bake } from "../core/kit.js";
+import { COLORS } from "../core/palette.js";
 
 // Un AGV cu furci (stivuitor autonom): șasiul, contragreutatea, lidarul cu girofarul, LED-ul de
 // baterie, catargul telescopic și căruciorul cu furci. În sistemul lui, furcile sunt spre +x.
@@ -8,7 +8,7 @@ import { COLORS } from "./palette.js";
 // girofarul. Ce ține în furci se pune în carry.
 
 /**
- * @param {ReturnType<import("./kit.js").createKit>} kit
+ * @param {ReturnType<import("../core/kit.js").createKit>} kit
  * @param {{ code?: string, load?: { y: number } }} [options] codul (AGV-01) și înălțimea încărcăturii (m)
  */
 export function createAgv(kit, { code = "", load = { y: 0.82 } } = {}) {

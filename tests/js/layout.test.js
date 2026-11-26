@@ -1,28 +1,28 @@
-// Configurația depozitului în browser (Assets/three/warehouse): locațiile, regulile (aceleași
+// Configurația depozitului în browser (Assets/warehouse) și piesele scenei 3D (Assets/three/warehouse): locațiile, regulile (aceleași
 // mesaje ca LayoutValidator din server) și schimbările din editor. node --test (npm test).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { PALLET, layoutSlots, loadPieces, normalizeLayout, piecesBounds, rackFootprint } from "../../src/Logistics.Web/Assets/three/warehouse/layout.js";
-import { locationCount, structureIssues, validate } from "../../src/Logistics.Web/Assets/three/warehouse/rules.js";
+import { PALLET, layoutSlots, loadPieces, normalizeLayout, piecesBounds, rackFootprint } from "../../src/Logistics.Web/Assets/warehouse/layout.js";
+import { locationCount, structureIssues, validate } from "../../src/Logistics.Web/Assets/warehouse/rules.js";
 import {
   addClass, freeRows, generateRows, keepLevel, move, pairRack, pasteItems, removeClass, retypeRack, rotateRack,
-} from "../../src/Logistics.Web/Assets/three/warehouse/edit.js";
-import { RACK_TYPES, rackTypes } from "../../src/Logistics.Web/Assets/three/warehouse/rack-types.js";
-import { EYE, createWalk, walkObstacles } from "../../src/Logistics.Web/Assets/three/warehouse/walk.js";
-import { labelPoint, nearbySlots } from "../../src/Logistics.Web/Assets/three/warehouse/walk-labels.js";
-import { createHallStructure } from "../../src/Logistics.Web/Assets/three/warehouse/hall.js";
-import { createHallShell, lampSpots, solidSpans, wallOpenings } from "../../src/Logistics.Web/Assets/three/warehouse/hall-shell.js";
-import { createHallFinishes } from "../../src/Logistics.Web/Assets/three/warehouse/hall-finishes.js";
-import { createConcreteFinish, createZones } from "../../src/Logistics.Web/Assets/three/warehouse/floor.js";
-import { createStockLayer } from "../../src/Logistics.Web/Assets/three/warehouse/stock.js";
-import { createKit, release } from "../../src/Logistics.Web/Assets/three/warehouse/kit.js";
-import { FORKLIFT, buildTimeline, floorGrid, planRoute, poseAt, stopTime } from "../../src/Logistics.Web/Assets/three/warehouse/route.js";
-import { arrowGeometry, pointerLift, pointerScale, pointerSpots } from "../../src/Logistics.Web/Assets/three/warehouse/pointers.js";
-import { createFly, flySpeed } from "../../src/Logistics.Web/Assets/three/warehouse/fly.js";
-import { createGoodsHighlight, goodsBoxes } from "../../src/Logistics.Web/Assets/three/warehouse/highlight.js";
-import { createGhosts } from "../../src/Logistics.Web/Assets/three/warehouse/ghosts.js";
+} from "../../src/Logistics.Web/Assets/warehouse/edit.js";
+import { RACK_TYPES, rackTypes } from "../../src/Logistics.Web/Assets/warehouse/rack-types.js";
+import { EYE, createWalk, walkObstacles } from "../../src/Logistics.Web/Assets/three/warehouse/navigation/walk.js";
+import { labelPoint, nearbySlots } from "../../src/Logistics.Web/Assets/three/warehouse/navigation/walk-labels.js";
+import { createHallStructure } from "../../src/Logistics.Web/Assets/three/warehouse/hall/hall.js";
+import { createHallShell, lampSpots, solidSpans, wallOpenings } from "../../src/Logistics.Web/Assets/three/warehouse/hall/shell.js";
+import { createHallFinishes } from "../../src/Logistics.Web/Assets/three/warehouse/hall/finishes.js";
+import { createConcreteFinish, createZones } from "../../src/Logistics.Web/Assets/three/warehouse/hall/floor.js";
+import { createStockLayer } from "../../src/Logistics.Web/Assets/three/warehouse/stock/stock.js";
+import { createKit, release } from "../../src/Logistics.Web/Assets/three/warehouse/core/kit.js";
+import { FORKLIFT, buildTimeline, floorGrid, planRoute, poseAt, stopTime } from "../../src/Logistics.Web/Assets/warehouse/route.js";
+import { arrowGeometry, pointerLift, pointerScale, pointerSpots } from "../../src/Logistics.Web/Assets/three/warehouse/stock/pointers.js";
+import { createFly, flySpeed } from "../../src/Logistics.Web/Assets/three/warehouse/navigation/fly.js";
+import { createGoodsHighlight, goodsBoxes } from "../../src/Logistics.Web/Assets/three/warehouse/stock/highlight.js";
+import { createGhosts } from "../../src/Logistics.Web/Assets/three/warehouse/stock/ghosts.js";
 import * as THREE from "three";
 
 const fixture = JSON.parse(readFileSync(new URL("../Support/fixtures/warehouse-layout.json", import.meta.url), "utf8"));

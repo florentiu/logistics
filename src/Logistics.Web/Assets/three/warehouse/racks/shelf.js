@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { COLORS } from "./palette.js";
-import { MM, rackLength } from "./layout.js";
-import { finishRack, frameXs, rowSign } from "./rack-parts.js";
+import { COLORS } from "../core/palette.js";
+import { MM, rackLength } from "../../../warehouse/layout.js";
+import { finishRack, frameXs, rowSign } from "./parts.js";
 
 // Raftul cu polițe (colete, marfă mică): montanți subțiri din tablă la fiecare capăt de coloană,
 // legați jos și sus pe adâncime, polițe pline pe toată lungimea la fiecare nivel, contravântuiri în
@@ -10,8 +10,8 @@ import { finishRack, frameXs, rowSign } from "./rack-parts.js";
 const POST = 0.035;
 
 /**
- * @param {ReturnType<import("./kit.js").createKit>} kit
- * @param {import("./layout.js").Rack} rack
+ * @param {ReturnType<import("../core/kit.js").createKit>} kit
+ * @param {import("../../../warehouse/layout.js").Rack} rack
  */
 export function createShelfRack(kit, rack) {
   const L = rackLength(rack) * MM;

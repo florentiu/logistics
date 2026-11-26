@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { COLORS } from "./palette.js";
-import { MM } from "./layout.js";
+import { COLORS } from "../core/palette.js";
+import { MM } from "../../../warehouse/layout.js";
 
 // Săgețile roșii care arată unde e ce s-a căutat: câte una deasupra fiecărei coloane de raft cu o
 // locație găsită, cu vârful în jos, plutind: urcă și coboară încet. De departe se fac mai mari (ca

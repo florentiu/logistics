@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { bake } from "./kit.js";
-import { floorLabel } from "./floor.js";
-import { COLORS } from "./palette.js";
+import { bake } from "../core/kit.js";
+import { floorLabel } from "../hall/floor.js";
+import { COLORS } from "../core/palette.js";
 
 // O bandă transportoare: cadrul, banda cu lamele care se mișcă, rolele, ghidajele galbene și
 // picioarele; portalurile cu senzori (girofar verde / galben), scannerul RFID cu perdeaua laser și,
@@ -12,7 +12,7 @@ import { COLORS } from "./palette.js";
 const spread = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? (a + b) / 2 : a + ((b - a) * i) / (n - 1)));
 
 /**
- * @param {ReturnType<import("./kit.js").createKit>} kit
+ * @param {ReturnType<import("../core/kit.js").createKit>} kit
  * @param {{
  *   length?: number, width?: number, height?: number,
  *   sensors?: number[], rfid?: { at: number, name?: string } | null,

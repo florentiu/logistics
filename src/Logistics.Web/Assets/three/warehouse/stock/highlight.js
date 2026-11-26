@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { loadPieces } from "./layout.js";
+import { loadPieces } from "../../../warehouse/layout.js";
 import { filled } from "./stock.js";
 
 // Marfa unei locații scoasă în evidență: un strat colorat, puțin mai mare decât cutiile (cu paleții

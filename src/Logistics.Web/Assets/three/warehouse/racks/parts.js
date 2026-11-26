@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { bake } from "./kit.js";
-import { MM, rackColumns, rackFrame, rackLength } from "./layout.js";
+import { bake } from "../core/kit.js";
+import { MM, rackColumns, rackFrame, rackLength } from "../../../warehouse/layout.js";
 
-// Ce au în comun desenele rafturilor (rack-pallet.js, rack-shelf.js, rack-floor.js,
-// rack-cantilever.js): unde sunt stâlpii, plăcuța rândului și așezarea pe hală. Fiecare raft e
+// Ce au în comun desenele rafturilor (pallet.js, shelf.js, floor.js, cantilever.js, din
+// același folder): unde sunt stâlpii, plăcuța rândului și așezarea pe hală. Fiecare raft e
 // desenat în sistemul lui (coloanele pe x, de la -L/2 la L/2; fața spre culoar spre -z; y în sus).
 
 /** Axele stâlpilor (m): la începutul raftului și după fiecare coloană. */

@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { createKit, owned, release } from "./kit.js";
-import { createAgv } from "./agv.js";
-import { COLORS } from "./palette.js";
-import { buildTimeline, poseAt } from "./route.js";
+import { createKit, owned, release } from "./core/kit.js";
+import { createAgv } from "./equipment/agv.js";
+import { COLORS } from "./core/palette.js";
+import { buildTimeline, poseAt } from "../../warehouse/route.js";
 
 // Simularea culegerii în scena depozitului (view.js): traseul pe podea (o bandă cu săgeți în sensul
 // mersului), opririle numerotate, locația de la oprirea de acum încadrată și stivuitorul care

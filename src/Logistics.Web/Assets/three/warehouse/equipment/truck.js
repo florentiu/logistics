@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { bake } from "./kit.js";
-import { COLORS } from "./palette.js";
+import { bake } from "../core/kit.js";
+import { COLORS } from "../core/palette.js";
 
 // Un camion cu semiremorcă (generic), tras cu spatele la rampă. În sistemul lui: spatele la x = 0,
 // cabina spre +x, podeaua remorcii la TRUCK_FLOOR. Peretele dinspre privitor (+z) e de sticlă
@@ -16,7 +16,7 @@ const DOOR_OPEN = (245 * Math.PI) / 180;
 const WHEEL_R = 0.52;
 
 /**
- * @param {ReturnType<import("./kit.js").createKit>} kit
+ * @param {ReturnType<import("../core/kit.js").createKit>} kit
  * @param {{ gantry?: boolean, gripper?: { x: number, z: number } }} [options]
  */
 export function createTruck(kit, { gantry = false, gripper = { x: 0.96, z: 0.78 } } = {}) {

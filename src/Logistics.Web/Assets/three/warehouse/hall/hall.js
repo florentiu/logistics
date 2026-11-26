@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { bake } from "./kit.js";
-import { COLORS } from "./palette.js";
-import { MM } from "./layout.js";
-import { mapBoxUv } from "./hall-finishes.js";
+import { bake } from "../core/kit.js";
+import { COLORS } from "../core/palette.js";
+import { MM } from "../../../warehouse/layout.js";
+import { mapBoxUv } from "./finishes.js";
 
 // Hala: placa de beton și structura metalică (stâlpii, grinzile de margine, fermele și panele).
 // Structura se poate ascunde (se vede doar podeaua cu rafturile).

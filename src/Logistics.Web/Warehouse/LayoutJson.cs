@@ -8,7 +8,7 @@ namespace Logistics.Web.Warehouse;
 /// <summary>
 /// Configurația depozitului ca JSON, la fel pentru API (<see cref="LayoutApiController"/>) și pentru
 /// pagina editorului (<c>Views/Warehouse/Layout.cshtml</c>): documentul (forma din
-/// <c>Assets/three/warehouse/layout.js</c>), ciorna, versiunile, problemele și schimbarea locațiilor.
+/// <c>Assets/warehouse/layout.js</c>), ciorna, versiunile, problemele și schimbarea locațiilor.
 /// </summary>
 public static class LayoutJson
 {

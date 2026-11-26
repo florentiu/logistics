@@ -130,7 +130,7 @@ public sealed record Rack
 
     public const string Reverse = "reverse";
 
-    /// <summary>Felurile de raft, cu numele lor (ca <c>RACK_TYPES</c> din <c>Assets/three/warehouse/rack-types.js</c>).</summary>
+    /// <summary>Felurile de raft, cu numele lor (ca <c>RACK_TYPES</c> din <c>Assets/warehouse/rack-types.js</c>).</summary>
     public static IReadOnlyDictionary<string, string> Types { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         [Pallet] = "Paletizare",

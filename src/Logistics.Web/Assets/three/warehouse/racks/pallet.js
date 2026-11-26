@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { COLORS } from "./palette.js";
-import { MM, rackLength } from "./layout.js";
-import { finishRack, frameXs, rowSign } from "./rack-parts.js";
+import { COLORS } from "../core/palette.js";
+import { MM, rackLength } from "../../../warehouse/layout.js";
+import { finishRack, frameXs, rowSign } from "./parts.js";
 
 // Raftul de paletizare: cadrele (doi stâlpi albaștri cu contravântuiri) între coloane, grinzile
 // portocalii pe față și pe spate la fiecare nivel, polițele și plăcuța rândului deasupra capătului
@@ -11,8 +11,8 @@ const UPRIGHT = 0.09;
 const INSET = 0.05; // stâlpii și grinzile, de la marginea adâncimii
 
 /**
- * @param {ReturnType<import("./kit.js").createKit>} kit
- * @param {import("./layout.js").Rack} rack
+ * @param {ReturnType<import("../core/kit.js").createKit>} kit
+ * @param {import("../../../warehouse/layout.js").Rack} rack
  */
 export function createPalletRack(kit, rack) {
   const L = rackLength(rack) * MM;

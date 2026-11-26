@@ -1,13 +1,13 @@
 import * as THREE from "three";
-import { COLORS } from "./palette.js";
-import { setMap, textureSwitch } from "./texture-switch.js";
+import { COLORS } from "../core/palette.js";
+import { setMap, textureSwitch } from "../core/texture-switch.js";
 
 // Box Profile Metal Sheet, Poly Haven (CC0): https://polyhaven.com/a/box_profile_metal_sheet
-const PROFILE_NORMAL = new URL("./textures/wall-panel-normal.webp", import.meta.url).href;
-const PROFILE_AO = new URL("./textures/ceiling-ao.webp", import.meta.url).href;
+const PROFILE_NORMAL = new URL("../textures/wall-panel-normal.webp", import.meta.url).href;
+const PROFILE_AO = new URL("../textures/ceiling-ao.webp", import.meta.url).href;
 // Painted Metal 004 și Metal 050 B, ambientCG (CC0).
-const PAINT_NORMAL = new URL("./textures/column-normal.webp", import.meta.url).href;
-const ALUMINIUM_NORMAL = new URL("./textures/lamp-housing-normal.webp", import.meta.url).href;
+const PAINT_NORMAL = new URL("../textures/column-normal.webp", import.meta.url).href;
+const ALUMINIUM_NORMAL = new URL("../textures/lamp-housing-normal.webp", import.meta.url).href;
 
 export const PROFILE_TILE = 2; // m pe latură, conform materialului
 

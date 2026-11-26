@@ -1,7 +1,7 @@
 import { createAgv, createCharger } from "./agv.js";
 import { createConveyor } from "./conveyor.js";
 import { createTruck } from "./truck.js";
-import { MM } from "./layout.js";
+import { MM } from "../../../warehouse/layout.js";
 
 // Echipamentele care se pot așeza pe hală, după cheia lor din document (equipment[].kind).
 // Fiecare face piesa din opțiunile din document (măsurile în mm) și întoarce { group, … }:

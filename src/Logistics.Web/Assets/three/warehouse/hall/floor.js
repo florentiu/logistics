@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { bake, owned } from "./kit.js";
-import { COLORS, ZONE_STYLES } from "./palette.js";
-import { MM } from "./layout.js";
+import { bake, owned } from "../core/kit.js";
+import { COLORS, ZONE_STYLES } from "../core/palette.js";
+import { MM } from "../../../warehouse/layout.js";
 
 // Ce e pe jos: terenul din jurul halei (umbrele și caroiajul de 1 m) și zonele marcate pe podea
 // (recepție, expediere, culoare, căi principale, stații de încărcare), fiecare cu numele ei.
@@ -9,9 +9,9 @@ import { MM } from "./layout.js";
 // Concrete 042 A de la ambientCG, CC0 1.0 — https://ambientcg.com/a/Concrete042A
 const CONCRETE_TILE = 4; // m, aceeași scară a texturii pentru orice hală
 const CONCRETE_MAPS = [
-  ["map", new URL("./textures/concrete-color.webp", import.meta.url).href, THREE.SRGBColorSpace],
-  ["normalMap", new URL("./textures/concrete-normal.webp", import.meta.url).href, THREE.NoColorSpace],
-  ["roughnessMap", new URL("./textures/concrete-roughness.webp", import.meta.url).href, THREE.NoColorSpace],
+  ["map", new URL("../textures/concrete-color.webp", import.meta.url).href, THREE.SRGBColorSpace],
+  ["normalMap", new URL("../textures/concrete-normal.webp", import.meta.url).href, THREE.NoColorSpace],
+  ["roughnessMap", new URL("../textures/concrete-roughness.webp", import.meta.url).href, THREE.NoColorSpace],
 ];
 
 /** Finisajul turnat al plăcii; se încarcă la activarea texturilor și rămâne în scena curentă. */

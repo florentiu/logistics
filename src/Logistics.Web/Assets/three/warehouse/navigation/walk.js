@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { MM, rackFootprint } from "./layout.js";
-import { buildingColumns } from "./rules.js";
-import { boundsOf } from "./edit.js";
+import { MM, rackFootprint } from "../../../warehouse/layout.js";
+import { buildingColumns } from "../../../warehouse/rules.js";
+import { boundsOf } from "../../../warehouse/edit.js";
 
 // Plimbarea prin depozit, la ochii unui om de 1,7 m: W/S sau săgețile sus/jos merg înainte și
 // înapoi, A/D pășesc în lături, săgețile stânga/dreapta (sau Q/E) întorc, Shift aleargă; trasul cu

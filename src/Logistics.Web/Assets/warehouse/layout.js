@@ -61,7 +61,7 @@
  *
  * @typedef {object} Equipment un echipament așezat pe hală (bandă, stație de încărcare, AGV)
  * @property {string} id
- * @property {string} kind cheia din registrul echipamentelor (equipment.js)
+ * @property {string} kind cheia din registrul echipamentelor (three/warehouse/equipment/registry.js)
  * @property {number} x poziția lui (mm)
  * @property {number} z
  * @property {number} [rotation] grade

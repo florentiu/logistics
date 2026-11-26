@@ -1,5 +1,5 @@
 import { MM, dockFrame, rackToWorld } from "./layout.js";
-import { walkObstacles } from "./walk.js";
+import { walkObstacles } from "../three/warehouse/navigation/walk.js";
 
 // Traseul de culegere al unui stivuitor: pe unde merge printre rafturi, în ce ordine trece pe la
 // locațiile unei liste și cât durează. Hala se împarte într-o grilă (celule de cel puțin 25 cm);

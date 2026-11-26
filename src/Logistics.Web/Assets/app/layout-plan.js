@@ -1,8 +1,8 @@
-import { ZONE_STYLES } from "../three/warehouse/palette.js";
-import { rackColumns, rackFootprint } from "../three/warehouse/layout.js";
-import { aisleOf, buildingColumns, rackFront } from "../three/warehouse/rules.js";
-import { GRID, boundsOf } from "../three/warehouse/edit.js";
-import { RACK_TYPES } from "../three/warehouse/rack-types.js";
+import { ZONE_STYLES } from "../three/warehouse/core/palette.js";
+import { rackColumns, rackFootprint } from "../warehouse/layout.js";
+import { aisleOf, buildingColumns, rackFront } from "../warehouse/rules.js";
+import { GRID, boundsOf } from "../warehouse/edit.js";
+import { RACK_TYPES } from "../warehouse/rack-types.js";
 
 // Planul depozitului văzut de sus, pentru editor (pages/layout.js): hala cu caroiajul de 1 m și
 // stâlpii, zonele, rafturile (fața spre culoar îngroșată, coloanele, codul rândului, coloana 01),

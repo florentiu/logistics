@@ -1,4 +1,4 @@
-import { FORKLIFT, planRoute } from "../three/warehouse/route.js";
+import { FORKLIFT, planRoute } from "../warehouse/route.js";
 import { createPickSimulation } from "../three/warehouse/pick-sim.js";
 import { api } from "./store.js";
 import { step } from "./action-modal.js";

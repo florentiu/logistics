@@ -1,24 +1,24 @@
 import * as THREE from "three";
 import { createViewport } from "../viewport.js";
-import { createKit, owned, release } from "./kit.js";
-import { COLORS, hexColor } from "./palette.js";
-import { MM, layoutBounds, layoutSlots, normalizeLayout, piecesBounds, rackFrame, rackLength, rackToWorld, dockFrame } from "./layout.js";
-import { createConcreteFinish, createGround, createZones } from "./floor.js";
-import { createHallFloor, createHallStructure } from "./hall.js";
-import { createHallShell } from "./hall-shell.js";
-import { createHallFinishes } from "./hall-finishes.js";
-import { createRack } from "./rack.js";
-import { TRUCK_OFFSET, createDock } from "./dock.js";
-import { createTruck } from "./truck.js";
-import { equipmentFactory } from "./equipment.js";
-import { createStockLayer } from "./stock.js";
-import { cameraPresets, createCameraRig } from "./camera.js";
-import { createWalk } from "./walk.js";
-import { createWalkLabels } from "./walk-labels.js";
-import { createPointers, pointerSpots } from "./pointers.js";
-import { createFly } from "./fly.js";
-import { createGoodsHighlight } from "./highlight.js";
-import { createGhosts } from "./ghosts.js";
+import { createKit, owned, release } from "./core/kit.js";
+import { COLORS, hexColor } from "./core/palette.js";
+import { MM, layoutBounds, layoutSlots, normalizeLayout, piecesBounds, rackFrame, rackLength, rackToWorld, dockFrame } from "../../warehouse/layout.js";
+import { createConcreteFinish, createGround, createZones } from "./hall/floor.js";
+import { createHallFloor, createHallStructure } from "./hall/hall.js";
+import { createHallShell } from "./hall/shell.js";
+import { createHallFinishes } from "./hall/finishes.js";
+import { createRack } from "./racks/rack.js";
+import { TRUCK_OFFSET, createDock } from "./hall/dock.js";
+import { createTruck } from "./equipment/truck.js";
+import { equipmentFactory } from "./equipment/registry.js";
+import { createStockLayer } from "./stock/stock.js";
+import { cameraPresets, createCameraRig } from "./navigation/camera.js";
+import { createWalk } from "./navigation/walk.js";
+import { createWalkLabels } from "./navigation/walk-labels.js";
+import { createPointers, pointerSpots } from "./stock/pointers.js";
+import { createFly } from "./navigation/fly.js";
+import { createGoodsHighlight } from "./stock/highlight.js";
+import { createGhosts } from "./stock/ghosts.js";
 
 // Scena unui depozit, din configurația lui (layout.js): hala, zonele, rafturile, rampele și
 // echipamentele, cu stocul pe locații deasupra. Pagina îi dă documentul (setLayout), stocul
@@ -150,7 +150,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   controls.screenSpacePanning = false;
 
   // lumina de studio: cerul, soarele cu umbre și o lumină rece din partea opusă. În plimbare, hala e
-  // închisă (pereți, acoperiș, lămpi: hall-shell.js) și lumina e a lămpilor: albă, de sus, cu
+  // închisă (pereți, acoperiș, lămpi: hall/shell.js) și lumina e a lămpilor: albă, de sus, cu
   // umbrele drept sub rafturi, iar podeaua de beton o întoarce, gri.
   const sky = new THREE.HemisphereLight(0xffffff, 0xdbeafe, 1.08);
   const sun = new THREE.DirectionalLight(0xffffff, 0.9);

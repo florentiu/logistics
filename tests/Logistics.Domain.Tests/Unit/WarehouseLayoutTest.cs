@@ -70,7 +70,7 @@ public sealed class WarehouseLayoutTest
     }
 
     /// <summary>
-    /// Depozitul de probă al desenului (<c>Assets/three/warehouse/demo.js</c>), cu locațiile pe care
+    /// Depozitul de probă al desenului (<c>Assets/warehouse/demo.js</c>), cu locațiile pe care
     /// le dă desenul (tests/Support/fixtures/warehouse-layout.json, scos din JS): serverul îl citește,
     /// îl găsește bun de publicat și face exact aceleași locații, în aceeași ordine.
     /// </summary>

@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { COLORS } from "./palette.js";
-import { MM, rackLength } from "./layout.js";
-import { finishRack, frameXs, rowSign } from "./rack-parts.js";
+import { COLORS } from "../core/palette.js";
+import { MM, rackLength } from "../../../warehouse/layout.js";
+import { finishRack, frameXs, rowSign } from "./parts.js";
 
 // Raftul consolă (marfă lungă: țevi, profile, plăci): stâlpi albaștri în spate, fiecare cu
 // piciorul pe podea spre culoar și cu brațele portocalii la fiecare nivel (cu opritor la vârf),
@@ -10,8 +10,8 @@ import { finishRack, frameXs, rowSign } from "./rack-parts.js";
 const COLUMN = 0.16; // adâncimea stâlpului, la spatele raftului
 
 /**
- * @param {ReturnType<import("./kit.js").createKit>} kit
- * @param {import("./layout.js").Rack} rack
+ * @param {ReturnType<import("../core/kit.js").createKit>} kit
+ * @param {import("../../../warehouse/layout.js").Rack} rack
  */
 export function createCantileverRack(kit, rack) {
   const L = rackLength(rack) * MM;

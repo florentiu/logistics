@@ -1,5 +1,5 @@
 import { createWarehouseView } from "../three/warehouse/view.js";
-import { demoLayout, demoStock, typesLayout } from "../three/warehouse/demo.js";
+import { demoLayout, demoStock, typesLayout } from "../warehouse/demo.js";
 
 // Pagina de probă: depozitul demo cu stoc la întâmplare, banda care merge, scannerul care citește
 // din două în două secunde și camionul cu ușile deschise la rampă. Cu ?types=1, un depozit mic cu
