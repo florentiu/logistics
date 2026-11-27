@@ -8,4 +8,7 @@ public static class Permissions
     /// depozitului) este rezervată administratorului.
     /// </summary>
     public const string ChangeSettings = "setari.schimba";
+
+    /// <summary>Toate permisiunile, de exemplu pentru ce poate omul din cont (<see cref="MeApiController"/>).</summary>
+    public static IReadOnlyList<string> All { get; } = [ChangeSettings];
 }
