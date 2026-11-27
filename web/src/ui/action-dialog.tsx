@@ -8,6 +8,8 @@ type Props = {
   submit?: string
   /** Pasul, cu ce s-a completat; o eroare rămâne în fereastră, cu mesajul ei. */
   onSubmit?: (form: FormData) => Promise<unknown>
+  /** Pasul se poate face acum (implicit da): de pildă, abia după ce s-a ales ceva. */
+  ready?: boolean
   /** Fereastra s-a închis (Esc, „Renunță”, clic alături sau pasul reușit): cine a deschis-o o scoate. */
   onClose: () => void
   children: ReactNode
@@ -17,7 +19,7 @@ type Props = {
  * Fereastra unui pas (un AWB, o stare nouă …) sau a unor detalii: formularul, butonul care lucrează cât
  * pleacă pasul și eroarea serverului, dacă pasul e refuzat. Deschisă cât e pe ecran.
  */
-export function ActionDialog({ title, submit, onSubmit, onClose, children }: Props) {
+export function ActionDialog({ title, submit, onSubmit, ready = true, onClose, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const [busy, setBusy] = useState(false)
@@ -29,7 +31,7 @@ export function ActionDialog({ title, submit, onSubmit, onClose, children }: Pro
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!onSubmit || busy) return
+    if (!onSubmit || busy || !ready) return
     setBusy(true)
     setError('')
     try {
@@ -63,7 +65,7 @@ export function ActionDialog({ title, submit, onSubmit, onClose, children }: Pro
             {submit ? 'Renunță' : 'Închide'}
           </button>
           {submit && (
-            <button type="submit" className={list.primary} disabled={busy}>
+            <button type="submit" className={list.primary} disabled={busy || !ready}>
               {busy ? 'Se trimite…' : submit}
             </button>
           )}

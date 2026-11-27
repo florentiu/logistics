@@ -1100,6 +1100,33 @@
             }
         },
         "/api/counts": {
+            "get": {
+                "tags": [
+                    "StockCountsApi"
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CountsResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
             "post": {
                 "tags": [
                     "StockCountsApi"
@@ -1145,8 +1172,85 @@
                     }
                 },
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CountStartResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/counts/{id}": {
+            "get": {
+                "tags": [
+                    "StockCountsApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CountSheetResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1216,8 +1320,35 @@
                     }
                 },
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CountLocationResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1239,8 +1370,35 @@
                     }
                 ],
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CountDifferencesResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1262,8 +1420,35 @@
                     }
                 ],
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CountSummaryResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1285,8 +1470,35 @@
                     }
                 ],
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CountSummaryResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -4745,6 +4957,67 @@
                 },
                 "description": "Câmpurile unei foi, cum le-a scris omul: cheia din LabelField → text."
             },
+            "CountDifferenceEntry": {
+                "required": [
+                    "location",
+                    "product",
+                    "name",
+                    "unit",
+                    "expected",
+                    "counted",
+                    "difference"
+                ],
+                "type": "object",
+                "properties": {
+                    "location": {
+                        "type": "string"
+                    },
+                    "product": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "unit": {
+                        "type": "string"
+                    },
+                    "expected": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "counted": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "difference": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "description": "O diferență: raftul, produsul, cât era, cât s-a găsit și diferența."
+            },
+            "CountDifferencesResponse": {
+                "required": [
+                    "differences",
+                    "uncounted"
+                ],
+                "type": "object",
+                "properties": {
+                    "differences": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CountDifferenceEntry"
+                        }
+                    },
+                    "uncounted": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "description": "Ce s-ar schimba în stoc la închidere și rafturile încă nenumărate."
+            },
             "CountedRequest": {
                 "required": [
                     "product",
@@ -4782,6 +5055,166 @@
                 },
                 "description": "Un produs găsit: codul, cantitatea și, la unul neștiut, numele și unitatea."
             },
+            "CountEntry": {
+                "required": [
+                    "id",
+                    "number",
+                    "status",
+                    "statusTitle",
+                    "blind",
+                    "locations",
+                    "counted",
+                    "differences",
+                    "startedAt",
+                    "startedBy",
+                    "closedAt",
+                    "closedBy"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "statusTitle": {
+                        "type": "string"
+                    },
+                    "blind": {
+                        "type": "boolean"
+                    },
+                    "locations": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "counted": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "differences": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "startedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "startedBy": {
+                        "type": "string"
+                    },
+                    "closedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "closedBy": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                },
+                "description": "Un inventar, în listă: numărul, starea (cheia și numele), dacă e orb, câte rafturi are și câte sunt numărate,\ncâte diferențe are, cine și când l-a început și l-a încheiat."
+            },
+            "CountLineEntry": {
+                "required": [
+                    "product",
+                    "name",
+                    "unit",
+                    "expected",
+                    "counted"
+                ],
+                "type": "object",
+                "properties": {
+                    "product": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "unit": {
+                        "type": "string"
+                    },
+                    "expected": {
+                        "type": [
+                            "null",
+                            "number"
+                        ],
+                        "format": "double"
+                    },
+                    "counted": {
+                        "type": [
+                            "null",
+                            "number"
+                        ],
+                        "format": "double"
+                    }
+                },
+                "description": "Un produs de pe raft: codul, numele, unitatea, cât era (null la o numărătoare oarbă deschisă) și cât s-a găsit (null: încă nu)."
+            },
+            "CountLocationEntry": {
+                "required": [
+                    "code",
+                    "countedAt",
+                    "countedBy",
+                    "lines"
+                ],
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "countedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "countedBy": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CountLineEntry"
+                        }
+                    }
+                },
+                "description": "Un raft al inventarului: codul, când și de cine s-a numărat (null: încă nu) și produsele."
+            },
+            "CountLocationResponse": {
+                "required": [
+                    "location",
+                    "counted",
+                    "total"
+                ],
+                "type": "object",
+                "properties": {
+                    "location": {
+                        "$ref": "#/components/schemas/CountLocationEntry"
+                    },
+                    "counted": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "Raftul numărat și câte rafturi sunt numărate din câte."
+            },
             "CountRequest": {
                 "required": [
                     "products"
@@ -4799,6 +5232,195 @@
                     }
                 },
                 "description": "Ce s-a găsit pe un raft."
+            },
+            "CountRowEntry": {
+                "required": [
+                    "row",
+                    "racks",
+                    "counting"
+                ],
+                "type": "object",
+                "properties": {
+                    "row": {
+                        "type": "string"
+                    },
+                    "racks": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "counting": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "Un rând de rafturi: câte rafturi are și câte sunt deja la un inventar."
+            },
+            "CountSheetResponse": {
+                "required": [
+                    "id",
+                    "number",
+                    "status",
+                    "statusTitle",
+                    "blind",
+                    "startedAt",
+                    "startedBy",
+                    "closedAt",
+                    "closedBy",
+                    "locations"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "statusTitle": {
+                        "type": "string"
+                    },
+                    "blind": {
+                        "type": "boolean"
+                    },
+                    "startedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "startedBy": {
+                        "type": "string"
+                    },
+                    "closedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "closedBy": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "locations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CountLocationEntry"
+                        }
+                    }
+                },
+                "description": "Foaia unui inventar: ce e în listă, plus rafturile, în ordinea drumului."
+            },
+            "CountsResponse": {
+                "required": [
+                    "open",
+                    "recent",
+                    "rows"
+                ],
+                "type": "object",
+                "properties": {
+                    "open": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CountEntry"
+                        }
+                    },
+                    "recent": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CountEntry"
+                        }
+                    },
+                    "rows": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CountRowEntry"
+                        }
+                    }
+                },
+                "description": "Inventarele în lucru, ultimele încheiate și rândurile de rafturi ale depozitului."
+            },
+            "CountStarted": {
+                "required": [
+                    "id",
+                    "number",
+                    "locations"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "locations": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "Un inventar pornit: id-ul, numărul și câte rafturi are."
+            },
+            "CountStartResponse": {
+                "required": [
+                    "count"
+                ],
+                "type": "object",
+                "properties": {
+                    "count": {
+                        "$ref": "#/components/schemas/CountStarted"
+                    }
+                },
+                "description": "Inventarul pornit."
+            },
+            "CountSummary": {
+                "required": [
+                    "id",
+                    "number",
+                    "status",
+                    "differences"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "differences": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "Un inventar încheiat: id-ul, numărul, starea (cheia) și câte diferențe a avut."
+            },
+            "CountSummaryResponse": {
+                "required": [
+                    "count"
+                ],
+                "type": "object",
+                "properties": {
+                    "count": {
+                        "$ref": "#/components/schemas/CountSummary"
+                    }
+                },
+                "description": "Inventarul, după închidere sau anulare."
             },
             "CreateLoadPlanRequest": {
                 "required": [

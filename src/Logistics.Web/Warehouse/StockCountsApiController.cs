@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Text.Json.Nodes;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
 using Logistics.Domain.Warehouse.Counts;
@@ -11,18 +9,49 @@ namespace Logistics.Web.Warehouse;
 /// <summary>
 /// Inventarul (<see cref="StockCountService"/>):
 /// <code>
+/// GET  /api/counts                          cele în lucru, ultimele 10 închise sau anulate și rândurile de rafturi (pentru „Inventar nou”)
+/// GET  /api/counts/{id}                     foaia unui inventar: rafturile, în ordinea drumului, cu ce e pe fiecare
 /// POST /api/counts                          { rows: ["A", "B"] | all: true, blind }   pornește: rafturile se blochează (cele deja la inventar rămân la el)
 /// POST /api/counts/{id}/locations/{code}    { products: [{ product, quantity, name?, unit? }] }   ce s-a găsit pe raft
 /// GET  /api/counts/{id}/differences         ce s-ar schimba la închidere, cu ce nu e numărat
 /// POST /api/counts/{id}/close               diferențele intră în stoc, rafturile se deblochează
 /// POST /api/counts/{id}/cancel              rafturile se deblochează, stocul rămâne
 /// </code>
+/// Un inventar care nu există e 404; un pas refuzat e 422 (ProblemDetails, cu mesajul în <c>detail</c>). La o
+/// numărătoare oarbă deschisă, cât era pe raft nu se trimite.
 /// </summary>
 [ApiController]
-public sealed class StockCountsApiController(StockCountService counts, IWarehouseRepository warehouse) : Controller
+[Produces("application/json")]
+[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+public sealed class StockCountsApiController(StockCountService counts, IWarehouseRepository warehouse) : ControllerBase
 {
+    /// <summary>Câte inventare încheiate se arată.</summary>
+    private const int Recent = 10;
+
+    [HttpGet("api/counts")]
+    [ProducesResponseType<CountsResponse>(StatusCodes.Status200OK)]
+    public async Task<CountsResponse> ListAsync(CancellationToken cancellationToken)
+    {
+        var racks = (await warehouse.LocationsAsync(cancellationToken)).Where(l => l.IsRack);
+
+        return new CountsResponse(
+            [.. (await counts.OpenAsync(cancellationToken)).Select(CountEntry.From)],
+            [.. (await counts.RecentAsync(Recent, cancellationToken)).Select(CountEntry.From)],
+            [.. racks.GroupBy(l => l.Row, StringComparer.Ordinal).Select(row => new CountRowEntry(row.Key, row.Count(), row.Count(StockCount.Holds)))]);
+    }
+
+    [HttpGet("api/counts/{id:int}")]
+    [ProducesResponseType<CountSheetResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CountSheetResponse>> GetAsync(int id, CancellationToken cancellationToken) =>
+        await counts.FindAsync(id, cancellationToken) is { } count
+            ? CountSheetResponse.From(count)
+            : Problem(detail: "Nu există inventarul.", statusCode: StatusCodes.Status404NotFound);
+
     [HttpPost("api/counts")]
-    public async Task<IActionResult> StartAsync([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] StartCountRequest? request, CancellationToken cancellationToken)
+    [ProducesResponseType<CountStartResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<CountStartResponse>> StartAsync([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] StartCountRequest? request, CancellationToken cancellationToken)
     {
         var rows = (request?.Rows ?? []).Select(row => row.Trim().ToUpperInvariant()).ToHashSet(StringComparer.Ordinal);
         var all = request?.All == true;
@@ -40,12 +69,14 @@ public sealed class StockCountsApiController(StockCountService counts, IWarehous
             }
             var count = await counts.StartAsync(codes, request?.Blind == true, cancellationToken);
 
-            return new JsonObject { ["count"] = new JsonObject { ["id"] = count.Id, ["number"] = count.Number, ["locations"] = count.Locations.Count } };
+            return new CountStartResponse(new CountStarted(count.Id, count.Number, count.Locations.Count));
         });
     }
 
     [HttpPost("api/counts/{id:int}/locations/{code}")]
-    public Task<IActionResult> CountAsync(int id, string code, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CountRequest? request, CancellationToken cancellationToken) =>
+    [ProducesResponseType<CountLocationResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public Task<ActionResult<CountLocationResponse>> CountAsync(int id, string code, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CountRequest? request, CancellationToken cancellationToken) =>
         StepAsync(async () =>
         {
             if ((request?.Products ?? []).Any(p => p.Quantity is null))
@@ -58,42 +89,41 @@ public sealed class StockCountsApiController(StockCountService counts, IWarehous
                 [.. (request?.Products ?? []).Select(p => new CountedProduct(p.Product ?? "", p.Quantity!.Value, p.Name, p.Unit))],
                 cancellationToken);
 
-            return new JsonObject
-            {
-                ["location"] = CountJson.Location(count, count.Location(code.Trim().ToUpperInvariant())!),
-                ["counted"] = count.CountedLocations,
-                ["total"] = count.Locations.Count,
-            };
+            return new CountLocationResponse(CountLocationEntry.From(count, count.Location(code.Trim().ToUpperInvariant())!), count.CountedLocations, count.Locations.Count);
         });
 
     [HttpGet("api/counts/{id:int}/differences")]
-    public async Task<IActionResult> DifferencesAsync(int id, CancellationToken cancellationToken)
+    [ProducesResponseType<CountDifferencesResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CountDifferencesResponse>> DifferencesAsync(int id, CancellationToken cancellationToken)
     {
         if (await counts.FindAsync(id, cancellationToken) is not { } count)
         {
             return Problem(detail: "Nu există inventarul.", statusCode: StatusCodes.Status404NotFound);
         }
 
-        return Json(new JsonObject
-        {
-            ["differences"] = CountJson.Differences(count),
-            ["uncounted"] = new JsonArray([.. count.Locations.Where(l => !l.IsCounted).Select(l => (JsonNode)l.Code)]),
-        });
+        return new CountDifferencesResponse(
+            [.. count.Differences.Select(entry => CountDifferenceEntry.From(entry.Location, entry.Line))],
+            [.. count.Locations.Where(l => !l.IsCounted).Select(l => l.Code)]);
     }
 
     [HttpPost("api/counts/{id:int}/close")]
-    public Task<IActionResult> CloseAsync(int id, CancellationToken cancellationToken) =>
-        StepAsync(async () => new JsonObject { ["count"] = CountJson.Summary(await counts.CloseAsync(id, cancellationToken)) });
+    [ProducesResponseType<CountSummaryResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public Task<ActionResult<CountSummaryResponse>> CloseAsync(int id, CancellationToken cancellationToken) =>
+        StepAsync(async () => CountSummaryResponse.From(await counts.CloseAsync(id, cancellationToken)));
 
     [HttpPost("api/counts/{id:int}/cancel")]
-    public Task<IActionResult> CancelAsync(int id, CancellationToken cancellationToken) =>
-        StepAsync(async () => new JsonObject { ["count"] = CountJson.Summary(await counts.CancelAsync(id, cancellationToken)) });
+    [ProducesResponseType<CountSummaryResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public Task<ActionResult<CountSummaryResponse>> CancelAsync(int id, CancellationToken cancellationToken) =>
+        StepAsync(async () => CountSummaryResponse.From(await counts.CancelAsync(id, cancellationToken)));
 
-    private async Task<IActionResult> StepAsync(Func<Task<JsonObject>> step)
+    private async Task<ActionResult<T>> StepAsync<T>(Func<Task<T>> step)
     {
         try
         {
-            return Json(await step());
+            return await step();
         }
         catch (InvalidStockMoveException refused)
         {
@@ -111,62 +141,124 @@ public sealed record CountRequest(IReadOnlyList<CountedRequest>? Products);
 /// <summary>Un produs găsit: codul, cantitatea și, la unul neștiut, numele și unitatea.</summary>
 public sealed record CountedRequest(string? Product, decimal? Quantity, string? Name, string? Unit);
 
+/// <summary>Inventarele în lucru, ultimele încheiate și rândurile de rafturi ale depozitului.</summary>
+public sealed record CountsResponse(IReadOnlyList<CountEntry> Open, IReadOnlyList<CountEntry> Recent, IReadOnlyList<CountRowEntry> Rows);
+
 /// <summary>
-/// Inventarul ca JSON, pentru pagina numărătorii (<c>Assets/pages/counts.js</c>) și API. La o
-/// numărătoare oarbă deschisă, cât era pe raft nu se trimite (nici în sursa paginii).
+/// Un inventar, în listă: numărul, starea (cheia și numele), dacă e orb, câte rafturi are și câte sunt numărate,
+/// câte diferențe are, cine și când l-a început și l-a încheiat.
 /// </summary>
-public static class CountJson
+public sealed record CountEntry(
+    int Id,
+    string Number,
+    string Status,
+    string StatusTitle,
+    bool Blind,
+    int Locations,
+    int Counted,
+    int Differences,
+    DateTimeOffset StartedAt,
+    string StartedBy,
+    DateTimeOffset? ClosedAt,
+    string? ClosedBy)
 {
-    public static JsonObject Count(StockCount count) => new()
-    {
-        ["id"] = count.Id,
-        ["number"] = count.Number,
-        ["status"] = count.Status.Value,
-        ["blind"] = count.Blind,
-        ["startedAt"] = count.StartedAt.ToString("O", CultureInfo.InvariantCulture),
-        ["startedBy"] = count.StartedBy,
-        ["locations"] = new JsonArray([.. count.Locations.Select(location => (JsonNode)Location(count, location))]),
-    };
+    public static CountEntry From(StockCount count) => new(
+        count.Id!.Value,
+        count.Number,
+        count.Status.Value,
+        count.Status.Title,
+        count.Blind,
+        count.Locations.Count,
+        count.CountedLocations,
+        count.Differences.Count,
+        count.StartedAt,
+        count.StartedBy,
+        count.ClosedAt,
+        count.ClosedBy);
+}
 
-    public static JsonObject Summary(StockCount count) => new()
-    {
-        ["id"] = count.Id,
-        ["number"] = count.Number,
-        ["status"] = count.Status.Value,
-        ["differences"] = count.Differences.Count,
-    };
+/// <summary>Un rând de rafturi: câte rafturi are și câte sunt deja la un inventar.</summary>
+public sealed record CountRowEntry(string Row, int Racks, int Counting);
 
-    public static JsonObject Location(StockCount count, CountLocation location)
+/// <summary>Foaia unui inventar: ce e în listă, plus rafturile, în ordinea drumului.</summary>
+public sealed record CountSheetResponse(
+    int Id,
+    string Number,
+    string Status,
+    string StatusTitle,
+    bool Blind,
+    DateTimeOffset StartedAt,
+    string StartedBy,
+    DateTimeOffset? ClosedAt,
+    string? ClosedBy,
+    IReadOnlyList<CountLocationEntry> Locations)
+{
+    public static CountSheetResponse From(StockCount count) => new(
+        count.Id!.Value,
+        count.Number,
+        count.Status.Value,
+        count.Status.Title,
+        count.Blind,
+        count.StartedAt,
+        count.StartedBy,
+        count.ClosedAt,
+        count.ClosedBy,
+        [.. count.Locations.Select(location => CountLocationEntry.From(count, location))]);
+}
+
+/// <summary>Un raft al inventarului: codul, când și de cine s-a numărat (null: încă nu) și produsele.</summary>
+public sealed record CountLocationEntry(string Code, DateTimeOffset? CountedAt, string? CountedBy, IReadOnlyList<CountLineEntry> Lines)
+{
+    public static CountLocationEntry From(StockCount count, CountLocation location)
     {
         var hidden = count.Blind && count.Status == CountStatus.Open;
 
-        return new JsonObject
-        {
-            ["code"] = location.Code,
-            ["countedAt"] = location.CountedAt?.ToString("O", CultureInfo.InvariantCulture),
-            ["countedBy"] = location.CountedBy,
-            ["lines"] = new JsonArray([.. location.Lines.Select(line => (JsonNode)new JsonObject
-            {
-                ["product"] = line.ProductCode,
-                ["name"] = line.ProductName,
-                ["unit"] = line.Unit,
-                ["expected"] = hidden ? null : Quantities.Normalized(line.Expected),
-                ["counted"] = line.Counted is { } counted ? Quantities.Normalized(counted) : null,
-            })]),
-        };
+        return new CountLocationEntry(
+            location.Code,
+            location.CountedAt,
+            location.CountedBy,
+            [.. location.Lines.Select(line => new CountLineEntry(
+                line.ProductCode,
+                line.ProductName,
+                line.Unit,
+                hidden ? null : Quantities.Normalized(line.Expected),
+                line.Counted is { } counted ? Quantities.Normalized(counted) : null))]);
     }
-
-    public static JsonArray Differences(StockCount count) =>
-    [
-        .. count.Differences.Select(entry => (JsonNode)new JsonObject
-        {
-            ["location"] = entry.Location,
-            ["product"] = entry.Line.ProductCode,
-            ["name"] = entry.Line.ProductName,
-            ["unit"] = entry.Line.Unit,
-            ["expected"] = Quantities.Normalized(entry.Line.Expected),
-            ["counted"] = Quantities.Normalized(entry.Line.Counted ?? 0),
-            ["difference"] = Quantities.Normalized(entry.Line.Difference ?? 0),
-        }),
-    ];
 }
+
+/// <summary>Un produs de pe raft: codul, numele, unitatea, cât era (null la o numărătoare oarbă deschisă) și cât s-a găsit (null: încă nu).</summary>
+public sealed record CountLineEntry(string Product, string Name, string Unit, decimal? Expected, decimal? Counted);
+
+/// <summary>Raftul numărat și câte rafturi sunt numărate din câte.</summary>
+public sealed record CountLocationResponse(CountLocationEntry Location, int Counted, int Total);
+
+/// <summary>Ce s-ar schimba în stoc la închidere și rafturile încă nenumărate.</summary>
+public sealed record CountDifferencesResponse(IReadOnlyList<CountDifferenceEntry> Differences, IReadOnlyList<string> Uncounted);
+
+/// <summary>O diferență: raftul, produsul, cât era, cât s-a găsit și diferența.</summary>
+public sealed record CountDifferenceEntry(string Location, string Product, string Name, string Unit, decimal Expected, decimal Counted, decimal Difference)
+{
+    public static CountDifferenceEntry From(string location, CountLine line) => new(
+        location,
+        line.ProductCode,
+        line.ProductName,
+        line.Unit,
+        Quantities.Normalized(line.Expected),
+        Quantities.Normalized(line.Counted ?? 0),
+        Quantities.Normalized(line.Difference ?? 0));
+}
+
+/// <summary>Inventarul pornit.</summary>
+public sealed record CountStartResponse(CountStarted Count);
+
+/// <summary>Un inventar pornit: id-ul, numărul și câte rafturi are.</summary>
+public sealed record CountStarted(int? Id, string Number, int Locations);
+
+/// <summary>Inventarul, după închidere sau anulare.</summary>
+public sealed record CountSummaryResponse(CountSummary Count)
+{
+    public static CountSummaryResponse From(StockCount count) => new(new CountSummary(count.Id, count.Number, count.Status.Value, count.Differences.Count));
+}
+
+/// <summary>Un inventar încheiat: id-ul, numărul, starea (cheia) și câte diferențe a avut.</summary>
+public sealed record CountSummary(int? Id, string Number, string Status, int Differences);

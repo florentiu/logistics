@@ -734,7 +734,8 @@ pentru Comenzi).
   o foaie A4, 70 × 37 mm, pentru grinzi; implicit), `roll` (100 × 50 mm, câte una, pentru imprimanta
   de etichete) și `rows` (plăcuțele rândurilor, A4 culcat, pentru capătul raftului). Logica:
   `Logistics.Domain.Warehouse.LocationLabels`.
-- **Inventar** (`/warehouse/locations/counts`, „Inventar” lângă căutarea din Locații; logica în
+- **Inventar** (`/warehouse/locations/counts` și foaia unuia, `/warehouse/locations/counts/{id}`, în aplicația
+  React, din `GET /api/counts` și `GET /api/counts/{id}`; „Inventar” lângă căutarea din Locații; logica în
   `Logistics.Domain.Warehouse.Counts`): numărarea rafturilor.
   - **Pornirea** („Inventar nou”): rândurile alese sau tot depozitul, eventual cu numărătoare
     oarbă (cine numără nu vede cât ar trebui să fie; nici în sursa paginii). Rafturile se

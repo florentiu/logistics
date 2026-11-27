@@ -1,6 +1,4 @@
-using System.Text.Json;
 using Logistics.Domain.Warehouse;
-using Logistics.Domain.Warehouse.Counts;
 using Logistics.Domain.Warehouse.Layout;
 using Logistics.Web.Search;
 
@@ -87,25 +85,6 @@ public sealed record LocationLabelsPage(IReadOnlyList<LocationLabel> Labels, IRe
     private static List<KeyValuePair<string, string?>> Selection(HttpRequest request) =>
         [.. SelectionKeys.Where(key => !string.IsNullOrWhiteSpace(request.Query[key])).Select(key => KeyValuePair.Create(key, (string?)request.Query[key].ToString()))];
 }
-
-/// <summary>Un rând de rafturi, de ales pentru un inventar: câte rafturi are și câte sunt deja la inventar.</summary>
-public sealed record CountRow(string Row, int Racks, int Counting);
-
-/// <summary>Pagina Inventar: inventarele în lucru, ultimele închise sau anulate și rândurile pentru unul nou.</summary>
-public sealed record CountsPage(IReadOnlyList<StockCount> Open, IReadOnlyList<StockCount> Recent, IReadOnlyList<CountRow> Rows)
-{
-    public static CountsPage Of(IReadOnlyList<StockCount> open, IReadOnlyList<StockCount> recent, IReadOnlyList<Location> locations) =>
-        new(open, recent, [
-            .. locations.Where(l => l.IsRack).GroupBy(l => l.Row, StringComparer.Ordinal)
-                .Select(row => new CountRow(row.Key, row.Count(), row.Count(StockCount.Holds))),
-        ]);
-
-    /// <summary>Rândurile, ca JSON pentru fereastra „Inventar nou”.</summary>
-    public string RowsJson => JsonSerializer.Serialize(Rows.Select(row => new { row = row.Row, racks = row.Racks, counting = row.Counting }));
-}
-
-/// <summary>Foaia unui inventar: inventarul și JSON-ul lui (<see cref="CountJson.Count"/>).</summary>
-public sealed record CountSheetPage(StockCount Count, string Json);
 
 /// <summary>Pagina Configurație: dacă omul o poate schimba și starea editorului (<see cref="LayoutJson.StateAsync"/>), ca JSON.</summary>
 public sealed record LayoutPage(bool CanEdit, string State);

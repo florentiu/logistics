@@ -31,6 +31,10 @@
   --tone: var(--app-success);
 }
 
+.warning {
+  --tone: var(--app-warning);
+}
+
 .danger {
   --tone: var(--app-danger);
 }

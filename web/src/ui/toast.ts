@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 // Mesajele scurte despre rezultatul unui pas („AWB … generat pentru …”), jos, peste pagină. Le arată
 // <Toasts /> din fereastra aplicației; fiecare pleacă singur după câteva secunde sau la clic.
 
-export type Tone = 'success' | 'danger'
+export type Tone = 'success' | 'warning' | 'danger'
 export type Toast = { id: number; text: string; tone: Tone }
 
 let toasts: readonly Toast[] = []
@@ -15,7 +15,7 @@ function publish(next: readonly Toast[]) {
   listeners.forEach((listener) => listener())
 }
 
-/** Arată un mesaj: reușit (implicit) sau o eroare. */
+/** Arată un mesaj: reușit (implicit), de luat aminte sau o eroare. */
 export function toast(text: string, tone: Tone = 'success'): void {
   publish([...toasts, { id: ++last, text, tone }])
 }

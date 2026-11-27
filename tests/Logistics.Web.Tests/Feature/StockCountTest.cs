@@ -51,9 +51,9 @@ public sealed class StockCountTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task ACountBlocksItsRacksAndItsDifferencesGoIntoStockWhenClosed()
     {
-        var list = await PageAsync("/warehouse/locations/counts");
-        Assert.Contains("data-action=\"start-count\"", list, StringComparison.Ordinal);
-        Assert.Contains("[{&quot;row&quot;:&quot;A&quot;,&quot;racks&quot;:2,&quot;counting&quot;:0},{&quot;row&quot;:&quot;B&quot;,&quot;racks&quot;:1,&quot;counting&quot;:0}]", list, StringComparison.Ordinal);
+        var list = await browser.GetJsonAsync("/api/counts");
+        Assert.Equal("""[{"row":"A","racks":2,"counting":0},{"row":"B","racks":1,"counting":0}]""", list["rows"]!.ToJsonString()); // pentru „Inventar nou”
+        Assert.Empty(list["open"]!.AsArray());
 
         Assert.Equal("Alege rafturile de numărat.", await RefusedAsync("/api/counts", new JsonObject { ["rows"] = new JsonArray("Z") }));
         var started = await browser.JsonAsync(HttpMethod.Post, "/api/counts", new JsonObject { ["rows"] = new JsonArray(" a ") });
@@ -68,11 +68,14 @@ public sealed class StockCountTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("e la inventar", await RefusedAsync("/api/stock/relocate", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 1, ["from"] = "A-01-1", ["to"] = "B-04-2" }), StringComparison.Ordinal);
         Assert.Contains("se deblochează când se închide inventarul", await RefusedAsync("/api/locations/A-01-1/unblock", null), StringComparison.Ordinal);
 
-        var sheet = await PageAsync($"/warehouse/locations/counts/{id}");
-        Assert.Contains($"<title>Inventar {number}", sheet, StringComparison.Ordinal);
-        Assert.Contains($"data-count=\"{id}\" data-open=\"true\"", sheet, StringComparison.Ordinal);
-        Assert.Contains("\"code\":\"A-01-1\",\"countedAt\":null,\"countedBy\":null,\"lines\":[{\"product\":\"SKU-1\",\"name\":\"Tricouri din bumbac\",\"unit\":\"BUC\",\"expected\":10,\"counted\":null}]", sheet, StringComparison.Ordinal);
-        Assert.Contains("0 / 2", sheet, StringComparison.Ordinal);
+        var sheet = await browser.GetJsonAsync($"/api/counts/{id}");
+        Assert.Equal((number, "open", false), (sheet["number"]!.GetValue<string>(), sheet["status"]!.GetValue<string>(), sheet["blind"]!.GetValue<bool>()));
+        Assert.Equal(
+            """{"code":"A-01-1","countedAt":null,"countedBy":null,"lines":[{"product":"SKU-1","name":"Tricouri din bumbac","unit":"BUC","expected":10,"counted":null}]}""",
+            sheet["locations"]![0]!.ToJsonString(new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+        Assert.Equal(2, sheet["locations"]!.AsArray().Count); // 0 din 2 numărate
+        var open = (await browser.GetJsonAsync("/api/counts"))["open"]!.AsArray().Single()!;
+        Assert.Equal((id, 0, 2, "Ana Test"), (open["id"]!.GetValue<int>(), open["counted"]!.GetValue<int>(), open["locations"]!.GetValue<int>(), open["startedBy"]!.GetValue<string>()));
 
         var counted = await browser.JsonAsync(HttpMethod.Post, $"/api/counts/{id}/locations/a-01-1", new JsonObject
         {
@@ -121,10 +124,11 @@ public sealed class StockCountTest(TestDatabase database) : IAsyncLifetime
             """[{"action":"count.started"},{"action":"count.closed"}]""",
             (await database.RowsAsync(db => db.History.Where(h => h.Action.StartsWith("count.")).OrderBy(h => h.Id).Select(h => new { h.Action }))).ToJsonString());
 
-        var after = await PageAsync("/warehouse/locations/counts");
-        Assert.Contains("Niciun inventar în lucru", after, StringComparison.Ordinal);
-        Assert.Contains("Ultimele inventare", after, StringComparison.Ordinal);
-        Assert.Contains("data-open=\"false\"", await PageAsync($"/warehouse/locations/counts/{id}"), StringComparison.Ordinal);
+        var after = await browser.GetJsonAsync("/api/counts");
+        Assert.Empty(after["open"]!.AsArray());
+        var recent = after["recent"]!.AsArray().Single()!;
+        Assert.Equal((id, "closed", "Închis", 2, "Ana Test"), (recent["id"]!.GetValue<int>(), recent["status"]!.GetValue<string>(), recent["statusTitle"]!.GetValue<string>(), recent["differences"]!.GetValue<int>(), recent["closedBy"]!.GetValue<string>()));
+        Assert.Equal("closed", (await browser.GetJsonAsync($"/api/counts/{id}"))["status"]!.GetValue<string>());
     }
 
     [Fact]
@@ -137,10 +141,9 @@ public sealed class StockCountTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(3, started.Body!["count"]!["locations"]!.GetValue<int>());
         id = started.Body["count"]!["id"]!.GetValue<int>();
 
-        var sheet = await PageAsync($"/warehouse/locations/counts/{id}");
-        Assert.Contains("numărătoare oarbă", sheet, StringComparison.Ordinal);
-        Assert.Contains("\"expected\":null", sheet, StringComparison.Ordinal);
-        Assert.DoesNotContain("\"expected\":10", sheet, StringComparison.Ordinal);
+        var sheet = await browser.GetJsonAsync($"/api/counts/{id}");
+        Assert.True(sheet["blind"]!.GetValue<bool>()); // numărătoare oarbă
+        Assert.All(sheet["locations"]!.AsArray().SelectMany(l => l!["lines"]!.AsArray()), line => Assert.Null(line!["expected"])); // cât era nu se trimite
 
         await CountAsync("A-01-1", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 3 });
         var cancelled = await browser.JsonAsync(HttpMethod.Post, $"/api/counts/{id}/cancel", null);
@@ -151,7 +154,7 @@ public sealed class StockCountTest(TestDatabase database) : IAsyncLifetime
             """[{"code":"A-01-1","blocked":null},{"code":"A-01-2","blocked":null},{"code":"B-04-2","blocked":"Raft lovit"}]""",
             (await database.RowsAsync(db => db.Locations.Where(l => l.Code != Location.ReceivingCode).OrderBy(l => l.Code).Select(l => new { l.Code, Blocked = l.BlockedReason }))).ToJsonString());
         Assert.Equal(1, await database.QueryAsync(db => db.History.CountAsync(h => h.Action == "count.cancelled")));
-        Assert.Contains("Anulat", await PageAsync("/warehouse/locations/counts"), StringComparison.Ordinal);
+        Assert.Equal("Anulat", (await browser.GetJsonAsync("/api/counts"))["recent"]![0]!["statusTitle"]!.GetValue<string>());
     }
 
     [Fact]
@@ -159,7 +162,7 @@ public sealed class StockCountTest(TestDatabase database) : IAsyncLifetime
     {
         Assert.Contains("href=\"/warehouse/locations/counts\"", await PageAsync("/warehouse/locations"), StringComparison.Ordinal);
         Assert.Contains("href=\"/warehouse/locations/counts\"", await PageAsync("/warehouse/locations?view=3d"), StringComparison.Ordinal);
-        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/warehouse/locations/counts/99")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.JsonAsync(HttpMethod.Get, "/api/counts/99")).Status);
     }
 
     private async Task CountAsync(string location, params JsonObject[] products)

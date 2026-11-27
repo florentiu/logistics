@@ -1,5 +1,4 @@
 using Logistics.Domain.Warehouse;
-using Logistics.Domain.Warehouse.Counts;
 using Logistics.Domain.Warehouse.Layout;
 using Logistics.Web.Accounts;
 using Logistics.Web.Shell;
@@ -9,11 +8,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace Logistics.Web.Warehouse;
 
 /// <summary>
-/// Paginile Razor din Depozit: locațiile (pe hartă și în 3D), etichetele lor și inventarul, randate pe server
+/// Paginile Razor din Depozit: locațiile (pe hartă și în 3D) și etichetele lor, randate pe server
 /// (<c>Assets/pages/warehouse.js</c> face pașii prin <see cref="WarehouseApiController"/> și
-/// <see cref="PickingApiController"/>). Stocul, produsele, depozitarea, culegerea și mișcările sunt în aplicația
-/// React (<see cref="StockApiController"/>, <see cref="ProductListApiController"/>, <see cref="PutawayListApiController"/>,
-/// <see cref="PickListApiController"/>, <see cref="MovesApiController"/>).
+/// <see cref="PickingApiController"/>). Stocul, produsele, depozitarea, culegerea, inventarul și mișcările sunt în
+/// aplicația React (<see cref="StockApiController"/>, <see cref="ProductListApiController"/>, <see cref="PutawayListApiController"/>,
+/// <see cref="PickListApiController"/>, <see cref="StockCountsApiController"/>, <see cref="MovesApiController"/>).
 /// </summary>
 public sealed class WarehousePagesController(IWarehouseRepository warehouse, TimeProvider clock) : Controller
 {
@@ -114,35 +113,6 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
 
         return View("~/Views/Warehouse/Labels.cshtml", page);
     }
-
-    /// <summary>Inventarele: cele în lucru (cu cât s-a numărat), ultimele închise sau anulate și rândurile de ales pentru unul nou.</summary>
-    [HttpGet("warehouse/locations/counts")]
-    public async Task<IActionResult> CountsAsync([FromServices] StockCountService counts, CancellationToken cancellationToken)
-    {
-        var page = CountsPage.Of(
-            await counts.OpenAsync(cancellationToken).ConfigureAwait(false),
-            await counts.RecentAsync(10, cancellationToken).ConfigureAwait(false),
-            await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false));
-
-        ViewData["Title"] = "Inventar";
-
-        return View("~/Views/Warehouse/Counts.cshtml", page);
-    }
-
-    /// <summary>Foaia unui inventar: rafturile în ordinea drumului, de numărat unul câte unul (<c>Assets/pages/counts.js</c>).</summary>
-    [HttpGet("warehouse/locations/counts/{id:int}")]
-    public async Task<IActionResult> CountAsync([FromServices] StockCountService counts, int id, CancellationToken cancellationToken)
-    {
-        if (await counts.FindAsync(id, cancellationToken).ConfigureAwait(false) is not { } count)
-        {
-            return this.ErrorView(StatusCodes.Status404NotFound, "Nu există inventarul.");
-        }
-
-        ViewData["Title"] = $"Inventar {count.Number}";
-
-        return View("~/Views/Warehouse/Count.cshtml", new CountSheetPage(count, CountJson.Count(count).ToJsonString()));
-    }
-
 
     private DateOnly Today() => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 }
