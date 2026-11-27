@@ -4,7 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "api": "orval",
+    "predev": "npm run api",
     "dev": "vite",
+    "prebuild": "npm run api",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"
@@ -20,6 +23,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "orval": "^8.49.0",
     "oxlint": "^1.94.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"

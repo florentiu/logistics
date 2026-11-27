@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# tipurile API-ului, din src/Logistics.Web/openapi.json (npm run api)
+src/api/generated.ts

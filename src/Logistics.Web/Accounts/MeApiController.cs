@@ -9,9 +9,12 @@ namespace Logistics.Web.Accounts;
 /// 401, ca tot API-ul.
 /// </summary>
 [ApiController]
+[Produces("application/json")]
 public sealed class MeApiController(CurrentUser current, IAuthorizationService authorization) : ControllerBase
 {
     [HttpGet("api/me")]
+    [ProducesResponseType<MeResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<MeResponse>> GetAsync()
     {
         if (current.User is not { } user)

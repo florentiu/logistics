@@ -26,6 +26,8 @@ builder.Services.AddControllersWithViews(options =>
 });
 // erorile API-ului: application/problem+json (RFC 9457)
 builder.Services.AddProblemDetails();
+// contractul API-ului (/openapi/v1.json, doar /api/*), din care aplicația React își face tipurile
+builder.Services.AddOpenApi(options => options.ShouldInclude = api => HttpRequests.IsApi("/" + api.RelativePath));
 
 var app = builder.Build();
 
@@ -46,5 +48,6 @@ app.UseAuthorization();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains(InfrastructureServices.DatabaseReady) }).AllowAnonymous();
 app.MapControllers();
+app.MapOpenApi();
 
 await app.RunAsync().ConfigureAwait(false);

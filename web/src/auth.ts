@@ -1,19 +1,20 @@
 // Omul din cont, de la API. Intrarea în cont e a serverului: fără cont, browserul merge la pagina
 // lui de login, care îl întoarce apoi la adresa de acum.
+import { getApiMe, type MeResponse } from './api/generated.ts'
 
-export type Me = {
-  name: string
-  email: string
-  role: string
-  permissions: string[]
-}
+export type Me = MeResponse
 
 /** Omul din cont (GET /api/me), sau null fără cont (401). */
 export async function currentUser(): Promise<Me | null> {
-  const response = await fetch('/api/me', { headers: { Accept: 'application/json' } })
-  if (response.status === 401) return null
-  if (!response.ok) throw new Error(`GET /api/me: ${response.status}`)
-  return (await response.json()) as Me
+  const me = await getApiMe()
+  switch (me.status) {
+    case 200:
+      return me.data
+    case 401:
+      return null
+    default:
+      throw new Error('GET /api/me: răspuns neașteptat')
+  }
 }
 
 /** La login, cu adresa de acum ca ReturnUrl. */

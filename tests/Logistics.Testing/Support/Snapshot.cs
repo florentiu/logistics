@@ -7,7 +7,8 @@ namespace Logistics.Tests.Support;
 
 /// <summary>
 /// Instantaneele rezultatelor: JSON-ul formatat se compară cu
-/// <c>tests/Support/snapshots/{nume}.json</c>, cu aceeași codare pentru șiruri.
+/// <c>tests/Support/snapshots/{nume}.json</c> (sau cu alt fișier, <see cref="MatchesFile"/>), cu
+/// aceeași codare pentru șiruri.
 /// </summary>
 /// <remarks>
 /// La o diferență, rezultatul se scrie alături, în <c>{nume}.received.json</c> (ignorat de git),
@@ -25,11 +26,15 @@ public static class Snapshot
         Encoder = JavaScriptEncoder.Create(UnicodeRanges.All),
     };
 
-    public static void Matches(string name, JsonNode? result)
+    public static void Matches(string name, JsonNode? result) =>
+        MatchesFile(Path.Combine(Repository.Root, "tests", "Support", "snapshots", $"{name}.json"), result);
+
+    /// <summary>Ca <see cref="Matches"/>, cu instantaneul în fișierul dat (calea din repo).</summary>
+    public static void MatchesFile(string file, JsonNode? result)
     {
-        var directory = Path.Combine(Repository.Root, "tests", "Support", "snapshots");
-        var file = Path.Combine(directory, $"{name}.json");
-        var received = Path.Combine(directory, $"{name}.received.json");
+        file = Path.Combine(Repository.Root, file);
+        var name = Path.GetFileNameWithoutExtension(file);
+        var received = Path.Combine(Path.GetDirectoryName(file)!, $"{name}.received.json");
         var actual = Format(result);
 
         if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
