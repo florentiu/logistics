@@ -23,7 +23,7 @@ const normalize = (text: string) =>
     .replace(/[\s-]+/g, '')
 
 const pages: Option[] = [
-  { title: home.label, detail: '', hint: '', kbd: shortcutOf(home), icon: home.icon, code: false, href: home.to },
+  { title: home.label, detail: '', hint: '', kbd: shortcutOf(home), icon: home.icon, code: false, href: home.href },
   ...sections.flatMap((section) =>
     section.pages.map((page) => ({
       title: page.label,
@@ -32,7 +32,7 @@ const pages: Option[] = [
       kbd: shortcutOf(page),
       icon: page.icon,
       code: false,
-      href: page.to,
+      href: page.href,
     })),
   ),
 ]

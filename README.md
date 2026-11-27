@@ -414,16 +414,15 @@ etapa zilei.
 
 Fără bară laterală: pagina are toată lățimea, iar navigarea stă în două rânduri sus.
 
-- **Bara de sus** (`legacy-ui/Views/Shared/_Shell.cshtml`): butonul cu toate paginile, numele firmei (duce
+- **Bara de sus** (`web/src/shell/shell.tsx`): butonul cu toate paginile, numele firmei (duce
   la panoul principal), **secțiunile**, căutarea și contul. Secțiunile sunt domeniile
-  produsului, în ordinea drumului mărfii (`Shell/Area`; azi Sosiri, Depozit și Transport).
+  produsului, în ordinea drumului mărfii (Sosiri, Depozit și Transport).
   Administrarea (Setări) stă în meniul contului.
-- **Taburile** (`legacy-ui/Views/Shared/_Layout.cshtml`): paginile secțiunii curente. Cel mult 7 pe
-  secțiune (`NavigationTest` pică altfel): una care crește peste se împarte în două secțiuni.
-- **O pagină nouă:** un `MenuItem` în `Menu` (`src/Logistics.Web/Shell/Menu.cs`), cu secțiunea,
-  adresa, numele, iconița, locul printre taburi și, opțional, litera scurtăturii. Două pagini cu
-  aceeași adresă sau scurtătură: `NavigationTest` pică.
-- **Căutarea** (Ctrl K / ⌘ K sau `/`, `legacy-ui/Assets/palette.js`): caută în pagini și, de la două
+- **Taburile** sunt paginile secțiunii curente, în ordinea din meniu. Pe subpagini se marchează
+  tabul cu cea mai specifică adresă.
+- **Paginile din meniu** sunt în `web/src/shell/menu.ts`, în ordinea din `main`, fiecare cu
+  adresa, numele, iconița și litera scurtăturii. Meniul include și destinațiile care urmează să fie portate.
+- **Căutarea** (Ctrl K / ⌘ K sau `/`, `web/src/shell/palette.tsx`): caută în pagini și, de la două
   caractere, pe server (`GET /api/search`), în toate sursele (clase `ISearchSource`, înregistrate în
   `AddWeb`). Un cod întreg (comandă, AWB, număr auto, cu sau fără spații) vine
   primul, iar Enter dat imediat, de pildă de un scaner, îl deschide de îndată ce vine
@@ -431,10 +430,8 @@ Fără bară laterală: pagina are toată lățimea, iar navigarea stă în dou�
 - **Scurtături:** G apoi litera: A Panou principal, O Sosiri, M Rampe, N Neconformități, K
   Stoc, D Depozitare, G Culegere, B Încărcare, L Locații, H Configurație, U Mișcări, C Comenzi, P Planificare,
   R Curse, E Expedieri, F Foi colete, I Istoric, S Setări, T Containere, J Simulări încărcare.
-- **Pe telefon** secțiunile trec în panoul cu toate paginile (butonul cu secțiunea curentă),
-  iar taburile se derulează orizontal.
-- Codul: `Shell/Navigation.cs` (secțiunile, pagina și secțiunea de la o adresă) și
-  `legacy-ui/Assets/shell.js` (panoul, scurtăturile).
+- **Pe telefon** secțiunile sunt în panoul cu toate paginile, iar taburile se derulează orizontal
+  până la tabul activ.
 
 ## Sosiri
 

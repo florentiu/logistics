@@ -1,6 +1,7 @@
 import { useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { allPages } from './menu.ts'
+import { openAddress } from './open.ts'
 
 const SEQUENCE_MS = 1200 // cât așteptăm litera de după G
 
@@ -12,7 +13,7 @@ const typing = (target: EventTarget | null) =>
  * Scurtăturile: G apoi litera unei pagini (Page.key) o deschide;
  * Ctrl K / ⌘ K (și din câmpuri) sau / deschid căutarea.
  */
-export function useShortcuts(onSearch: () => void) {
+export function useShortcuts(onSearch: () => void, onNavigate: () => void) {
   const router = useRouter()
 
   useEffect(() => {
@@ -25,14 +26,15 @@ export function useShortcuts(onSearch: () => void) {
         onSearch()
         return
       }
-      if (event.ctrlKey || event.metaKey || event.altKey || typing(event.target)) return
+      if (event.ctrlKey || event.metaKey || event.altKey || typing(event.target) || document.querySelector('.modal.show')) return
       if (waiting !== undefined) {
         window.clearTimeout(waiting)
         waiting = undefined
         const page = allPages.find((candidate) => candidate.key === event.key.toLowerCase())
         if (page) {
           event.preventDefault()
-          void router.navigate({ to: page.to })
+          onNavigate()
+          openAddress(router, page.href)
         }
         return
       }
@@ -49,5 +51,5 @@ export function useShortcuts(onSearch: () => void) {
       document.removeEventListener('keydown', onKeyDown)
       window.clearTimeout(waiting)
     }
-  }, [router, onSearch])
+  }, [router, onSearch, onNavigate])
 }

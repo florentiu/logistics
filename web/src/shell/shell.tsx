@@ -1,8 +1,10 @@
-import { Link, Outlet, getRouteApi, useLocation, useRouterState } from '@tanstack/react-router'
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { Outlet, getRouteApi, useLocation, useRouter, useRouterState } from '@tanstack/react-router'
+import { Dropdown } from 'bootstrap'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { apiAddress } from '../api/http.ts'
 import { Icon } from '../ui/icon.tsx'
 import { Toasts } from '../ui/toasts.tsx'
+import { AddressLink } from './address-link.tsx'
 import { Attention } from './attention.tsx'
 import { home, pageAt, sections, shortcutOf, type Page } from './menu.ts'
 import { Palette } from './palette.tsx'
@@ -11,31 +13,36 @@ import { StatusBar } from './status-bar.tsx'
 import { TitleActionsProvider } from './title-actions.tsx'
 
 const app = getRouteApi('/_app')
+const barSections = sections.filter((section) => section.inShellBar)
+const accountSections = sections.filter((section) => !section.inShellBar)
 
 const roles: Record<string, string> = { admin: 'Administrator', dispecer: 'Dispecer' }
+const letters = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('ro', { granularity: 'grapheme' }) : undefined
 
 // pe Mac, Cmd în loc de Ctrl
 const searchKey = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K'
 
 /** Inițialele numelui, pentru avatar: „Ana Test” → „AT”. */
 function initials(name: string) {
-  const parts = name.split(/[\s-]+/).filter(Boolean)
-  return parts.length === 0
-    ? '?'
-    : parts
-        .slice(0, 2)
-        .map((part) => part[0]!.toUpperCase())
-        .join('')
+  return (
+    name
+      .split(/[\s._@-]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => letters?.segment(part).containing(0)?.segment ?? Array.from(part)[0])
+      .join('')
+      .toUpperCase() || '?'
+  )
 }
 
 /** O pagină din panoul cu toate paginile: iconița, numele și scurtătura. */
-function SwitcherLink({ page, current }: { page: Page; current: boolean }) {
+function SwitcherLink({ page, section, current }: { page: Page; section?: string; current: boolean }) {
   return (
-    <Link to={page.to} aria-current={current ? 'page' : undefined} aria-keyshortcuts={shortcutOf(page)}>
+    <AddressLink href={page.href} data-page={page.label} data-section={section} data-key={page.key} aria-current={current ? 'page' : 'false'}>
       <Icon name={page.icon} />
       <span>{page.label}</span>
       <kbd className="kbd">{shortcutOf(page)}</kbd>
-    </Link>
+    </AddressLink>
   )
 }
 
@@ -46,46 +53,82 @@ function SwitcherLink({ page, current }: { page: Page; current: boolean }) {
  */
 export function Shell() {
   const { me, app: installation } = app.useRouteContext()
+  const router = useRouter()
   const pathname = useLocation({ select: (location) => location.pathname })
   const navigating = useRouterState({ select: (state) => state.isLoading })
   const here = pageAt(pathname)
   const [heading, setHeading] = useState<HTMLDivElement | null>(null)
+  const tabbar = useRef<HTMLDivElement>(null)
+  const accountButton = useRef<HTMLButtonElement>(null)
   const switcher = useRef<HTMLDivElement>(null)
   const switcherButton = useRef<HTMLButtonElement>(null)
-  const [switcherAt, setSwitcherAt] = useState<string | null>(null)
-  const showingSwitcher = switcherAt === pathname
+  const focusSwitcher = useRef(false)
+  const [showingSwitcher, setShowingSwitcher] = useState(false)
   // căutarea e deschisă pe adresa pe care a fost deschisă: pe altă pagină (și înapoi/înainte), nu mai e
   const [searchedAt, setSearchedAt] = useState<string | null>(null)
   const searching = searchedAt === pathname
   const search = useCallback(() => {
-    setSwitcherAt(null)
+    setShowingSwitcher(false)
     setSearchedAt(pathname)
   }, [pathname])
-  useShortcuts(search)
+  const closeSwitcher = useCallback(() => setShowingSwitcher(false), [])
+  useShortcuts(search, closeSwitcher)
+  useEffect(() => router.subscribe('onResolved', closeSwitcher), [router, closeSwitcher])
+
+  useLayoutEffect(() => {
+    if (!showingSwitcher || !focusSwitcher.current) return
+    const panel = switcher.current
+    const link = panel?.querySelector<HTMLAnchorElement>('[aria-current="page"]') ?? panel?.querySelector('a')
+    link?.focus()
+    focusSwitcher.current = false
+  }, [showingSwitcher])
+
+  useLayoutEffect(() => {
+    const bar = tabbar.current!
+    let width = bar.clientWidth
+    const reveal = () => bar.querySelector('.tab[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    reveal()
+    const resize = new ResizeObserver(() => {
+      if (bar.clientWidth === width) return
+      width = bar.clientWidth
+      reveal()
+    })
+    resize.observe(bar)
+    return () => resize.disconnect()
+  }, [pathname])
+
+  useEffect(() => {
+    const button = accountButton.current!
+    return () => {
+      const dropdown = Dropdown.getInstance(button)
+      dropdown?.hide()
+      dropdown?.dispose()
+    }
+  }, [pathname])
 
   useEffect(() => {
     if (!showingSwitcher) return
-    const outside = (event: PointerEvent) => {
+    const outside = (event: Event) => {
       if (event.target instanceof Node && !switcher.current?.contains(event.target) && !switcherButton.current?.contains(event.target)) {
-        setSwitcherAt(null)
+        closeSwitcher()
       }
     }
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      setSwitcherAt(null)
+      if (event.defaultPrevented || event.isComposing || event.key !== 'Escape') return
+      closeSwitcher()
       switcherButton.current?.focus()
     }
-    document.addEventListener('pointerdown', outside)
+    document.addEventListener('click', outside)
     document.addEventListener('keydown', escape)
     return () => {
-      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('click', outside)
       document.removeEventListener('keydown', escape)
     }
-  }, [showingSwitcher])
+  }, [showingSwitcher, closeSwitcher])
 
   // un clic pe o pagină din panou îl închide, și pe pagina de acum
   const leaveSwitcher = (event: MouseEvent<HTMLElement>) => {
-    if (event.target instanceof Element && event.target.closest('a')) setSwitcherAt(null)
+    if (event.target instanceof Element && event.target.closest('a')) closeSwitcher()
   }
 
   return (
@@ -95,44 +138,36 @@ export function Shell() {
           type="button"
           ref={switcherButton}
           className="shell-btn"
+          data-shell-toggle="switcher"
           aria-controls="switcher"
           aria-expanded={showingSwitcher}
           title="Toate paginile"
-          onClick={() => setSwitcherAt(showingSwitcher ? null : pathname)}
+          onClick={(event) => {
+            focusSwitcher.current = event.detail === 0
+            setShowingSwitcher(!showingSwitcher)
+          }}
         >
           <Icon name="apps" />
           <span className="visually-hidden">Toate paginile</span>
         </button>
-        <div id="switcher" hidden={!showingSwitcher} ref={switcher} className="shell-switcher" onClick={leaveSwitcher}>
-          <section className="switcher-group">
-            <h2>Acasă</h2>
-            <p>Ce e de urmărit azi</p>
-            <SwitcherLink page={home} current={pathname === '/'} />
-          </section>
-          {sections.map((section) => (
-            <section key={section.title} className="switcher-group">
-              <h2>{section.title}</h2>
-              <p>{section.description}</p>
-              {section.pages.map((page) => (
-                <SwitcherLink key={page.label} page={page} current={here?.page === page} />
-              ))}
-            </section>
-          ))}
-        </div>
-
         {installation.company && (
-          <Link to="/" className="shell-brand" aria-label={`Panou principal · ${installation.company}`}>
+          <AddressLink
+            href={home.href}
+            className="shell-brand"
+            aria-label={`${home.label} · ${installation.company}`}
+            title={`${home.label} · ${shortcutOf(home)}`}
+          >
             <span className="shell-company" aria-hidden="true">
               {installation.company}
             </span>
-          </Link>
+          </AddressLink>
         )}
 
         <nav className="shell-sections" aria-label="Secțiunile aplicației">
-          {sections.map((section) => (
-            <Link key={section.title} to={section.pages[0]!.to} className="shell-section" aria-current={here?.section === section}>
+          {barSections.map((section) => (
+            <AddressLink key={section.title} href={section.pages[0].href} className="shell-section" aria-current={here?.section === section}>
               {section.title}
-            </Link>
+            </AddressLink>
           ))}
         </nav>
 
@@ -146,7 +181,7 @@ export function Shell() {
         <Attention pathname={pathname} />
 
         <div className="dropdown">
-          <button type="button" data-bs-toggle="dropdown" className="shell-user" aria-expanded="false" aria-label="Contul meu">
+          <button ref={accountButton} type="button" data-bs-toggle="dropdown" className="shell-user" aria-expanded="false" aria-label="Contul meu">
             <span className="avatar" aria-hidden="true">
               {initials(me.name)}
             </span>
@@ -163,6 +198,23 @@ export function Shell() {
                 {me.email} · {roles[me.role] ?? me.role}
               </span>
             </div>
+            {accountSections.map((section) => (
+              <Fragment key={section.title}>
+                <div className="dropdown-divider" />
+                <h2 className="dropdown-header">{section.title}</h2>
+                {section.pages.map((page) => (
+                  <AddressLink
+                    key={page.href}
+                    href={page.href}
+                    className={here?.page === page ? 'dropdown-item is-current' : 'dropdown-item'}
+                    aria-current={here?.page === page ? 'page' : 'false'}
+                  >
+                    <Icon name={page.icon} />
+                    {page.label}
+                  </AddressLink>
+                ))}
+              </Fragment>
+            ))}
             <div className="dropdown-divider" />
             {/* ieșirea e a API-ului: închide sesiunea, și la furnizor, apoi trimite la login */}
             <form method="post" action={apiAddress('/logout')} className="m-0">
@@ -172,26 +224,41 @@ export function Shell() {
             </form>
           </div>
         </div>
+
+        <div className="shell-switcher" id="switcher" hidden={!showingSwitcher} ref={switcher} onClick={leaveSwitcher}>
+          <section className="switcher-group">
+            <h2>Acasă</h2>
+            <p>Ce e de urmărit azi</p>
+            <SwitcherLink page={home} current={pathname === '/'} />
+          </section>
+          {sections.map((section) => (
+            <section key={section.title} className="switcher-group">
+              <h2>{section.title}</h2>
+              <p>{section.description}</p>
+              {section.pages.map((page) => (
+                <SwitcherLink key={page.href} page={page} section={section.title} current={here?.page === page} />
+              ))}
+            </section>
+          ))}
+        </div>
       </header>
 
-      <div className="tabbar" id="tabbar">
+      <div className="tabbar" id="tabbar" ref={tabbar}>
         {here && (
-          <>
-            <nav className="tabs" aria-label={`Paginile din ${here.section.title}`}>
-              {here.section.pages.map((page) => (
-                <Link
-                  key={page.label}
-                  to={page.to}
-                  className="tab"
-                  data-label={page.label}
-                  title={`${page.label} · ${shortcutOf(page)}`}
-                  aria-current={here.page === page ? 'page' : undefined}
-                >
-                  {page.label}
-                </Link>
-              ))}
-            </nav>
-          </>
+          <nav className="tabs" aria-label={`Paginile din ${here.section.title}`}>
+            {here.section.pages.map((page) => (
+              <AddressLink
+                key={page.href}
+                href={page.href}
+                className="tab"
+                data-label={page.label}
+                title={`${page.label} · ${shortcutOf(page)}`}
+                aria-current={here.page === page ? 'page' : 'false'}
+              >
+                {page.label}
+              </AddressLink>
+            ))}
+          </nav>
         )}
         <div className="tabbar-heading" ref={setHeading}>
           <h1 className="tabbar-title">{here?.page.label ?? home.label}</h1>
