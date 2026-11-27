@@ -1,7 +1,3 @@
-using System.Net;
-using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
-using Logistics.Domain.Containers;
 using Logistics.Domain.Inbound;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
@@ -12,11 +8,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Logistics.Web.Tests.Feature;
 
 /// <summary>
-/// Listele lungi, pe pagini de câte 50, prin HTTP: Stoc, Depozitare, Produse, Mișcări, Sosiri,
-/// Neconformități, Containere și Simulări încărcare. Fiecare are 51 de rânduri: prima pagină arată
-/// primele 50, a doua pe ultimul, sumarul spune ce rânduri sunt pe pagină, iar adresele paginilor
-/// păstrează filtrele.
-/// Ferestrele paginării sunt în <see cref="Unit.PagerTest"/>.
+/// Listele lungi din API, pe pagini de câte 50, prin HTTP: Stoc, Depozitare, Produse, Mișcări, Sosiri
+/// și Neconformități. Fiecare are 51 de rânduri: prima pagină are primele 50, a doua pe ultimul.
+/// Numerele și linkurile paginilor le face aplicația React (web/src/ui/pager.tsx).
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class ListPagesTest(TestDatabase database) : IAsyncLifetime
@@ -155,41 +149,6 @@ public sealed class ListPagesTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal((51, 2), (second["found"]!.GetValue<int>(), second["page"]!.GetValue<int>()));
     }
 
-    [Fact]
-    public async Task TheContainersArePaged()
-    {
-        var containers = app.Services.GetRequiredService<IContainerRepository>();
-        var at = app.Clock.GetLocalNow();
-        for (var serial = 1; serial <= Rows; serial++)
-        {
-            await containers.SaveAsync(TrackedContainer.New(Valid(serial), "Ana Test", at));
-        }
-
-        var first = await PageAsync("/containers");
-        Assert.Equal(50, Regex.Count(first, "<tr data-container="));
-        Assert.Contains("1–50 · 51 de containere urmărite", first, StringComparison.Ordinal);
-
-        var second = await PageAsync("/containers?page=2");
-        Assert.Equal([Valid(Rows).Value], Regex.Matches(second, "<tr data-container=\"([^\"]+)\"").Select(m => m.Groups[1].Value));
-    }
-
-    [Fact]
-    public async Task TheLoadPlansArePagedNewestFirst()
-    {
-        for (var i = 1; i <= Rows; i++)
-        {
-            var created = await browser.JsonAsync(HttpMethod.Post, "/api/load-plans", new JsonObject { ["name"] = $"Simulare {i}", ["space"] = "40hc" });
-            Assert.True(created.Status == HttpStatusCode.OK, created.Text);
-        }
-
-        var first = await PageAsync("/load-plans");
-        Assert.Equal(50, Regex.Count(first, "href=\"/load-plans/\\d+\""));
-        Assert.Contains("1–50 · 51 de simulări", first, StringComparison.Ordinal);
-
-        var second = await PageAsync("/load-plans?page=2");
-        Assert.Equal(["Simulare 1"], Regex.Matches(second, "href=\"/load-plans/\\d+\">([^<]+)<").Select(m => m.Groups[1].Value));
-    }
-
     // 51 de produse în zona de recepție, P-01 cel mai vechi
     private Task InReceivingAsync()
     {
@@ -215,28 +174,4 @@ public sealed class ListPagesTest(TestDatabase database) : IAsyncLifetime
         $"AVZ-{i}", "Textil Prod SRL", null, RomanianClock.At(new DateTime(2026, 11, 18, 8, 0, 0)).AddMinutes(i), 60, 1, null,
         [new ArrivalLine("SKU-1", "Tricouri din bumbac", "BUC", 10)],
         RomanianClock.At(new DateTime(2026, 11, 17, 15, 0, 0)));
-
-    // codul de container cu seria dată și cifra de control care i se potrivește
-    private static ContainerNumber Valid(int serial) =>
-        Enumerable.Range(0, 10).Select(digit => $"TSTU{serial:D6}{digit}").Select(Parsed).OfType<ContainerNumber>().First();
-
-    private static ContainerNumber? Parsed(string text)
-    {
-        try
-        {
-            return ContainerNumber.Parse(text);
-        }
-        catch (InvalidContainerException)
-        {
-            return null;
-        }
-    }
-
-    private async Task<string> PageAsync(string path)
-    {
-        var page = await browser.GetAsync(path);
-        Assert.True(page.StatusCode == HttpStatusCode.OK, $"{path}: {page.StatusCode}");
-
-        return await page.Content.ReadAsStringAsync();
-    }
 }

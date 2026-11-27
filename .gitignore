@@ -1,6 +1,5 @@
-# Interfața (Vite)
+# Dependențele surselor interfeței vechi, pentru testele lor (tests/js); aplicația React le are pe ale ei (web/)
 /node_modules/
-/src/Logistics.Web/wwwroot/build/
 npm-debug.log
 
 # .NET

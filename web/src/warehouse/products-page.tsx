@@ -2,6 +2,7 @@ import { Link, getRouteApi } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
 import { useMemo, useState, type FormEvent } from 'react'
 import { useGetApiProductsSuspense, type ProductListEntry, type ProductSheetResponse } from '../api/generated.ts'
+import { apiAddress } from '../api/http.ts'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { formatNumber, rangeOf } from '../ui/format.ts'
 import list from '../ui/list.module.css'
@@ -10,7 +11,7 @@ import { StatusChip } from '../ui/statuses.tsx'
 import { ImportDialog, SheetDialog } from './product-dialogs.tsx'
 import styles from './products-page.module.css'
 
-const route = getRouteApi('/warehouse/products')
+const route = getRouteApi('/_app/warehouse/products')
 
 const column = createColumnHelper<ListFeatures, ProductListEntry>()
 const codeOf = (product: ProductListEntry) => product.sheet.code
@@ -123,7 +124,7 @@ export function ProductsPage() {
             )}
           </div>
           <div className={styles.tools}>
-            <a className={list.secondary} href="/api/products.csv" download title="Toate produsele, de completat în Excel și de importat înapoi">
+            <a className={list.secondary} href={apiAddress('/api/products.csv')} title="Toate produsele, de completat în Excel și de importat înapoi">
               Exportă CSV
             </a>
             <button type="button" className={list.primary} onClick={() => setImporting(true)} aria-haspopup="dialog">

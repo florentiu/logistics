@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import styles from './not-found.module.css'
 
@@ -13,9 +14,9 @@ export function NotFound() {
           {t('notFound.title')}
         </h1>
         <p className={styles.text}>{t('notFound.text')}</p>
-        <a className={styles.button} href="/">
+        <Link className={styles.button} to="/">
           {t('notFound.home')}
-        </a>
+        </Link>
       </section>
     </div>
   )

@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
 using Logistics.Web.Tests.Support;
@@ -13,7 +12,7 @@ namespace Logistics.Web.Tests.Feature;
 /// Culegerea, prin HTTP: două comenzi fixe primesc
 /// produse din ERP, listele se fac de pe rafturi (ce nu are stoc rămâne lipsă), se culege în
 /// zona de expediere și se încarcă (marfa iese din depozit). La „De rezolvat”: comenzile fără
-/// listă, lipsurile și listele rămase neculese. Și pagina Culegere.
+/// listă, lipsurile și listele rămase neculese. Traseul scurt ales pe o listă se păstrează.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
@@ -208,28 +207,16 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TheRouteIsSimulatedIn3dAndTheShortOneCanBePutOnTheList()
+    public async Task TheShortRouteIsPutOnTheListUntilItIsPicked()
     {
         await browser.JsonAsync(HttpMethod.Post, "/api/picks/prepare"); // A-01-1 (6), A-02-1 (4), Prosoape lipsă
         var id = await PickIdAsync(first);
-
-        // în 3D: listele de cules, de ales, și cea simulată, cu rândurile în ordinea culegerii (cu poziția lor)
-        var scene = Scene(await PageAsync($"/warehouse/locations?view=3d&pick={id}"));
-        Assert.Equal(new[] { first, second }.Order(StringComparer.Ordinal), scene["picks"]!.AsArray().Select(p => p!["order"]!.GetValue<string>()).Order(StringComparer.Ordinal));
-        var pick = scene["pick"]!;
-        Assert.Equal((first, "open", 1, false), (pick["order"]!.GetValue<string>(), pick["status"]!.GetValue<string>(), pick["version"]!.GetValue<int>(), pick["routed"]!.GetValue<bool>()));
-        Assert.Equal(["0 A-01-1 6", "1 A-02-1 4", "2 — 5"], Lines(pick));
-        Assert.Null(Scene(await PageAsync("/warehouse/locations?view=3d"))["pick"]);
-        Assert.Null(Scene(await PageAsync("/warehouse/locations?view=3d&pick=999999"))["pick"]);
 
         // traseul scurt pe listă: fiecare rând o dată, peste versiunea văzută
         Assert.Equal("Ordinea trebuie să cuprindă fiecare rând al listei o singură dată (3 rânduri).", await RefusedAsync($"/api/picks/{id}/route", new JsonObject { ["order"] = new JsonArray(1, 1, 2), ["version"] = 1 }));
         Assert.Equal(HttpStatusCode.Conflict, (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/route", new JsonObject { ["order"] = new JsonArray(1, 0, 2), ["version"] = 0 })).Status);
         Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/route", new JsonObject { ["order"] = new JsonArray(1, 0, 2), ["version"] = 1, ["meters"] = 42 })).Status);
 
-        var routed = Scene(await PageAsync($"/warehouse/locations?view=3d&pick={id}"))["pick"]!;
-        Assert.Equal((2, true), (routed["version"]!.GetValue<int>(), routed["routed"]!.GetValue<bool>()));
-        Assert.Equal(["0 A-02-1 4", "1 A-01-1 6", "2 — 5"], Lines(routed));
         var list = Open(await browser.GetJsonAsync("/api/picks"), first);
         Assert.True(list["routed"]!.GetValue<bool>()); // în ordinea traseului
         Assert.Equal(["0 SKU-1 Tricouri din bumbac A-02-1 4 BUC", "1 SKU-1 Tricouri din bumbac A-01-1 6 BUC", "2 SKU-2 Prosoape din bumbac — 5"], RouteOf(list));
@@ -251,13 +238,6 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(1, (await browser.GetJsonAsync("/api/picks"))["pending"]!.GetValue<int>());
     }
 
-    private static JsonNode Scene(string page) =>
-        JsonNode.Parse(Regex.Match(page, """<script type="application/json" data-ref="scene">(.*?)</script>""", RegexOptions.Singleline).Groups[1].Value)!;
-
-    // rândurile listei simulate: „poziția locația cantitatea”
-    private static string[] Lines(JsonNode pick) =>
-        [.. pick["lines"]!.AsArray().Select(l => $"{l!["index"]} {l["location"]?.GetValue<string>() ?? "—"} {l["quantity"]}")];
-
     private static DateTimeOffset At(string local) => RomanianClock.At(DateTime.Parse(local, System.Globalization.CultureInfo.InvariantCulture));
 
     private static JsonNode Open(JsonNode picks, string order) => picks["open"]!.AsArray().Single(p => p!["order"]!.GetValue<string>() == order)!;
@@ -265,14 +245,6 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
     // rândurile unei liste de cules, în ordinea culegerii: „poziția codul numele locația cantitatea unitatea”
     private static List<string> RouteOf(JsonNode pick) =>
         [.. pick["lines"]!.AsArray().Select(l => $"{l!["index"]} {l["sku"]} {l["name"]} {l["location"]?.GetValue<string>() ?? "—"} {l["quantity"]!.GetValue<decimal>():0.###} {l["unit"]}".TrimEnd())];
-
-    private async Task<string> PageAsync(string path)
-    {
-        var page = await browser.GetAsync(path);
-        Assert.True(page.StatusCode == HttpStatusCode.OK, $"{path}: {page.StatusCode}");
-
-        return await page.Content.ReadAsStringAsync();
-    }
 
     private async Task<(string Severity, string Title)?> AttentionAsync(string key) =>
         (await browser.JsonAsync(HttpMethod.Get, "/api/attention")).Body!["items"]!.AsArray().FirstOrDefault(i => i!["key"]!.GetValue<string>() == key) is { } item

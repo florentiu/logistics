@@ -7,7 +7,7 @@ import list from '../ui/list.module.css'
 import { StatusChip } from '../ui/statuses.tsx'
 import styles from './docks-page.module.css'
 
-const route = getRouteApi('/inbound/docks')
+const route = getRouteApi('/_app/inbound/docks')
 
 const REFRESH_MS = 60_000 // „acum”, rampele libere și stările se citesc din nou
 const HOUR_MS = 3_600_000

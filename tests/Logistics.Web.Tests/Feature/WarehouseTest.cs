@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using Logistics.Domain.Inbound;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
@@ -15,8 +14,8 @@ namespace Logistics.Web.Tests.Feature;
 /// Depozitul, prin HTTP: marfa recepționată la
 /// Sosiri intră în zona de recepție, se depozitează pe un raft (cel sugerat), iar mișcările
 /// rămân în registru; locațiile blocate nu primesc marfă; marfa uitată în recepție apare la
-/// „De rezolvat”. Fără modulul Depozit, recepția nu face stoc și paginile nu există. Și paginile
-/// Stoc, Depozitare, Locații și Mișcări; Culegerea e în <see cref="PickingTest"/>.
+/// „De rezolvat”. Fără modulul Depozit, recepția nu face stoc. Și listele Stoc, Depozitare și
+/// Mișcări; Culegerea e în <see cref="PickingTest"/>.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
@@ -79,7 +78,7 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task GoodsMoveBetweenRacksAndTheMovesPageShowsIt()
+    public async Task GoodsMoveBetweenRacksAndTheMovesShowIt()
     {
         await ReceiveAsync("AVZ-1", ("SKU-1", 10, 0));
         await PutAsync("SKU-1", 10, "A-01-1");
@@ -96,39 +95,6 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         var moves = await browser.GetJsonAsync("/api/warehouse/moves?date=2026-11-18&kind=relocate");
         Assert.Equal(["Mutare între rafturi"], Moves(moves, "kindTitle"));
         Assert.Equal(["A-01-1 → B-04-2"], Moves(moves, "route"));
-        Assert.Contains("&quot;amount&quot;:6", await PageAsync("/warehouse/locations"), StringComparison.Ordinal); // „Mută” are cantitatea ca număr
-    }
-
-    [Fact]
-    public async Task LocationLabelsPrintWithTheirCodeInTheQr()
-    {
-        await ReceiveAsync("AVZ-1", ("SKU-1", 10, 0));
-        await PutAsync("SKU-1", 10, "B-04-2");
-
-        var all = await PageAsync("/warehouse/labels");
-        Assert.Contains("4 etichete", all, StringComparison.Ordinal); // A-01-1, A-01-2, B-04-2 și recepția
-        Assert.Contains("@page { size: 210mm 297mm; margin: 0; }", all, StringComparison.Ordinal);
-        Assert.Contains("<div class=\"code\">B-04-2</div>", all, StringComparison.Ordinal);
-        Assert.Contains("<div class=\"code\">RECEPȚIE</div>", all, StringComparison.Ordinal);
-        Assert.Contains("title=\"B-04-2\"><svg", all, StringComparison.Ordinal);
-
-        var row = await PageAsync("/warehouse/labels?rows=A&format=roll");
-        Assert.Contains("2 etichete", row, StringComparison.Ordinal);
-        Assert.Contains("@page { size: 100mm 50mm; margin: 0; }", row, StringComparison.Ordinal);
-        Assert.Contains("href=\"/warehouse/labels?rows=A&amp;format=a4\"", row, StringComparison.Ordinal); // același rând, alt format
-
-        var found = await PageAsync("/warehouse/labels?q=sku-1");
-        Assert.Contains("o etichetă", found, StringComparison.Ordinal); // raftul cu produsul căutat
-        Assert.Contains("<div class=\"code\">B-04-2</div>", found, StringComparison.Ordinal);
-        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/warehouse/labels?q=nimic")).StatusCode);
-
-        var signs = await PageAsync("/warehouse/labels?format=rows");
-        Assert.Contains("2 plăcuțe de rând", signs, StringComparison.Ordinal);
-        Assert.Contains("<div class=\"row\">A</div>", signs, StringComparison.Ordinal);
-
-        var locations = await PageAsync("/warehouse/locations");
-        Assert.Contains("href=\"/warehouse/labels?rows=A\" target=\"_blank\"", locations, StringComparison.Ordinal);
-        Assert.Contains("href=\"/warehouse/labels\" target=\"_blank\"", locations, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -140,7 +106,6 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(
             """{"location":{"code":"B-04-2","blocked":"Raft deteriorat"}}""",
             (await browser.JsonAsync(HttpMethod.Post, "/api/locations/B-04-2/block", new JsonObject { ["reason"] = "Raft deteriorat" })).Text);
-        Assert.Contains("Raft deteriorat", await PageAsync("/warehouse/locations"), StringComparison.Ordinal);
         Assert.Equal(
             "Locația B-04-2 e blocată: Raft deteriorat.",
             await RefusedAsync("/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 10, ["location"] = "B-04-2" }));
@@ -240,40 +205,6 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TheLocationsPageShowsTheRacksByRow()
-    {
-        var warehouse = app.Services.GetRequiredService<IWarehouseRepository>();
-        await warehouse.SaveLocationAsync(Location.Rack("A", 2, 1));
-        await warehouse.SaveLocationAsync(Location.Rack("A", 2, 3));
-        await ReceiveAsync("AVZ-1", ("SKU-1", 10, 0), ("SKU-2", 5, 0));
-        await PutAsync("SKU-1", 10, "A-01-1");
-        await PutAsync("SKU-2", 5, "A-01-1");
-        await browser.JsonAsync(HttpMethod.Post, "/api/locations/B-04-2/block", new JsonObject { ["reason"] = "Raft deteriorat" });
-
-        var page = await PageAsync("/warehouse/locations");
-        Assert.Contains("O locație blocată", page, StringComparison.Ordinal);
-        Assert.Equal(["A", "B"], Regex.Matches(page, "<h2>Rândul ([^<]+)</h2>").Select(m => m.Groups[1].Value));
-        Assert.Contains("style=\"--columns: 2\"", page, StringComparison.Ordinal);
-        // nivelurile coboară de la 3 la 1, păstrând golurile din fiecare coloană
-        Assert.Equal(["-", "A-02-3", "A-01-2", "-", "A-01-1", "A-02-1", "B-04-2"], Regex.Matches(page, "data-code=\"([^\"]+)\"|rack-cell is-none").Select(m => m.Groups[1].Success ? m.Groups[1].Value : "-"));
-        Assert.Contains("data-code=\"A-01-1\" data-blocked=\"false\"", page, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"rack-what\"><span class=\"mono\">SKU-1</span> · 10 BUC</span>", page, StringComparison.Ordinal);
-        Assert.Contains("data-code=\"B-04-2\" data-blocked=\"true\"", page, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"rack-what text-danger\">Raft deteriorat</span>", page, StringComparison.Ordinal);
-
-        // căutarea afișează doar locațiile potrivite și arată produsul căutat pe card
-        var product = await PageAsync("/warehouse/locations?q=prosoape");
-        Assert.Equal(["A-01-1"], Regex.Matches(product, "data-code=\"([^\"]+)\"").Select(m => m.Groups[1].Value));
-        Assert.Contains("<span class=\"rack-what\">Prosoape din bumbac</span>", product, StringComparison.Ordinal);
-        var blocked = await PageAsync("/warehouse/locations?q=b-04");
-        Assert.Equal(["B-04-2"], Regex.Matches(blocked, "data-code=\"([^\"]+)\"").Select(m => m.Groups[1].Value));
-        Assert.Contains("Nicio locație pentru", await PageAsync("/warehouse/locations?q=inexistent"), StringComparison.Ordinal);
-
-        await database.ChangeAsync(db => db.Locations.ExecuteDeleteAsync());
-        Assert.Contains("Depozitul nu are încă locații.", await PageAsync("/warehouse/locations"), StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task TheMovesPageIsTheStockLogOfTheDay()
     {
         await ReceiveAsync("AVZ-7781", ("SKU-1", 96, 2));
@@ -319,14 +250,6 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
     {
         var put = await browser.JsonAsync(HttpMethod.Post, "/api/stock/putaway", new JsonObject { ["product"] = product, ["quantity"] = quantity, ["location"] = location });
         Assert.True(put.Status == HttpStatusCode.OK, put.Text);
-    }
-
-    private async Task<string> PageAsync(string path)
-    {
-        var page = await browser.GetAsync(path);
-        Assert.True(page.StatusCode == HttpStatusCode.OK, $"{path}: {page.StatusCode}");
-
-        return await page.Content.ReadAsStringAsync();
     }
 
     // o sosire trecută prin poartă, rampă și recepție (prin API), la ora ceasului

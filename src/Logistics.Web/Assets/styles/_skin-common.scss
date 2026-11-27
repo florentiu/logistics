@@ -52,11 +52,17 @@ body {
   outline-offset: 1px;
 }
 
+// Butonul își ține conținutul (textul, iconița) pe mijloc la orice mărime îi dă pagina, oricare ar fi
+// elementul (<button>, <a>, <label>); între iconiță și text e gap-ul.
 .btn {
   --#{$prefix}btn-font-weight: 500;
   --#{$prefix}btn-border-radius: #{$radius};
   --#{$prefix}btn-box-shadow: none;
   --#{$prefix}btn-focus-box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
 }
 
 .btn-primary {

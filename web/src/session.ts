@@ -1,21 +1,13 @@
-// Ce află aplicația la pornire: omul din cont, instalarea și tokenul pentru cererile care schimbă
-// ceva. Intrarea în cont e a serverului: fără cont, api/http.ts trimite browserul la login.
-import {
-  getApiAntiforgery,
-  getApiApp,
-  getApiMe,
-  type AntiforgeryResponse,
-  type AppResponse,
-  type MeResponse,
-} from './api/generated.ts'
-import { sendAntiforgery } from './api/http.ts'
+// Cine e în cont și instalarea, pentru paginile din fereastra aplicației (routes/_app.tsx). Intrarea în
+// cont e a API-ului: fără ea, cererea răspunde 401, iar ruta duce la login.
+import type { QueryClient } from '@tanstack/react-query'
+import { getGetApiAppQueryOptions, getGetApiMeQueryOptions, type AppResponse, type MeResponse } from './api/generated.ts'
 
-export type Session = { me: MeResponse; app: AppResponse; antiforgery: AntiforgeryResponse }
+export type Session = { me: MeResponse; app: AppResponse }
 
-/** Sesiunea: întâi contul (fără el, celelalte nu se mai cer), apoi instalarea și tokenul, cu care pleacă de acum cererile care schimbă ceva. */
-export async function startSession(): Promise<Session> {
-  const me = await getApiMe()
-  const [app, antiforgery] = await Promise.all([getApiApp(), getApiAntiforgery()])
-  sendAntiforgery(antiforgery)
-  return { me, app, antiforgery }
+/** Sesiunea: întâi contul (fără el, instalarea nu se mai cere), apoi instalarea; ținute minte de React Query. */
+export async function loadSession(queryClient: QueryClient): Promise<Session> {
+  const me = await queryClient.ensureQueryData(getGetApiMeQueryOptions())
+  const app = await queryClient.ensureQueryData(getGetApiAppQueryOptions())
+  return { me, app }
 }

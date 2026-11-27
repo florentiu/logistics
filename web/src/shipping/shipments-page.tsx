@@ -7,6 +7,7 @@ import {
   useGetApiShipmentsSuspense,
   type ShipmentEntry,
 } from '../api/generated.ts'
+import { apiAddress } from '../api/http.ts'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { count, dayTimeOf, formatNumber, rangeOf, timeOf } from '../ui/format.ts'
 import list from '../ui/list.module.css'
@@ -19,7 +20,7 @@ import { ShipmentDialog, type Dialog } from './shipment-dialogs.tsx'
 import statuses from '../ui/statuses.module.css'
 import styles from './shipments-page.module.css'
 
-const route = getRouteApi('/shipments')
+const route = getRouteApi('/_app/shipments')
 
 /** Cererea la transportator rămasă fără rezultat: ce și când s-a cerut, și dacă o lămurește omul. */
 function Pending({ shipment }: { shipment: ShipmentEntry }) {
@@ -64,7 +65,7 @@ function RowActions({ shipment, open }: { shipment: ShipmentEntry; open: (dialog
         </button>
       )}
       {shipment.action === 'label' && (
-        <a className={list.secondary} href={`/api/shipments/${shipment.id}/label`} target="_blank" rel="noopener" title="Eticheta PDF de lipit pe colet">
+        <a className={list.secondary} href={apiAddress(`/api/shipments/${shipment.id}/label`)} target="_blank" rel="noopener" title="Eticheta PDF de lipit pe colet">
           Etichetă
         </a>
       )}

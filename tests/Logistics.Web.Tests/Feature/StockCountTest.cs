@@ -158,10 +158,8 @@ public sealed class StockCountTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TheLocationsPageLeadsToTheCounts()
+    public async Task AnUnknownCountIsNotFound()
     {
-        Assert.Contains("href=\"/warehouse/locations/counts\"", await PageAsync("/warehouse/locations"), StringComparison.Ordinal);
-        Assert.Contains("href=\"/warehouse/locations/counts\"", await PageAsync("/warehouse/locations?view=3d"), StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.JsonAsync(HttpMethod.Get, "/api/counts/99")).Status);
     }
 
@@ -175,14 +173,6 @@ public sealed class StockCountTest(TestDatabase database) : IAsyncLifetime
     {
         var put = await browser.JsonAsync(HttpMethod.Post, "/api/stock/putaway", new JsonObject { ["product"] = product, ["quantity"] = quantity, ["location"] = location });
         Assert.True(put.Status == HttpStatusCode.OK, put.Text);
-    }
-
-    private async Task<string> PageAsync(string path)
-    {
-        var page = await browser.GetAsync(path);
-        Assert.True(page.StatusCode == HttpStatusCode.OK, $"{path}: {page.StatusCode}");
-
-        return await page.Content.ReadAsStringAsync();
     }
 
     private async Task<string> RefusedAsync(string path, JsonNode? body)

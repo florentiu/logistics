@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useGetApiStatus, type AppResponse, type StatusResponse } from '../api/generated.ts'
-import { AddressLink } from './address-link.tsx'
 import styles from './status-bar.module.css'
 
 const REFRESH_MS = 30_000 // starea zilei se citește din nou
@@ -21,7 +20,7 @@ const duration = (minutes: number) => {
 }
 
 type Tone = '' | 'accent' | 'success' | 'warning' | 'danger'
-type Item = { key: string; tone: Tone; text: ReactNode; title?: string; href?: string }
+type Item = { key: string; tone: Tone; text: ReactNode; title?: string }
 type Sync = { at: Date | null; ok: boolean | null }
 
 /** Etapa zilei: până când se primesc comenzi, până când se planifică (roșu în ultima jumătate de oră). */
@@ -40,16 +39,15 @@ function phase(status: StatusResponse, now: Date): Item {
   return { key: 'phase', tone: '', text: `Planificarea s-a încheiat la ${status.planningEnd}` }
 }
 
-/** Planul de azi: confirmat sau ce mai e de rezolvat (duce la Planificare). */
+/** Planul de azi: confirmat sau ce mai e de rezolvat. */
 function plan(status: StatusResponse): Item {
-  const href = '/planning'
   if (status.confirmedAt) {
-    return { key: 'plan', tone: 'success', text: `Plan confirmat la ${hourMinute.format(new Date(status.confirmedAt))}`, title: 'Deschide Planificarea', href }
+    return { key: 'plan', tone: 'success', text: `Plan confirmat la ${hourMinute.format(new Date(status.confirmedAt))}` }
   }
   const open = status.unplanned
   return open > 0
-    ? { key: 'plan', tone: 'danger', text: (<>Plan neconfirmat · <strong>{open}</strong> {open === 1 ? 'neplanificată' : 'neplanificate'}</>), title: 'Rezolvă comenzile neplanificate în Planificare', href }
-    : { key: 'plan', tone: 'warning', text: 'Plan neconfirmat · gata de confirmat', title: 'Confirmă planul în Planificare', href }
+    ? { key: 'plan', tone: 'danger', text: (<>Plan neconfirmat · <strong>{open}</strong> {open === 1 ? 'neplanificată' : 'neplanificate'}</>), title: 'Comenzi încă neplanificate în planul de azi' }
+    : { key: 'plan', tone: 'warning', text: 'Plan neconfirmat · gata de confirmat', title: 'Planul de azi e gata de confirmat' }
 }
 
 /** Rutarea, doar când e o problemă: atunci kilometrii și costurile din plan sunt aproximative. */
@@ -97,19 +95,10 @@ export function StatusBar({ app }: { app: AppResponse }) {
       <div className={styles.left} aria-live="polite">
         {items.map((item) => {
           const className = item.tone ? `${styles.item} ${styles[item.tone]}` : styles.item
-          const body = (
-            <>
+          return (
+            <span key={item.key} className={className} data-item={item.key} title={item.title}>
               <span className={styles.dot} aria-hidden="true" />
               <span>{item.text}</span>
-            </>
-          )
-          return item.href ? (
-            <AddressLink key={item.key} href={item.href} className={className} data-item={item.key} title={item.title}>
-              {body}
-            </AddressLink>
-          ) : (
-            <span key={item.key} className={className} data-item={item.key} title={item.title}>
-              {body}
             </span>
           )
         })}

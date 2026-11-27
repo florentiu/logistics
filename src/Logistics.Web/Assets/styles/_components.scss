@@ -154,8 +154,6 @@
 
   .dash-arrange-start {
     display: none;
-    align-items: center;
-    gap: 0.375rem;
     margin-inline-start: auto;
 
     // aranjarea: doar pe ecrane late, unde grila are 12 coloane
@@ -463,8 +461,6 @@
 }
 
 .dash-widget-hide {
-  display: inline-flex;
-  align-items: center;
   gap: 0.25rem;
   padding-block: 0.125rem;
   font-size: 0.75rem;
@@ -717,8 +713,6 @@
 .icon-btn {
   --#{$prefix}btn-padding-x: 0;
   --#{$prefix}btn-padding-y: 0;
-  display: inline-grid;
-  place-items: center;
   width: 22px;
   height: 22px;
 

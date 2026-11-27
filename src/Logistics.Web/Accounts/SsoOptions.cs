@@ -101,8 +101,9 @@ public sealed record SsoOptions
     /// <summary>
     /// Handler-ul OpenID Connect: fluxul cu cod și PKCE, claim-urile cu numele din token, iar
     /// identitatea primită ajunge în cookie-ul extern, de unde o ia <see cref="LoginController"/>.
+    /// O intrare care n-a mers la furnizor și ieșirea se întorc la login-ul aplicației (<paramref name="frontend"/>).
     /// </summary>
-    public void Configure(OpenIdConnectOptions options)
+    public void Configure(OpenIdConnectOptions options, Frontend frontend)
     {
         options.Authority = Authority;
         options.ClientId = ClientId;
@@ -126,21 +127,21 @@ public sealed record SsoOptions
         options.TokenValidationParameters.RoleClaimType = RoleClaim;
         // emitentul rămâne în identitate: împreună cu sub, e identitatea omului (SsoIdentity)
         options.ClaimActions.Remove("iss");
-        options.SignedOutRedirectUri = "/login";
+        options.SignedOutRedirectUri = frontend.Login();
         // anulat sau refuzat la furnizor (access_denied): înapoi la login, cu mesajul
         options.Events.OnAccessDenied = context =>
         {
             SsoLog.RemoteFailure(context.HttpContext.RequestServices.GetRequiredService<ILogger<SsoOptions>>(), "access_denied", null);
-            context.Response.Redirect(context.Request.PathBase + "/login?error=" + LoginController.SsoFailed);
+            context.Response.Redirect(frontend.Login(LoginController.SsoFailed));
             context.HandleResponse();
 
             return Task.CompletedTask;
         };
-        // altă eroare de la furnizor, un token care nu trece validarea, o cerere expirată: la fel, nu pagina de eroare
+        // altă eroare de la furnizor, un token care nu trece validarea, o cerere expirată: la fel, nu o eroare a API-ului
         options.Events.OnRemoteFailure = context =>
         {
             SsoLog.RemoteFailure(context.HttpContext.RequestServices.GetRequiredService<ILogger<SsoOptions>>(), context.Failure?.Message ?? "", context.Failure);
-            context.Response.Redirect(context.Request.PathBase + "/login?error=" + LoginController.SsoFailed);
+            context.Response.Redirect(frontend.Login(LoginController.SsoFailed));
             context.HandleResponse();
 
             return Task.CompletedTask;

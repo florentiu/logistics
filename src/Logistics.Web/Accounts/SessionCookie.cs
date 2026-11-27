@@ -7,10 +7,13 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 namespace Logistics.Web.Accounts;
 
 /// <summary>
-/// Sesiunea: cookie-ul de autentificare al aplicației, pus la intrarea prin contul
-/// firmei (<see cref="SsoSignIn"/>). Se închide odată cu browserul, după <see cref="IdleTimeout"/>
-/// fără cereri (expirarea se mută mai departe când a trecut jumătate din ea, sliding expiration)
-/// și oricum după <see cref="MaxAge"/> de la intrare, oricâte cereri ar fi.
+/// Sesiunea: cookie-ul de autentificare al API-ului, pus la intrarea prin contul firmei
+/// (<see cref="SsoSignIn"/>). Pleacă doar spre API, de pe pagini ale aceluiași site (<c>SameSite=Strict</c>:
+/// aplicația React, <see cref="Frontend"/>), iar JavaScript-ul nu-l poate citi. Se închide odată cu
+/// browserul, după <see cref="IdleTimeout"/> fără cereri (expirarea se mută mai departe când a trecut
+/// jumătate din ea, sliding expiration) și oricum după <see cref="MaxAge"/> de la intrare, oricâte
+/// cereri ar fi. Fără sesiune, răspunsul e 401; fără drept, 403: API-ul nu are pagini spre care să
+/// trimită, la login duce aplicația.
 /// </summary>
 public static class SessionCookie
 {
@@ -33,15 +36,18 @@ public static class SessionCookie
     {
         options.Cookie.Name = Name;
         options.Cookie.HttpOnly = true;
-        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SameSite = SameSiteMode.Strict;
         options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-        options.LoginPath = "/login";
         options.LogoutPath = "/logout";
         options.ExpireTimeSpan = IdleTimeout;
         options.SlidingExpiration = true;
         options.Events.OnValidatePrincipal = ValidateAsync;
-        // autentificat, dar fără voie: 403 și pagina de eroare, nu o redirecționare
-        // (pentru API, ASP.NET Core răspunde singur cu 401 sau 403, fără redirecționări)
+        options.Events.OnRedirectToLogin = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+
+            return Task.CompletedTask;
+        };
         options.Events.OnRedirectToAccessDenied = context =>
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;

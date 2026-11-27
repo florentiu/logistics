@@ -1,9 +1,10 @@
 # Doar la push pe main: pe celelalte ramuri și în pull request-uri nu rulează nimic, ca să nu
 # consume minute de Actions; acolo verificarea se face local (README, „Teste”).
-#  - aplicația .NET: compilarea cu analizoarele (avertismentele sunt erori) și toate testele,
+#  - API-ul (.NET): compilarea cu analizoarele (avertismentele sunt erori) și toate testele,
 #    pe PostgreSQL 17
-#  - interfața: build-ul Vite
-# Dacă au trecut amândouă: deploy în producție (jobul deploy, la sfârșit).
+#  - aplicația React (web/): lint-ul, tipurile și build-ul; testele surselor interfeței vechi
+#    (tests/js), de portat în ea
+# Dacă au trecut amândouă: deploy în producție, API-ul și aplicația (jobul deploy, la sfârșit).
 name: CI
 
 on:
@@ -57,7 +58,7 @@ jobs:
         run: dotnet test --configuration Release --no-build
 
   frontend:
-    name: Interfața (build și teste)
+    name: Aplicația React (lint, tipuri, build) și testele JS
     runs-on: ubuntu-latest
 
     steps:
@@ -67,18 +68,26 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-
-      - name: npm ci + build
-        run: |
-          npm ci --ignore-scripts
-          npm run build
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
 
       - name: Teste (tests/js, node --test)
-        run: npm test
+        run: |
+          npm ci --ignore-scripts
+          npm test
 
-  # Producția (Dokploy, https://logistics.florentiu.me): după un push pe main (de obicei un merge),
-  # doar dacă au trecut compilarea, testele și interfața. Dokploy face imaginea din Dockerfile,
-  # rulează migrate și oprește versiunea veche doar după ce cea nouă răspunde la /health/live.
+      # build-ul face întâi clientul API-ului (orval, din openapi.json) și rutele, apoi verifică tipurile
+      - name: Aplicația React (web/) - lint, tipuri și build
+        run: |
+          npm --prefix web ci --ignore-scripts
+          npm --prefix web run lint
+          npm --prefix web run build
+
+  # Producția (Dokploy): după un push pe main (de obicei un merge), doar dacă au trecut compilarea,
+  # testele și aplicația React. Două servicii, fiecare cu webhook-ul lui: API-ul (Dockerfile; rulează
+  # migrate și oprește versiunea veche doar după ce cea nouă răspunde la /health/live) și aplicația
+  # React (web/Dockerfile).
   deploy:
     name: Producție (Dokploy)
     needs: [dotnet, frontend]
@@ -88,6 +97,7 @@ jobs:
       - name: Deploy
         env:
           DOKPLOY_DEPLOY_URL: ${{ secrets.DOKPLOY_DEPLOY_URL }}
+          DOKPLOY_WEB_DEPLOY_URL: ${{ secrets.DOKPLOY_WEB_DEPLOY_URL }}
           GH_TOKEN: ${{ github.token }}
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
@@ -98,10 +108,13 @@ jobs:
             exit 0
           fi
 
-          # webhook-ul aplicației din Dokploy, cu un push GitHub (branch-ul, commitul, mesajul)
+          # webhook-urile serviciilor din Dokploy (API-ul, apoi aplicația), cu un push GitHub (branch-ul,
+          # commitul, mesajul)
           jq -n --arg sha "$GITHUB_SHA" --arg message "$MESSAGE" \
             '{ref: "refs/heads/main", head_commit: {id: $sha, message: $message}}' > event.json
-          status=$(curl -sS -o response.json -w '%{http_code}' -X POST "$DOKPLOY_DEPLOY_URL" \
-            -H 'Content-Type: application/json' -H 'X-GitHub-Event: push' --data-binary @event.json)
-          cat response.json; echo
-          test "$status" = 200
+          for url in "$DOKPLOY_DEPLOY_URL" "$DOKPLOY_WEB_DEPLOY_URL"; do
+            status=$(curl -sS -o response.json -w '%{http_code}' -X POST "$url" \
+              -H 'Content-Type: application/json' -H 'X-GitHub-Event: push' --data-binary @event.json)
+            cat response.json; echo
+            test "$status" = 200
+          done

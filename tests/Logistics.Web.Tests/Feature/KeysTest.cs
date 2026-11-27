@@ -103,7 +103,7 @@ public sealed class KeysTest(TestDatabase database) : IAsyncLifetime
         using var same = browser.MovedTo(changed);
 
         Assert.Null(await SecretAsync(changed, "innoship.curier")); // trebuie pus din nou
-        Assert.StartsWith("/login", (await same.GetAsync("/test/whoami")).RedirectsTo, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await same.GetAsync("/test/whoami")).StatusCode); // sesiunea s-a pierdut
 
         await SetSecretAsync(changed, "innoship.curier", "cheie-noua");
         Assert.Equal("cheie-noua", await SecretAsync(changed, "innoship.curier"));

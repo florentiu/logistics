@@ -2,7 +2,7 @@ import { useRouter } from '@tanstack/react-router'
 import { IconSearch, type Icon } from '@tabler/icons-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { useGetApiSearch, type SearchResponse } from '../api/generated.ts'
-import { home, pathOf, sections, shortcutOf } from './menu.ts'
+import { home, sections, shortcutOf } from './menu.ts'
 import { openAddress } from './open.ts'
 import styles from './palette.module.css'
 
@@ -22,7 +22,7 @@ const normalize = (text: string) =>
     .replace(/[\s-]+/g, '')
 
 const pages: Option[] = [
-  { title: home.label, detail: '', hint: '', kbd: shortcutOf(home), icon: home.icon, code: false, href: pathOf(home) },
+  { title: home.label, detail: '', hint: '', kbd: shortcutOf(home), icon: home.icon, code: false, href: home.to },
   ...sections.flatMap((section) =>
     section.pages.map((page) => ({
       title: page.label,
@@ -31,7 +31,7 @@ const pages: Option[] = [
       kbd: shortcutOf(page),
       icon: page.icon,
       code: false,
-      href: pathOf(page),
+      href: page.to,
     })),
   ),
 ]

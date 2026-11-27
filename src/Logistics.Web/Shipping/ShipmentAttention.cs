@@ -1,7 +1,6 @@
 using System.Globalization;
 using Logistics.Domain.Shipping;
 using Logistics.Web.Attention;
-using Logistics.Web.Shell;
 
 namespace Logistics.Web.Shipping;
 

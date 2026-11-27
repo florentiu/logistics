@@ -1,6 +1,5 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
-import { IconTag } from '@tabler/icons-react'
 import type { FormEvent } from 'react'
 import { useGetApiOrdersDaySuspense, type OrderEntry, type OrderTransportEntry } from '../api/generated.ts'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
@@ -11,7 +10,7 @@ import { MethodBadge } from '../ui/method-badge.tsx'
 import { Pager } from '../ui/pager.tsx'
 import styles from './orders-page.module.css'
 
-const route = getRouteApi('/orders')
+const route = getRouteApi('/_app/orders')
 
 /** Cum pleacă o comandă: metoda (în culoarea ei), mâine sau „—” când nu se știe. */
 function Transport({ transport }: { transport: OrderTransportEntry }) {
@@ -48,16 +47,6 @@ const columns = column.columns([
       <span className={styles.reason} title={row.original.transport.reason}>
         {row.original.transport.reason}
       </span>
-    ),
-  }),
-  column.display({
-    id: 'labels',
-    header: () => <span className="visually-hidden">Acțiuni</span>,
-    meta: { className: styles.actions },
-    cell: ({ row }) => (
-      <a className={styles.labels} href={`/labels?parcel=${row.original.number}-01`} title="Foi colete" aria-label={`Foi colete pentru ${row.original.number}`}>
-        <IconTag size={16} aria-hidden="true" />
-      </a>
     ),
   }),
 ])

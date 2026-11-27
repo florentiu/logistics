@@ -9,7 +9,7 @@ import list from '../ui/list.module.css'
 import { Pager } from '../ui/pager.tsx'
 import styles from './history-page.module.css'
 
-const route = getRouteApi('/history')
+const route = getRouteApi('/_app/history')
 
 const column = createColumnHelper<ListFeatures, HistoryEntryResponse>()
 

@@ -1,15 +1,16 @@
 import { Link, Outlet, getRouteApi, useLocation } from '@tanstack/react-router'
 import { IconApps, IconChevronDown, IconSearch } from '@tabler/icons-react'
-import { useCallback, useEffect, useRef, useState, type AnchorHTMLAttributes, type MouseEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { apiAddress } from '../api/http.ts'
 import { Toasts } from '../ui/toasts.tsx'
 import { Attention } from './attention.tsx'
-import { administration, home, pageAt, sections, shortcutOf, type Page } from './menu.ts'
+import { home, pageAt, sections, shortcutOf, type Page } from './menu.ts'
 import { Palette } from './palette.tsx'
 import { useShortcuts } from './shortcuts.ts'
 import { StatusBar } from './status-bar.tsx'
 import styles from './shell.module.css'
 
-const root = getRouteApi('__root__')
+const app = getRouteApi('/_app')
 
 const roles: Record<string, string> = { admin: 'Administrator', dispecer: 'Dispecer' }
 
@@ -22,19 +23,14 @@ function initials(name: string) {
   return parts.length === 0 ? '?' : parts.slice(0, 2).map((part) => part[0]!.toUpperCase()).join('')
 }
 
-/** Linkul unei pagini: prin router, dacă e în React; altfel o deschide browserul (pagina Razor). */
-function PageLink({ page, ...props }: { page: Page } & AnchorHTMLAttributes<HTMLAnchorElement>) {
-  return 'to' in page ? <Link to={page.to} {...props} /> : <a href={page.href} {...props} />
-}
-
 /** O pagină din panoul cu toate paginile: iconița, numele și scurtătura. */
 function SwitcherLink({ page, current }: { page: Page; current: boolean }) {
   return (
-    <PageLink page={page} aria-current={current ? 'page' : undefined} aria-keyshortcuts={shortcutOf(page)}>
+    <Link to={page.to} aria-current={current ? 'page' : undefined} aria-keyshortcuts={shortcutOf(page)}>
       <page.icon size={16} aria-hidden="true" />
       <span>{page.label}</span>
       <kbd className={styles.kbd}>{shortcutOf(page)}</kbd>
-    </PageLink>
+    </Link>
   )
 }
 
@@ -49,7 +45,7 @@ const hide = (popover: HTMLElement | null) => {
  * taburile secțiunii, pagina și bara de status, plus scurtăturile (G + literă, Ctrl K).
  */
 export function Shell() {
-  const { me, app, antiforgery } = root.useRouteContext()
+  const { me, app: installation } = app.useRouteContext()
   const pathname = useLocation({ select: (location) => location.pathname })
   const here = pageAt(pathname)
   const switcher = useRef<HTMLElement>(null)
@@ -93,17 +89,17 @@ export function Shell() {
           ))}
         </nav>
 
-        {app.company && (
-          <a href="/" className={styles.brand} aria-label={`Panou principal · ${app.company}`}>
-            <span className={styles.company}>{app.company}</span>
-          </a>
+        {installation.company && (
+          <Link to="/" className={styles.brand} aria-label={`Panou principal · ${installation.company}`}>
+            <span className={styles.company}>{installation.company}</span>
+          </Link>
         )}
 
         <nav className={styles.sections} aria-label="Secțiunile aplicației">
           {sections.map((section) => (
-            <PageLink key={section.title} page={section.pages[0]!} className={styles.section} aria-current={here?.section === section}>
+            <Link key={section.title} to={section.pages[0]!.to} className={styles.section} aria-current={here?.section === section}>
               {section.title}
-            </PageLink>
+            </Link>
           ))}
         </nav>
 
@@ -134,16 +130,8 @@ export function Shell() {
             </span>
           </div>
           <hr />
-          <h2>{administration.title}</h2>
-          {administration.pages.map((page) => (
-            <PageLink key={page.label} page={page} className={styles.item} aria-current={here?.page === page ? 'page' : undefined}>
-              <page.icon size={14} aria-hidden="true" />
-              {page.label}
-            </PageLink>
-          ))}
-          <hr />
-          <form method="post" action="/logout">
-            <input type="hidden" name={antiforgery.formFieldName} value={antiforgery.token} />
+          {/* ieșirea e a API-ului: închide sesiunea, și la furnizor, apoi trimite la login */}
+          <form method="post" action={apiAddress('/logout')}>
             <button type="submit" className={styles.item}>
               Ieșire
             </button>
@@ -156,16 +144,16 @@ export function Shell() {
           <>
             <nav className={styles.tabs} aria-label={`Paginile din ${here.section.title}`}>
               {here.section.pages.map((page) => (
-                <PageLink
+                <Link
                   key={page.label}
-                  page={page}
+                  to={page.to}
                   className={styles.tab}
                   data-label={page.label}
                   title={`${page.label} · ${shortcutOf(page)}`}
                   aria-current={here.page === page ? 'page' : undefined}
                 >
                   {page.label}
-                </PageLink>
+                </Link>
               ))}
             </nav>
             <h1 className={styles.title}>{here.page.label}</h1>
@@ -177,7 +165,7 @@ export function Shell() {
         <Outlet />
       </main>
 
-      <StatusBar app={app} />
+      <StatusBar app={installation} />
       <Toasts />
     </div>
   )

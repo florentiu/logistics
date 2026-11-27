@@ -6,9 +6,8 @@ using Logistics.Domain.Shared;
 namespace Logistics.Web.LoadPlans;
 
 /// <summary>
-/// Simulările ca JSON, la fel pentru API (<see cref="LoadPlansApiController"/>) și pentru pagina
-/// editorului (<c>Views/LoadPlans/Plan.cshtml</c>): documentul (forma lui <see cref="LoadPlan"/>,
-/// cheile camelCase) și spațiile standard, din care pagina ia valorile de pornire.
+/// Simulările ca JSON, pentru API (<see cref="LoadPlansApiController"/>): documentul (forma lui
+/// <see cref="LoadPlan"/>, cheile camelCase) și spațiile standard, cu valorile lor de pornire.
 /// </summary>
 public static class LoadPlanJson
 {

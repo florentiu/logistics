@@ -1,14 +1,12 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { createRootRouteWithContext } from '@tanstack/react-router'
+import { Outlet, createRootRouteWithContext } from '@tanstack/react-router'
 import { NotFound } from '../errors/not-found.tsx'
-import type { Session } from '../session.ts'
-import { Shell } from '../shell/shell.tsx'
 
-/** Ce au toate paginile, prin router (main.tsx): sesiunea și datele de pe server (React Query). */
-export type RouterContext = Session & { queryClient: QueryClient }
+/** Ce au toate rutele, prin router (main.tsx): datele de pe server (React Query). */
+export type RouterContext = { queryClient: QueryClient }
 
-// Toate paginile au fereastra aplicației.
+// Login-ul e o pagină singură; celelalte au fereastra aplicației și cer pe cineva în cont (_app.tsx).
 export const Route = createRootRouteWithContext<RouterContext>()({
-  component: Shell,
+  component: Outlet,
   notFoundComponent: NotFound,
 })

@@ -7,7 +7,7 @@ namespace Logistics.Web.Tests.Feature;
 /// <summary>
 /// Simulările de încărcare, prin HTTP, ca un dispecer: una nouă dintr-un spațiu standard, marfa și
 /// pozițiile salvate (și citite înapoi din bază), o așezare greșită refuzată cu toate problemele,
-/// o salvare peste o versiune veche refuzată, ștergerea; lista și editorul se deschid.
+/// o salvare peste o versiune veche refuzată, ștergerea.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class LoadPlansTest(TestDatabase database) : IAsyncLifetime
@@ -50,13 +50,6 @@ public sealed class LoadPlansTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, saved.Status);
         Assert.Equal((2, 2, "Ana Test"), (Number(saved.Body!["plan"]!["version"]), saved.Body["plan"]!["placements"]!.AsArray().Count, Text(saved.Body["plan"]!["savedBy"])));
 
-        var list = await PageAsync(browser, "/load-plans");
-        Assert.Contains("Import ianuarie", list, StringComparison.Ordinal);
-        Assert.Contains("2 din 3 bucăți", list, StringComparison.Ordinal);
-        var editor = await PageAsync(browser, $"/load-plans/{id}");
-        Assert.Contains($"data-module=\"load-plans\" data-plan=\"{id}\"", editor, StringComparison.Ordinal);
-        Assert.Contains("\"weight\":450.5", editor, StringComparison.Ordinal);
-
         // al doilea palet mutat în aer: refuzat, cu motivul; simularea rămâne cum era
         plan["version"] = 2;
         plan["placements"]!.AsArray()[1]!["y"] = 1_500;
@@ -70,7 +63,6 @@ public sealed class LoadPlansTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, (await browser.JsonAsync(HttpMethod.Put, $"/api/load-plans/{id}", new JsonObject { ["plan"] = plan.DeepClone() })).Status);
 
         Assert.Equal(HttpStatusCode.NoContent, (await browser.JsonAsync(HttpMethod.Delete, $"/api/load-plans/{id}")).Status);
-        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/load-plans/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.JsonAsync(HttpMethod.Delete, $"/api/load-plans/{id}")).Status);
     }
 
@@ -85,8 +77,6 @@ public sealed class LoadPlansTest(TestDatabase database) : IAsyncLifetime
 
         var unknown = await browser.JsonAsync(HttpMethod.Post, "/api/load-plans", new JsonObject { ["name"] = "X", ["space"] = "53hc" });
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "Alege containerul sau camionul."), (unknown.Status, Text(unknown.Body!["detail"])));
-
-        Assert.Contains("Nicio simulare încă.", await PageAsync(browser, "/load-plans"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -113,12 +103,4 @@ public sealed class LoadPlansTest(TestDatabase database) : IAsyncLifetime
     private static string Text(JsonNode? node) => node!.GetValue<string>();
 
     private static int Number(JsonNode? node) => node!.GetValue<int>();
-
-    private static async Task<string> PageAsync(TestBrowser browser, string path)
-    {
-        var page = await browser.GetAsync(path);
-        Assert.True(page.StatusCode == HttpStatusCode.OK, $"{path}: {page.StatusCode}");
-
-        return await page.Content.ReadAsStringAsync();
-    }
 }

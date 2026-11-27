@@ -79,12 +79,6 @@ public sealed class LotsTest(TestDatabase database) : IAsyncLifetime
         var expiry = (await browser.GetJsonAsync("/api/stock"))["products"]!.AsArray().Single(p => p!["code"]!.GetValue<string>() == "PH-1")!["expiry"]!;
         Assert.Equal(("exp. 10.11.2026 · expirat", "danger"), (expiry["text"]!.GetValue<string>(), expiry["tone"]!.GetValue<string>()));
         Assert.Equal("2026-12-01", (await browser.GetJsonAsync("/api/stock/putaway"))["items"]!.AsArray().Single(i => i!["productCode"]!.GetValue<string>() == "PH-1")!["expires"]!.GetValue<string>());
-        var map = await PageAsync("/warehouse/locations");
-        Assert.Contains("Marfă expirată", WebUtility.HtmlDecode(map), StringComparison.Ordinal);
-        var lots = JsonNode.Parse(WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Match(map, "data-code=\"A-01-1\"[^>]*data-stock=\"([^\"]*)\"").Groups[1].Value))![0]!["lots"]!;
-        Assert.Equal(
-            [("exp. 10.11.2026", "34", "expired"), ("lot L-1 · exp. 01.12.2026", "16", "soon")],
-            lots.AsArray().Select(l => (l!["title"]!.GetValue<string>(), l["quantity"]!.GetValue<string>(), l["state"]!.GetValue<string>())));
 
         var moves = await browser.GetJsonAsync("/api/warehouse/moves?date=2026-11-18&q=L-1");
         Assert.Equal(["lot L-1 · exp. 01.12.2026", "lot L-1 · exp. 01.12.2026"], moves["moves"]!.AsArray().Select(m => m!["lot"]!.GetValue<string>()));
@@ -96,14 +90,6 @@ public sealed class LotsTest(TestDatabase database) : IAsyncLifetime
         var attention = (await browser.JsonAsync(HttpMethod.Get, "/api/attention")).Body!["items"]!.AsArray().ToDictionary(i => i!["key"]!.GetValue<string>(), i => i);
         Assert.Equal("Paracetamol a expirat pe A-01-1", attention["warehouse.expired"]!["title"]!.GetValue<string>());
         Assert.Equal("2 loturi expiră în 30 de zile", attention["warehouse.expiring"]!["title"]!.GetValue<string>());
-    }
-
-    private async Task<string> PageAsync(string path)
-    {
-        var page = await browser.GetAsync(path);
-        Assert.True(page.StatusCode == HttpStatusCode.OK, $"{path}: {page.StatusCode}");
-
-        return await page.Content.ReadAsStringAsync();
     }
 
     // un aviz cu Paracetamol (100 CUT) și tricouri (20 BUC), cu camionul la rampă

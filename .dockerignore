@@ -1,12 +1,15 @@
-# Doar ce trebuie pentru imagine (Dockerfile): sursele, fără build-uri locale și date
+# Doar ce trebuie pentru imagini (Dockerfile: API-ul; web/Dockerfile: aplicația React): sursele, fără
+# build-uri locale, date și sursele interfeței vechi (de portat în React)
 .git
 .github
 node_modules
+web/node_modules
+web/dist
 **/bin
 **/obj
 **/TestResults
 tests
-src/Logistics.Web/wwwroot/build
+src/Logistics.Web/Assets
 docker/osrm/data
 docker/postgres/data
 .env

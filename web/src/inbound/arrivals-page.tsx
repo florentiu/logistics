@@ -14,7 +14,7 @@ import { StepButton } from '../ui/step-button.tsx'
 import { ArrivalDialog, type Dialog } from './arrival-dialogs.tsx'
 import styles from './arrivals-page.module.css'
 
-const route = getRouteApi('/inbound/')
+const route = getRouteApi('/_app/inbound/')
 
 /** Intervalul programat: „10:00–11:00”. */
 const slotOf = (arrival: ArrivalEntry) => `${timeOf(arrival.expectedAt)}–${timeOf(arrival.slotEnd)}`

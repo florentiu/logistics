@@ -1,9 +1,7 @@
 import { getRouteApi } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
-import { IconTruckLoading } from '@tabler/icons-react'
 import type { FormEvent } from 'react'
 import { useGetApiLoadsSuspense, usePostApiLoadsLoad, type LoadEntry, type LoadOrderEntry } from '../api/generated.ts'
-import { AddressLink } from '../shell/address-link.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { DateField } from '../ui/date-field.tsx'
 import { count, dayOf, dayTimeOf, formatNumber } from '../ui/format.ts'
@@ -12,7 +10,7 @@ import { StatusChip } from '../ui/statuses.tsx'
 import { StepButton } from '../ui/step-button.tsx'
 import styles from './loading-page.module.css'
 
-const route = getRouteApi('/warehouse/loading/')
+const route = getRouteApi('/_app/warehouse/loading/')
 
 const column = createColumnHelper<ListFeatures, LoadOrderEntry>()
 const numberOf = (order: LoadOrderEntry) => order.number
@@ -109,15 +107,6 @@ function LoadCard({ load, date, hidden }: { load: LoadEntry; date: string; hidde
           </span>
         </div>
         <div className={styles.activity}>
-          {load.vehicleId && (
-            <AddressLink
-              className={list.secondary}
-              href={`/warehouse/loading/${encodeURIComponent(load.vehicleId)}?date=${date}`}
-              aria-label={`Încărcare 3D pentru ${load.title}`}
-            >
-              <IconTruckLoading size={16} aria-hidden="true" /> Încărcare 3D
-            </AddressLink>
-          )}
           <LoadState load={load} />
           {!load.loaded && (
             <StepButton className={load.status === 'ready' ? list.primary : list.secondary} disabled={load.status !== 'ready'} onRun={run} aria-label={`Confirmă încărcarea pentru ${load.title}`}>

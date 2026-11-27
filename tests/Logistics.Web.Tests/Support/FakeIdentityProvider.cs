@@ -40,10 +40,10 @@ public sealed class FakeIdentityProvider(string issuer = FakeIdentityProvider.De
     public string? LastIdToken { get; private set; }
 
     /// <summary>
-    /// Omul intră prin contul firmei: butonul din pagina de login (<c>POST /login/sso</c>), pagina
-    /// furnizorului (aici, fără parolă) și întoarcerea în aplicație (<c>/signin-oidc</c>, apoi
-    /// <c>/login/sso/done</c>). Rezultatul e ultimul răspuns al aplicației: pagina cerută sau
-    /// login-ul cu eroarea.
+    /// Omul intră prin contul firmei: butonul din pagina de login a aplicației React
+    /// (<c>POST /login/sso</c>), pagina furnizorului (aici, fără parolă) și întoarcerea în API
+    /// (<c>/signin-oidc</c>, apoi <c>/login/sso/done</c>). Rezultatul e ultimul răspuns al API-ului:
+    /// trimiterea înapoi în aplicație, la pagina cerută sau la login, cu eroarea.
     /// </summary>
     public async Task<HttpResponseMessage> SignInAsync(TestBrowser browser, Person person, string path = "/login/sso")
     {
@@ -62,9 +62,9 @@ public sealed class FakeIdentityProvider(string issuer = FakeIdentityProvider.De
 
         // furnizorul trimite browserul înapoi cu un formular (form_post), la redirect_uri
         var callback = new Uri(query["redirect_uri"].ToString());
-        var back = await browser.PostAsync(callback.PathAndQuery, new Dictionary<string, string> { ["code"] = code, ["state"] = query["state"].ToString() }, withToken: false);
+        var back = await browser.PostAsync(callback.PathAndQuery, new Dictionary<string, string> { ["code"] = code, ["state"] = query["state"].ToString() }, fromApp: false);
         Assert.Equal(HttpStatusCode.Redirect, back.StatusCode);
-        if (back.RedirectsTo!.StartsWith("/login?", StringComparison.Ordinal))
+        if (back.RedirectsTo!.StartsWith(TestApp.FrontendOrigin + "/login?", StringComparison.Ordinal))
         {
             return back; // refuzat la întoarcere (de pildă un cod pe care furnizorul nu l-a dat)
         }

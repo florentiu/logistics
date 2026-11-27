@@ -1,4 +1,3 @@
-using Logistics.Domain.Settings;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -6,17 +5,21 @@ using Microsoft.AspNetCore.Mvc;
 namespace Logistics.Web.Accounts;
 
 /// <summary>
-/// Intrarea în cont și ieșirea, doar prin contul firmei. Pagina de login are un buton: omul trece
-/// pe la furnizorul de identitate (<see cref="SsoOptions"/>) și se întoarce la <c>/login/sso/done</c>,
-/// unde <see cref="SsoSignIn"/> hotărăște. Ieșirea închide și sesiunea de la furnizor, ca pe un
-/// calculator folosit de mai mulți oameni următorul să nu intre pe contul celui dinainte.
+/// Intrarea în cont și ieșirea, doar prin contul firmei. Pagina de login a aplicației React (cu
+/// <see cref="LoginApiController"/>) are un buton spre <c>/login/sso</c>: omul trece pe la furnizorul de
+/// identitate (<see cref="SsoOptions"/>) și se întoarce la <c>/login/sso/done</c>, unde
+/// <see cref="SsoSignIn"/> hotărăște, apoi în aplicație (<see cref="Frontend"/>), la pagina cerută
+/// înainte de login (<c>ReturnUrl</c>, o cale din aplicație). Ieșirea închide și sesiunea de la
+/// furnizor, ca pe un calculator folosit de mai mulți oameni următorul să nu intre pe contul celui
+/// dinainte, apoi duce la login-ul aplicației.
 /// </summary>
-public sealed class LoginController(SettingsStore settings, SsoOptions sso, SsoSignIn ssoSignIn) : Controller
+[ApiController]
+public sealed class LoginController(SsoOptions sso, SsoSignIn ssoSignIn, Frontend frontend) : ControllerBase
 {
     /// <summary>Codul (<c>/login?error=</c>) pentru o intrare care n-a mers.</summary>
     public const string SsoFailed = "failed";
 
-    /// <summary>Ce n-a mers la intrare: codul din <c>/login?error=</c> și mesajul din pagină.</summary>
+    /// <summary>Ce n-a mers la intrare: codul din <c>/login?error=</c> și mesajul din pagina de login.</summary>
     public static IReadOnlyDictionary<string, string> SsoErrors { get; } = new Dictionary<string, string>
     {
         ["no-role"] = "Contul tău de la firmă nu are acces la Logistics. Cere-l IT-ului firmei.",
@@ -31,26 +34,6 @@ public sealed class LoginController(SettingsStore settings, SsoOptions sso, SsoS
         [SsoOutcome.Failed] = SsoFailed,
     };
 
-    /// <summary>Pagina de login, cu numele firmei; cine e deja în cont merge la pagina principală.</summary>
-    /// <param name="returnUrl">Pagina cerută înainte de login.</param>
-    /// <param name="error">Ce n-a mers la intrare (<see cref="SsoErrors"/>).</param>
-    /// <param name="cancellationToken">Cererea s-a anulat.</param>
-    [HttpGet("login")]
-    [AllowAnonymous]
-    public async Task<IActionResult> ShowAsync(string? returnUrl, string? error, CancellationToken cancellationToken)
-    {
-        if (User.Identity?.IsAuthenticated == true)
-        {
-            return LocalRedirect("~/");
-        }
-
-        var companyName = (await settings.LoadAsync(cancellationToken).ConfigureAwait(false)).Company.Name;
-        var message = error is not null && SsoErrors.TryGetValue(error, out var text) ? text : null;
-
-        // butonul duce mai departe pagina cerută înainte de login
-        return View("~/Views/Account/Login.cshtml", new LoginPage(companyName, Url.Content("~/login/sso") + Forward(returnUrl), message));
-    }
-
     /// <summary>Spre furnizorul de identitate al firmei; înapoi la <see cref="SsoDoneAsync"/>.</summary>
     [HttpPost("login/sso")]
     [AllowAnonymous]
@@ -64,7 +47,7 @@ public sealed class LoginController(SettingsStore settings, SsoOptions sso, SsoS
         return Challenge(properties, SsoOptions.Scheme);
     }
 
-    /// <summary>Înapoi de la furnizor: contul (<see cref="SsoSignIn"/>), apoi pagina cerută înainte de login.</summary>
+    /// <summary>Înapoi de la furnizor: contul (<see cref="SsoSignIn"/>), apoi pagina din aplicație cerută înainte de login, sau login-ul, cu ce n-a mers.</summary>
     [HttpGet("login/sso/done")]
     [AllowAnonymous]
     public async Task<IActionResult> SsoDoneAsync(string? returnUrl)
@@ -75,20 +58,13 @@ public sealed class LoginController(SettingsStore settings, SsoOptions sso, SsoS
         var outcome = external.Succeeded && SsoIdentity.From(external.Principal, sso.RoleClaim) is { } identity
             ? await ssoSignIn.SignInAsync(HttpContext, identity, external.Properties.GetTokenValue("id_token")).ConfigureAwait(false)
             : SsoOutcome.Failed;
-        if (outcome != SsoOutcome.SignedIn)
-        {
-            var query = QueryString.Create("error", ErrorCodes[outcome])
-                + (Url.IsLocalUrl(returnUrl) ? QueryString.Create("ReturnUrl", returnUrl) : QueryString.Empty);
 
-            return LocalRedirect(Url.Content("~/login") + query);
-        }
-
-        return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl : "~/");
+        return Redirect(outcome == SsoOutcome.SignedIn ? frontend.Page(returnUrl) : frontend.Login(ErrorCodes[outcome], returnUrl));
     }
 
     /// <summary>
-    /// Ieșirea: sesiunea din aplicație și cea de la furnizor (cu ID token-ul de la intrare, ca să
-    /// nu mai întrebe ce cont), care trimite înapoi la login.
+    /// Ieșirea, din aplicație: sesiunea și cea de la furnizor (cu ID token-ul de la intrare, ca să
+    /// nu mai întrebe ce cont), care trimite înapoi la login-ul aplicației.
     /// </summary>
     [HttpPost("logout")]
     public async Task<IActionResult> LogoutAsync()
@@ -96,15 +72,9 @@ public sealed class LoginController(SettingsStore settings, SsoOptions sso, SsoS
         await HttpContext.SignOutAsync(SessionCookie.Scheme).ConfigureAwait(false);
         await HttpContext.SignOutAsync(SsoOptions.ExternalScheme).ConfigureAwait(false);
 
-        return SignOut(new AuthenticationProperties { RedirectUri = Url.Content("~/login") }, SsoOptions.Scheme);
+        return SignOut(new AuthenticationProperties { RedirectUri = frontend.Login() }, SsoOptions.Scheme);
     }
 
-    // ?ReturnUrl=… pentru pagina cerută înainte de login, dacă e din aplicație
+    // ?ReturnUrl=… pentru pagina cerută înainte de login (o cale din aplicație), dusă până la întoarcere
     private string Forward(string? returnUrl) => Url.IsLocalUrl(returnUrl) ? QueryString.Create("ReturnUrl", returnUrl).ToString() : "";
 }
-
-/// <summary>Ce arată pagina de login.</summary>
-/// <param name="CompanyName">Numele firmei din Setări.</param>
-/// <param name="Action">Unde trimite butonul „Intră cu contul firmei” (<c>/login/sso</c>, cu pagina cerută înainte, <c>ReturnUrl</c>).</param>
-/// <param name="Error">Ce n-a mers la intrarea de dinainte (<see cref="LoginController.SsoErrors"/>), sau null.</param>
-public sealed record LoginPage(string CompanyName, string Action, string? Error);

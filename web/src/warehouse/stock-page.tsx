@@ -2,7 +2,6 @@ import { Link, getRouteApi } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
 import type { FormEvent } from 'react'
 import { useGetApiStockSuspense, type StockProductEntry } from '../api/generated.ts'
-import { AddressLink } from '../shell/address-link.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { formatNumber, rangeOf } from '../ui/format.ts'
 import list from '../ui/list.module.css'
@@ -10,19 +9,19 @@ import { Pager } from '../ui/pager.tsx'
 import { StatusChip } from '../ui/statuses.tsx'
 import styles from './stock-page.module.css'
 
-const route = getRouteApi('/warehouse/')
+const route = getRouteApi('/_app/warehouse/')
 
 const column = createColumnHelper<ListFeatures, StockProductEntry>()
 const codeOf = (product: StockProductEntry) => product.code
 
-/** Rafturile unui produs, ca etichete mici, fiecare spre locația lui. */
+/** Rafturile unui produs, ca etichete mici: codul și cât e pe el. */
 function Racks({ product }: { product: StockProductEntry }) {
   return (
     <span className={styles.places}>
       {product.racks.map((rack) => (
-        <AddressLink key={rack.code} className={styles.place} href={`/warehouse/locations?q=${encodeURIComponent(rack.code)}`}>
+        <span key={rack.code} className={styles.place}>
           <span className={list.code}>{rack.code}</span> {formatNumber(rack.quantity)}
-        </AddressLink>
+        </span>
       ))}
     </span>
   )
@@ -31,9 +30,9 @@ function Racks({ product }: { product: StockProductEntry }) {
 /** Ce așteaptă în recepție (spre Depozitare) și ce e cules (spre Culegere); „—” când nu e nimic. */
 function Receiving({ product }: { product: StockProductEntry }) {
   return product.receiving > 0 ? (
-    <AddressLink href={`/warehouse/putaway?q=${encodeURIComponent(product.code)}`} title="De depozitat">
+    <Link to="/warehouse/putaway" search={{ q: product.code }} title="De depozitat">
       <StatusChip title={formatNumber(product.receiving)} tone="warning" />
-    </AddressLink>
+    </Link>
   ) : (
     <span className={styles.none}>—</span>
   )
@@ -41,9 +40,9 @@ function Receiving({ product }: { product: StockProductEntry }) {
 
 function Dispatch({ product }: { product: StockProductEntry }) {
   return product.dispatch > 0 ? (
-    <AddressLink href="/warehouse/picking" title="Culeasă, așteaptă încărcarea">
+    <Link to="/warehouse/picking" title="Culeasă, așteaptă încărcarea">
       {formatNumber(product.dispatch)}
-    </AddressLink>
+    </Link>
   ) : (
     <span className={styles.none}>—</span>
   )
@@ -126,13 +125,13 @@ export function StockPage() {
               </Link>
             )}
           </div>
-          <AddressLink
-            href="/warehouse/products"
+          <Link
+            to="/warehouse/products"
             className={`${list.secondary} ${styles.products}`}
             title="Laturile, greutatea și bucățile pe palet ale produselor: din ele se socotește cât încape pe o locație"
           >
             Produse
-          </AddressLink>
+          </Link>
         </form>
 
         <DataTable

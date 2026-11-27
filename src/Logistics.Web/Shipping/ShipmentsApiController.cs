@@ -3,7 +3,6 @@ using Logistics.Domain.Shared;
 using Logistics.Domain.Shipping;
 using Logistics.Domain.Shipping.Gateway;
 using Logistics.Web.Accounts;
-using Logistics.Web.Shell;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;

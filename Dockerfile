@@ -1,20 +1,12 @@
-# Imaginea de producție (Dokploy, logistics.florentiu.me): interfața cu Vite, aplicația cu
-# dotnet publish, pe imaginea aspnet. La pornire rulează `migrate`, apoi aplicația (docker/entrypoint.sh).
+# Imaginea API-ului (Dokploy): dotnet publish, pe imaginea aspnet. La pornire rulează `migrate`, apoi
+# API-ul (docker/entrypoint.sh). Interfața, aplicația React, are imaginea ei: web/Dockerfile.
 #
 #   docker build -t logistics .
 #   docker run -p 8080:8080 -v /cale/certificat:/run/secrets/logistics:ro \
 #     -e ConnectionStrings__Logistics=... \
+#     -e Logistics__Frontend=https://app.firma.ro \
 #     -e Logistics__DataProtection__CertificatePath=/run/secrets/logistics/dataprotection.pfx \
 #     -e Logistics__DataProtection__CertificatePassword=... logistics
-
-# --- interfața: src/Logistics.Web/wwwroot/build
-FROM node:22-bookworm-slim AS assets
-WORKDIR /src
-COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts
-COPY vite.config.js ./
-COPY src/Logistics.Web/Assets src/Logistics.Web/Assets
-RUN npm run build
 
 # --- proiectele (.csproj și Directory.*.props din src), fără surse: restore-ul de mai jos rămâne
 #     în cache cât nu se schimbă niciun proiect, oricâte module ar fi
@@ -30,7 +22,6 @@ COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
 COPY --from=projects /src/src ./src
 RUN dotnet restore src/Logistics.Web/Logistics.Web.csproj
 COPY src ./src
-COPY --from=assets /src/src/Logistics.Web/wwwroot/build src/Logistics.Web/wwwroot/build
 RUN dotnet publish src/Logistics.Web/Logistics.Web.csproj --configuration Release --no-restore --output /out
 
 # --- producție

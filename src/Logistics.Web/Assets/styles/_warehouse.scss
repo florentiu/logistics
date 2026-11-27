@@ -361,8 +361,6 @@
 
 .locations-icon {
   --#{$prefix}btn-padding-x: 0.4rem;
-  display: inline-grid;
-  place-items: center;
   min-width: 2rem;
 
   svg.icon {

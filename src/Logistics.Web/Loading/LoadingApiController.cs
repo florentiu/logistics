@@ -1,6 +1,5 @@
 using Logistics.Domain.Loading;
 using Logistics.Domain.Warehouse;
-using Logistics.Web.Shell;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 

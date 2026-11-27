@@ -3,8 +3,8 @@ import type { AnchorHTMLAttributes } from 'react'
 import { openAddress } from './open.ts'
 
 /**
- * Un link spre o adresă a aplicației venită de la server: o pagină React se deschide prin router,
- * celelalte le încarcă browserul. Cu Ctrl, Cmd, Shift sau rotița, ca orice link (alt tab, altă fereastră).
+ * Un link spre o adresă a aplicației venită de la server (nu o rută cunoscută la compilare): se deschide
+ * prin router. Cu Ctrl, Cmd, Shift sau rotița, ca orice link (alt tab, altă fereastră).
  */
 export function AddressLink({ href, onClick, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
   const router = useRouter()

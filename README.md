@@ -7,13 +7,15 @@ transportatori.
 
 - **O instalare e a unei singure firme**, cu o singură bază de date (PostgreSQL; codul bazei e EF
   Core standard, fără SQL, deci nu depinde de server).
-- **Trei proiecte, pe straturi** (ASP.NET Core, .NET 10; vezi [Arhitectura](#arhitectura)):
+- **Backend-ul: trei proiecte, pe straturi** (ASP.NET Core, .NET 10; vezi [Arhitectura](#arhitectura)):
   - `src/Logistics.Domain`: logica de business, pe funcții (Comenzi, Planificare, Depozit ...);
   - `src/Logistics.Infrastructure`: baza de date (EF Core: tabelele, interogările LINQ și
     migrările; serverul e ales doar în `Data/DatabaseServer.cs`), integrările (Innoship, serverul
     de rutare OSRM) și cheile;
-  - `src/Logistics.Web`: pornirea, paginile Razor, API-ul JSON, intrarea prin contul firmei
-    (OpenID Connect) și interfața (`Assets`: Vite, Bootstrap, Leaflet, three.js, cally).
+  - `src/Logistics.Web`: API-ul JSON (doar API: fără pagini) și intrarea prin contul firmei
+    (OpenID Connect).
+- **Frontend-ul: aplicația React** (`web/`), separată, pe adresa ei; vorbește cu backend-ul doar
+  prin API (vezi [Interfața](#interfața)).
 
 ## Pornire locală
 
@@ -34,23 +36,20 @@ npm start
 ```
 
 Comanda așteaptă ca PostgreSQL să accepte conexiuni pe `127.0.0.1:5434`, creează baza `logistics`
-dacă lipsește, pregătește interfața și aplică migrările. Aplicația pornește în `Development` la
-`http://localhost:5000`, cu șirul de conexiune din `appsettings.Development.json`, iar aplicația
-React (`web/`) la `http://localhost:5174`, cu API-ul și intrarea în cont trimise la cea de pe 5000.
-Ctrl+C le oprește pe amândouă. Pentru intrarea în cont pe 5174, înregistrarea de dezvoltare din
-Entra ID are și adresele `http://localhost:5174/signin-oidc` și `/signout-callback-oidc`.
+dacă lipsește și aplică migrările. API-ul pornește în `Development` la `http://localhost:5000`, cu
+șirul de conexiune și adresa aplicației (`Logistics:Frontend`) din `appsettings.Development.json`.
+Aplicația React (`web/`) pornește pe **`http://localhost:5174`**, cu reîncărcare la fiecare schimbare
+din `web/src`; acolo se deschide. Ctrl+C le oprește pe amândouă.
 
-- Se intră prin contul firmei din Microsoft Entra ID. Înregistrează în Entra ID adresele locale
-  `/signin-oidc` și `/signout-callback-oidc` pentru instanța de dezvoltare. Profilul din Logistics
-  se creează la prima intrare, cu rolul atribuit în Entra ID.
+- Se intră prin contul firmei din Microsoft Entra ID. Înregistrează în Entra ID adresele locale ale
+  API-ului, `http://localhost:5000/signin-oidc` și `/signout-callback-oidc`, pentru instanța de
+  dezvoltare. Profilul din Logistics se creează la prima intrare, cu rolul atribuit în Entra ID.
 - Instalarea pornește fără comenzi și fără flotă: ele vin din ERP. Nu există date demo.
 - Distanțele reale vin de la serverul de rutare: `npm run routing:setup`, apoi
   `docker compose up -d osrm`. Fără el, distanțele sunt estimate.
 - Numele, CUI-ul și adresa firmei se completează în Setări: apar pe foile coletelor.
-- Paginile iau interfața din `npm run build`. Cât lucrezi la ea, cu reîncărcare la fiecare
-  schimbare din `Assets/`: `npm run dev` (serverul Vite, pe portul 5173) și aplicația pornită cu
-  `Vite__DevServer=http://localhost:5173 npm start`. Pentru view-urile Razor și codul C# folosește
-  `ASPNETCORE_ENVIRONMENT=Development dotnet watch --project src/Logistics.Web` după pregătirea bazei.
+- Pentru codul C#, după pregătirea bazei: `ASPNETCORE_ENVIRONMENT=Development dotnet watch --project
+  src/Logistics.Web`, iar aplicația separat, cu `npm --prefix web run dev`.
 - În Development, cheile Data Protection pot sta necriptate în bază (fără certificat); oriunde
   altundeva aplicația nu pornește fără certificat (vezi Instalare). Comanda `migrate` merge
   fără certificat și fără configurarea furnizorului de identitate.
@@ -63,17 +62,49 @@ Entra ID are și adresele `http://localhost:5174/signin-oidc` și `/signout-call
 | `Logistics__DataProtection__CertificatePath`, `Logistics__DataProtection__CertificatePassword` | certificatul instalării (`.pfx` cu cheie RSA; obligatoriu în afara Development). Criptează cheile Data Protection din bază, cu care se protejează cookie-urile și cheile API; cu alt certificat toată lumea iese din cont, iar cheile API se pun din nou în Setări |
 | `Logistics__Sso__Authority`, `Logistics__Sso__ClientId`, `Logistics__Sso__ClientSecret` | adresa HTTPS a tenantului Microsoft Entra ID, ID-ul aplicației înregistrate și secretul ei. Toate trei sunt obligatorii pentru aplicația web. Vezi „Intrarea prin contul firmei” |
 | `Logistics__Sso__RoleClaim` | claim-ul cu rolurile din ID token (implicit `roles`) |
-| `ASPNETCORE_ENVIRONMENT` | `Development` local: excepțiile întregi în pagină și interfața de la serverul Vite; altfel (implicit `Production`) pagina „Ceva n-a mers” |
-| `Vite__DevServer` | adresa serverului Vite (`npm run dev`), doar cât lucrezi la interfață; fără ea: interfața din `npm run build` |
+| `Logistics__Frontend` | adresa aplicației React, fără cale (de exemplu `https://app.firma.ro`; obligatoriu pentru API). Pe același site cu API-ul (de exemplu `https://api.firma.ro`): doar ea citește API-ul cu cookie-ul sesiunii (CORS), doar de pe ea vin schimbările (`Origin`), iar intrarea și ieșirea se întorc la ea |
+| `ASPNETCORE_ENVIRONMENT` | `Development` local: excepțiile întregi în răspuns; altfel (implicit `Production`) un 500 fără detalii |
 | `Logistics__Routing__OsrmUrl` | serverul de rutare (implicit `http://localhost:5050`) |
-| `Logistics__Url` | adresa aplicației, pentru linkuri făcute fără o cerere (din consolă) |
+| `Logistics__Url` | adresa API-ului, pentru adrese făcute fără o cerere (din consolă) |
 | `Logistics__Shipping__TrackEveryMinutes` | la câte minute se întreabă transportatorii de stări (implicit 15; 0 oprește, de pildă pe a doua instanță) |
 | `Logistics__Containers__TrackEveryMinutes` | la câte minute se întreabă sursele de containere (implicit 60; 0 oprește) |
 | `Logistics__Containers__TraqoUrl` | adresa API-ului Traqo (implicit `https://traqocontainer.com/api/v1/`) |
 | `Logistics__Innoship__ApiUrl`, `Logistics__Innoship__QueryUrl` | adresele Innoship (implicit cele de producție) |
 | `Logistics__Version` | versiunea din bara de status |
 
-Adresa implicită a bazei locale este în `src/Logistics.Web/appsettings.Development.json`.
+Adresa implicită a bazei locale și a aplicației sunt în `src/Logistics.Web/appsettings.Development.json`.
+
+Aplicația React (imaginea din `web/Dockerfile`) are o singură setare, la pornirea containerului:
+`LOGISTICS_API_URL`, adresa API-ului, fără cale (de exemplu `https://api.firma.ro`). Ea o citește din
+`/config.json`; local, `/config.json` îl dă serverul Vite (implicit `http://localhost:5000`).
+
+## Interfața
+
+Interfața e aplicația React din `web/` (Vite, TanStack Router și React Query, clientul API-ului făcut
+de orval din `src/Logistics.Web/openapi.json`). API-ul nu are pagini: o pagină care nu e încă în
+aplicația React nu există. Sursele interfeței vechi (JS, SCSS, scenele three.js, hărțile Leaflet) au
+rămas în `src/Logistics.Web/Assets`, de portat; testele lor sunt în `tests/js` (`npm test`).
+
+**În aplicația React:** login, Sosiri, Rampe, Recepția, Neconformități, Stoc, Produse, Depozitare,
+Culegere, Inventar, Încărcare (lista), Mișcări, Comenzi, Expedieri, Istoric și panoul principal
+(deocamdată doar cine e în cont).
+
+**De portat**, cu API-ul de azi; ce citea pagina Razor din server vine în API odată cu pagina:
+
+| Pagina | API-ul de azi | De adăugat la portare |
+|---|---|---|
+| Panoul principal (widgeturile) | `PUT /api/dashboard` | citirea aranjării |
+| Planificare, Curse | `/api/plan` (și mutările, confirmarea), `/api/routes` | — |
+| Foi colete | `/api/parcels` | foile de tipărit |
+| Containere | `/api/containers` (lista, fișa, harta, sursele) | — |
+| Simulări încărcare | `/api/load-plans` (crearea, salvarea, ștergerea, produsele) | lista și citirea unei simulări |
+| Locații (3D), Configurație | `/api/warehouse/layout` | scena 3D (stocul pe locații) |
+| Încărcarea unei mașini (3D) | `/api/loads` | scena mașinii |
+| Etichetele de raft | — | etichetele de tipărit |
+| Setări | `/api/settings` | — |
+
+Secțiunile de mai jos descriu fiecare funcție; pentru o pagină de portat, ce scrie despre ecranul ei e
+ce urmează să facă aplicația React.
 
 ## Ora
 
@@ -133,18 +164,17 @@ paginare (forma lor e în `Orders/OrderJson.cs`).
 
 Fiecare funcție are câte un folder cu același nume în fiecare proiect (de exemplu `Orders/` în
 `Logistics.Domain`, `Logistics.Infrastructure` și `Logistics.Web`), iar paginile ei sunt în
-`src/Logistics.Web/Views/<Nume>/`.
+aplicația React (`web/src/<nume>/`, cu ruta în `web/src/routes/_app/`).
 
 - **O funcție nouă:** logica în `Logistics.Domain/<Nume>/` (serviciile, în `AddDomain`), baza în
   `Logistics.Infrastructure/<Nume>/` (repository-urile, în `AddInfrastructure`), controllerele în
-  `Logistics.Web/<Nume>/`, view-urile în `Views/<Nume>/`, paginile în `Menu`, iar căutarea și ce
-  e de rezolvat în `AddWeb`. Tabelele: câte o clasă `...Row` în folderul funcției din
+  `Logistics.Web/<Nume>/`, căutarea și ce e de rezolvat în `AddWeb`; paginile în aplicația React,
+  cu ruta în `web/src/routes/_app/` și locul în meniu în `web/src/shell/menu.ts`. Tabelele: câte o clasă `...Row` în folderul funcției din
   infrastructură, într-un fișier al ei, cu maparea în ea (`Table`) și cu trecerea din obiectul din
   domeniu și înapoi (`From`, `To...`); clasele din domeniu nu se mapează direct. Apoi un `DbSet` în
   `LogisticsDbContext` și o
   migrare: `dotnet tool restore`, apoi `dotnet ef migrations add <Nume> --project
-  src/Logistics.Infrastructure --output-dir Data/Migrations`. Navigatorul găsește
-  paginile JS în `Assets/pages/<nume>.js`, iar bara de status folosește `Assets/status/<nume>.js`.
+  src/Logistics.Infrastructure --output-dir Data/Migrations`.
 - **Un caz de utilizare care scrie se salvează tot sau deloc,** chiar și peste funcții: la
   recepția unei sosiri, sosirea, istoricul și marfa intrată în stoc sunt o singură tranzacție.
   Serviciile din logică pun granița (`IUnitOfWork`), iar repository-urile intră singure în ea
@@ -158,19 +188,25 @@ Fiecare funcție are câte un folder cu același nume în fiecare proiect (de ex
   expedieri, istoric. Setările și configurația depozitului le vede, dar nu le poate schimba.
 - **admin:** tot ce face dispecerul, plus Setările și configurația depozitului (permisiunea
   `setari.schimba`, `Permissions.ChangeSettings`).
-- Paginile cer autentificare și duc singure la login când sesiunea expiră; după intrare,
-  înapoi la pagina cerută. API-ul (`/api/*`) răspunde cu 401/403, fără redirecționare.
+- API-ul cere autentificare și răspunde cu 401/403, fără redirecționare: la 401, aplicația React
+  duce la login, cu pagina de acum, iar după intrare API-ul trimite înapoi acolo.
 - Erorile API-ului sunt ProblemDetails (`application/problem+json`, RFC 9457): mesajul pentru om
-  în `detail`, erorile pe câmpuri în `errors`. `api()` din `Assets/app/store.js` le citește.
-- Orice formular sau cerere care modifică are nevoie de tokenul antiforgery:
-  `@Html.AntiForgeryToken()` în formulare, antetul `RequestVerificationToken` în `fetch`, prin
-  `http()` din `Assets/app/format.js`. Fără el: 400.
+  în `detail`, erorile pe câmpuri în `errors`. `web/src/api/http.ts` le face `ApiError`.
+- **Cererile care schimbă ceva** (POST, PUT, DELETE) cu sesiunea cuiva trebuie să vină de pe
+  adresa aplicației: antetul `Origin`, pus de browser, egal cu `Logistics__Frontend`
+  (`FrontendOrigin`); altfel 403, fără să se facă nimic. Cookie-ul sesiunii e și `SameSite=Strict`:
+  de pe alt site nici nu pleacă. Fără token antiforgery: browserul nu lasă o pagină să schimbe
+  `Origin`.
 
 ## Intrarea prin contul firmei
 
 În Logistics se intră prin Microsoft Entra ID, prin OpenID Connect. Configurarea indică un singur
 tenant al firmei prin `Logistics__Sso__Authority`, `Logistics__Sso__ClientId` și
-`Logistics__Sso__ClientSecret`. Pagina de login are un singur buton, „Intră cu contul firmei”.
+`Logistics__Sso__ClientSecret`. Intrarea e a API-ului; pagina de login e a aplicației React
+(`/login`, cu `GET /api/login`: firma, eroarea intrării de dinainte și dacă omul e deja în cont) și
+are un singur buton, „Intră cu contul firmei”, spre `/login/sso` al API-ului. După furnizor, API-ul
+trimite înapoi în aplicație, la pagina cerută înainte (`ReturnUrl`, doar o cale din aplicație), sau
+la login, cu eroarea.
 
 - **Cine intră și cu ce rol** hotărăște furnizorul: rolul vine în ID token, în claim-ul
   `Logistics__Sso__RoleClaim` (implicit `roles`), cu valoarea `admin` sau `dispecer`. Cu ambele,
@@ -189,7 +225,8 @@ tenant al firmei prin `Logistics__Sso__Authority`, `Logistics__Sso__ClientId` ș
   intrare (`SessionCookie.MaxAge`). Atunci omul trece din nou pe la furnizor, deci cine a fost
   scos de acolo, sau și-a pierdut rolul, iese cel târziu după o tură. Un cookie de sesiune pus
   altfel decât la intrarea prin furnizor nu e primit.
-- **Ieșirea** închide și sesiunea de la furnizor, apoi duce la login. Pe un calculator folosit de
+- **Ieșirea** (un formular al aplicației spre `/logout` al API-ului) închide și sesiunea de la
+  furnizor, apoi duce la login-ul aplicației. Pe un calculator folosit de
   mai mulți oameni, următorul nu intră pe contul celui dinainte (cât timp furnizorul nu ține
   minte contul, de pildă „Stay signed in” din Entra ID).
 - **Când furnizorul nu merge,** nu intră nimeni: aplicația nu are parole proprii. Accesul de
@@ -960,6 +997,7 @@ pagină, pe `document` vine evenimentul `app:navigated`.
 
 ```sh
 npm ci && npm run build                          # interfața, în src/Logistics.Web/wwwroot/build
+npm --prefix web ci && npm --prefix web run build  # aplicația React, în src/Logistics.Web/wwwroot/app
 dotnet publish src/Logistics.Web -c Release -o out
 dotnet out/Logistics.Web.dll migrate             # după fiecare actualizare
 dotnet out/Logistics.Web.dll                     # cu ConnectionStrings__Logistics, certificatul și Logistics__Sso__*
@@ -1105,6 +1143,14 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
 
 ### Aplicația React
 
+- **Unde stă:** pe aceeași adresă cu paginile Razor și cu API-ul, deci cu aceeași sesiune și același
+  token antiforgery (`src/Logistics.Web/Shell/ReactApp.cs`). O adresă care nu e a unei pagini Razor,
+  a API-ului sau a unui fișier e o pagină a ei, după toate celelalte rute: routerul ei alege ce
+  arată, inclusiv „Nu am găsit pagina”. Construită, e în `wwwroot/app` (fișierele la `/app/`, pagina
+  cu `Cache-Control: no-cache`, ca după o versiune nouă să se ceară din nou); cât se lucrează la ea,
+  cu `ReactApp__DevServer`, pagina, modulele și reîncărcarea vin de la serverul ei Vite, prin YARP.
+  Linkurile dintre cele două aplicații sunt simple linkuri: o pagină React se deschide prin router,
+  una Razor o încarcă browserul.
 - **Contractul:** ASP.NET descrie API-ul în `src/Logistics.Web/openapi.json` (verificat de
   `OpenApiTest`). Din el, orval face `web/src/api/generated.ts`: tipurile, câte o funcție pe adresă și,
   pentru React Query, cheile, opțiunile și hook-urile. Fișierele de descărcat (eticheta unei expedieri,
@@ -1162,8 +1208,11 @@ src/Logistics.Web/               Program.cs, un folder pe funcție (controllerel
                                  rezolvat), Accounts/ (intrarea, sesiunea), Shell/ (meniul,
                                  navigarea, fereastra paginilor), Search/, Attention/, Http/,
                                  Commands/ (comenzile din terminal), Views/ (Razor), Assets/
-                                 (interfața: JS, SCSS, scena 3D) și wwwroot/ (build/ îl face Vite)
+                                 (interfața: JS, SCSS, scena 3D) și wwwroot/ (build/ și app/ le
+                                 face Vite)
 package.json, vite.config.js     interfața: Vite, Bootstrap, Leaflet, three.js, cally
+web/                             aplicația React: Vite, TanStack Router, React Query, orval
+                                 (clientul API-ului din openapi.json); construită, în wwwroot/app
 tests/Logistics.Testing/         ce folosesc toate testele: instantaneele, datele fixe, ceasul,
                                  logica în memorie
 tests/Logistics.Domain.Tests/    testele logicii și ale integrărilor, în memorie
@@ -1179,10 +1228,11 @@ dotnet test           # logica în memorie și aplicația pe PostgreSQL (baza lo
                       # din docker-compose, sau alta în LOGISTICS_TEST_DATABASE)
 npm run build         # interfața
 npm test              # interfața: configurația depozitului în browser (tests/js, node --test)
+npm --prefix web run lint && npm --prefix web run build   # aplicația React: lint, tipuri, build
 ```
 
-- **CI** (`.github/workflows/ci.yml`) compilează aplicația și interfața și rulează testele .NET
-  pe PostgreSQL 17 și testele interfeței (`npm test`) doar la push pe `main`, apoi face deploy-ul.
+- **CI** (`.github/workflows/ci.yml`) compilează aplicația, interfața și aplicația React și rulează
+  testele .NET pe PostgreSQL 17 și testele interfeței (`npm test`) doar la push pe `main`, apoi face deploy-ul.
   Pe celelalte ramuri și în pull request-uri nu rulează: comenzile de mai sus se rulează local.
 - `tests/js`: ce face interfața fără browser (Node, `node --test`): locațiile din configurație,
   regulile ei (aceleași mesaje ca în server, pe aceleași cazuri ca testele C#, plus depozitul demo

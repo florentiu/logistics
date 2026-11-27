@@ -9,8 +9,7 @@ namespace Logistics.Web.Tests.Feature;
 
 /// <summary>
 /// API-ul foilor de colete, prin HTTP: corecturile (rămân pe numele utilizatorului și se văd în
-/// pagina Istoric), modulul oprit și cererile fără cont (401). Foile de tipărit sunt în
-/// <see cref="LabelsPagesTest"/>.
+/// pagina Istoric), modulul oprit și cererile fără cont (401).
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class ParcelsApiTest(TestDatabase database) : IAsyncLifetime

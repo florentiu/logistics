@@ -18,7 +18,7 @@ import { StatusChip } from '../ui/statuses.tsx'
 import { toast } from '../ui/toast.ts'
 import styles from './counts.module.css'
 
-const route = getRouteApi('/warehouse/locations/counts/$id')
+const route = getRouteApi('/_app/warehouse/locations/counts/$id')
 
 const cardId = (code: string) => `count-${code}`
 const signed = (difference: number) => `${difference > 0 ? '+' : '−'}${formatNumber(Math.abs(difference))}`

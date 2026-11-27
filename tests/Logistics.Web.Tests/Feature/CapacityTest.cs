@@ -10,8 +10,8 @@ namespace Logistics.Web.Tests.Feature;
 
 /// <summary>
 /// Capacitatea locațiilor, prin HTTP: fișa produsului (pe pagina Produse, din API, din import și
-/// înapoi în CSV), raftul sugerat cu cât încape pe el, depozitarea refuzată când nu încape, harta
-/// cu ocuparea și „De rezolvat” când o locație are mai mult decât ia (după ce s-a schimbat fișa).
+/// înapoi în CSV), raftul sugerat cu cât încape pe el, depozitarea refuzată când nu încape și
+/// „De rezolvat” când o locație are mai mult decât ia (după ce s-a schimbat fișa).
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class CapacityTest(TestDatabase database) : IAsyncLifetime
@@ -102,10 +102,6 @@ public sealed class CapacityTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal("Nu încape pe A-01-2: ar fi 700 din 600 kg. Mai încap 60 BUC.", await RefusedAsync("/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 70, ["location"] = "A-01-2" }));
         await PutAsync("SKU-1", 80, "A-01-1");
 
-        var map = WebUtility.HtmlDecode(await PageAsync("/warehouse/locations"));
-        Assert.Contains("Plină · 100%", map, StringComparison.Ordinal);
-        Assert.Equal("data-fill=\"100% ocupat · 2 paleți din 2 · 0,72 din 2,29 m³ · 800 din 1.000 kg\"", System.Text.RegularExpressions.Regex.Match(map, "data-fill=\"[^\"]+\"").Value);
-        Assert.Contains("style=\"--fill: 100%\"", map, StringComparison.Ordinal);
         Assert.False((await AttentionAsync()).ContainsKey("warehouse.capacity"));
 
         // fișa se schimbă: 20 pe palet, deci 4 paleți pe un loc de 2
@@ -114,9 +110,6 @@ public sealed class CapacityTest(TestDatabase database) : IAsyncLifetime
         var attention = await AttentionAsync();
         var over = attention["warehouse.capacity"]!;
         Assert.Equal(("Pe A-01-1 e mai mult decât încape", "Ar fi 4 paleți din 2: mută o parte pe alt raft."), (over["title"]!.GetValue<string>(), over["detail"]!.GetValue<string>()));
-        Assert.Contains("Peste capacitate · 200%", WebUtility.HtmlDecode(await PageAsync("/warehouse/locations")), StringComparison.Ordinal);
-        var scene = JsonNode.Parse(WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Match(await PageAsync("/warehouse/locations?view=3d"), "data-ref=\"scene\"[^>]*>([^<]*)<").Groups[1].Value))!;
-        Assert.Equal(2.0, scene["locations"]!["A-01-1"]!["fill"]!.GetValue<double>());
     }
 
     private async Task PutAsync(string product, decimal quantity, string location)
@@ -131,14 +124,6 @@ public sealed class CapacityTest(TestDatabase database) : IAsyncLifetime
         Assert.True(answer.Status == HttpStatusCode.UnprocessableEntity, $"{path}: {answer.Status} {answer.Text}");
 
         return answer.Body!["detail"]!.GetValue<string>();
-    }
-
-    private async Task<string> PageAsync(string path)
-    {
-        var page = await browser.GetAsync(path);
-        Assert.True(page.StatusCode == HttpStatusCode.OK, $"{path}: {page.StatusCode}");
-
-        return await page.Content.ReadAsStringAsync();
     }
 
     private async Task<Dictionary<string, JsonNode?>> AttentionAsync() =>

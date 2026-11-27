@@ -10,7 +10,7 @@ import { Pager } from '../ui/pager.tsx'
 import { toast } from '../ui/toast.ts'
 import styles from './putaway-page.module.css'
 
-const route = getRouteApi('/warehouse/putaway')
+const route = getRouteApi('/_app/warehouse/putaway')
 
 const quantityOf = (item: PutawayEntry, value = item.quantity) => `${formatNumber(value)} ${item.unit}`
 

@@ -7,7 +7,7 @@ import { ReceiptTable } from './receipt-table.tsx'
 import { ReceiveForm } from './receive-form.tsx'
 import styles from './receive-page.module.css'
 
-const route = getRouteApi('/inbound/receive/$id')
+const route = getRouteApi('/_app/inbound/receive/$id')
 
 /**
  * Recepția unei sosiri: avizul, furnizorul, programarea și orele camionului; cât se descarcă, formularul

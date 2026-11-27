@@ -10,7 +10,7 @@ import { Pager } from '../ui/pager.tsx'
 import { toast } from '../ui/toast.ts'
 import styles from './issues-page.module.css'
 
-const route = getRouteApi('/inbound/issues')
+const route = getRouteApi('/_app/inbound/issues')
 
 /** Produsele cu diferențe ale unui aviz: numele și codul, diferența și cât s-a anunțat. */
 function IssueLines({ issue }: { issue: IssueEntry }) {

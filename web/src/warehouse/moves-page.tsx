@@ -9,7 +9,7 @@ import list from '../ui/list.module.css'
 import { Pager } from '../ui/pager.tsx'
 import styles from './moves-page.module.css'
 
-const route = getRouteApi('/warehouse/moves')
+const route = getRouteApi('/_app/warehouse/moves')
 
 const column = createColumnHelper<ListFeatures, MoveEntry>()
 

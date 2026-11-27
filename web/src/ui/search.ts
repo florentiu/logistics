@@ -11,5 +11,8 @@ export function day(value: unknown) {
   return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === date ? value : undefined
 }
 
+/** O cale din aplicație („/history?date=…”), nu o adresă („//alt-site”, „https://…”). */
+export const appPath = (value: unknown) => (typeof value === 'string' && /^\/(?![/\\])/.test(value) ? value : undefined)
+
 /** Pagina, de la a doua încolo; prima e ca lipsă. */
 export const pageNumber = (value: unknown) => (Number.isInteger(value) && Number(value) > 1 ? Number(value) : undefined)

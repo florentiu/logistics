@@ -1,5 +1,4 @@
 using Logistics.Domain.Inbound;
-using Logistics.Web.Shell;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 

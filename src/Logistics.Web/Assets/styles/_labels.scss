@@ -200,9 +200,7 @@
   flex-shrink: 0;
 
   .btn {
-    display: grid;
     min-width: 33px;
-    place-items: center;
   }
 
   [data-action="prev"] .icon {
@@ -389,10 +387,5 @@
   .lf-reset,
   .labels-neighbors .btn {
     min-width: 44px;
-  }
-
-  .labels-actions .btn {
-    display: inline-flex;
-    align-items: center;
   }
 }

@@ -101,11 +101,6 @@
     .list-filters-inline :is(.form-control, .btn) {
       min-height: 44px;
     }
-
-    .list-filters-inline .list-filter-actions .btn {
-      display: inline-flex;
-      align-items: center;
-    }
   }
 
   .list-table .list-empty {

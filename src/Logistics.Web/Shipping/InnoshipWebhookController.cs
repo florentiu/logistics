@@ -13,11 +13,10 @@ namespace Logistics.Web.Shipping;
 
 /// <summary>
 /// <c>POST /webhooks/innoship/{token}</c>: Innoship trimite stările expedierilor (o listă, ca la
-/// urmărire, sau una singură). Fără sesiune și fără tokenul antiforgery: tokenul din adresă e al firmei
-/// (secretul „webhook.innoship”); cu altul, 404.
+/// urmărire, sau una singură), fără sesiune, deci fără regula Origin-ului aplicației (FrontendOrigin):
+/// tokenul din adresă e al firmei (secretul „webhook.innoship”); cu altul, 404.
 /// </summary>
 [AllowAnonymous]
-[IgnoreAntiforgeryToken]
 [ApiController]
 public sealed class InnoshipWebhookController(ISecrets secrets, ShippingService shipping) : Controller
 {

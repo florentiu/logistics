@@ -1,6 +1,5 @@
 using Logistics.Domain.Shipping;
 using Logistics.Web.Search;
-using Logistics.Web.Shell;
 
 namespace Logistics.Web.Shipping;
 

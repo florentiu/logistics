@@ -50,15 +50,9 @@
   line-height: 20px;
   color: var(--app-ink-2);
   white-space: nowrap;
-  text-decoration: none;
   background: var(--app-surface-2);
   border: 1px solid var(--app-line);
   border-radius: var(--app-radius);
-}
-
-.place:hover {
-  color: var(--app-ink);
-  border-color: var(--app-ink-3);
 }
 
 /* pe ecran îngust: o etichetă și ce arăta coloana ei */

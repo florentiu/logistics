@@ -1,8 +1,8 @@
 <!--
-  Aplicația web: pornirea (Program.cs), paginile și API-ul pe funcții (Orders/, Planning/ ...),
-  view-urile, meniul, căutarea, „De rezolvat”, intrarea în cont, comenzile instalării și
-  interfața (Assets, wwwroot). Logica e în Logistics.Domain; baza și integrările, în
-  Logistics.Infrastructure, legate aici prin AddInfrastructure().
+  API-ul aplicației: pornirea (Program.cs), API-ul pe funcții (Orders/, Planning/ ...), căutarea,
+  „De rezolvat”, intrarea în cont și comenzile instalării. Interfața e aplicația React (web/);
+  în Assets/ stau sursele interfeței vechi, de portat în ea. Logica e în Logistics.Domain; baza și
+  integrările, în Logistics.Infrastructure, legate aici prin AddInfrastructure().
 -->
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>

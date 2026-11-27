@@ -1,19 +1,13 @@
-using System.Security.Claims;
 using System.Text.Json.Nodes;
-using Microsoft.AspNetCore.Antiforgery;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 
 namespace Logistics.Web.Tests.Support;
 
 /// <summary>
-/// Un browser pentru teste: ține cookie-urile între cereri și pune în formulare tokenul
-/// antiforgery, ca o pagină a aplicației (<c>@Html.AntiForgeryToken()</c>). Nu urmează
-/// redirecționările, ca testul să le vadă.
+/// Un browser pentru teste, cu aplicația React deschisă la <see cref="TestApp.FrontendOrigin"/>: ține
+/// cookie-urile API-ului între cereri și trimite, ca browserul, <c>Origin</c>-ul aplicației la
+/// cererile ei către API și la formularele ei. Nu urmează redirecționările, ca testul să le vadă.
 /// </summary>
 public sealed class TestBrowser(TestApp app) : IDisposable
 {
@@ -21,9 +15,7 @@ public sealed class TestBrowser(TestApp app) : IDisposable
 
     private readonly Dictionary<string, (string Value, DateTimeOffset? Expires)> cookies = [];
 
-    private readonly AntiforgeryOptions antiforgery = app.Services.GetRequiredService<IOptions<AntiforgeryOptions>>().Value;
-
-    /// <summary>Ce cere browserul când deschide o pagină sau trimite un formular.</summary>
+    /// <summary>Ce cere browserul când deschide o adresă sau trimite un formular.</summary>
     private const string Html = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
 
     /// <summary>Cookie-ul sesiunii (autentificarea).</summary>
@@ -49,7 +41,7 @@ public sealed class TestBrowser(TestApp app) : IDisposable
         return moved;
     }
 
-    /// <summary>O pagină cerută cu GET (cum ar deschide-o browserul).</summary>
+    /// <summary>O adresă a API-ului deschisă de browser cu GET (un pas din intrarea în cont, o descărcare).</summary>
     public async Task<HttpResponseMessage> GetAsync(string path)
     {
         Forget();
@@ -62,17 +54,16 @@ public sealed class TestBrowser(TestApp app) : IDisposable
         return response;
     }
 
-    /// <summary>Un formular trimis cu POST, cu tokenul antiforgery al paginii (dacă <paramref name="withToken"/>).</summary>
-    public async Task<HttpResponseMessage> PostAsync(string path, IDictionary<string, string>? form = null, bool withToken = true)
+    /// <summary>
+    /// Un formular trimis cu POST: din aplicație (<paramref name="fromApp"/>), cu <c>Origin</c>-ul ei, ca
+    /// ieșirea; altfel de pe altă pagină (furnizorul de identitate, alt site), cu <paramref name="origin"/> sau fără.
+    /// </summary>
+    public async Task<HttpResponseMessage> PostAsync(string path, IDictionary<string, string>? form = null, bool fromApp = true, string? origin = null)
     {
         Forget();
-        var fields = new Dictionary<string, string>(form ?? new Dictionary<string, string>());
-        if (withToken)
-        {
-            fields[antiforgery.FormFieldName] = Token();
-        }
-        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new FormUrlEncodedContent(fields) };
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new FormUrlEncodedContent(form ?? new Dictionary<string, string>()) };
         request.Headers.Add(HeaderNames.Accept, Html);
+        AddOrigin(request, fromApp ? TestApp.FrontendOrigin : origin);
         AddCookies(request);
 
         var response = await client.SendAsync(request);
@@ -91,10 +82,10 @@ public sealed class TestBrowser(TestApp app) : IDisposable
     }
 
     /// <summary>
-    /// O cerere către API, ca din JavaScript-ul paginilor (<c>http()</c> din Assets/app/format.js):
-    /// cu tokenul antiforgery în antet și corpul JSON.
+    /// O cerere către API, ca din aplicația React (<c>web/src/api/http.ts</c>): de pe adresa ei
+    /// (<c>Origin</c>), cu cookie-ul sesiunii și corpul JSON; de pe alt site, cu <paramref name="origin"/>.
     /// </summary>
-    public async Task<JsonAnswer> JsonAsync(HttpMethod method, string path, JsonNode? body = null)
+    public async Task<JsonAnswer> JsonAsync(HttpMethod method, string path, JsonNode? body = null, string origin = TestApp.FrontendOrigin)
     {
         Forget();
         using var request = new HttpRequestMessage(method, path)
@@ -102,10 +93,7 @@ public sealed class TestBrowser(TestApp app) : IDisposable
             Content = body is null ? null : new StringContent(body.ToJsonString(), System.Text.Encoding.UTF8, "application/json"),
         };
         request.Headers.Add(HeaderNames.Accept, "application/json");
-        if (method != HttpMethod.Get)
-        {
-            request.Headers.Add(antiforgery.HeaderName!, Token());
-        }
+        AddOrigin(request, origin);
         AddCookies(request);
 
         using var response = await client.SendAsync(request);
@@ -124,27 +112,12 @@ public sealed class TestBrowser(TestApp app) : IDisposable
 
     public void Dispose() => client.Dispose();
 
-    // tokenul antiforgery pentru cine e autentificat acum, cu cookie-ul lui (ca la încărcarea unei pagini)
-    private string Token()
+    private static void AddOrigin(HttpRequestMessage request, string? origin)
     {
-        var context = new DefaultHttpContext { RequestServices = app.Services, User = Principal() ?? new ClaimsPrincipal(new ClaimsIdentity()) };
-        var tokens = app.Services.GetRequiredService<IAntiforgery>().GetTokens(context);
-        cookies[antiforgery.Cookie.Name!] = (tokens.CookieToken!, null);
-
-        return tokens.RequestToken!;
-    }
-
-    // cine e în cont, cum îl vede aplicația: o sesiune expirată (cookie-ul browserului rămâne) e a nimănui
-    private ClaimsPrincipal? Principal()
-    {
-        if (!cookies.TryGetValue(Session, out var session))
+        if (origin is not null)
         {
-            return null;
+            request.Headers.Add(HeaderNames.Origin, origin);
         }
-        var options = app.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(Logistics.Web.Accounts.SessionCookie.Scheme);
-        var ticket = options.TicketDataFormat.Unprotect(Uri.UnescapeDataString(session.Value));
-
-        return ticket?.Properties.ExpiresUtc <= app.Clock.GetUtcNow() ? null : ticket?.Principal;
     }
 
     private void AddCookies(HttpRequestMessage request)

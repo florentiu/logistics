@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Net;
 using Logistics.Domain.Inbound;
 using Logistics.Web.Attention;
-using Logistics.Web.Shell;
 
 namespace Logistics.Web.Inbound;
 

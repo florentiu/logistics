@@ -24,10 +24,6 @@
   width: 13%;
 }
 
-.actions {
-  width: 52px;
-}
-
 .tomorrow {
   display: inline-block;
   padding: 0.125rem 0.4rem;
@@ -45,19 +41,4 @@
   color: var(--app-ink-2);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.labels {
-  display: inline-grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  color: var(--app-ink-2);
-  border: 1px solid var(--app-line-strong);
-  border-radius: var(--app-radius);
-}
-
-.labels:hover {
-  color: var(--app-ink);
-  background: var(--app-surface-2);
 }

@@ -4061,10 +4061,19 @@
                 }
             }
         },
-        "/api/antiforgery": {
+        "/api/login": {
             "get": {
                 "tags": [
-                    "AntiforgeryApi"
+                    "LoginApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "error",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -4072,17 +4081,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/AntiforgeryResponse"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemDetails"
+                                    "$ref": "#/components/schemas/LoginResponse"
                                 }
                             }
                         }
@@ -4136,26 +4135,6 @@
                     }
                 },
                 "description": "Codul containerului de urmărit, cum l-a scris omul."
-            },
-            "AntiforgeryResponse": {
-                "required": [
-                    "token",
-                    "headerName",
-                    "formFieldName"
-                ],
-                "type": "object",
-                "properties": {
-                    "token": {
-                        "type": "string"
-                    },
-                    "headerName": {
-                        "type": "string"
-                    },
-                    "formFieldName": {
-                        "type": "string"
-                    }
-                },
-                "description": "Tokenul cererii și unde se pune: antetul sau câmpul de formular."
             },
             "AppResponse": {
                 "required": [
@@ -6508,6 +6487,29 @@
                     }
                 },
                 "description": "Locația, după blocare sau deblocare."
+            },
+            "LoginResponse": {
+                "required": [
+                    "company",
+                    "error",
+                    "signedIn"
+                ],
+                "type": "object",
+                "properties": {
+                    "company": {
+                        "type": "string"
+                    },
+                    "error": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "signedIn": {
+                        "type": "boolean"
+                    }
+                },
+                "description": "Pagina de login: firma, eroarea intrării de dinainte (sau null) și dacă omul e deja în cont."
             },
             "MeResponse": {
                 "required": [
@@ -8986,7 +8988,7 @@
             "name": "Attention"
         },
         {
-            "name": "AntiforgeryApi"
+            "name": "LoginApi"
         },
         {
             "name": "MeApi"

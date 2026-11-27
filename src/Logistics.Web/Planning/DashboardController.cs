@@ -10,8 +10,8 @@ namespace Logistics.Web.Planning;
 /// <code>
 /// PUT /api/dashboard   {widgets: [{id: "attention", x: 0, y: 0, w: 6, h: 6}, …]}
 /// </code>
-/// Aranjarea panoului principal, pentru toată firma: doar administratorul o schimbă. Pagina o
-/// desenează din ce e salvat (<see cref="DashboardLayouts"/>), deci nu are nevoie de un GET.
+/// Aranjarea panoului principal, pentru toată firma (<see cref="DashboardLayouts"/>): doar
+/// administratorul o schimbă.
 /// </summary>
 [ApiController]
 public sealed class DashboardController(DashboardLayouts layouts, DashboardLayoutValidator validator) : Controller

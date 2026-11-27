@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using Logistics.Domain.Settings;
 using Logistics.Infrastructure.Accounts;
 using Logistics.Web.Accounts;
 using Logistics.Web.Tests.Support;
@@ -11,8 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Logistics.Web.Tests.Feature;
 
 /// <summary>
-/// Intrarea prin contul firmei (OpenID Connect), pe tot drumul HTTP: butonul din pagina de
-/// login, furnizorul de identitate (simulat, <see cref="FakeIdentityProvider"/>), întoarcerea
+/// Intrarea prin contul firmei (OpenID Connect), pe tot drumul HTTP: pagina de login (/api/login)
+/// și butonul ei, furnizorul de identitate (simulat, <see cref="FakeIdentityProvider"/>), întoarcerea
 /// în aplicație și contul din aplicație. Furnizorul hotărăște cine intră și cu ce rol.
 /// </summary>
 [Collection(DatabaseTests.Name)]
@@ -33,19 +34,39 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task TheLoginPageOffersOnlyTheCompanyAccount()
     {
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var store = scope.ServiceProvider.GetRequiredService<SettingsStore>();
+            await store.SaveAsync((await store.LoadAsync()) with { Company = new Company(Name: "Firma Test SRL") });
+        }
         using var browser = app.Browser();
 
-        var page = await (await browser.GetAsync("/login?ReturnUrl=%2Fhistory")).Content.ReadAsStringAsync();
-        Assert.Contains("<form action=\"/login/sso?ReturnUrl=%2Fhistory\" method=\"post\">", page, StringComparison.Ordinal);
-        Assert.Contains("Intră cu contul firmei", page, StringComparison.Ordinal);
-        Assert.Contains("Microsoft Entra ID", page, StringComparison.Ordinal);
-        Assert.Contains("Pentru acces, contactează echipa IT a companiei.", page, StringComparison.Ordinal);
-        Assert.DoesNotContain("type=\"password\"", page, StringComparison.Ordinal);
+        // pagina de login e a aplicației React; ce arată vine de aici, și fără cont
+        var login = await browser.GetJsonAsync("/api/login");
+        Assert.Equal("Firma Test SRL", login["company"]!.GetValue<string>());
+        Assert.Null(login["error"]);
+        Assert.False(login["signedIn"]!.GetValue<bool>());
 
-        // nu există intrare cu emailul și parola: o adresă necunoscută, deci tot la login
-        var form = new Dictionary<string, string> { ["Email"] = "admin@example.com", ["Password"] = "o-parola-oarecare" };
-        Assert.Equal("/login?ReturnUrl=%2Flogin", (await browser.PostAsync("/login", form)).RedirectsTo);
+        // butonul ei duce la furnizor, cu pagina cerută înainte de login
+        var challenge = await browser.PostAsync("/login/sso?ReturnUrl=%2Fhistory");
+        Assert.Equal(HttpStatusCode.Redirect, challenge.StatusCode);
+        Assert.StartsWith(Provider.Issuer + "/authorize?", challenge.RedirectsTo, StringComparison.Ordinal);
+
+        // nu există intrare cu emailul și parola: fără sesiune, API-ul răspunde doar 401
+        var password = new Dictionary<string, string> { ["Email"] = "admin@example.com", ["Password"] = "o-parola-oarecare" };
+        Assert.Equal(HttpStatusCode.Unauthorized, (await browser.PostAsync("/login", password)).StatusCode);
         Assert.False(browser.IsSignedIn);
+    }
+
+    [Fact]
+    public async Task TheLoginPageTellsOnlyAKnownMistakeAndSendsOnSomeoneAlreadyIn()
+    {
+        using var browser = app.Browser();
+        Assert.Equal(LoginController.SsoErrors["no-role"], (await browser.GetJsonAsync("/api/login?error=no-role"))["error"]!.GetValue<string>());
+        Assert.Null((await browser.GetJsonAsync("/api/login?error=altceva"))["error"]);
+
+        await Provider.SignInAsync(browser, Admin);
+        Assert.True((await browser.GetJsonAsync("/api/login"))["signedIn"]!.GetValue<bool>());
     }
 
     [Fact]
@@ -54,7 +75,7 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         using var admin = app.Browser();
         var done = await Provider.SignInAsync(admin, Admin, "/login/sso?ReturnUrl=%2Fhistory");
 
-        Assert.Equal("/history", done.RedirectsTo); // înapoi la pagina cerută înainte de login
+        Assert.Equal(TestApp.FrontendOrigin + "/history", done.RedirectsTo); // înapoi la pagina cerută înainte de login
         Assert.Equal("ana.pop@example.com admin", await WhoAmIAsync(admin));
         var id = await database.QueryAsync(db => db.Users.Select(user => user.Id).SingleAsync());
         Assert.Equal(
@@ -81,7 +102,7 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         }
 
         using var retried = await Provider.SignInAsync(browser, Admin);
-        Assert.Equal("/", retried.RedirectsTo);
+        Assert.Equal(TestApp.FrontendOrigin + "/", retried.RedirectsTo);
         Assert.Equal(Admin.Subject, Assert.Single(await UsersAsync())!["provider_key"]!.GetValue<string>());
     }
 
@@ -101,8 +122,8 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
 
         using var firstResponse = responses[0];
         using var secondResponse = responses[1];
-        Assert.Equal("/", firstResponse.RedirectsTo);
-        Assert.Equal("/", secondResponse.RedirectsTo);
+        Assert.Equal(TestApp.FrontendOrigin + "/", firstResponse.RedirectsTo);
+        Assert.Equal(TestApp.FrontendOrigin + "/", secondResponse.RedirectsTo);
         Assert.Equal("ana.pop@example.com admin", await WhoAmIAsync(first));
         Assert.Equal("ana.pop@example.com admin", await WhoAmIAsync(second));
         Assert.Equal(Admin.Subject, Assert.Single(await UsersAsync())!["provider_key"]!.GetValue<string>());
@@ -124,7 +145,7 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         Assert.Single(users);
         Assert.Equal((id, "Ion Ionescu-Pop", "admin"), (users[0]!["id"]!.GetValue<long>(), users[0]!["name"]!.GetValue<string>(), users[0]!["role"]!.GetValue<string>()));
         using var expired = await before.GetAsync("/test/whoami");
-        Assert.Equal("/login?ReturnUrl=%2Ftest%2Fwhoami", expired.RedirectsTo);
+        Assert.Equal(HttpStatusCode.Unauthorized, expired.StatusCode);
         Assert.False(before.IsSignedIn);
     }
 
@@ -142,7 +163,7 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal("ana.pop@example.com dispecer", await WhoAmIAsync(after));
         Assert.NotEqual(oldStamp, await StampAsync());
         using var expired = await before.GetAsync("/test/whoami");
-        Assert.Equal("/login?ReturnUrl=%2Ftest%2Fwhoami", expired.RedirectsTo);
+        Assert.Equal(HttpStatusCode.Unauthorized, expired.StatusCode);
         Assert.False(before.IsSignedIn);
     }
 
@@ -152,13 +173,9 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         using var browser = app.Browser();
         var refused = await Provider.SignInAsync(browser, Admin with { Roles = ["Contabil"] }, "/login/sso?ReturnUrl=%2Fhistory");
 
-        Assert.Equal("/login?error=no-role&ReturnUrl=%2Fhistory", refused.RedirectsTo);
+        Assert.Equal(TestApp.FrontendOrigin + "/login?error=no-role&ReturnUrl=%2Fhistory", refused.RedirectsTo);
         Assert.False(browser.IsSignedIn);
         Assert.Empty(await UsersAsync()); // nici contul nu se face
-
-        var page = await (await browser.GetAsync(refused.RedirectsTo!)).Content.ReadAsStringAsync();
-        Assert.Contains(LoginController.SsoErrors["no-role"], page, StringComparison.Ordinal);
-        Assert.Contains("<form action=\"/login/sso?ReturnUrl=%2Fhistory\" method=\"post\">", page, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -168,7 +185,7 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         await Provider.SignInAsync(first, Dispatcher);
 
         using var later = app.Browser();
-        Assert.Equal("/login?error=no-role", (await Provider.SignInAsync(later, Dispatcher with { Roles = [] })).RedirectsTo);
+        Assert.Equal(TestApp.FrontendOrigin + "/login?error=no-role", (await Provider.SignInAsync(later, Dispatcher with { Roles = [] })).RedirectsTo);
         Assert.False(later.IsSignedIn);
     }
 
@@ -190,7 +207,7 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         using var browser = app.Browser();
         using var refused = await Provider.SignInAsync(browser, Admin with { Email = "Ana.Pop@Example.com" });
 
-        Assert.Equal("/login?error=taken", refused.RedirectsTo);
+        Assert.Equal(TestApp.FrontendOrigin + "/login?error=taken", refused.RedirectsTo);
         Assert.False(browser.IsSignedIn);
         var user = Assert.Single(await UsersAsync())!;
         Assert.Equal(existing.Id, user["id"]!.GetValue<long>());
@@ -207,7 +224,7 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         using var other = app.Browser();
         var refused = await Provider.SignInAsync(other, Dispatcher with { Email = Admin.Email });
 
-        Assert.Equal("/login?error=taken", refused.RedirectsTo);
+        Assert.Equal(TestApp.FrontendOrigin + "/login?error=taken", refused.RedirectsTo);
         Assert.False(other.IsSignedIn);
         Assert.Single(await UsersAsync());
 
@@ -215,7 +232,7 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         using var renamed = app.Browser();
         await Provider.SignInAsync(renamed, Dispatcher);
         using var again = app.Browser();
-        Assert.Equal("/login?error=taken", (await Provider.SignInAsync(again, Dispatcher with { Email = Admin.Email })).RedirectsTo);
+        Assert.Equal(TestApp.FrontendOrigin + "/login?error=taken", (await Provider.SignInAsync(again, Dispatcher with { Email = Admin.Email })).RedirectsTo);
         Assert.Equal("ion.ionescu@example.com dispecer", await WhoAmIAsync(renamed));
     }
 
@@ -227,7 +244,7 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
 
         // IT-ul l-a șters și l-a făcut din nou (în Entra ID: alt sub, același email)
         using var remade = app.Browser();
-        Assert.Equal("/login?error=taken", (await Provider.SignInAsync(remade, Admin with { Subject = "ana-noua" })).RedirectsTo);
+        Assert.Equal(TestApp.FrontendOrigin + "/login?error=taken", (await Provider.SignInAsync(remade, Admin with { Subject = "ana-noua" })).RedirectsTo);
         Assert.False(remade.IsSignedIn);
         Assert.Equal(Admin.Subject, Assert.Single(await UsersAsync())!["provider_key"]!.GetValue<string>());
     }
@@ -244,12 +261,12 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         await using var moved = new TestApp(identityProvider: entra);
         using var again = moved.Browser();
         using var refused = await entra.SignInAsync(again, Admin);
-        Assert.Equal("/login?error=taken", refused.RedirectsTo);
+        Assert.Equal(TestApp.FrontendOrigin + "/login?error=taken", refused.RedirectsTo);
         Assert.False(again.IsSignedIn);
         Assert.Single(await UsersAsync());
 
         using var signedIn = await entra.SignInAsync(again, Admin with { Email = "ana.pop@firma-noua.example.com" });
-        Assert.Equal("/", signedIn.RedirectsTo);
+        Assert.Equal(TestApp.FrontendOrigin + "/", signedIn.RedirectsTo);
         Assert.Equal("ana.pop@firma-noua.example.com admin", await WhoAmIAsync(again));
         var links = await database.RowsAsync(db => db.UserLogins.OrderBy(login => login.UserId).Select(login => new { login.LoginProvider, login.ProviderKey, login.UserId }));
         Assert.Equal(
@@ -276,7 +293,7 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(Provider.LastIdToken, query["id_token_hint"].ToString());
 
         // furnizorul trimite înapoi; aplicația duce la login
-        Assert.Equal("/login", (await browser.GetAsync("/signout-callback-oidc?state=" + Uri.EscapeDataString(query["state"].ToString()))).RedirectsTo);
+        Assert.Equal(TestApp.FrontendOrigin + "/login", (await browser.GetAsync("/signout-callback-oidc?state=" + Uri.EscapeDataString(query["state"].ToString()))).RedirectsTo);
     }
 
     [Fact]
@@ -287,18 +304,18 @@ public sealed class SsoTest(TestDatabase database) : IAsyncLifetime
         var state = QueryHelpers.ParseQuery(challenge.Query)["state"].ToString();
 
         // omul a renunțat la furnizor (sau furnizorul l-a refuzat)
-        var cancelled = await browser.PostAsync("/signin-oidc", new Dictionary<string, string> { ["error"] = "access_denied", ["state"] = state }, withToken: false);
-        Assert.Equal("/login?error=failed", cancelled.RedirectsTo);
-        Assert.Contains(LoginController.SsoErrors["failed"], await (await browser.GetAsync(cancelled.RedirectsTo!)).Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        var cancelled = await browser.PostAsync("/signin-oidc", new Dictionary<string, string> { ["error"] = "access_denied", ["state"] = state }, fromApp: false);
+        Assert.Equal(TestApp.FrontendOrigin + "/login?error=failed", cancelled.RedirectsTo);
+        Assert.Equal(LoginController.SsoErrors["failed"], (await browser.GetJsonAsync("/api/login?error=failed"))["error"]!.GetValue<string>());
 
         // altă eroare la furnizor
         challenge = new Uri((await browser.PostAsync("/login/sso")).RedirectsTo!);
         state = QueryHelpers.ParseQuery(challenge.Query)["state"].ToString();
-        var broken = await browser.PostAsync("/signin-oidc", new Dictionary<string, string> { ["error"] = "server_error", ["state"] = state }, withToken: false);
-        Assert.Equal("/login?error=failed", broken.RedirectsTo);
+        var broken = await browser.PostAsync("/signin-oidc", new Dictionary<string, string> { ["error"] = "server_error", ["state"] = state }, fromApp: false);
+        Assert.Equal(TestApp.FrontendOrigin + "/login?error=failed", broken.RedirectsTo);
 
         // direct la întoarcere, fără să fi trecut pe la furnizor
-        Assert.Equal("/login?error=failed", (await browser.GetAsync("/login/sso/done")).RedirectsTo);
+        Assert.Equal(TestApp.FrontendOrigin + "/login?error=failed", (await browser.GetAsync("/login/sso/done")).RedirectsTo);
         Assert.False(browser.IsSignedIn);
     }
 

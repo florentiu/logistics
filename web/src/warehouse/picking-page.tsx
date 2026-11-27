@@ -1,5 +1,4 @@
 import { createColumnHelper } from '@tanstack/react-table'
-import { IconRoute } from '@tabler/icons-react'
 import { useMemo, useState } from 'react'
 import {
   useGetApiPicksSuspense,
@@ -12,7 +11,6 @@ import {
   type PickedEntry,
   type PickLineEntry,
 } from '../api/generated.ts'
-import { AddressLink } from '../shell/address-link.tsx'
 import { ActionDialog } from '../ui/action-dialog.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { count, dayTimeOf, formatNumber } from '../ui/format.ts'
@@ -113,9 +111,6 @@ function OpenActions({ pick, open }: { pick: OpenPickEntry; open: (pick: OpenPic
           Caută în stoc
         </StepButton>
       )}
-      <AddressLink className={list.secondary} href={`/warehouse/locations?view=3d&pick=${pick.id}`} title="Pe unde merge stivuitorul: traseul simulat în 3D">
-        <IconRoute size={16} aria-hidden="true" /> Traseu
-      </AddressLink>
       <button type="button" className={list.primary} onClick={() => open(pick)}>
         <span className={list.wide}>Culeasă</span>
         <span className={list.narrow}>Deschide lista</span>
