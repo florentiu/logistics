@@ -214,9 +214,9 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   `Assets/styles/_skin.scss`, iar JavaScript și scena 3D le citesc cu `token()`.
 - Formularul comun de dialog este `Views/Shared/_ActionModal.cshtml`. Paginile Sosiri,
   Depozit și Expedieri îi completează titlul, câmpurile și acțiunea de salvare.
-- Comenzi, Stoc, Produse, Sosiri, Neconformități, Containere, Depozitare, Mișcări, Expedieri și
-  Istoric folosesc panoul din `Assets/styles/_list.scss`. Filtrele sunt deasupra tabelului, iar
-  sumarul și paginarea stau în `Views/Shared/_ListFooter.cshtml`.
+- Comenzi, Stoc, Produse, Sosiri, Neconformități, Containere, Depozitare, Mișcări, Expedieri,
+  Simulări încărcare și Istoric folosesc panoul din `Assets/styles/_list.scss`. Filtrele sunt
+  deasupra tabelului, iar sumarul și paginarea stau în `Views/Shared/_ListFooter.cshtml`.
 - **Paginarea** (`Shell/Pager.cs`): listele au câte 50 de rânduri pe pagină
   (`Pager.DefaultPerPage`; în Comenzi se alege 20, 50 sau 100). Pagina e în adresă (`?page=`), iar
   legăturile spre celelalte pagini păstrează filtrele; un filtru nou începe de la prima pagină.

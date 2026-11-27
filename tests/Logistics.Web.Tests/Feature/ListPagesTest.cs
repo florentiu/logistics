@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Logistics.Domain.Containers;
 using Logistics.Domain.Inbound;
@@ -12,8 +13,9 @@ namespace Logistics.Web.Tests.Feature;
 
 /// <summary>
 /// Listele lungi, pe pagini de câte 50, prin HTTP: Stoc, Depozitare, Produse, Mișcări, Sosiri,
-/// Neconformități și Containere. Fiecare are 51 de rânduri: prima pagină arată primele 50, a doua
-/// pe ultimul, sumarul spune ce rânduri sunt pe pagină, iar adresele paginilor păstrează filtrele.
+/// Neconformități, Containere și Simulări încărcare. Fiecare are 51 de rânduri: prima pagină arată
+/// primele 50, a doua pe ultimul, sumarul spune ce rânduri sunt pe pagină, iar adresele paginilor
+/// păstrează filtrele.
 /// Ferestrele paginării sunt în <see cref="Unit.PagerTest"/>.
 /// </summary>
 [Collection(DatabaseTests.Name)]
@@ -177,6 +179,23 @@ public sealed class ListPagesTest(TestDatabase database) : IAsyncLifetime
 
         var second = await PageAsync("/containers?page=2");
         Assert.Equal([Valid(Rows).Value], Regex.Matches(second, "<tr data-container=\"([^\"]+)\"").Select(m => m.Groups[1].Value));
+    }
+
+    [Fact]
+    public async Task TheLoadPlansArePagedNewestFirst()
+    {
+        for (var i = 1; i <= Rows; i++)
+        {
+            var created = await browser.JsonAsync(HttpMethod.Post, "/api/load-plans", new JsonObject { ["name"] = $"Simulare {i}", ["space"] = "40hc" });
+            Assert.True(created.Status == HttpStatusCode.OK, created.Text);
+        }
+
+        var first = await PageAsync("/load-plans");
+        Assert.Equal(50, Regex.Count(first, "href=\"/load-plans/\\d+\""));
+        Assert.Contains("1–50 · 51 de simulări", first, StringComparison.Ordinal);
+
+        var second = await PageAsync("/load-plans?page=2");
+        Assert.Equal(["Simulare 1"], Regex.Matches(second, "href=\"/load-plans/\\d+\">([^<]+)<").Select(m => m.Groups[1].Value));
     }
 
     // 51 de produse în zona de recepție, P-01 cel mai vechi

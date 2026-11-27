@@ -1,9 +1,10 @@
-@model IReadOnlyList<Logistics.Domain.LoadPlans.LoadPlan>
+@model Logistics.Web.LoadPlans.LoadPlansPage
 @using Logistics.Domain.LoadPlans
 @using Logistics.Domain.Shared
-@* Simulările de încărcare (Assets/pages/load-plans.js face una nouă și deschide editorul ei). *@
+@* Simulările de încărcare, pe pagini (Assets/pages/load-plans.js face una nouă și deschide editorul ei). *@
 @{
-    var summary = Model.Count == 1 ? "O simulare" : $"{RomanianFormat.Count(Model.Count)} {(Model.Count >= 20 ? "de simulări" : "simulări")}";
+    var total = Model.Pager.Total;
+    var summary = total == 1 ? "O simulare" : $"{RomanianFormat.Count(total)} {(total >= 20 ? "de simulări" : "simulări")}";
 }
 <div class="load-plans-page list-page" data-module="load-plans">
   <section class="list-panel app-card" aria-label="Simulările de încărcare">
@@ -44,7 +45,7 @@
           </tr>
         </thead>
         <tbody>
-          @foreach (var plan in Model)
+          @foreach (var plan in Model.Plans)
           {
             var outside = plan.Units - plan.Placements.Count;
             <tr>
@@ -68,14 +69,14 @@
               <td><span class="mono">@plan.SavedAt.Format("dd.MM HH:mm")</span> <span class="load-plans-sub">@plan.SavedBy</span></td>
             </tr>
           }
-          @if (Model.Count == 0)
+          @if (Model.Plans.Count == 0)
           {
             <tr><td colspan="6" class="text-center cell-muted py-4">Nicio simulare încă. Alege containerul sau camionul și dă-i un nume.</td></tr>
           }
         </tbody>
       </table>
     </div>
-    @await Html.PartialAsync("~/Views/Shared/_ListFooter.cshtml", (summary, (Pager?)null))
+    @await Html.PartialAsync("~/Views/Shared/_ListFooter.cshtml", (summary, (Pager?)Model.Pager))
   </section>
 </div>
 

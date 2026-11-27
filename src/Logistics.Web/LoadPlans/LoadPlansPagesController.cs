@@ -1,4 +1,5 @@
 using Logistics.Domain.LoadPlans;
+using Logistics.Web.Shell;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Logistics.Web.LoadPlans;
@@ -9,13 +10,16 @@ namespace Logistics.Web.LoadPlans;
 /// </summary>
 public sealed class LoadPlansPagesController(LoadPlanService plans) : Controller
 {
-    /// <summary>Simulările, cele salvate mai recent întâi.</summary>
+    /// <summary>Simulările, cele salvate mai recent întâi, pe pagini (<c>?page=</c>).</summary>
     [HttpGet("load-plans")]
     public async Task<IActionResult> IndexAsync(CancellationToken cancellationToken)
     {
+        var all = await plans.AllAsync(cancellationToken);
+        var pager = Pager.For(Request, all.Count);
+
         ViewData["Title"] = "Simulări încărcare";
 
-        return View("~/Views/LoadPlans/Index.cshtml", await plans.AllAsync(cancellationToken));
+        return View("~/Views/LoadPlans/Index.cshtml", new LoadPlansPage(pager.OnPage(all), pager));
     }
 
     /// <summary>O simulare: marfa, spațiul și așezarea în 3D.</summary>
@@ -37,3 +41,8 @@ public sealed class LoadPlansPagesController(LoadPlanService plans) : Controller
         return View("~/Views/LoadPlans/Plan.cshtml", plan);
     }
 }
+
+/// <summary>Lista simulărilor, pe pagini.</summary>
+/// <param name="Plans">Simulările paginii.</param>
+/// <param name="Pager">Paginarea tuturor simulărilor.</param>
+public sealed record LoadPlansPage(IReadOnlyList<LoadPlan> Plans, Pager Pager);
