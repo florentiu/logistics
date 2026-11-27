@@ -1,56 +1,8 @@
 @use "config" as *;
 
-// Încărcare: câte o încărcătură pe mașină sau transportator, cu comenzile în ordinea
-// încărcării și starea culegerii fiecăreia.
+// Starea unei încărcături și „Confirmă încărcarea” (Views/Loading/_LoadState.cshtml), în încărcarea 3D a
+// unei mașini; lista încărcăturilor e în aplicația React.
 
-.loading-toolbar {
-  justify-content: space-between;
-  column-gap: 1rem;
-}
-
-.loading-plan {
-  display: grid;
-  grid-template-columns: auto auto;
-  align-items: end;
-  gap: 0.25rem 0.75rem;
-
-  > .small {
-    padding-block: 0.375rem;
-  }
-}
-
-.loading-progress {
-  display: grid;
-  gap: 0.25rem;
-  width: 10rem;
-  max-width: 100%;
-  font-size: 0.75rem;
-
-  strong {
-    font-weight: 600;
-  }
-
-  .progress {
-    --#{$prefix}progress-height: 4px;
-  }
-}
-
-.loading-picker {
-  display: none;
-}
-
-.load-card {
-  margin-bottom: 0.75rem;
-}
-
-.load-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 1rem;
-  padding: 0.625rem 0.75rem;
-}
-
-.load-identity,
 .load-state {
   display: grid;
   gap: 0.125rem;
@@ -73,97 +25,13 @@
   flex-shrink: 0;
 }
 
-.load-table {
-  .status-chip {
-    white-space: normal;
-  }
-
-  .statusbar-dot {
-    flex-shrink: 0;
-  }
-
-  td {
-    overflow-wrap: anywhere;
-  }
-}
-
-.load-order-number,
-.load-cell-detail {
-  display: block;
-}
-
-.load-cell-detail {
-  font-size: 0.75rem;
-  color: $ink-2;
-}
-
-.load-hint {
-  margin: 0;
-  padding: 0.375rem 0.75rem;
-  font-size: 0.75rem;
-  color: $ink-2;
-  border-top: $border-width solid $line;
-}
-
-@include media-breakpoint-up(sm) {
-  @media (min-height: 560px) {
-    .load-card .list-table {
-      max-block-size: min(26rem, 50vh);
-    }
-  }
-}
-
 @include media-breakpoint-down(sm) {
-  .loading-plan,
-  .load-head {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .loading-plan > .small {
-    padding-block: 0;
-  }
-
-  .loading-progress {
-    width: min(100%, 8rem);
-  }
-
   .load-activity {
     justify-content: space-between;
-  }
-
-  .loading-page.has-load-picker {
-    .loading-picker {
-      display: grid;
-      flex-basis: 100%;
-    }
-
-    .load-card:not(.is-selected) {
-      display: none;
-    }
-  }
-
-  .load-card .list-table {
-    max-block-size: min(22rem, 38dvh);
-  }
-
-  .load-table :is(td, th) {
-    padding-inline: 0.5rem;
-  }
-
-  .load-order-summary {
-    margin-top: 0.125rem;
-  }
-
-  .load-order-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.125rem 0.5rem;
-    margin-top: 0.125rem;
   }
 }
 
 @media (pointer: coarse) {
-  .loading-toolbar :is(.form-control, .form-select),
   .load-action {
     min-height: 44px;
   }

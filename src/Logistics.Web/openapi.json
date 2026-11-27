@@ -2860,7 +2860,73 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoadChangeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/loads": {
+            "get": {
+                "tags": [
+                    "LoadListApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoadsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -6075,6 +6141,144 @@
                     }
                 }
             },
+            "LoadChange": {
+                "required": [
+                    "key",
+                    "title",
+                    "status",
+                    "orders",
+                    "parcels"
+                ],
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "orders": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "parcels": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "O încărcătură după încărcare: cheia, numele, starea (cheia), câte comenzi și colete au ieșit din depozit."
+            },
+            "LoadChangeResponse": {
+                "required": [
+                    "load"
+                ],
+                "type": "object",
+                "properties": {
+                    "load": {
+                        "$ref": "#/components/schemas/LoadChange"
+                    }
+                },
+                "description": "Încărcătura, după încărcare."
+            },
+            "LoadDone": {
+                "required": [
+                    "at",
+                    "by"
+                ],
+                "type": "object",
+                "properties": {
+                    "at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "by": {
+                        "type": "string"
+                    }
+                },
+                "description": "Când și cine a încărcat."
+            },
+            "LoadEntry": {
+                "required": [
+                    "key",
+                    "title",
+                    "fleet",
+                    "vehicleId",
+                    "driver",
+                    "orders",
+                    "parcels",
+                    "status",
+                    "statusTitle",
+                    "tone",
+                    "incompleteOrders",
+                    "loaded",
+                    "rows"
+                ],
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "fleet": {
+                        "type": "boolean"
+                    },
+                    "vehicleId": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "driver": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "orders": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "parcels": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "statusTitle": {
+                        "type": "string"
+                    },
+                    "tone": {
+                        "type": "string"
+                    },
+                    "incompleteOrders": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "loaded": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/LoadDone"
+                            }
+                        ]
+                    },
+                    "rows": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LoadOrderEntry"
+                        }
+                    }
+                },
+                "description": "O încărcătură: cheia, numele (numărul mașinii sau transportatorul), mașina (null: un transportator, fără\nîncărcare 3D), șoferul, câte comenzi și colete are, starea (cheia, ce scrie: „2 comenzi de cules”, culoarea),\ncâte comenzi s-au cules cu lipsuri, cine și când a încărcat-o și comenzile, în ordinea încărcării."
+            },
             "LoadGoods": {
                 "required": [
                     "id",
@@ -6129,6 +6333,51 @@
                     }
                 },
                 "description": "O marfă de încărcat: int LoadGoods.Quantity bucăți la fel, fiecare cu laturile ei (mm), greutatea\nei (kg) și dacă se poate pune peste alta și alta peste ea. string LoadGoods.Id e cheia ei în simulare\n(o face pagina), după care o găsesc pozițiile. Un produs din fișe (string? LoadGoods.Product, codul\nlui) e paletul plin din fișă, cu măsurile de când a fost pus în simulare."
+            },
+            "LoadOrderEntry": {
+                "required": [
+                    "number",
+                    "client",
+                    "city",
+                    "stop",
+                    "parcels",
+                    "state",
+                    "tone",
+                    "incomplete"
+                ],
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "string"
+                    },
+                    "client": {
+                        "type": "string"
+                    },
+                    "city": {
+                        "type": "string"
+                    },
+                    "stop": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "parcels": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "state": {
+                        "type": "string"
+                    },
+                    "tone": {
+                        "type": "string"
+                    },
+                    "incomplete": {
+                        "type": "boolean"
+                    }
+                },
+                "description": "O comandă a încărcăturii: numărul, clientul, localitatea, oprirea (la mașini), câte colete, cât e culeasă\n(starea și culoarea ei) și dacă s-a cules cu lipsuri."
             },
             "LoadPlan": {
                 "required": [
@@ -6198,6 +6447,36 @@
                     }
                 },
                 "description": "Ziua planului (yyyy-MM-dd) și cheia încărcăturii."
+            },
+            "LoadsResponse": {
+                "required": [
+                    "date",
+                    "confirmedAt",
+                    "loads"
+                ],
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "confirmedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "loads": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LoadEntry"
+                        }
+                    }
+                },
+                "description": "Încărcăturile unei zile (\u0060Date\u0060, yyyy-MM-dd; null: niciun plan confirmat încă) și când s-a confirmat planul\nei (null: neconfirmat)."
             },
             "LocationChange": {
                 "required": [
@@ -8675,6 +8954,9 @@
         },
         {
             "name": "LoadingApi"
+        },
+        {
+            "name": "LoadListApi"
         },
         {
             "name": "Parcels"

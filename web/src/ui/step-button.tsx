@@ -6,6 +6,8 @@ type Props = {
   onRun: () => Promise<string>
   /** Ce scrie pe buton cât lucrează (implicit, ce scrie de obicei). */
   busy?: ReactNode
+  /** Pasul nu se poate face încă (de pildă, o încărcătură încă nu e culeasă). */
+  disabled?: boolean
   className: string
   title?: string
   'aria-label'?: string
@@ -13,7 +15,7 @@ type Props = {
 }
 
 /** Un pas făcut direct, fără fereastră („A plecat”, „Generează AWB” …): butonul stă cât pleacă pasul. */
-export function StepButton({ onRun, busy, className, title, children, ...props }: Props) {
+export function StepButton({ onRun, busy, disabled = false, className, title, children, ...props }: Props) {
   const [running, setRunning] = useState(false)
 
   async function run() {
@@ -28,7 +30,7 @@ export function StepButton({ onRun, busy, className, title, children, ...props }
   }
 
   return (
-    <button type="button" className={className} disabled={running} onClick={run} title={title} aria-label={props['aria-label']}>
+    <button type="button" className={className} disabled={running || disabled} onClick={run} title={title} aria-label={props['aria-label']}>
       {running && busy ? busy : children}
     </button>
   )

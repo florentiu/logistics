@@ -10,29 +10,12 @@ using Microsoft.AspNetCore.Mvc;
 namespace Logistics.Web.Loading;
 
 /// <summary>
-/// Pagina Încărcare (în secțiunea Depozit): încărcăturile unui plan confirmat, mașinile apoi
-/// transportatorii (<c>?date=</c>; implicit cel care se încarcă acum, ultimul confirmat), și
-/// încărcarea 3D a fiecărei mașini (<c>/warehouse/loading/{mașina}</c>).
-/// <c>Assets/pages/loading.js</c> și <c>Assets/pages/load-3d.js</c> trimit „Încărcată” prin
-/// <see cref="LoadingApiController"/>.
+/// Încărcarea 3D a unei mașini (<c>/warehouse/loading/{mașina}</c>, în secțiunea Depozit), randată pe server;
+/// <c>Assets/pages/load-3d.js</c> trimite „Încărcată” prin <see cref="LoadingApiController"/>. Lista
+/// încărcăturilor e în aplicația React (<see cref="LoadListApiController"/>).
 /// </summary>
 public sealed class LoadingPagesController(LoadingService loading, IPlanRepository plans, IFleetRepository fleet, SettingsStore settings) : Controller
 {
-    [HttpGet("warehouse/loading")]
-    public async Task<IActionResult> IndexAsync(CancellationToken cancellationToken)
-    {
-        var date = Request.AskedDay ?? await loading.CurrentDayAsync(cancellationToken).ConfigureAwait(false);
-
-        ViewData["Title"] = "Încărcare";
-
-        return View("~/Views/Loading/Index.cshtml", date is { } day
-            ? new LoadingPage(
-                day,
-                await plans.ConfirmedAtAsync(day, cancellationToken).ConfigureAwait(false),
-                await loading.LoadsAsync(day, cancellationToken).ConfigureAwait(false))
-            : new LoadingPage(null, null, []));
-    }
-
     /// <summary>
     /// Încărcarea 3D a unei mașini din planul confirmat (<c>?date=</c>, ca lista): duba cu coletele
     /// așezate, comenzile în ordinea încărcării și „Confirmă încărcarea”.
@@ -71,18 +54,6 @@ public sealed class LoadingPagesController(LoadingService loading, IPlanReposito
     [HttpGet("vehicles")]
     public IActionResult Vehicles([FromQuery(Name = "v")] string? vehicle) =>
         LocalRedirect(string.IsNullOrEmpty(vehicle) ? "~/warehouse/loading" : $"~/warehouse/loading/{Uri.EscapeDataString(vehicle)}");
-}
-
-/// <summary>Pagina Încărcare.</summary>
-/// <param name="Date">Ziua planului (null: niciun plan confirmat încă).</param>
-/// <param name="Confirmed">Când s-a confirmat planul zilei.</param>
-/// <param name="Loads">Mașinile, apoi transportatorii.</param>
-public sealed record LoadingPage(DateOnly? Date, DateTimeOffset? Confirmed, IReadOnlyList<Load> Loads)
-{
-    public string Day => Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
-
-    /// <summary>Câte încărcături au plecat.</summary>
-    public int Loaded => Loads.Count(l => l.Status == LoadStatus.Loaded);
 }
 
 /// <summary>Încărcarea 3D a unei mașini.</summary>

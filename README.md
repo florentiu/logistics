@@ -884,7 +884,7 @@ pentru Comenzi).
 
 Legătura dintre Depozit și Transport (logica în `Logistics.Domain.Loading`). Planul confirmat seara pleacă a doua zi dimineață.
 
-- **Încărcare** (`/warehouse/loading`, implicit ultimul plan confirmat, `?date=` pentru altă
+- **Încărcare** (`/warehouse/loading`, în aplicația React, din `GET /api/loads`; implicit ultimul plan confirmat, `?date=` pentru altă
   zi): câte o încărcătură pentru fiecare mașină din flotă și pentru fiecare transportator din
   plan, cu comenzile, coletele și starea culegerii fiecărei comenzi.
 - **Ordinea încărcării:** la mașini, ultima oprire intră prima, ca prima livrare să fie la ușă
@@ -1123,7 +1123,7 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
   „Încărcată” …); rezultatul apare ca mesaj scurt, jos (`web/src/ui/toast.ts`). După orice pas, datele de
   pe ecran se citesc din nou.
 - **Tabelele listelor** (Istoric, Mișcări, Comenzi, Expedieri, Sosiri, Neconformități, Stoc, Produse,
-  Depozitare): pagina își definește coloanele (TanStack Table), iar
+  Depozitare, Culegere, Inventar, Încărcare): pagina își definește coloanele (TanStack Table), iar
   `web/src/ui/data-table.tsx` face din ele tabelul. Paginile și filtrele rămân pe server.
 
 ### Ce e încă provizoriu
