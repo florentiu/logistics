@@ -7,6 +7,7 @@ import '@fontsource/ibm-plex-sans/600.css'
 import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/500.css'
 import './index.css'
+import './i18n.ts'
 import { currentUser, goToLogin } from './auth.ts'
 import { routeTree } from './routeTree.gen.ts'
 

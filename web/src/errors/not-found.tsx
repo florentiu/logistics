@@ -1,18 +1,20 @@
+import { useTranslation } from 'react-i18next'
 import styles from './not-found.module.css'
 
 /** „Nu am găsit pagina”: o adresă pe care aplicația n-o are. */
 export function NotFound() {
+  const { t } = useTranslation()
   return (
     <main className={styles.page}>
-      <title>Nu am găsit pagina · Logistics</title>
+      <title>{`${t('notFound.title')} · Logistics`}</title>
       <section className={styles.card} aria-labelledby="not-found-title">
-        <div className={styles.code}>Eroare 404</div>
+        <div className={styles.code}>{t('notFound.code')}</div>
         <h1 id="not-found-title" className={styles.title}>
-          Nu am găsit pagina
+          {t('notFound.title')}
         </h1>
-        <p className={styles.text}>Adresa nu există sau a fost mutată.</p>
+        <p className={styles.text}>{t('notFound.text')}</p>
         <a className={styles.button} href="/">
-          Înapoi la panou
+          {t('notFound.home')}
         </a>
       </section>
     </main>

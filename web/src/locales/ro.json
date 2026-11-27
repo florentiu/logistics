@@ -1,0 +1,8 @@
+{
+  "notFound": {
+    "code": "Eroare 404",
+    "title": "Nu am găsit pagina",
+    "text": "Adresa nu există sau a fost mutată.",
+    "home": "Înapoi la panou"
+  }
+}
