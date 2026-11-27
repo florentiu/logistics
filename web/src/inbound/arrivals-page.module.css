@@ -1,0 +1,44 @@
+/* Sosiri: coloanele și pasul următor al unui rând; restul e al listelor (ui/list.module.css,
+   ui/statuses.module.css, ui/row-menu.module.css). */
+
+.slot {
+  width: 11%;
+}
+
+.number {
+  width: 13%;
+}
+
+.plate {
+  width: 11%;
+}
+
+.dock {
+  width: 7%;
+}
+
+.products {
+  width: 8%;
+}
+
+.state {
+  width: 18%;
+}
+
+.actionsColumn {
+  width: 140px;
+}
+
+/* furnizorul pe un rând; textul întreg, la hover */
+.clip {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  gap: var(--app-space-1);
+  justify-content: flex-end;
+}

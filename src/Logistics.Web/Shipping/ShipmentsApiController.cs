@@ -67,7 +67,7 @@ public sealed class ShipmentsApiController(ShippingService shipping, ISecrets se
     [ProducesResponseType<ShipmentChangeResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<ShipmentChangeResponse>> ResolveAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ResolveRequest? request, CancellationToken cancellationToken)
+    public async Task<ActionResult<ShipmentChangeResponse>> ResolveAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ShipmentResolveRequest? request, CancellationToken cancellationToken)
     {
         if (request?.Done is not { } done)
         {
@@ -176,7 +176,7 @@ public sealed record AwbRequest(string? Awb);
 public sealed record StatusRequest(string? Status, string? Note);
 
 /// <summary>S-a făcut cererea la transportator? Dacă da, cu ce AWB.</summary>
-public sealed record ResolveRequest(bool? Done, string? Awb);
+public sealed record ShipmentResolveRequest(bool? Done, string? Awb);
 
 /// <summary>Expedierea, după pas.</summary>
 public sealed record ShipmentChangeResponse(ShipmentChange Shipment);

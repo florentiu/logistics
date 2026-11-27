@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Logistics.Domain.Inbound;
 using Logistics.Web.Shell;
 using Microsoft.AspNetCore.Mvc;
@@ -16,21 +15,28 @@ namespace Logistics.Web.Inbound;
 /// POST /api/arrivals/{id}/cancel                    avizul nu mai vine
 /// POST /api/arrivals/{id}/resolve   { note }        diferențele sunt lămurite
 /// </code>
+/// Fiecare pas dă sosirea de după el; o sosire care nu există e 404, un pas refuzat e 422 (ProblemDetails,
+/// cu mesajul în <c>detail</c>). Lista e în <see cref="ArrivalListApiController"/>.
 /// </summary>
 [Route("api/arrivals/{id:int}")]
 [ApiController]
-public sealed class ArrivalsApiController(InboundService inbound) : Controller
+[Produces("application/json")]
+[ProducesResponseType<ArrivalChangeResponse>(StatusCodes.Status200OK)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+public sealed class ArrivalsApiController(InboundService inbound) : ControllerBase
 {
     [HttpPost("check-in")]
-    public Task<IActionResult> CheckInAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CheckInRequest? request, CancellationToken cancellationToken) =>
+    public Task<ActionResult<ArrivalChangeResponse>> CheckInAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CheckInRequest? request, CancellationToken cancellationToken) =>
         AttemptAsync(() => inbound.CheckInAsync(id, request?.Plate ?? "", cancellationToken));
 
     [HttpPost("dock")]
-    public Task<IActionResult> DockAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] DockRequest? request, CancellationToken cancellationToken) =>
+    public Task<ActionResult<ArrivalChangeResponse>> DockAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] DockRequest? request, CancellationToken cancellationToken) =>
         AttemptAsync(() => inbound.DockAsync(id, request?.Dock ?? 0, cancellationToken));
 
     [HttpPost("receive")]
-    public async Task<IActionResult> ReceiveAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ReceiveRequest? request, CancellationToken cancellationToken)
+    public async Task<ActionResult<ArrivalChangeResponse>> ReceiveAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ReceiveRequest? request, CancellationToken cancellationToken)
     {
         var counts = new OrderedDictionary<string, LineCount>();
         foreach (var (code, count) in request?.Lines ?? new Dictionary<string, LineCountRequest>())
@@ -61,18 +67,18 @@ public sealed class ArrivalsApiController(InboundService inbound) : Controller
     }
 
     [HttpPost("depart")]
-    public Task<IActionResult> DepartAsync(int id, CancellationToken cancellationToken) =>
+    public Task<ActionResult<ArrivalChangeResponse>> DepartAsync(int id, CancellationToken cancellationToken) =>
         AttemptAsync(() => inbound.DepartAsync(id, cancellationToken));
 
     [HttpPost("cancel")]
-    public Task<IActionResult> CancelAsync(int id, CancellationToken cancellationToken) =>
+    public Task<ActionResult<ArrivalChangeResponse>> CancelAsync(int id, CancellationToken cancellationToken) =>
         AttemptAsync(() => inbound.CancelAsync(id, cancellationToken));
 
     [HttpPost("resolve")]
-    public Task<IActionResult> ResolveAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ResolveRequest? request, CancellationToken cancellationToken) =>
+    public Task<ActionResult<ArrivalChangeResponse>> ResolveAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ArrivalResolveRequest? request, CancellationToken cancellationToken) =>
         AttemptAsync(() => inbound.ResolveAsync(id, request?.Note ?? "", cancellationToken));
 
-    private async Task<IActionResult> AttemptAsync(Func<Task<Arrival>> step)
+    private async Task<ActionResult<ArrivalChangeResponse>> AttemptAsync(Func<Task<Arrival>> step)
     {
         Arrival arrival;
         try
@@ -88,21 +94,16 @@ public sealed class ArrivalsApiController(InboundService inbound) : Controller
             return Problem(detail: exception.Message, statusCode: StatusCodes.Status422UnprocessableEntity);
         }
 
-        return Json(new JsonObject
-        {
-            ["arrival"] = new JsonObject
-            {
-                ["id"] = arrival.Id,
-                ["number"] = arrival.Number,
-                ["status"] = arrival.Status.Value,
-                ["title"] = arrival.Status.Title,
-                ["dock"] = arrival.Dock,
-                ["plate"] = arrival.Plate,
-                ["issues"] = arrival.Issues.Count,
-            },
-        });
+        return new ArrivalChangeResponse(new ArrivalChange(
+            arrival.Id, arrival.Number, arrival.Status.Value, arrival.Status.Title, arrival.Dock, arrival.Plate, arrival.Issues.Count));
     }
 }
+
+/// <summary>Sosirea, după pas.</summary>
+public sealed record ArrivalChangeResponse(ArrivalChange Arrival);
+
+/// <summary>Sosirea după un pas: avizul, starea (cheia și numele), rampa, numărul auto și câte produse au diferențe.</summary>
+public sealed record ArrivalChange(int? Id, string Number, string Status, string Title, int? Dock, string? Plate, int Issues);
 
 /// <summary>Camionul la poartă: numărul lui.</summary>
 public sealed record CheckInRequest(string? Plate);
@@ -119,4 +120,4 @@ public sealed record LineCountRequest(decimal? Received, decimal? Damaged, IRead
 public sealed record BatchRequest(string? Number, string? Expires, decimal? Quantity);
 
 /// <summary>Cum s-au lămurit diferențele.</summary>
-public sealed record ResolveRequest(string? Note);
+public sealed record ArrivalResolveRequest(string? Note);

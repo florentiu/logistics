@@ -34,7 +34,7 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
     {
         var id = await AnnounceAsync("AVZ-7781", "16:00", dock: 2);
         using var browser = await LoginAsync();
-        Assert.Contains("AVZ-7781", await PageAsync(browser, "/inbound"), StringComparison.Ordinal);
+        Assert.Equal(["AVZ-7781"], Numbers(await browser.GetJsonAsync("/api/arrivals")));
 
         await StepAsync(browser, id, "check-in", new JsonObject { ["plate"] = "b 214 mkd" }, ("status", "at_gate"), ("plate", "B 214 MKD"));
         Assert.Equal("Depozitul nu are rampa 9.", await RefusedAsync(browser, id, "dock", new JsonObject { ["dock"] = 9 }));
@@ -115,10 +115,10 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         Assert.False(items.ContainsKey("inbound.issues"));
         Assert.Equal("inbound.late", items.First().Key); // cele critice întâi
 
-        var list = await PageAsync(browser, "/inbound");
-        Assert.Contains("<span class=\"status-chip is-danger\"><span class=\"statusbar-dot\" aria-hidden=\"true\"></span>Întârzie 30 min</span>", list, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"status-chip is-warning\"><span class=\"statusbar-dot\" aria-hidden=\"true\"></span>La poartă de 40 min</span>", list, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"status-chip\"><span class=\"statusbar-dot\" aria-hidden=\"true\"></span>Programată</span>", list, StringComparison.Ordinal); // AVZ-SOON, în toleranță
+        var list = await browser.GetJsonAsync("/api/arrivals");
+        Assert.Equal(("danger", "Întârzie 30 min"), State(list, "AVZ-LATE"));
+        Assert.Equal(("warning", "La poartă de 40 min"), State(list, "AVZ-GATE"));
+        Assert.Equal(("", "Programată"), State(list, "AVZ-SOON")); // în toleranță
         Assert.Contains("class=\"dock-now\" style=\"left: 78.571%\"", await PageAsync(browser, "/inbound/docks"), StringComparison.Ordinal); // 17:00 din 06:00–20:00
 
         app.Clock.Advance(TimeSpan.FromMinutes(10)); // 17:10: și AVZ-SOON a trecut de toleranță
@@ -144,7 +144,7 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(
             ("inbound?date=2026-11-18&q=AVZ-7781", "Textil Prod SRL · B 214 MKD", "18.11, 16:00 · La poartă"),
             (Text(hit, "url"), Text(hit, "detail"), Text(hit, "hint")));
-        Assert.Contains("data-number=\"AVZ-7781\"", await PageAsync(browser, "/" + Text(hit, "url")), StringComparison.Ordinal);
+        Assert.Equal(["AVZ-7781"], Numbers(await browser.GetJsonAsync("/api/arrivals" + Text(hit, "url")["inbound".Length..]))); // cu filtrele rezultatului
     }
 
     [Fact]
@@ -176,55 +176,52 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         }
         await StepAsync(browser, ids[5], "cancel", null);
 
-        var list = await PageAsync(browser, "/inbound");
-        Assert.Contains("<a href=\"/inbound?date=2026-11-18\" class=\"status-menu-item active\" aria-current=\"page\">\n      <span>Toate</span><span class=\"status-menu-count\">6</span>", list, StringComparison.Ordinal);
-        Assert.Contains("href=\"/inbound?date=2026-11-18&amp;status=at_gate\" class=\"status-menu-item is-warning\" aria-current=\"false\">", list, StringComparison.Ordinal);
-        Assert.Contains("href=\"/inbound?date=2026-11-18&amp;status=unloading\" class=\"status-menu-item is-accent\"", list, StringComparison.Ordinal);
-        Assert.Contains("6 din 6 · 4 rampe", list, StringComparison.Ordinal);
-        Assert.Equal(6, Regex.Count(list, "class=\"status-menu-count\">1<")); // câte una din fiecare stare
-        Assert.Contains("data-action=\"check-in\">A sosit</button>", list, StringComparison.Ordinal);
-        Assert.Contains("data-action=\"cancel\">Anulează avizul</button>", list, StringComparison.Ordinal);
-        Assert.Contains("aria-label=\"Mai mult pentru AVZ-1\"", list, StringComparison.Ordinal);
-        Assert.Contains("data-action=\"dock\">La rampă</button>", list, StringComparison.Ordinal);
-        Assert.Contains($"<a class=\"btn btn-sm btn-primary\" href=\"/inbound/receive/{ids[2]}\">Recepție</a>", list, StringComparison.Ordinal);
-        Assert.Contains("data-action=\"depart\">A plecat</button>", list, StringComparison.Ordinal);
-        Assert.Contains($"href=\"/inbound/receive/{ids[3]}\" aria-label=\"Detalii recepție AVZ-4\"", list, StringComparison.Ordinal);
-        Assert.Contains($"<a class=\"btn btn-sm btn-outline-secondary\" href=\"/inbound/receive/{ids[4]}\">Detalii</a>", list, StringComparison.Ordinal);
-        Assert.Contains($"<a class=\"btn btn-sm btn-outline-secondary\" href=\"/inbound/receive/{ids[5]}\">Detalii</a>", list, StringComparison.Ordinal);
-        Assert.Contains($"<tr data-arrival=\"{ids[0]}\" data-number=\"AVZ-1\" data-plate=\"\" data-dock=\"1\">", list, StringComparison.Ordinal);
-        Assert.Contains($"<tr data-arrival=\"{ids[1]}\" data-number=\"AVZ-2\" data-plate=\"B 1 ABC\" data-dock=\"2\">", list, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"mono d-none d-sm-table-cell\">10:00–11:00</td>", list, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"status-chip is-danger\"><span class=\"statusbar-dot\" aria-hidden=\"true\"></span>Recepționată · cu diferențe</span>", list, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"status-chip\"><span class=\"statusbar-dot\" aria-hidden=\"true\"></span>Plecată</span>", list, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"mono\">—</td>", list, StringComparison.Ordinal); // fără număr auto
-        Assert.DoesNotContain("AVZ-ALTA-ZI", list, StringComparison.Ordinal);
+        var list = await browser.GetJsonAsync("/api/arrivals");
+        Assert.Equal(("2026-11-18", 6, 6, 1), (list["date"]!.GetValue<string>(), list["total"]!.GetValue<int>(), list["found"]!.GetValue<int>(), list["page"]!.GetValue<int>()));
+        Assert.Null(list["status"]);
+        Assert.Equal([1, 2, 3, 4], list["docks"]!.AsArray().Select(d => d!.GetValue<int>()));
+        Assert.All(list["statuses"]!.AsArray(), s => Assert.Equal(1, s!["count"]!.GetValue<int>())); // câte una din fiecare stare
+        Assert.Equal(("La poartă", "warning"), (Status(list, "at_gate")["title"]!.GetValue<string>(), Status(list, "at_gate")["tone"]!.GetValue<string>()));
+        Assert.Equal("accent", Status(list, "unloading")["tone"]!.GetValue<string>());
+        Assert.Equal(["AVZ-1", "AVZ-2", "AVZ-3", "AVZ-4", "AVZ-5", "AVZ-6"], Numbers(list));
+        Assert.DoesNotContain("AVZ-ALTA-ZI", Numbers(list));
 
-        // o stare: doar ea, iar meniul o arată aleasă
-        var atGate = await PageAsync(browser, "/inbound?date=2026-11-18&status=at_gate");
-        Assert.Contains("data-number=\"AVZ-2\"", atGate, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-number=\"AVZ-1\"", atGate, StringComparison.Ordinal);
-        Assert.Contains("class=\"status-menu-item is-warning active\" aria-current=\"page\"", atGate, StringComparison.Ordinal);
-        Assert.Contains("<option value=\"at_gate\" selected=\"selected\">", atGate, StringComparison.Ordinal);
-        Assert.Contains("1 din 6", atGate, StringComparison.Ordinal);
+        // pasul următor al fiecăreia; doar una programată se poate anula
+        Assert.Equal(["checkIn", "dock", "receive", "depart", "details", "details"], list["arrivals"]!.AsArray().Select(a => a!["action"]!.GetValue<string>()));
+        Assert.Equal([true, false, false, false, false, false], list["arrivals"]!.AsArray().Select(a => a!["cancellable"]!.GetValue<bool>()));
+        var first = Row(list, "AVZ-1");
+        Assert.Equal((ids[0], "Textil Prod SRL", 1, 2), (first["id"]!.GetValue<int>(), first["supplier"]!.GetValue<string>(), first["dock"]!.GetValue<int>(), first["products"]!.GetValue<int>()));
+        Assert.Null(first["plate"]); // fără număr auto
+        Assert.Equal((At("2026-11-18 10:00:00"), At("2026-11-18 11:00:00")), (first["expectedAt"]!.GetValue<DateTimeOffset>(), first["slotEnd"]!.GetValue<DateTimeOffset>()));
+        Assert.Equal("B 1 ABC", Row(list, "AVZ-2")["plate"]!.GetValue<string>());
+        Assert.Equal(("danger", "Recepționată · cu diferențe"), State(list, "AVZ-4"));
+        Assert.Equal(("", "Plecată"), State(list, "AVZ-5"));
+        Assert.Equal([false, false, false, true, true, false], list["arrivals"]!.AsArray().Select(a => a!["received"]!.GetValue<bool>())); // recepția, de deschis din aviz
+
+        // o stare: doar ea
+        var atGate = await browser.GetJsonAsync("/api/arrivals?date=2026-11-18&status=at_gate");
+        Assert.Equal(["AVZ-2"], Numbers(atGate));
+        Assert.Equal(("at_gate", 1, 6), (atGate["status"]!.GetValue<string>(), atGate["found"]!.GetValue<int>(), atGate["total"]!.GetValue<int>()));
 
         // căutarea: avizul, furnizorul sau numărul auto, fără diacritice și litere mari
-        var byPlate = await PageAsync(browser, "/inbound?q=+b+1+abc+");
-        Assert.Equal(4, Regex.Count(byPlate, "<tr data-arrival=")); // cele cu număr auto
-        Assert.Contains("name=\"q\" value=\"b 1 abc\"", byPlate, StringComparison.Ordinal);
-        var bySupplier = await PageAsync(browser, "/inbound?q=T%C3%A8XTIL&status=scheduled");
-        Assert.Contains("data-number=\"AVZ-1\"", bySupplier, StringComparison.Ordinal);
-        Assert.Contains("value=\"TèXTIL\"", bySupplier, StringComparison.Ordinal);
-        Assert.Contains("href=\"/inbound?date=2026-11-18&amp;q=T%C3%A8XTIL\" class=\"status-menu-item\"", bySupplier, StringComparison.Ordinal); // „Toate”, cu aceeași căutare
-        Assert.Contains("href=\"/inbound?date=2026-11-18&amp;status=scheduled\">Resetează filtrele</a>", bySupplier, StringComparison.Ordinal);
-        Assert.Contains("Nicio sosire pentru filtrele alese.", await PageAsync(browser, "/inbound?q=nimic"), StringComparison.Ordinal);
+        Assert.Equal(4, Numbers(await browser.GetJsonAsync("/api/arrivals?q=+b+1+abc+")).Count); // cele cu număr auto
+        Assert.Equal(["AVZ-1"], Numbers(await browser.GetJsonAsync("/api/arrivals?q=T%C3%A8XTIL&status=scheduled")));
+        Assert.Empty(Numbers(await browser.GetJsonAsync("/api/arrivals?q=nimic")));
 
-        // altă zi; o zi care nu există e azi
-        var otherDay = await PageAsync(browser, "/inbound?date=2026-11-19");
-        Assert.Contains("data-number=\"AVZ-ALTA-ZI\"", otherDay, StringComparison.Ordinal);
-        Assert.Contains("class=\"status-menu-item is-empty\"", otherDay, StringComparison.Ordinal);
-        Assert.Contains("Niciun aviz pentru ziua aleasă.", await PageAsync(browser, "/inbound?date=2026-11-20"), StringComparison.Ordinal);
-        Assert.Contains("value=\"2026-11-18\"", await PageAsync(browser, "/inbound?date=2026-02-30"), StringComparison.Ordinal);
-        Assert.Contains("<title>Sosiri · Logistics</title>", list, StringComparison.Ordinal);
+        // altă zi; o stare necunoscută e ca lipsă
+        var otherDay = await browser.GetJsonAsync("/api/arrivals?date=2026-11-19");
+        Assert.Equal(["AVZ-ALTA-ZI"], Numbers(otherDay));
+        Assert.Equal(0, Status(otherDay, "at_gate")["count"]!.GetValue<int>());
+        Assert.Equal(0, (await browser.GetJsonAsync("/api/arrivals?date=2026-11-20"))["total"]!.GetValue<int>());
+        Assert.Null((await browser.GetJsonAsync("/api/arrivals?status=nimic"))["status"]);
+    }
+
+    [Fact]
+    public async Task WithoutAnAccountTheListIs401()
+    {
+        using var guest = app.Browser();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await guest.JsonAsync(HttpMethod.Get, "/api/arrivals")).Status);
     }
 
     [Fact]
@@ -308,9 +305,9 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("q=AVZ-RAMPA-5\"", docks[docks.IndexOf("dock-heading-5\"", StringComparison.Ordinal)..docks.IndexOf("dock-heading-0\"", StringComparison.Ordinal)], StringComparison.Ordinal);
         Assert.Contains("q=AVZ-RAMPA-SCOASA\"", docks[docks.IndexOf("dock-heading-0\"", StringComparison.Ordinal)..], StringComparison.Ordinal); // nu dispare de pe pagină
 
-        var list = await PageAsync(browser, "/inbound");
-        Assert.Contains("data-docks=\"1,2,5\"", list, StringComparison.Ordinal);
-        Assert.Contains("2 din 2 · 3 rampe", list, StringComparison.Ordinal);
+        var list = await browser.GetJsonAsync("/api/arrivals");
+        Assert.Equal([1, 2, 5], list["docks"]!.AsArray().Select(d => d!.GetValue<int>()));
+        Assert.Equal((2, 2), (list["found"]!.GetValue<int>(), list["total"]!.GetValue<int>()));
 
         await StepAsync(browser, id, "check-in", new JsonObject { ["plate"] = "B 1 ABC" });
         Assert.Equal("Depozitul nu are rampa 3.", await RefusedAsync(browser, id, "dock", new JsonObject { ["dock"] = 3 }));
@@ -378,7 +375,7 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains(">în plus 1 BUC</span>", issues, StringComparison.Ordinal);
         Assert.Contains(">Anunțat 30 BUC</span>", issues, StringComparison.Ordinal);
         Assert.Contains("data-action=\"resolve\">Rezolvă</button>", issues, StringComparison.Ordinal);
-        Assert.Contains("data-docks=\"1,2,3,4\"", await PageAsync(browser, "/inbound"), StringComparison.Ordinal);
+        Assert.Equal([1, 2, 3, 4], (await browser.GetJsonAsync("/api/arrivals"))["docks"]!.AsArray().Select(d => d!.GetValue<int>()));
 
         var filtered = await PageAsync(browser, "/inbound/issues?q=sku2");
         Assert.Contains("1 din 1 sosire cu diferențe nelămurite", filtered, StringComparison.Ordinal);
@@ -410,6 +407,16 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         await using var scope = app.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<ILayoutStore>().PublishAsync(layout, 0, "Șef Test", app.Clock.GetLocalNow());
     }
+
+    private static List<string> Numbers(JsonNode list) => [.. list["arrivals"]!.AsArray().Select(a => a!["number"]!.GetValue<string>())];
+
+    private static JsonNode Row(JsonNode list, string number) => list["arrivals"]!.AsArray().Single(a => a!["number"]!.GetValue<string>() == number)!;
+
+    /// <summary>Ce arată coloana Stare a unei sosiri: culoarea și textul.</summary>
+    private static (string Tone, string Title) State(JsonNode list, string number) =>
+        (Row(list, number)["state"]!["tone"]!.GetValue<string>(), Row(list, number)["state"]!["title"]!.GetValue<string>());
+
+    private static JsonNode Status(JsonNode list, string value) => list["statuses"]!.AsArray().Single(s => s!["value"]!.GetValue<string>() == value)!;
 
     private static async Task<string> PageAsync(TestBrowser browser, string path)
     {

@@ -1301,7 +1301,7 @@
                                         "type": "null"
                                     },
                                     {
-                                        "$ref": "#/components/schemas/ResolveRequest"
+                                        "$ref": "#/components/schemas/ShipmentResolveRequest"
                                     }
                                 ]
                             }
@@ -1313,7 +1313,7 @@
                                         "type": "null"
                                     },
                                     {
-                                        "$ref": "#/components/schemas/ResolveRequest"
+                                        "$ref": "#/components/schemas/ShipmentResolveRequest"
                                     }
                                 ]
                             }
@@ -1325,7 +1325,7 @@
                                         "type": "null"
                                     },
                                     {
-                                        "$ref": "#/components/schemas/ResolveRequest"
+                                        "$ref": "#/components/schemas/ShipmentResolveRequest"
                                     }
                                 ]
                             }
@@ -2230,6 +2230,68 @@
                 }
             }
         },
+        "/api/arrivals": {
+            "get": {
+                "tags": [
+                    "ArrivalListApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ArrivalsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/arrivals/{id}/check-in": {
             "post": {
                 "tags": [
@@ -2288,7 +2350,44 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ArrivalChangeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2351,7 +2450,44 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ArrivalChangeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2414,7 +2550,44 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ArrivalChangeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2437,7 +2610,44 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ArrivalChangeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2460,7 +2670,44 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ArrivalChangeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2490,7 +2737,7 @@
                                         "type": "null"
                                     },
                                     {
-                                        "$ref": "#/components/schemas/ResolveRequest"
+                                        "$ref": "#/components/schemas/ArrivalResolveRequest"
                                     }
                                 ]
                             }
@@ -2502,7 +2749,7 @@
                                         "type": "null"
                                     },
                                     {
-                                        "$ref": "#/components/schemas/ResolveRequest"
+                                        "$ref": "#/components/schemas/ArrivalResolveRequest"
                                     }
                                 ]
                             }
@@ -2514,7 +2761,7 @@
                                         "type": "null"
                                     },
                                     {
-                                        "$ref": "#/components/schemas/ResolveRequest"
+                                        "$ref": "#/components/schemas/ArrivalResolveRequest"
                                     }
                                 ]
                             }
@@ -2523,7 +2770,44 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ArrivalChangeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2910,6 +3194,235 @@
                     }
                 },
                 "description": "Instalarea: numele firmei (gol până se completează în Setări) și versiunea."
+            },
+            "ArrivalAction": {
+                "enum": [
+                    "checkIn",
+                    "dock",
+                    "receive",
+                    "depart",
+                    "details"
+                ],
+                "description": "Pasul următor al unei sosiri."
+            },
+            "ArrivalChange": {
+                "required": [
+                    "id",
+                    "number",
+                    "status",
+                    "title",
+                    "dock",
+                    "plate",
+                    "issues"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "dock": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "plate": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "issues": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "Sosirea după un pas: avizul, starea (cheia și numele), rampa, numărul auto și câte produse au diferențe."
+            },
+            "ArrivalChangeResponse": {
+                "required": [
+                    "arrival"
+                ],
+                "type": "object",
+                "properties": {
+                    "arrival": {
+                        "$ref": "#/components/schemas/ArrivalChange"
+                    }
+                },
+                "description": "Sosirea, după pas."
+            },
+            "ArrivalEntry": {
+                "required": [
+                    "id",
+                    "number",
+                    "supplier",
+                    "plate",
+                    "dock",
+                    "expectedAt",
+                    "slotEnd",
+                    "products",
+                    "state",
+                    "received",
+                    "action",
+                    "cancellable"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "supplier": {
+                        "type": "string"
+                    },
+                    "plate": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "dock": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "expectedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "slotEnd": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "products": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "state": {
+                        "$ref": "#/components/schemas/ArrivalState"
+                    },
+                    "received": {
+                        "type": "boolean"
+                    },
+                    "action": {
+                        "$ref": "#/components/schemas/ArrivalAction"
+                    },
+                    "cancellable": {
+                        "type": "boolean"
+                    }
+                },
+                "description": "O sosire: avizul, furnizorul, numărul auto, rampa, intervalul programat, câte produse are, ce arată\ncoloana Stare, dacă e recepționată (atunci recepția se deschide din aviz), pasul următor și dacă avizul\nse mai poate anula."
+            },
+            "ArrivalResolveRequest": {
+                "required": [
+                    "note"
+                ],
+                "type": "object",
+                "properties": {
+                    "note": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                },
+                "description": "Cum s-au lămurit diferențele."
+            },
+            "ArrivalsResponse": {
+                "required": [
+                    "date",
+                    "arrivals",
+                    "found",
+                    "page",
+                    "perPage",
+                    "total",
+                    "status",
+                    "statuses",
+                    "docks"
+                ],
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "arrivals": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ArrivalEntry"
+                        }
+                    },
+                    "found": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "page": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "perPage": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "status": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "statuses": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/StatusCount"
+                        }
+                    },
+                    "docks": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                },
+                "description": "O pagină din sosirile zilei (\u0060Date\u0060, yyyy-MM-dd): \u0060Found\u0060 găsite din \u0060Total\u0060, starea aleasă\n(null: toate), meniul stărilor zilei și rampele depozitului, crescător."
+            },
+            "ArrivalState": {
+                "required": [
+                    "tone",
+                    "title"
+                ],
+                "type": "object",
+                "properties": {
+                    "tone": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                },
+                "description": "Ce arată coloana Stare: culoarea (danger, warning, accent, success sau neutră, \u0022\u0022) și textul."
             },
             "AttentionCounts": {
                 "required": [
@@ -4581,28 +5094,6 @@
                 },
                 "description": "Marfa de mutat: produsul, cantitatea, raftul de plecare și cel de sosire."
             },
-            "ResolveRequest": {
-                "required": [
-                    "done",
-                    "awb"
-                ],
-                "type": "object",
-                "properties": {
-                    "done": {
-                        "type": [
-                            "null",
-                            "boolean"
-                        ]
-                    },
-                    "awb": {
-                        "type": [
-                            "null",
-                            "string"
-                        ]
-                    }
-                },
-                "description": "S-a făcut cererea la transportator? Dacă da, cu ce AWB."
-            },
             "RevisionRequest": {
                 "required": [
                     "revision"
@@ -5056,6 +5547,28 @@
                 },
                 "description": "O cerere la transportator pornită și fără rezultat (\u0060book\u0060 sau \u0060cancel\u0060): când s-a cerut și\ndacă nu mai vine un răspuns de la sine (atunci o lămurește omul, după ce verifică la transportator)."
             },
+            "ShipmentResolveRequest": {
+                "required": [
+                    "done",
+                    "awb"
+                ],
+                "type": "object",
+                "properties": {
+                    "done": {
+                        "type": [
+                            "null",
+                            "boolean"
+                        ]
+                    },
+                    "awb": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                },
+                "description": "S-a făcut cererea la transportator? Dacă da, cu ce AWB."
+            },
             "ShipmentsResponse": {
                 "required": [
                     "shipments",
@@ -5101,7 +5614,7 @@
                     "statuses": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/ShipmentStatusCount"
+                            "$ref": "#/components/schemas/StatusCount"
                         }
                     },
                     "carriers": {
@@ -5135,31 +5648,6 @@
                     }
                 },
                 "description": "Starea: cheia, numele și culoarea (accent, success, warning, danger sau neutră, \u0022\u0022)."
-            },
-            "ShipmentStatusCount": {
-                "required": [
-                    "value",
-                    "title",
-                    "tone",
-                    "count"
-                ],
-                "type": "object",
-                "properties": {
-                    "value": {
-                        "type": "string"
-                    },
-                    "title": {
-                        "type": "string"
-                    },
-                    "tone": {
-                        "type": "string"
-                    },
-                    "count": {
-                        "type": "integer",
-                        "format": "int32"
-                    }
-                },
-                "description": "O stare din meniu: cheia, numele la plural („Predate”), culoarea și câte expedieri are."
             },
             "ShipmentStep": {
                 "required": [
@@ -5262,6 +5750,31 @@
                     }
                 },
                 "description": "Ce rafturi se numără: rândurile date sau toate (bool? StartCountRequest.All), și dacă numărătoarea e oarbă."
+            },
+            "StatusCount": {
+                "required": [
+                    "value",
+                    "title",
+                    "tone",
+                    "count"
+                ],
+                "type": "object",
+                "properties": {
+                    "value": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "tone": {
+                        "type": "string"
+                    },
+                    "count": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "O stare din meniul stărilor unei liste: cheia, numele, culoarea (accent, success, warning, danger sau neutră, \u0022\u0022) și câte rânduri are."
             },
             "StatusRequest": {
                 "required": [
@@ -5544,6 +6057,9 @@
         },
         {
             "name": "Parcels"
+        },
+        {
+            "name": "ArrivalListApi"
         },
         {
             "name": "ArrivalsApi"

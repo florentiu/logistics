@@ -127,14 +127,14 @@ public sealed class ListPagesTest(TestDatabase database) : IAsyncLifetime
             await arrivals.SaveAsync(Announced(i));
         }
 
-        var first = await PageAsync("/inbound");
-        Assert.Equal(50, Regex.Count(first, "<tr data-arrival="));
-        Assert.Contains("1–50 · 51 din 51 · ", first, StringComparison.Ordinal);
-        Assert.Contains("<span>Toate</span><span class=\"status-menu-count\">51</span>", first, StringComparison.Ordinal); // stările numără toată ziua
+        var first = await browser.GetJsonAsync("/api/arrivals");
+        Assert.Equal(50, first["arrivals"]!.AsArray().Count);
+        Assert.Equal((51, 51, 50), (first["found"]!.GetValue<int>(), first["total"]!.GetValue<int>(), first["perPage"]!.GetValue<int>()));
+        Assert.Equal(51, first["statuses"]!.AsArray().Single(s => s!["value"]!.GetValue<string>() == "scheduled")!["count"]!.GetValue<int>()); // stările numără toată ziua
 
-        var second = await PageAsync("/inbound?date=2026-11-18&status=scheduled&page=2");
-        Assert.Equal(["AVZ-51"], Regex.Matches(second, "data-number=\"([^\"]+)\"").Select(m => m.Groups[1].Value));
-        Assert.Contains("href=\"/inbound?date=2026-11-18&amp;status=scheduled&amp;page=1\"", second, StringComparison.Ordinal);
+        var second = await browser.GetJsonAsync("/api/arrivals?date=2026-11-18&status=scheduled&page=2");
+        Assert.Equal(["AVZ-51"], second["arrivals"]!.AsArray().Select(a => a!["number"]!.GetValue<string>()));
+        Assert.Equal(2, second["page"]!.GetValue<int>());
     }
 
     [Fact]

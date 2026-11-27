@@ -228,9 +228,9 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   Din aceleași valori se compilează Bootstrap și stylesheet-ul `theme.scss`, încărcat de
   aplicație și de pagina de print. Bootstrap și harta folosesc variabilele `--app-*` prin
   `Assets/styles/_skin.scss`, iar JavaScript și scena 3D le citesc cu `token()`.
-- Formularul comun de dialog este `Views/Shared/_ActionModal.cshtml`. Paginile Sosiri și
+- Formularul comun de dialog este `Views/Shared/_ActionModal.cshtml`. Paginile Neconformități și
   Depozit îi completează titlul, câmpurile și acțiunea de salvare.
-- Stoc, Produse, Sosiri, Neconformități, Containere, Depozitare,
+- Stoc, Produse, Neconformități, Containere, Depozitare,
   Simulări încărcare folosesc panoul din `Assets/styles/_list.scss`. Filtrele sunt
   deasupra tabelului, iar sumarul și paginarea stau în `Views/Shared/_ListFooter.cshtml`.
 - **Paginarea** (`Shell/Pager.cs`): listele au câte 50 de rânduri pe pagină
@@ -399,9 +399,10 @@ al furnizorului (din ERP): ce produse vin, cât, când și pe ce rampă e progra
 - **Drumul unei sosiri:** Programată → La poartă (numărul auto) → În descărcare (la o rampă) →
   Recepționată (cât a venit din fiecare produs și cât e deteriorat) → Plecată. Un aviz se poate
   anula cât camionul n-a ajuns. Fiecare pas intră în istoric.
-- **Sosiri** (`/inbound`): lista zilei, cu stările și pasul următor al fiecărui camion.
+- **Sosiri** (`/inbound`, în aplicația React: `web/src/inbound/`, cu lista din `GET /api/arrivals`):
+  lista zilei, cu stările și pasul următor al fiecărui camion, pe care îl spune serverul.
   Întârzierea (peste 15 minute) și așteptarea prea lungă la poartă (30 de minute) se văd în
-  coloana Stare.
+  coloana Stare. Pașii trec prin `/api/arrivals/{id}/…`.
 - **Rampe** (`/inbound/docks`) afișează programările pe ore, cu intervalele suprapuse pe rânduri
   separate. Pe telefon, programările sunt listate pe rampă. Pentru ziua curentă se văd rampele
   libere și avizele aflate în descărcare. O rampă primește un singur camion odată.
@@ -1099,7 +1100,9 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
 
 - **Contractul:** ASP.NET descrie API-ul în `src/Logistics.Web/openapi.json` (verificat de
   `OpenApiTest`). Din el, orval face `web/src/api/generated.ts`: tipurile, câte o funcție pe adresă și,
-  pentru React Query, cheile, opțiunile și hook-urile.
+  pentru React Query, cheile, opțiunile și hook-urile. O schemă poartă numele tipului din C#, deci
+  fiecare tip public din `Logistics.Web` are un nume al lui (`ShipmentResolveRequest`,
+  `ArrivalResolveRequest`; tot `OpenApiTest` verifică).
 - **Cererile** trec toate prin `web/src/api/http.ts`: una care schimbă ceva poartă tokenul antiforgery
   al sesiunii; un răspuns bun e JSON-ul lui, o eroare devine `ApiError` cu mesajul serverului, iar fără
   cont (401) browserul merge la login.
@@ -1110,7 +1113,7 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
 - **Pașii** (un AWB, o stare nouă …) pleacă dintr-o fereastră (`web/src/ui/action-dialog.tsx`), care arată
   refuzul serverului în ea; rezultatul apare ca mesaj scurt, jos (`web/src/ui/toast.ts`). După orice pas,
   datele de pe ecran se citesc din nou.
-- **Tabelele listelor** (Istoric, Mișcări, Comenzi, Expedieri): pagina își definește coloanele (TanStack Table), iar
+- **Tabelele listelor** (Istoric, Mișcări, Comenzi, Expedieri, Sosiri): pagina își definește coloanele (TanStack Table), iar
   `web/src/ui/data-table.tsx` face din ele tabelul. Paginile și filtrele rămân pe server.
 
 ### Ce e încă provizoriu

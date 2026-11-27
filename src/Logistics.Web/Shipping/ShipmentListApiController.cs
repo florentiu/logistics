@@ -47,7 +47,7 @@ public sealed class ShipmentListApiController(ShippingService shipping, IShipmen
             per,
             counts.Values.Sum(),
             chosen?.Value,
-            [.. Enum.GetValues<ShipmentStatus>().Select(s => new ShipmentStatusCount(s.Value, s.MenuTitle, s.Tone, counts.GetValueOrDefault(s)))],
+            [.. Enum.GetValues<ShipmentStatus>().Select(s => new StatusCount(s.Value, s.MenuTitle, s.Tone, counts.GetValueOrDefault(s)))],
             [.. carriers.All.Select(c => new FilterOption(c.Id, c.Name))],
             carriers.All.Any(gateways.IsAutomatic));
     }
@@ -65,12 +65,9 @@ public sealed record ShipmentsResponse(
     int PerPage,
     int Total,
     string? Status,
-    IReadOnlyList<ShipmentStatusCount> Statuses,
+    IReadOnlyList<StatusCount> Statuses,
     IReadOnlyList<FilterOption> Carriers,
     bool Tracking);
-
-/// <summary>O stare din meniu: cheia, numele la plural („Predate”), culoarea și câte expedieri are.</summary>
-public sealed record ShipmentStatusCount(string Value, string Title, string Tone, int Count);
 
 /// <summary>
 /// O expediere: comanda, clientul și localitatea (null dacă nu mai există comanda), transportatorul,

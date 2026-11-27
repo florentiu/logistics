@@ -1,36 +1,27 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
-import { IconDots } from '@tabler/icons-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import {
   usePostApiShipmentsIdGenerate,
   usePostApiShipmentsTrack,
   useGetApiShipmentsSuspense,
   type ShipmentEntry,
-  type ShipmentState,
 } from '../api/generated.ts'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { count, dayTimeOf, formatNumber, rangeOf, timeOf } from '../ui/format.ts'
 import list from '../ui/list.module.css'
 import { MethodBadge } from '../ui/method-badge.tsx'
 import { Pager } from '../ui/pager.tsx'
+import { RowMenu } from '../ui/row-menu.tsx'
+import { StatusChip, StatusFilter, StatusMenu } from '../ui/statuses.tsx'
 import { toast } from '../ui/toast.ts'
 import { ShipmentDialog, type Dialog } from './shipment-dialogs.tsx'
+import statuses from '../ui/statuses.module.css'
 import styles from './shipments-page.module.css'
 
 const route = getRouteApi('/shipments')
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
-
-/** Starea unei expedieri: punctul în culoarea ei și numele. */
-function StatusChip({ status }: { status: Pick<ShipmentState, 'title' | 'tone'> }) {
-  return (
-    <span className={`${styles.chip} ${styles[status.tone] ?? ''}`}>
-      <span className={styles.dot} aria-hidden="true" />
-      {status.title}
-    </span>
-  )
-}
 
 /** Cererea la transportator rămasă fără rezultat: ce și când s-a cerut, și dacă o lămurește omul. */
 function Pending({ shipment }: { shipment: ShipmentEntry }) {
@@ -40,49 +31,6 @@ function Pending({ shipment }: { shipment: ShipmentEntry }) {
     <span className={pending.unanswered ? styles.unanswered : list.meta}>
       {pending.title} cerută la {timeOf(pending.at)} · {pending.unanswered ? 'fără răspuns, de lămurit' : 'se așteaptă răspunsul'}
     </span>
-  )
-}
-
-/** Meniul „…” al unui rând, lângă butonul lui: stările în care poate trece și pașii expedierii. */
-function RowMenu({ shipment, open }: { shipment: ShipmentEntry; open: (dialog: Dialog) => void }) {
-  const menu = `shipment-menu-${shipment.id}`
-  const anchor = `--shipment-${shipment.id}`
-  return (
-    <>
-      <button
-        type="button"
-        popoverTarget={menu}
-        className={`${list.secondary} ${styles.more}`}
-        style={{ anchorName: anchor }}
-        aria-label={`Mai mult pentru ${shipment.orderNumber}`}
-        title="Mai mult"
-      >
-        <IconDots size={16} aria-hidden="true" />
-      </button>
-      <div id={menu} popover="auto" className={styles.menu} style={{ positionAnchor: anchor }}>
-        {shipment.next.length > 0 && (
-          <>
-            <div className={styles.menuTitle}>Treci în</div>
-            {shipment.next.map((step) => (
-              <button
-                key={step.value}
-                type="button"
-                className={styles.menuItem}
-                popoverTarget={menu}
-                popoverTargetAction="hide"
-                onClick={() => open({ kind: 'status', shipment, step })}
-              >
-                {step.label}
-              </button>
-            ))}
-            <hr className={styles.menuLine} />
-          </>
-        )}
-        <button type="button" className={styles.menuItem} popoverTarget={menu} popoverTargetAction="hide" onClick={() => open({ kind: 'events', shipment })}>
-          Pașii expedierii
-        </button>
-      </div>
-    </>
   )
 }
 
@@ -126,7 +74,16 @@ function RowActions({ shipment, open }: { shipment: ShipmentEntry; open: (dialog
           Etichetă
         </a>
       )}
-      <RowMenu shipment={shipment} open={open} />
+      <RowMenu
+        id={String(shipment.id)}
+        label={`Mai mult pentru ${shipment.orderNumber}`}
+        groups={[
+          ...(shipment.next.length > 0
+            ? [{ title: 'Treci în', items: shipment.next.map((step) => ({ label: step.label, onSelect: () => open({ kind: 'status', shipment, step }) })) }]
+            : []),
+          { items: [{ label: 'Pașii expedierii', onSelect: () => open({ kind: 'events', shipment }) }] },
+        ]}
+      />
     </div>
   )
 }
@@ -143,17 +100,17 @@ function columnsFor(open: (dialog: Dialog) => void) {
       cell: ({ row: { original: shipment } }) => (
         <>
           <span className={`${list.code} ${list.strong}`}>{shipment.orderNumber}</span>
-          <span className={styles.narrow}>
+          <span className={list.narrow}>
             {shipment.client && <span className={list.meta}>{shipment.client}</span>}
             {shipment.place && <span className={list.meta}>{shipment.place}</span>}
-            <StatusChip status={shipment.status} />
+            <StatusChip title={shipment.status.title} tone={shipment.status.tone} />
           </span>
         </>
       ),
     }),
     column.accessor('client', {
       header: 'Client',
-      meta: { className: styles.wide },
+      meta: { className: list.wide },
       cell: (info) => (
         <span className={styles.clip} title={info.getValue() ?? ''}>
           {info.getValue() ?? '—'}
@@ -162,7 +119,7 @@ function columnsFor(open: (dialog: Dialog) => void) {
     }),
     column.accessor('place', {
       header: 'Localitate',
-      meta: { className: styles.wide },
+      meta: { className: list.wide },
       cell: (info) => (
         <span className={styles.clip} title={info.getValue() ?? ''}>
           {info.getValue() ?? '—'}
@@ -192,7 +149,7 @@ function columnsFor(open: (dialog: Dialog) => void) {
       meta: { className: styles.status },
       cell: ({ row: { original: shipment } }) => (
         <>
-          <StatusChip status={shipment.status} />
+          <StatusChip title={shipment.status.title} tone={shipment.status.tone} />
           <Pending shipment={shipment} />
         </>
       ),
@@ -263,32 +220,9 @@ export function ShipmentsPage() {
   }
 
   return (
-    <div className={styles.layout}>
+    <div className={statuses.layout}>
       <title>Expedieri · Logistics</title>
-      <nav className={`${list.panel} ${styles.statuses}`} aria-label="Stările expedierilor">
-        <Link
-          to="/shipments"
-          search={{ q: search.q, carrier: search.carrier }}
-          className={styles.statusLink}
-          aria-current={shipments.status ? undefined : 'page'}
-        >
-          <span>Toate</span>
-          <span className={styles.count}>{formatNumber(shipments.total)}</span>
-        </Link>
-        {shipments.statuses.map((status) => (
-          <Link
-            key={status.value}
-            to="/shipments"
-            search={{ status: status.value, q: search.q, carrier: search.carrier }}
-            className={`${styles.statusLink} ${styles[status.tone] ?? ''} ${status.count === 0 ? styles.none : ''}`}
-            aria-current={status.value === shipments.status ? 'page' : undefined}
-          >
-            <span className={styles.dot} aria-hidden="true" />
-            <span>{status.title}</span>
-            <span className={styles.count}>{formatNumber(status.count)}</span>
-          </Link>
-        ))}
-      </nav>
+      <StatusMenu statuses={shipments.statuses} chosen={shipments.status ?? null} total={shipments.total} label="Stările expedierilor" />
 
       <section className={list.panel} aria-label="Lista expedierilor">
         <form
@@ -302,19 +236,7 @@ export function ShipmentsPage() {
             <label htmlFor="shipments-query">Căutare</label>
             <input type="search" id="shipments-query" name="q" defaultValue={search.q ?? ''} placeholder="Comandă, client sau AWB" />
           </div>
-          <div className={styles.narrowFilter}>
-            <div className={list.filter}>
-              <label htmlFor="shipments-status">Stare</label>
-              <select id="shipments-status" name="status" defaultValue={shipments.status ?? ''}>
-                <option value="">Toate · {formatNumber(shipments.total)}</option>
-                {shipments.statuses.map((status) => (
-                  <option key={status.value} value={status.value}>
-                    {status.title} · {formatNumber(status.count)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+          <StatusFilter id="shipments-status" statuses={shipments.statuses} chosen={shipments.status ?? null} total={shipments.total} />
           <div className={list.filter}>
             <label htmlFor="shipments-carrier">Transportator</label>
             <select id="shipments-carrier" name="carrier" defaultValue={search.carrier ?? ''}>

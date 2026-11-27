@@ -1,0 +1,126 @@
+/* Listele cu meniul stărilor în stânga (Expedieri, Sosiri): meniul, cu câte rânduri are fiecare stare,
+   starea unui rând (punctul în culoarea ei și textul) și filtrul stării, care ține locul meniului pe
+   ecran îngust. */
+
+.layout {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+/* ---------- meniul stărilor ---------- */
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  padding: var(--app-space-1) 0;
+}
+
+.link {
+  --dot: var(--app-ink-3);
+  position: relative;
+  display: flex;
+  gap: var(--app-space-2);
+  align-items: center;
+  height: 30px;
+  padding: 0 0.75rem;
+  color: var(--app-ink-2);
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--app-ink);
+  background: var(--app-surface-2);
+}
+
+.link[aria-current='page'] {
+  font-weight: 600;
+  color: var(--app-ink);
+  background: var(--app-accent-soft);
+}
+
+.link[aria-current='page']::before {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  width: 2px;
+  content: '';
+  background: var(--app-accent);
+}
+
+.none {
+  color: var(--app-ink-3);
+}
+
+.count {
+  margin-left: auto;
+  font-weight: 400;
+  color: var(--app-ink-3);
+}
+
+.danger:not(.none) .count {
+  font-weight: 600;
+  color: var(--app-danger);
+}
+
+/* ---------- starea unui rând (și culoarea ei, în meniu) ---------- */
+
+.chip {
+  --dot: var(--app-ink-3);
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  background: var(--dot);
+  border-radius: calc(var(--app-radius) / 2);
+}
+
+.accent {
+  --dot: var(--app-accent);
+}
+
+.success {
+  --dot: var(--app-success);
+}
+
+.warning {
+  --dot: var(--app-warning);
+}
+
+.danger {
+  --dot: var(--app-danger);
+}
+
+/* ---------- filtrul stării: doar pe ecran îngust (învelit, ca ascunderea să nu depindă de ordinea stilurilor) ---------- */
+
+.filter {
+  display: none;
+}
+
+@media (width < 992px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .menu {
+    flex-flow: row wrap;
+  }
+}
+
+@media (width < 576px) {
+  .menu {
+    display: none;
+  }
+
+  .filter {
+    display: contents;
+  }
+}

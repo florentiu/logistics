@@ -34,4 +34,19 @@ public sealed class OpenApiTest(TestDatabase database) : IAsyncLifetime
         Assert.All(document.Body!["paths"]!.AsObject(), path => Assert.StartsWith("/api/", path.Key, StringComparison.Ordinal));
         Snapshot.MatchesFile("src/Logistics.Web/openapi.json", document.Body);
     }
+
+    [Fact]
+    public void EachTypeOfTheAppHasItsOwnName()
+    {
+        // contractul numește o schemă după numele tipului: două tipuri cu același nume (din funcții diferite)
+        // ar ajunge o singură schemă, iar aplicația React ar primi pentru unul forma celuilalt (cele imbricate
+        // sunt ale compilatorului, pentru blocurile extension)
+        var shared = typeof(Program).Assembly.GetExportedTypes()
+            .Where(type => !type.IsNested)
+            .GroupBy(type => type.Name)
+            .Where(group => group.Count() > 1)
+            .Select(group => group.Key);
+
+        Assert.Empty(shared);
+    }
 }

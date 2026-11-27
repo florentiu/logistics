@@ -239,3 +239,19 @@
   background: var(--app-accent);
   border-color: var(--app-accent);
 }
+
+/* ---------- ecran îngust: coloanele .wide se ascund, iar ce arătau trece în .narrow, sub prima coloană ---------- */
+
+.narrow {
+  display: none;
+}
+
+@media (width < 576px) {
+  .wide {
+    display: none;
+  }
+
+  .narrow {
+    display: block;
+  }
+}

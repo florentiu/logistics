@@ -1,43 +1,16 @@
 using Logistics.Domain.Inbound;
 using Logistics.Web.Http;
-using Logistics.Web.Search;
-using Logistics.Web.Shell;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Logistics.Web.Inbound;
 
 /// <summary>
-/// Paginile Sosiri: lista zilei, rampele pe ore, recepția unei sosiri și neconformitățile,
-/// randate pe server (<c>Assets/pages/inbound.js</c> face pașii prin <see cref="ArrivalsApiController"/>).
+/// Paginile Razor din Sosiri: rampele pe ore, recepția unei sosiri și neconformitățile, randate pe server
+/// (<c>Assets/pages/inbound.js</c> face pașii prin <see cref="ArrivalsApiController"/>). Lista sosirilor e în
+/// aplicația React (<see cref="ArrivalListApiController"/>).
 /// </summary>
 public sealed class InboundPagesController(IArrivalRepository arrivals, IDocks docks, InboundService inbound, TimeProvider clock) : Controller
 {
-    /// <summary>
-    /// Sosirile zilei (<c>?date=</c>, implicit azi; <c>?status=</c>; <c>?q=</c> aviz, furnizor sau număr
-    /// auto), pe pagini (<c>?page=</c>), cu pasul următor al fiecăreia.
-    /// </summary>
-    [HttpGet("inbound")]
-    public async Task<IActionResult> IndexAsync([FromQuery] string? status, [FromQuery] string? q, CancellationToken cancellationToken)
-    {
-        var date = Request.DayOrToday(clock);
-        var all = await arrivals.OfDayAsync(date, cancellationToken).ConfigureAwait(false);
-        var chosen = ArrivalStatus.TryFrom(status ?? "");
-        var query = (q ?? "").Trim();
-        var text = AppSearch.Normalize(query);
-        IReadOnlyList<Arrival> found =
-        [
-            .. all.Where(a => (chosen is null || a.Status == chosen)
-                && (text.Length == 0 || AppSearch.Normalize($"{a.Number} {a.Supplier} {a.Plate}").Contains(text, StringComparison.Ordinal))),
-        ];
-        var pager = Pager.For(Request, found.Count);
-        var counts = Enum.GetValues<ArrivalStatus>().ToDictionary(s => s, s => all.Count(a => a.Status == s));
-        var numbers = await docks.NumbersAsync(cancellationToken).ConfigureAwait(false);
-
-        ViewData["Title"] = "Sosiri";
-
-        return View("~/Views/Inbound/Index.cshtml", new ArrivalsPage(pager.OnPage(found), all.Count, counts, numbers, inbound.Rules, clock.GetLocalNow(), date, chosen, query, pager));
-    }
-
     /// <summary>Rampele zilei, pe ore: programările și ce se descarcă acum.</summary>
     [HttpGet("inbound/docks")]
     public async Task<IActionResult> DocksAsync(CancellationToken cancellationToken)

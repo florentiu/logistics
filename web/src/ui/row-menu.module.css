@@ -1,0 +1,52 @@
+/* Meniul „…” al unui rând (ui/row-menu.tsx). */
+
+.button {
+  justify-content: center;
+  width: 30px;
+  padding: 0;
+}
+
+/* lângă butonul lui, sub el, aliniat la dreapta; deasupra, dacă nu încape */
+.menu {
+  inset: auto;
+  min-width: 180px;
+  margin: 2px 0 0;
+  padding: var(--app-space-1) 0;
+  color: var(--app-ink);
+  background: var(--app-surface);
+  border: 1px solid var(--app-line-strong);
+  border-radius: var(--app-radius);
+  box-shadow: var(--app-overlay-shadow);
+  position-area: bottom span-left;
+  position-try-fallbacks: flip-block;
+}
+
+.group {
+  margin-top: var(--app-space-1);
+  padding-top: var(--app-space-1);
+  border-top: 1px solid var(--app-line);
+}
+
+.title {
+  padding: var(--app-space-1) 0.75rem;
+  font-size: var(--app-text-xs);
+  font-weight: 600;
+  color: var(--app-ink-3);
+  text-transform: uppercase;
+}
+
+.item {
+  display: block;
+  width: 100%;
+  padding: 0.3125rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.item:hover {
+  background: var(--app-surface-2);
+}

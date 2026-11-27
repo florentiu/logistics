@@ -1,102 +1,5 @@
-/* Expedieri: meniul stărilor lângă listă, starea fiecărei expedieri, acțiunile ei și meniul „…”;
-   restul e al listelor (ui/list.module.css). */
-
-.layout {
-  display: grid;
-  grid-template-columns: 184px minmax(0, 1fr);
-  gap: 0.75rem;
-  align-items: start;
-}
-
-/* ---------- meniul stărilor ---------- */
-
-.statuses {
-  display: flex;
-  flex-direction: column;
-  padding: var(--app-space-1) 0;
-}
-
-.statusLink {
-  --dot: var(--app-ink-3);
-  position: relative;
-  display: flex;
-  gap: var(--app-space-2);
-  align-items: center;
-  height: 30px;
-  padding: 0 0.75rem;
-  color: var(--app-ink-2);
-  text-decoration: none;
-}
-
-.statusLink:hover {
-  color: var(--app-ink);
-  background: var(--app-surface-2);
-}
-
-.statusLink[aria-current='page'] {
-  font-weight: 600;
-  color: var(--app-ink);
-  background: var(--app-accent-soft);
-}
-
-.statusLink[aria-current='page']::before {
-  position: absolute;
-  top: 5px;
-  bottom: 5px;
-  left: 0;
-  width: 2px;
-  content: '';
-  background: var(--app-accent);
-}
-
-.none {
-  color: var(--app-ink-3);
-}
-
-.count {
-  margin-left: auto;
-  font-weight: 400;
-  color: var(--app-ink-3);
-}
-
-.danger:not(.none) .count {
-  font-weight: 600;
-  color: var(--app-danger);
-}
-
-/* ---------- starea unei expedieri (și culoarea ei, în meniu) ---------- */
-
-.chip {
-  --dot: var(--app-ink-3);
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  white-space: nowrap;
-}
-
-.dot {
-  flex-shrink: 0;
-  width: 7px;
-  height: 7px;
-  background: var(--dot);
-  border-radius: calc(var(--app-radius) / 2);
-}
-
-.accent {
-  --dot: var(--app-accent);
-}
-
-.success {
-  --dot: var(--app-success);
-}
-
-.warning {
-  --dot: var(--app-warning);
-}
-
-.danger {
-  --dot: var(--app-danger);
-}
+/* Expedieri: coloanele, cererea la transportator rămasă fără rezultat și acțiunile unui rând; restul e
+   al listelor (ui/list.module.css, ui/statuses.module.css, ui/row-menu.module.css). */
 
 .unanswered {
   display: block;
@@ -147,7 +50,7 @@
   color: var(--app-ink-2);
 }
 
-/* ---------- acțiunile unui rând și meniul „…” ---------- */
+/* ---------- acțiunile unui rând ---------- */
 
 .actions {
   display: flex;
@@ -160,90 +63,6 @@
   border-color: color-mix(in srgb, var(--app-danger) 50%, var(--app-line-strong));
 }
 
-.more {
-  justify-content: center;
-  width: 30px;
-  padding: 0;
-}
-
-/* lângă butonul lui (CSS anchor positioning), sub el, aliniat la dreapta; deasupra, dacă nu încape */
-.menu {
-  inset: auto;
-  min-width: 180px;
-  margin: 2px 0 0;
-  padding: var(--app-space-1) 0;
-  color: var(--app-ink);
-  background: var(--app-surface);
-  border: 1px solid var(--app-line-strong);
-  border-radius: var(--app-radius);
-  box-shadow: var(--app-overlay-shadow);
-  position-area: bottom span-left;
-  position-try-fallbacks: flip-block;
-}
-
-.menuTitle {
-  padding: var(--app-space-1) 0.75rem;
-  font-size: var(--app-text-xs);
-  font-weight: 600;
-  color: var(--app-ink-3);
-  text-transform: uppercase;
-}
-
-.menuItem {
-  display: block;
-  width: 100%;
-  padding: 0.3125rem 0.75rem;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  background: none;
-  border: 0;
-}
-
-.menuItem:hover {
-  background: var(--app-surface-2);
-}
-
-.menuLine {
-  margin: var(--app-space-1) 0;
-  border: 0;
-  border-top: 1px solid var(--app-line);
-}
-
 .track {
   margin-left: auto;
-}
-
-/* ---------- ecran îngust: meniul stărilor devine un filtru, clientul și starea trec sub comandă ----------
-   (filtrul stării e în .narrowFilter, ca ascunderea lui să nu depindă de ordinea stilurilor) */
-
-.narrow,
-.narrowFilter {
-  display: none;
-}
-
-@media (width < 992px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .statuses {
-    flex-flow: row wrap;
-  }
-}
-
-@media (width < 576px) {
-  .statuses,
-  .wide {
-    display: none;
-  }
-
-  .narrow {
-    display: block;
-  }
-
-  .narrowFilter {
-    display: contents;
-  }
 }

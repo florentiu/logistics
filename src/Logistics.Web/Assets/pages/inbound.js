@@ -1,15 +1,15 @@
 import { api } from "../app/store.js";
 import { count } from "../app/format.js";
 import { delegate, refs } from "../app/dom.js";
-import { actionModal, step } from "../app/action-modal.js";
+import { actionModal } from "../app/action-modal.js";
 import { appendHtml, html, raw } from "../app/html.js";
 import { fitEditorViewport } from "../app/editor-viewport.js";
 import { toast } from "../app/toast.js";
 import { visit } from "../navigator.js";
 
-// Sosiri: listele vin gata de pe server. Aici: filtrele se aplică singure, pașii unei
-// sosiri (a sosit, la rampă, anulare, diferențe lămurite) trec printr-o fereastră, „A plecat”
-// direct, iar pe pagina de recepție diferențele se calculează pe loc.
+// Rampe, recepție, neconformități (lista sosirilor e în aplicația React): paginile vin gata de pe
+// server. Aici: ziua se aplică singură, lămurirea diferențelor trece printr-o fereastră, iar pe
+// pagina de recepție diferențele se calculează pe loc.
 
 export function mount(root, page) {
   const els = refs(root);
@@ -42,52 +42,18 @@ export function mount(root, page) {
   }
 }
 
-/** Pașii din listă și din neconformități: prin fereastră, iar „A plecat” direct. */
+/** Lămurirea diferențelor unui aviz (neconformitățile), prin fereastră. */
 function actions(root, page, modalEl) {
-  const modal = actionModal(modalEl, page, { scrollable: root.classList.contains("issues-page") });
-  const docks = (root.dataset.docks ?? "").split(",").filter(Boolean);
+  const modal = actionModal(modalEl, page, { scrollable: true });
 
   // acțiunile unui aviz primesc rândul lui și datele de pe el
   const onRow = (fn) => (button) => {
     const row = button.closest("[data-arrival]");
-    const { arrival: id, number, plate = "", dock = "" } = row.dataset;
-    return fn(button, { row, id, number, plate, dock });
+    const { arrival: id, number } = row.dataset;
+    return fn(button, { row, id, number });
   };
 
   root.addEventListener("click", delegate({
-    '[data-arrival] [data-action="check-in"]': onRow((button, { id, number, plate }) => {
-      modal.open({
-        title: `${number} a sosit la poartă`,
-        body: html`<label class="form-label" for="plate">Numărul de înmatriculare</label>
-         <input type="text" class="form-control mono" id="plate" name="plate" maxlength="20" value="${plate}" autocomplete="off" required>`,
-        submit: "A sosit",
-        from: button,
-        onSubmit: (data) => modal.send(api("POST", `api/arrivals/${id}/check-in`, { plate: data.get("plate") }), `${number}: camionul e la poartă.`),
-      });
-    }),
-    '[data-arrival] [data-action="dock"]': onRow((button, { id, number, dock }) => {
-      modal.open({
-        title: `${number} trage la rampă`,
-        body: html`<label class="form-label" for="dock">Rampa</label>
-         <select class="form-select" id="dock" name="dock">${docks.map((d) => html`<option value="${d}"${d === dock ? html` selected` : ""}>Rampa ${d}${d === dock ? " (programată)" : ""}</option>`)}</select>
-         <div class="form-text">Descărcarea începe acum; recepția se face din pagina sosirii.</div>`,
-        submit: "La rampă",
-        from: button,
-        onSubmit: (data) => modal.send(api("POST", `api/arrivals/${id}/dock`, { dock: Number(data.get("dock")) }), `${number}: la rampa ${data.get("dock")}.`),
-      });
-    }),
-    '[data-arrival] [data-action="cancel"]': onRow((button, { id, number }) => {
-      modal.open({
-        title: `Anulezi avizul ${number}?`,
-        body: html`<p class="mb-0">Camionul nu mai vine. Avizul rămâne în listă, anulat.</p>`,
-        submit: "Anulează avizul",
-        from: button,
-        onSubmit: () => modal.send(api("POST", `api/arrivals/${id}/cancel`), `${number}: aviz anulat.`),
-      });
-    }),
-    '[data-arrival] [data-action="depart"]': onRow((button, { id, number }) => {
-      step(button, api("POST", `api/arrivals/${id}/depart`), `${number}: camionul a plecat.`);
-    }),
     '[data-arrival] [data-action="resolve"]': onRow((button, { row, id, number }) => {
       const supplier = refs(row).issueSupplier.textContent;
       // diferențele, așa cum le-a făcut serverul în rând (escapate acolo)

@@ -1,17 +1,6 @@
 @use "config" as *;
 
-// Sosiri: lista zilei (meniul de stări în stânga, ca la Expedieri), rampele pe ore,
-// recepția unei sosiri și neconformitățile.
-
-.inbound-table td {
-  white-space: nowrap;
-}
-
-@include media-breakpoint-down(sm) {
-  .inbound-table {
-    --app-list-action-group-width: 5.75rem;
-  }
-}
+// Sosiri: rampele pe ore, recepția unei sosiri și neconformitățile (lista e în aplicația React).
 
 // ---------- Rampele pe ore ----------
 
