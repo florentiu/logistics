@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { Text } from "troika-three-text";
 import { FLOOR, owned } from "./kit.js";
+import { redraw } from "../../redraw.js";
 
 // Textul din scenă (plăcuțele rândurilor, ale rampelor, ale zonelor, etichetele de pe grinzi,
 // opririle simulării), desenat pe placa video din forma literelor (SDF, troika-three-text): clar de
@@ -26,10 +27,12 @@ export function sceneText(text, { size, color = "#ffffff", font = "sans", maxWid
   label.userData.live = true;
   // literele se pregătesc la prima desenare, iar până atunci textul n-are mărime: decupat după
   // cadru (frustum culling), n-ar fi desenat, deci nici pregătit, niciodată. Așa că până sunt gata
-  // se desenează oriunde ar fi, apoi, cu mărimea literelor, doar în cadru, ca orice piesă.
+  // se desenează oriunde ar fi, apoi, cu mărimea literelor, doar în cadru, ca orice piesă. Gata,
+  // literele se văd abia la următorul desen: textul își anunță scena (desenarea la cerere).
   label.frustumCulled = false;
   label.addEventListener("synccomplete", () => {
     label.frustumCulled = true;
+    redraw(label);
   });
   if (maxWidth < Infinity) {
     label.addEventListener("synccomplete", () => {

@@ -2,12 +2,13 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { COLORS } from "../core/palette.js";
 import { MM } from "../../../warehouse/layout.js";
+import { redraw } from "../../redraw.js";
 
 // Săgețile roșii care arată unde e ce s-a căutat: câte una deasupra fiecărei coloane de raft cu o
-// locație găsită, cu vârful în jos, plutind: urcă și coboară încet. De departe se fac mai mari (ca
-// să se vadă și din ansamblu), dar nu trec de acoperiș. Toate sunt o singură plasă (instanțe), iar
-// mișcarea o face placa video: procesorul pune locurile o dată (set) și trimite pe cadru doar
-// timpul și locul camerei (update).
+// locație găsită, cu vârful în jos. Când apar, urcă și coboară o dată, încet, apoi stau (scena nu
+// se mai desenează pentru ele). De departe se fac mai mari (ca să se vadă și din ansamblu), dar nu
+// trec de acoperiș. Toate sunt o singură plasă (instanțe), iar mișcarea o face placa video:
+// procesorul pune locurile o dată (set) și trimite pe cadru doar timpul și locul camerei (update).
 
 const MAX = 240; // câte săgeți, cel mult
 const PERIOD = 2.6; // s: o urcare și o coborâre
@@ -86,6 +87,7 @@ export function createPointers() {
   mesh.frustumCulled = false; // se mișcă pe placa video: limitele de aici nu știu de asta
   mesh.userData.edges = false; // nici conturul (render/edges.js) nu știe unde e: fără contur
   const place = new THREE.Matrix4();
+  let floated = PERIOD; // cât au plutit de când au apărut (s); la PERIOD, stau
 
   return {
     mesh,
@@ -98,16 +100,24 @@ export function createPointers() {
       });
       mesh.instanceMatrix.needsUpdate = true;
       rooms.needsUpdate = true;
+      floated = 0;
+      uniforms.time.value = 0;
       mesh.count = spots.length;
       mesh.visible = spots.length > 0;
     },
     get count() {
       return mesh.count;
     },
-    /** La fiecare cadru: doar timpul și locul camerei; restul îl face placa video. */
+    /**
+     * La fiecare cadru: locul camerei și, cât plutesc, timpul (restul îl face placa video). Se
+     * opresc după o urcare și o coborâre, unde au pornit.
+     */
     update(dt, camera) {
-      uniforms.time.value += dt;
       uniforms.viewer.value.copy(camera.position);
+      if (!mesh.visible || floated >= PERIOD) return;
+      floated = Math.min(PERIOD, floated + dt);
+      uniforms.time.value = floated;
+      redraw(mesh);
     },
     dispose() {
       mesh.removeFromParent();

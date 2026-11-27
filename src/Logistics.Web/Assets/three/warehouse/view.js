@@ -28,6 +28,9 @@ import { QUALITY, deviceQuality } from "./render/quality.js";
 // (setStock) și ascultă ce se alege cu un clic (onSelect: o locație, un rând, din plăcuța lui de
 // sus, un echipament sau nimic). Locația aleasă e scoasă în evidență (select); rândul ales e adus
 // în față, cu celelalte rafturi aproape transparente (selectRack).
+// Se desenează doar ce s-a schimbat (viewport.js, onDemand): fiecare funcție de aici care schimbă
+// scena cere un cadru nou (viewport.invalidate), iar camera mișcată și piesele care se schimbă
+// singure (redraw.js) sunt prinse de buclă.
 // Implicit e un desen CAD; stratul „textures” (setLayers) îl face realist: fiecare piesă cu
 // suprafața ei (core/surfaces.js), reflexiile mediului în locul cerului și fără contururi. Fără
 // ceață: depozitul se vede întreg de oricât de departe.
@@ -106,6 +109,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
       return effects.passes;
     },
     powerPreference: "high-performance",
+    onDemand: true,
     measure,
     onResize() {
       if (layout) presets = cameraPresets(layout, viewport.camera);
@@ -131,7 +135,10 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   });
   const { scene, camera, controls, renderer } = viewport;
   // texturile trăiesc cât scena; trusa (refăcută la fiecare document) le atașează materialele ei
-  const surfaces = createSurfaces({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()), onChange: () => refreshGhosts() });
+  const surfaces = createSurfaces({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()), onChange: () => {
+    refreshGhosts();
+    viewport.invalidate(); // o textură s-a încărcat
+  } });
   const environment = createEnvironment(renderer);
   let kit = createKit(surfaces);
   rig = createCameraRig(viewport);
@@ -149,6 +156,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
 
   /** Stratul „Texturi”: suprafețele reale, reflexiile mediului, fără contururi. */
   function updateTextures() {
+    viewport.invalidate();
     const on = layers.textures;
     surfaces.setTextured(on);
     scene.environment = on ? environment.texture : null;
@@ -158,6 +166,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   }
 
   function atEyeLevel(on) {
+    viewport.invalidate();
     eyeLevel = on;
     if (!on) walkLabels.clear();
     // în plimbare rafturile sunt toate pline (ca în realitate); după ea, iar rândul ales în față
@@ -206,6 +215,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   }
 
   function goIndoors(on) {
+    viewport.invalidate();
     indoors = on;
     if (parts?.shell) parts.shell.visible = on;
     aimLights();
@@ -254,6 +264,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   let pointed = [];
 
   function placePointers() {
+    viewport.invalidate();
     if (layout) pointers.set(pointerSpots(layout, byCode, pointed));
   }
 
@@ -316,6 +327,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
 
   /** Construiește scena din document. Camera rămâne unde e, în afară de prima dată (sau cu fit). */
   function setLayout(document, { fit = !fitted } = {}) {
+    viewport.invalidate();
     if (walk.active) walk.stop(); // alt depozit: plimbarea începe din nou
     if (eyeLevel) atEyeLevel(false);
     layout = normalizeLayout(document);
@@ -391,6 +403,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   }
 
   function renderStock() {
+    viewport.invalidate();
     const occupied = [];
     for (const { code, color, fill = null } of stockState.occupied) {
       const slot = byCode.get(code);
@@ -408,6 +421,8 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
 
   /** Sub mouse: marfa locației, dacă are; altfel conturul ei. Locația aleasă e deja în evidență. */
   function hoverOn(slot) {
+    // mouse-ul peste aceeași locație nu schimbă nimic; cine schimbă marfa sau alegerea cere singur
+    if ((slot?.code ?? null) !== hovered) viewport.invalidate();
     hovered = slot?.code ?? null;
     const other = slot && slot.code !== selected;
     if (other && fills.has(slot.code)) {
@@ -443,6 +458,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
    * obiect (instanțe), cu culoarea fiecărui raft: un apel de desenare, oricâte rafturi ar fi.
    */
   function setHeat(values) {
+    viewport.invalidate();
     buildHeat();
     const racks = values ? layout.racks.filter((rack) => values.has(rack.id)) : [];
     if (racks.length === 0) return;
@@ -486,6 +502,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   }
 
   function setLayers(changes) {
+    viewport.invalidate();
     Object.assign(layers, changes);
     if (!parts) return;
     parts.structure.visible = layers.structure;
@@ -498,6 +515,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   }
 
   function select(code, { focus = false } = {}) {
+    viewport.invalidate();
     const slot = code ? byCode.get(code) : null;
     selected = slot ? code : null;
     if (!slot) {
@@ -530,6 +548,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
    * (null). Opțiunile sunt ale camionului (gantry: podul rulant). Întoarce camionul, pentru uși și roți.
    */
   function showTruck(dockId, options = {}) {
+    viewport.invalidate();
     const place = parts?.docks.get(dockId);
     if (!place) return null;
     if (place.truck) {
@@ -629,6 +648,10 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
     /** Contorul de cadre, cu measure (viewport.js): ultima secundă, sau null. */
     get stats() {
       return viewport.stats;
+    },
+    /** S-a desenat ultimul cadru? (false în repaus: nimic nu s-a schimbat) */
+    get drawing() {
+      return viewport.drawing;
     },
     setLayout,
     setStock,

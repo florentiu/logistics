@@ -1,16 +1,18 @@
 import * as THREE from "three";
 import { loadPieces } from "../../../warehouse/layout.js";
 import { filled } from "./stock.js";
+import { redraw } from "../../redraw.js";
 
 // Marfa unei locații scoasă în evidență: un strat colorat, puțin mai mare decât cutiile (cu paleții
 // lor), și (dacă se cere) conturul lor. La hover, un albastru deschis, cu contur; la locația aleasă,
-// doar un albastru care pulsează. Pe o locație goală nu e marfă: acolo rămâne conturul locației
-// (view.js).
+// doar un albastru care pulsează de PULSES ori când e aleasă, apoi stă (scena nu se mai desenează
+// pentru el). Pe o locație goală nu e marfă: acolo rămâne conturul locației (view.js).
 
 const unit = new THREE.BoxGeometry(1, 1, 1);
 const unitEdges = new THREE.EdgesGeometry(unit, 15);
 const PAD = 0.05; // m peste cutie, pe fiecare latură
 const PULSE = 1.6; // s
+const PULSES = 2; // de câte ori pulsează o locație aleasă, până stă
 const _matrix = new THREE.Matrix4();
 const _place = new THREE.Matrix4();
 const _piece = new THREE.Matrix4();
@@ -64,6 +66,9 @@ export function createGoodsHighlight({ color, opacity = 0.3, pulse = 0, edges = 
   let shell = null;
   let lines = null;
   let time = 0;
+  // cât de acoperitor e stratul la momentul dat al pulsului (fără puls: cât a fost cerut)
+  const glowAt = (t) => opacity + pulse * (0.5 + 0.5 * Math.sin((t / PULSE) * Math.PI * 2));
+  shellMaterial.opacity = glowAt(0);
   let shown = null; // codul locației și ocuparea, ca să nu se refacă la fiecare mișcare a mouse-ului
 
   function clear() {
@@ -80,6 +85,10 @@ export function createGoodsHighlight({ color, opacity = 0.3, pulse = 0, edges = 
     /** Marfa locației (cu ocuparea ei: 1 = plină; null: plină). */
     show(slot, fill = null) {
       const key = `${slot.code}:${fill}`;
+      if (!group.visible || shown !== key) {
+        time = 0; // aleasă acum: pulsează de la început
+        shellMaterial.opacity = glowAt(0);
+      }
       group.visible = true;
       if (shown === key) return;
       shown = key;
@@ -118,11 +127,12 @@ export function createGoodsHighlight({ color, opacity = 0.3, pulse = 0, edges = 
     get visible() {
       return group.visible;
     },
-    /** Pulsul (la fiecare cadru). */
+    /** Pulsul (la fiecare cadru), cât ține; se oprește unde a pornit. */
     update(dt) {
-      if (!pulse || !group.visible) return;
-      time += dt;
-      shellMaterial.opacity = opacity + pulse * (0.5 + 0.5 * Math.sin((time / PULSE) * Math.PI * 2));
+      if (!pulse || !group.visible || time >= PULSES * PULSE) return;
+      time = Math.min(PULSES * PULSE, time + dt);
+      shellMaterial.opacity = glowAt(time);
+      redraw(group);
     },
     dispose() {
       clear();

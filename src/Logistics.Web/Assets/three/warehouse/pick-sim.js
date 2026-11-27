@@ -4,6 +4,7 @@ import { sceneText } from "./core/text.js";
 import { createAgv } from "./equipment/agv.js";
 import { COLORS } from "./core/palette.js";
 import { buildTimeline, poseAt } from "../../warehouse/route.js";
+import { redraw } from "../redraw.js";
 
 // Simularea culegerii în scena depozitului (view.js): traseul pe podea (o bandă cu săgeți în sensul
 // mersului), opririle numerotate, locația de la oprirea de acum încadrată și stivuitorul care
@@ -171,6 +172,7 @@ export function createPickSimulation(view, { onChange } = {}) {
     forklift.setFork(pose.fork);
     cargo.visible = pose.loaded;
     mark(pose.stop);
+    redraw(group);
     onChange?.({ time, duration: timeline.duration, playing, pose });
   }
 
@@ -185,6 +187,7 @@ export function createPickSimulation(view, { onChange } = {}) {
     if (!drawn) return;
     release(drawn);
     drawn = null;
+    redraw(group);
   }
 
   /** Traseul unui plan (planRoute): desenat, cu stivuitorul la plecare. */

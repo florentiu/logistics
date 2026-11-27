@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { bake } from "../core/kit.js";
 import { COLORS } from "../core/palette.js";
+import { redraw } from "../../redraw.js";
 import { createCab } from "./cab.js";
 
 // Un camion cu semiremorcă (generic), tras cu spatele la rampă. În sistemul lui: spatele la x = 0,
@@ -137,14 +138,17 @@ export function createTruck(kit, { gantry = false, gripper = { x: 0.96, z: 0.78 
     setDoors(open) {
       doors.left.rotation.y = -open * DOOR_OPEN;
       doors.right.rotation.y = open * DOOR_OPEN;
+      redraw(group);
     },
     setCutaway(on) {
       cutaway.visible = on;
       solid.visible = !on;
+      redraw(group);
     },
     /** Rotește roțile cât a mers camionul (m). */
     roll(dx) {
       for (const wheel of wheels) wheel.rotation.z -= dx / WHEEL_R;
+      redraw(group);
     },
     /**
      * Podul rulant: x și z ale prinderii (m, în sistemul camionului), extend 0…1 cât coboară brațul.
@@ -159,6 +163,7 @@ export function createTruck(kit, { gantry = false, gripper = { x: 0.96, z: 0.78 
       crane.mast.scale.y = Math.max(0.15, drop);
       crane.mast.position.y = -drop / 2;
       crane.carry.position.y = -(0.08 + held);
+      redraw(group);
     },
     get carry() {
       return crane?.carry ?? null;

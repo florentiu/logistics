@@ -27,8 +27,9 @@ test("contorul de cadre: pe câte o secundă, cadrele pe secundă, cât durează
   assert.notEqual(stats.summary, first);
   assert.deepEqual(stats.summary, { fps: 10, frameMs: 100, cpuMs: 2, calls: 8, triangles: 900 });
 
-  // după o pauză (desenul oprit), pauza nu intră în socoteală
+  // după o pauză (desenul oprit), cifrele vechi dispar, iar pauza nu intră în socoteală
   stats.reset();
+  assert.equal(stats.summary, null);
   stats.record(60_000, 1, { calls: 8, triangles: 900 });
   frames(stats, { from: 60_000, step: 50, count: 20, cpu: 1, drawn: { calls: 8, triangles: 900 } });
   assert.equal(stats.summary.fps, 20);

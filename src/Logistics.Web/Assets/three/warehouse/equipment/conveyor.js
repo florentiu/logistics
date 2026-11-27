@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { SOFT_EDGES, bake } from "../core/kit.js";
 import { floorLabel, signBox } from "../core/text.js";
 import { COLORS } from "../core/palette.js";
+import { redraw } from "../../redraw.js";
 
 // O bandă transportoare: cadrul, banda cu lamele care se mișcă, rolele, ghidajele galbene și
 // picioarele; portalurile cu senzori (girofar verde / galben), scannerul RFID cu perdeaua laser și,
@@ -149,10 +150,13 @@ export function createConveyor(kit, {
           if (slat.position.x > 0.78) slat.position.x -= 1.56;
         }
       }
+      redraw(group);
     },
     /** Girofarul unui portal: true = verde (liber), false = galben (așteaptă). */
     setSensor(index, free) {
-      if (lights[index]) setLight(lights[index], free ? COLORS.green : COLORS.amber);
+      if (!lights[index]) return;
+      setLight(lights[index], free ? COLORS.green : COLORS.amber);
+      redraw(group);
     },
     /** Perdeaua RFID: aprinsă (roșu) la o citire, apoi înapoi albastră. */
     setScanning(on) {
@@ -160,10 +164,13 @@ export function createConveyor(kit, {
       scanner.laser.color.setHex(on ? 0xef4444 : 0x0ea5e9);
       scanner.laser.opacity = on ? 0.55 : 0.12;
       setLight(scanner.beacon, on ? 0xef4444 : COLORS.cyan);
+      redraw(group);
     },
     /** Podul telescopic: 0 = retras, 1 = întins în camion. */
     setBridge(progress) {
-      if (telescope) telescope.position.x = length - 0.65 + progress * 1.5;
+      if (!telescope) return;
+      telescope.position.x = length - 0.65 + progress * 1.5;
+      redraw(group);
     },
   };
   api.setBridge(1);

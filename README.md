@@ -611,14 +611,14 @@ pentru Comenzi).
   - **3D** (`?view=3d`, butonul „3D” de lângă căutare): depozitul desenat după configurația
     publicată (fără ea, cea de pornire), cu stocul pe locații (dunga în culoarea clasei mărfii) și
     locațiile blocate în roșu. Căutarea lasă pline doar locațiile găsite și pune deasupra fiecărei
-    coloane de raft cu ce s-a găsit o **săgeată roșie** care plutește (urcă și coboară încet, cu
-    umbra ei pe raft; de departe e mai mare, dar nu trece de acoperiș; mișcarea o face placa video,
-    `pointers.js`); cu o
+    coloane de raft cu ce s-a găsit o **săgeată roșie** care, când apare, urcă și coboară o dată,
+    încet, cu umbra ei pe raft, apoi stă (de departe e mai mare, dar nu trece de acoperiș; mișcarea
+    o face placa video, `pointers.js`); cu o
     singură locație găsită, camera merge la ea. Unghiuri (ansamblu, plan, rafturi, rampe) și straturi (hala, etichetele, ocuparea
     pe rânduri, activitatea: culegerile din ultimele 30 de zile pe rânduri, cu cele mai folosite
     rânduri în panou). Sub mouse, o locație goală își arată conturul (unde ar sta marfa), iar una
     cu marfă își colorează marfa (cutiile cu paleții lor) în albastru deschis; locația aleasă are
-    marfa într-un albastru care pulsează, fără linii în jur (goală, doar conturul ei;
+    marfa într-un albastru care pulsează de două ori, apoi stă, fără linii în jur (goală, doar conturul ei;
     `highlight.js`). Un clic pe o locație o alege doar pe ea: alături, unde e, clasa rândului, ce e
     în ea și blocarea sau deblocarea, din aceeași fereastră ca harta. Un clic pe plăcuța de sus a
     unui rând alege tot rândul: e adus în față, cu celelalte rafturi și marfa lor aproape
@@ -639,12 +639,24 @@ pentru Comenzi).
     golurilor pentru furci ar intra câțiva centimetri, iar acolo umbra e plină. Blocul doar face
     umbră, nu se desenează (stratul `SHADOW_ONLY` din `core/kit.js`, pe care îl vede doar camera
     umbrei soarelui).
+  - **Se desenează doar ce se schimbă** (`Assets/three/viewport.js`, cu `onDemand`): cât nu se
+    mișcă nimic, scena nu se desenează deloc, iar pe ecran rămâne ultimul cadru (placa video stă:
+    mai puțină baterie și căldură, iar restul paginii răspunde mai repede). Un cadru se desenează
+    când s-a mișcat camera sau s-a schimbat mărimea desenului (`three/camera-watch.js`), când scena
+    a făcut o schimbare (o locație aleasă, mouse-ul pe altă locație, căutarea, un strat, stocul,
+    configurația) și când o piesă s-a schimbat singură și și-a anunțat scena (`three/redraw.js`):
+    o textură încărcată, literele unei plăcuțe gata, săgețile și pulsul cât se mișcă, simularea
+    culegerii cât merge, echipamentele (camionul, banda, stivuitorul) mișcate de pagină. O piesă
+    nouă care se schimbă singură trebuie să-și anunțe scena la fel (`redraw(piesă)`).
   - **Cât de repede se desenează** (`?perf=1` în adresa paginii, și pe pagina de probă a scenei;
     `Assets/app/perf-panel.js`): în colțul desenului, o dată pe secundă, cadrele pe secundă, cât
     durează un cadru și cât din el lucrează procesorul, triunghiurile și apelurile de desenare ale
     unui cadru (cu umbrele și contururile) și câți pixeli se desenează, la ce calitate. Cu procesorul
-    puțin ocupat și totuși cadre puține, placa video nu ține pasul. Măsurarea o face bucla de desen
-    (`Assets/three/viewport.js`, cu `measure`; ferestrele de câte o secundă: `three/frame-stats.js`).
+    puțin ocupat și totuși cadre puține, placa video nu ține pasul. În repaus scrie că nu se
+    desenează nimic; cadrele pe secundă se măsoară cât se desenează încontinuu (camera rotită câteva
+    secunde). Măsurarea o face bucla de desen (`Assets/three/viewport.js`, cu `measure`; ferestrele
+    de câte o secundă: `three/frame-stats.js`). Pe pagina de probă, `?still=1` oprește banda, ca
+    scena să intre în repaus.
   - **Zborul peste depozit, din tastatură** (`Assets/three/warehouse/navigation/fly.js`, doar în Locații 3D;
     în editor săgețile mută rafturile): W/S sau săgețile sus/jos merg înainte și înapoi (încotro
     privește camera), A/D sau săgețile stânga/dreapta în lături, Q/E rotesc, R/F (sau + și −)

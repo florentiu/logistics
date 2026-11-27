@@ -43,13 +43,17 @@ truck?.setDoors(1);
 truck?.setCutaway(true);
 truck?.setGantry({ x: 0.78, z: 0, extend: 0 });
 
+// banda merge și scannerul citește (scena se desenează încontinuu); cu ?still=1 stau, iar scena
+// intră în repaus ca în Locații 3D (se desenează doar ce se schimbă)
 const conveyor = view.equipment("conveyor-1");
 let clock = 0;
-view.onTick((dt) => {
-  conveyor?.advance(dt * 2.75 * 1.4, { bridgeMoving: true });
-  clock += dt;
-  conveyor?.setScanning(clock % 2 < 0.28);
-});
+if (params.get("still") !== "1") {
+  view.onTick((dt) => {
+    conveyor?.advance(dt * 2.75 * 1.4, { bridgeMoving: true });
+    clock += dt;
+    conveyor?.setScanning(clock % 2 < 0.28);
+  });
+}
 view.equipment("charger-1")?.setCharging(true);
 
 document.querySelector(".bar").addEventListener("click", (event) => {

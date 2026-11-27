@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { SOFT_EDGES, bake } from "../core/kit.js";
 import { COLORS } from "../core/palette.js";
+import { redraw } from "../../redraw.js";
 
 // Un AGV cu furci (stivuitor autonom): șasiul, contragreutatea, lidarul cu girofarul, LED-ul de
 // baterie, catargul telescopic și căruciorul cu furci. În sistemul lui, furcile sunt spre +x.
@@ -75,12 +76,15 @@ export function createAgv(kit, { code = "", load = { y: 0.82 } } = {}) {
     setFork(y) {
       carriage.position.y = y;
       inner.position.y = Math.max(0, y - 1.95);
+      redraw(group);
     },
     setBattery(percent) {
       setColor(battery, percent <= 22 ? COLORS.red : percent <= 45 ? COLORS.amber : COLORS.green);
+      redraw(group);
     },
     setBeacon(hex) {
       setColor(beacon, hex);
+      redraw(group);
     },
   };
 }
@@ -113,6 +117,7 @@ export function createCharger(kit) {
       const hex = on ? COLORS.amber : COLORS.green;
       led.color.setHex(hex);
       led.emissive.setHex(hex);
+      redraw(group);
     },
   };
 }

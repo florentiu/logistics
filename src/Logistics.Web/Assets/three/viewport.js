@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { token } from "../app/format.js";
 import { createFrameStats } from "./frame-stats.js";
+import { createCameraWatch } from "./camera-watch.js";
+import { REDRAW } from "./redraw.js";
 
 // Baza pentru orice scenă 3D: renderer, cameră, controale cu mouse-ul,
 // redimensionare după container și bucla de randare. dispose() le oprește pe toate
@@ -16,6 +18,12 @@ import { createFrameStats } from "./frame-stats.js";
 // în HDR, efectele lucrează pe ea, iar tone mapping-ul și culorile pentru ecran le pune
 // renderer-ul la sfârșit, pe toată imaginea. measure: contorul de cadre (frame-stats.js), citit
 // din stats; apelurile și triunghiurile se numără pe tot cadrul, cu toate trecerile lui.
+//
+// onDemand: se desenează doar ce s-a schimbat. Bucla rămâne pornită (mouse-ul, tastele, inerția
+// camerei), dar un cadru se desenează doar dacă s-a mișcat camera sau s-a schimbat mărimea
+// desenului (camera-watch.js), dacă s-a cerut (invalidate(), după o schimbare făcută de scenă) sau
+// dacă o piesă s-a schimbat singură și și-a anunțat scena (redraw.js). Altfel placa video stă, iar
+// pe ecran rămâne ultimul cadru.
 export function createViewport(container, {
   background = token("surface", "#ffffff"),
   fov = 40,
@@ -26,6 +34,7 @@ export function createViewport(container, {
   effects = null,
   powerPreference = "default",
   measure = false,
+  onDemand = false,
   onResize,
   onUpdate,
   onFrame,
@@ -68,6 +77,15 @@ export function createViewport(container, {
 
   let last = null;
   let rendering = false;
+  const watch = onDemand ? createCameraWatch(camera, renderer.domElement) : null;
+  let asked = true; // primul cadru se desenează
+  let drawing = false; // s-a desenat ultimul cadru al buclei?
+  const invalidate = () => {
+    asked = true;
+  };
+  scene.addEventListener(REDRAW, invalidate);
+  // contextul WebGL pierdut și refăcut (de browser): desenul e gol
+  renderer.domElement.addEventListener("webglcontextrestored", invalidate);
   const stats = measure ? createFrameStats() : null;
   // cu contorul, numărătoarea desenului o golește bucla, o dată pe cadru (altfel o golește fiecare
   // desen al cadrului: umbrele, scena, contururile)
@@ -80,7 +98,14 @@ export function createViewport(container, {
     last = time;
     onUpdate?.(dt);
     if (controls.enabled) controls.update(); // oprite: camera o mută altcineva (plimbarea)
+    drawing = !watch || asked || watch.changed();
+    if (!drawing) {
+      stats?.reset(); // în repaus: cadrele pe secundă se măsoară doar cât se desenează încontinuu
+      return;
+    }
+    asked = false;
     renderer.render(scene, camera);
+    watch?.drawn();
     onFrame?.();
     stats?.record(time, performance.now() - began, renderer.info.render);
   }
@@ -89,6 +114,7 @@ export function createViewport(container, {
     if (rendering === active) return;
     rendering = active;
     last = null;
+    asked = true;
     stats?.reset();
     if (active) resize();
     renderer.setAnimationLoop(active ? frame : null);
@@ -98,6 +124,8 @@ export function createViewport(container, {
 
   function dispose() {
     setRendering(false);
+    scene.removeEventListener(REDRAW, invalidate);
+    renderer.domElement.removeEventListener("webglcontextrestored", invalidate);
     observer.disconnect();
     controls.dispose();
     scene.traverse((object) => {
@@ -120,6 +148,12 @@ export function createViewport(container, {
     controls,
     setRendering,
     dispose,
+    /** Cu onDemand: scena s-a schimbat, cadrul următor se desenează. */
+    invalidate,
+    /** S-a desenat ultimul cadru al buclei? (cu onDemand, false în repaus) */
+    get drawing() {
+      return drawing;
+    },
     /** Ultima secundă de cadre (frame-stats.js), cu measure; altfel sau până la prima, null. */
     get stats() {
       return stats?.summary ?? null;

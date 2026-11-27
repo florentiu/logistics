@@ -34,11 +34,15 @@ export function createFrameStats() {
       frames = 0;
       busy = 0;
     },
-    /** Desenul s-a oprit (pagina ascunsă, altă vedere): fereastra următoare începe de la zero. */
+    /**
+     * Desenul s-a oprit (pagina ascunsă, scena în repaus): cifrele de dinainte nu mai spun ce se
+     * întâmplă acum, iar fereastra următoare începe de la zero.
+     */
     reset() {
       start = null;
       frames = 0;
       busy = 0;
+      summary = null;
     },
     /** Ultima fereastră încheiată, { fps, frameMs, cpuMs, calls, triangles }; null până la prima. */
     get summary() {
