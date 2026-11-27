@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { getApiHistory } from '../api/generated.ts'
-import { goToLogin } from '../auth.ts'
+import { goToLogin } from '../session.ts'
 import { HistoryPage } from '../history/history-page.tsx'
 
 /** Filtrele din adresă: ziua (yyyy-MM-dd; fără ea, azi), referința, tipul acțiunii și pagina. */

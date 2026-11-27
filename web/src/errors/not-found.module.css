@@ -1,7 +1,7 @@
 /* Un card pe mijlocul paginii, cu dunga accentului sus (ca pagina de eroare de acum). */
 
 .page {
-  min-height: 100vh;
+  flex: 1;
   display: grid;
   place-items: center;
   padding: var(--app-space-3);

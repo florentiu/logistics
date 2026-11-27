@@ -1,11 +1,10 @@
-import { Outlet, createRootRouteWithContext } from '@tanstack/react-router'
-import type { Me } from '../auth.ts'
+import { createRootRouteWithContext } from '@tanstack/react-router'
 import { NotFound } from '../errors/not-found.tsx'
+import type { Session } from '../session.ts'
+import { Shell } from '../shell/shell.tsx'
 
-/** Ce au toate paginile: omul din cont (main.tsx îl dă routerului). */
-export type RouterContext = { me: Me }
-
-export const Route = createRootRouteWithContext<RouterContext>()({
-  component: Outlet,
+// Toate paginile au sesiunea (main.tsx o dă routerului) și fereastra aplicației.
+export const Route = createRootRouteWithContext<Session>()({
+  component: Shell,
   notFoundComponent: NotFound,
 })

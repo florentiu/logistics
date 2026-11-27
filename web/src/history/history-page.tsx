@@ -44,7 +44,7 @@ export function HistoryPage() {
   }
 
   return (
-    <main className={styles.page}>
+    <div>
       <title>Istoric · Logistics</title>
       <section className={styles.panel} aria-label="Jurnalul operațiunilor">
         <form key={JSON.stringify(search)} className={styles.filters} onSubmit={filter} aria-label="Filtre pentru istoric">
@@ -140,6 +140,6 @@ export function HistoryPage() {
           )}
         </footer>
       </section>
-    </main>
+    </div>
   )
 }

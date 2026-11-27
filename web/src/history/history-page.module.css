@@ -1,10 +1,6 @@
 /* Lista Istoric, ca listele aplicației: panoul, filtrele deasupra tabelului, tabelul cu capul fix și
    rândurile alternate, sub el sumarul și paginile. */
 
-.page {
-  padding: var(--app-space-3);
-}
-
 .panel {
   background: var(--app-surface);
   border: 1px solid var(--app-line);

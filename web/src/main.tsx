@@ -8,11 +8,11 @@ import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/500.css'
 import './index.css'
 import './i18n.ts'
-import { currentUser, goToLogin } from './auth.ts'
+import { goToLogin, startSession } from './session.ts'
 import { routeTree } from './routeTree.gen.ts'
 
-// omul din cont îl dă RouterProvider, mai jos
-const router = createRouter({ routeTree, context: { me: undefined! } })
+// sesiunea o dă RouterProvider, mai jos
+const router = createRouter({ routeTree, context: undefined! })
 
 declare module '@tanstack/react-router' {
   interface Register {
@@ -20,12 +20,12 @@ declare module '@tanstack/react-router' {
   }
 }
 
-// Aplicația pornește doar cu cineva în cont; omul din cont ajunge la toate paginile prin router.
-const me = await currentUser()
-if (me) {
+// Aplicația pornește doar cu cineva în cont; sesiunea ajunge la toate paginile prin router.
+const session = await startSession()
+if (session) {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <RouterProvider router={router} context={{ me }} />
+      <RouterProvider router={router} context={session} />
     </StrictMode>,
   )
 } else {

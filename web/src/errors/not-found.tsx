@@ -5,7 +5,7 @@ import styles from './not-found.module.css'
 export function NotFound() {
   const { t } = useTranslation()
   return (
-    <main className={styles.page}>
+    <div className={styles.page}>
       <title>{`${t('notFound.title')} · Logistics`}</title>
       <section className={styles.card} aria-labelledby="not-found-title">
         <div className={styles.code}>{t('notFound.code')}</div>
@@ -17,6 +17,6 @@ export function NotFound() {
           {t('notFound.home')}
         </a>
       </section>
-    </main>
+    </div>
   )
 }

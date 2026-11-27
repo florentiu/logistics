@@ -7,5 +7,5 @@ export const Route = createFileRoute('/')({
 
 function Home() {
   const { me } = Route.useRouteContext()
-  return <main>{me.name}</main>
+  return <div>{me.name}</div>
 }

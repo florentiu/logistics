@@ -1183,6 +1183,35 @@
                 }
             }
         },
+        "/api/app": {
+            "get": {
+                "tags": [
+                    "AppApi"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AppResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/settings": {
             "get": {
                 "tags": [
@@ -2305,6 +2334,35 @@
                 }
             }
         },
+        "/api/antiforgery": {
+            "get": {
+                "tags": [
+                    "AntiforgeryApi"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AntiforgeryResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/me": {
             "get": {
                 "tags": [
@@ -2351,6 +2409,42 @@
                     }
                 },
                 "description": "Codul containerului de urmărit, cum l-a scris omul."
+            },
+            "AntiforgeryResponse": {
+                "required": [
+                    "token",
+                    "headerName",
+                    "formFieldName"
+                ],
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    },
+                    "headerName": {
+                        "type": "string"
+                    },
+                    "formFieldName": {
+                        "type": "string"
+                    }
+                },
+                "description": "Tokenul cererii și unde se pune: antetul sau câmpul de formular."
+            },
+            "AppResponse": {
+                "required": [
+                    "company",
+                    "version"
+                ],
+                "type": "object",
+                "properties": {
+                    "company": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "string"
+                    }
+                },
+                "description": "Instalarea: numele firmei (gol până se completează în Setări) și versiunea."
             },
             "AwbRequest": {
                 "required": [
@@ -4110,6 +4204,9 @@
             "name": "ShipmentsApi"
         },
         {
+            "name": "AppApi"
+        },
+        {
             "name": "Settings"
         },
         {
@@ -4147,6 +4244,9 @@
         },
         {
             "name": "Attention"
+        },
+        {
+            "name": "AntiforgeryApi"
         },
         {
             "name": "MeApi"

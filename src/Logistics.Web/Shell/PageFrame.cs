@@ -44,6 +44,10 @@ public sealed class PageFrames(SettingsStore settings, IConfiguration configurat
 
     public const string DefaultVersion = "0.1";
 
+    /// <summary>Versiunea instalării (<see cref="VersionSetting"/>; fără ea, <see cref="DefaultVersion"/>).</summary>
+    public static string VersionOf(IConfiguration configuration) =>
+        configuration[VersionSetting] is { Length: > 0 } version ? version : DefaultVersion;
+
     /// <summary>Furnizorii din bara de status: starea zilei din plan.</summary>
     private static readonly string[] StatusProviders = ["planning"];
 
@@ -56,6 +60,6 @@ public sealed class PageFrames(SettingsStore settings, IConfiguration configurat
             StatusProviders,
             context.Request.Path.Value?.Trim('/') ?? "",
             title,
-            configuration[VersionSetting] is { Length: > 0 } version ? version : DefaultVersion);
+            VersionOf(configuration));
     }
 }
