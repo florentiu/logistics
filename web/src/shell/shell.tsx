@@ -51,21 +51,21 @@ export function Shell() {
   const { me, app, antiforgery } = root.useRouteContext()
   const pathname = useLocation({ select: (location) => location.pathname })
   const here = pageAt(pathname)
-  const switcher = useRef<HTMLDivElement>(null)
+  const switcher = useRef<HTMLElement>(null)
   // căutarea e deschisă pe adresa pe care a fost deschisă: pe altă pagină (și înapoi/înainte), nu mai e
   const [searchedAt, setSearchedAt] = useState<string | null>(null)
   const searching = searchedAt === pathname
   const search = useCallback(() => {
     hide(switcher.current)
-    setSearchedAt(window.location.pathname)
-  }, [])
+    setSearchedAt(pathname)
+  }, [pathname])
   useShortcuts(search)
 
   // pe altă pagină, panoul se închide (și când se ajunge acolo din tastatură)
   useEffect(() => hide(switcher.current), [pathname])
 
   // un clic pe o pagină din panou îl închide, și pe pagina de acum
-  const leaveSwitcher = (event: MouseEvent<HTMLDivElement>) => {
+  const leaveSwitcher = (event: MouseEvent<HTMLElement>) => {
     if (event.target instanceof Element && event.target.closest('a')) hide(switcher.current)
   }
 
@@ -75,7 +75,7 @@ export function Shell() {
         <button type="button" popoverTarget="switcher" className={styles.iconButton} aria-label="Toate paginile" title="Toate paginile">
           <IconApps size={18} aria-hidden="true" />
         </button>
-        <div id="switcher" popover="auto" ref={switcher} className={styles.switcher} onClick={leaveSwitcher}>
+        <nav id="switcher" popover="auto" ref={switcher} className={styles.switcher} aria-label="Toate paginile" onClick={leaveSwitcher}>
           <section className={styles.group}>
             <h2>Acasă</h2>
             <p>Ce e de urmărit azi</p>
@@ -90,7 +90,7 @@ export function Shell() {
               ))}
             </section>
           ))}
-        </div>
+        </nav>
 
         {app.company && (
           <a href="/" className={styles.brand} aria-label={`Panou principal · ${app.company}`}>
