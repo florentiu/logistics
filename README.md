@@ -228,9 +228,9 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   Din aceleași valori se compilează Bootstrap și stylesheet-ul `theme.scss`, încărcat de
   aplicație și de pagina de print. Bootstrap și harta folosesc variabilele `--app-*` prin
   `Assets/styles/_skin.scss`, iar JavaScript și scena 3D le citesc cu `token()`.
-- Formularul comun de dialog este `Views/Shared/_ActionModal.cshtml`. Paginile Sosiri,
-  Depozit și Expedieri îi completează titlul, câmpurile și acțiunea de salvare.
-- Stoc, Produse, Sosiri, Neconformități, Containere, Depozitare, Expedieri,
+- Formularul comun de dialog este `Views/Shared/_ActionModal.cshtml`. Paginile Sosiri și
+  Depozit îi completează titlul, câmpurile și acțiunea de salvare.
+- Stoc, Produse, Sosiri, Neconformități, Containere, Depozitare,
   Simulări încărcare folosesc panoul din `Assets/styles/_list.scss`. Filtrele sunt
   deasupra tabelului, iar sumarul și paginarea stau în `Views/Shared/_ListFooter.cshtml`.
 - **Paginarea** (`Shell/Pager.cs`): listele au câte 50 de rânduri pe pagină
@@ -269,13 +269,16 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
 ## Expedieri
 
 La confirmarea planului, fiecare comandă trimisă printr-un transportator devine o expediere
-„De expediat”. Pagina **Expedieri** (`/shipments`) are în stânga meniul de stări, cu numărul de
-expedieri pentru fiecare: De expediat, AWB generat, Predate, În tranzit, În livrare, Probleme,
-Livrate, Returnate, Anulate.
+„De expediat”. Pagina **Expedieri** (`/shipments`, în aplicația React: `web/src/shipping/`, cu lista din
+`GET /api/shipments`) are în stânga meniul de stări, cu numărul de expedieri pentru fiecare: De expediat,
+AWB generat, Predate, În tranzit, În livrare, Probleme, Livrate, Returnate, Anulate. Lista se caută după
+comandă, client sau AWB și se filtrează după transportator. Pentru fiecare expediere, serverul spune ce
+se poate face acum (AWB-ul, eticheta, lămurirea unei cereri, stările în care poate trece), iar pașii trec
+prin `/api/shipments/{id}/…`.
 
 - **AWB:** la transportatorii fără integrare se scrie de mână (butonul „AWB”); la cei cu
-  integrare îl generează transportatorul („Generează AWB”), cu eticheta PDF și linkul de
-  urmărire.
+  integrare îl generează transportatorul („Generează AWB”), cu eticheta PDF
+  (`/api/shipments/{id}/label`) și linkul de urmărire.
 - **Stările** trec doar pe drumurile permise (`Logistics.Domain.Shipping.ShipmentStatus.Next`): fără AWB nu
   pleacă nimic, iar după predare AWB-ul nu se mai anulează. O trecere nepermisă e refuzată cu
   un mesaj clar.
@@ -1097,13 +1100,17 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
 - **Contractul:** ASP.NET descrie API-ul în `src/Logistics.Web/openapi.json` (verificat de
   `OpenApiTest`). Din el, orval face `web/src/api/generated.ts`: tipurile, câte o funcție pe adresă și,
   pentru React Query, cheile, opțiunile și hook-urile.
-- **Cererile** trec toate prin `web/src/api/http.ts`: un răspuns bun e JSON-ul lui, o eroare devine
-  `ApiError`, iar fără cont (401) browserul merge la login.
+- **Cererile** trec toate prin `web/src/api/http.ts`: una care schimbă ceva poartă tokenul antiforgery
+  al sesiunii; un răspuns bun e JSON-ul lui, o eroare devine `ApiError` cu mesajul serverului, iar fără
+  cont (401) browserul merge la login.
 - **Datele de pe server** stau în React Query. Ruta unei pagini le încarcă înainte de a o arăta
   (`ensureQueryData` în `loader`), iar pagina le citește cu hook-ul ei. „De rezolvat” și bara de status
   se citesc din nou singure (`refetchInterval`), cât fereastra e vizibilă.
   O cerere la care serverul a răspuns cu o eroare nu se repetă; una fără răspuns se mai încearcă de trei ori.
-- **Tabelele listelor** (Istoric, Mișcări, Comenzi): pagina își definește coloanele (TanStack Table), iar
+- **Pașii** (un AWB, o stare nouă …) pleacă dintr-o fereastră (`web/src/ui/action-dialog.tsx`), care arată
+  refuzul serverului în ea; rezultatul apare ca mesaj scurt, jos (`web/src/ui/toast.ts`). După orice pas,
+  datele de pe ecran se citesc din nou.
+- **Tabelele listelor** (Istoric, Mișcări, Comenzi, Expedieri): pagina își definește coloanele (TanStack Table), iar
   `web/src/ui/data-table.tsx` face din ele tabelul. Paginile și filtrele rămân pe server.
 
 ### Ce e încă provizoriu

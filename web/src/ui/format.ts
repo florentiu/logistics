@@ -24,6 +24,12 @@ export const timeOf = (moment: string, seconds = false) =>
     hourCycle: 'h23',
   }).format(new Date(moment))
 
+/** Ziua și ora unui moment, pe ora României: „18.11 17:00”, sau cu anul, „18.11.2026 17:00”. */
+export function dayTimeOf(moment: string, year = false) {
+  const day = new Intl.DateTimeFormat('ro-RO', { timeZone: 'Europe/Bucharest', day: '2-digit', month: '2-digit', ...(year ? { year: 'numeric' } : {}) })
+  return `${day.format(new Date(moment))} ${timeOf(moment)}`
+}
+
 /** Rândurile paginii din tot ce s-a găsit: „51–55 · ”, doar când sunt mai multe pagini. */
 export function rangeOf(page: number, perPage: number, found: number) {
   if (found <= perPage) return ''

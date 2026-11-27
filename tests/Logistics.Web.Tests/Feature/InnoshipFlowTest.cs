@@ -45,20 +45,19 @@ public sealed class InnoshipFlowTest(TestDatabase database) : IAsyncLifetime
     public async Task AwbLabelAndStatusesComeFromInnoship()
     {
         var id = await ConfirmedCurierShipmentAsync();
-        var ready = await ShipmentsPageAsync();
-        Assert.Contains("data-action=\"track\"", ready, StringComparison.Ordinal); // e un transportator cu integrare
-        Assert.Contains($"<tr data-shipment=\"{id}\"", ready, StringComparison.Ordinal);
-        Assert.Contains("data-action=\"generate\" title=\"Generează AWB-ul prin integrarea transportatorului\">Generează AWB</button>", ready, StringComparison.Ordinal);
+        var ready = await ShipmentsAsync();
+        Assert.True(ready["tracking"]!.GetValue<bool>()); // e un transportator cu integrare
+        Assert.Equal("generate", Row(ready, id)["action"]!.GetValue<string>());
 
         var generated = (await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/generate")).Body!["shipment"]!;
         Assert.Equal(("987654321", "https://track.test/987654321"), (generated["awb"]!.GetValue<string>(), generated["trackingUrl"]!.GetValue<string>()));
-        var page = await ShipmentsPageAsync();
-        Assert.Contains("<a href=\"https://track.test/987654321\" target=\"_blank\" rel=\"noopener\" title=\"Urmărește la transportator\">987654321</a>", page, StringComparison.Ordinal);
-        Assert.Contains($"<a class=\"btn btn-sm btn-outline-secondary\" href=\"/shipments/{id}/label\" target=\"_blank\" title=\"Eticheta PDF de lipit pe colet\">Etichetă</a>", page, StringComparison.Ordinal);
+        var booked = Row(await ShipmentsAsync(), id);
+        Assert.Equal(("987654321", "https://track.test/987654321"), (booked["awb"]!.GetValue<string>(), booked["trackingUrl"]!.GetValue<string>()));
+        Assert.Equal("label", booked["action"]!.GetValue<string>()); // eticheta, de la Innoship
         var order = innoship.Requests.Single(r => r.Url.EndsWith("/api/Order", StringComparison.Ordinal));
         Assert.Equal(("cheie-secreta", "DEP-1"), (order.Headers["X-Api-Key"], order.Json!["externalClientLocation"]!.GetValue<string>()));
 
-        var label = await browser.GetAsync($"/shipments/{id}/label");
+        var label = await browser.GetAsync($"/api/shipments/{id}/label");
         Assert.Equal(("application/pdf", "%PDF-1.4 eticheta"), (label.Content.Headers.ContentType?.MediaType, await label.Content.ReadAsStringAsync()));
 
         Assert.Equal("""{"changed":1}""", (await browser.JsonAsync(HttpMethod.Post, "/api/shipments/track")).Text);
@@ -87,10 +86,10 @@ public sealed class InnoshipFlowTest(TestDatabase database) : IAsyncLifetime
             failed.Body!["detail"]!.GetValue<string>());
         Assert.True(failed.Body["unanswered"]!.GetValue<bool>()); // pagina se ia din nou de la server
 
-        var row = Row(await ShipmentsPageAsync(), id);
-        Assert.Contains("Generarea AWB-ului cerută la 17:00 · fără răspuns, de lămurit", row, StringComparison.Ordinal);
-        Assert.Contains("data-action=\"resolve\" data-kind=\"book\"", row, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-action=\"generate\"", row, StringComparison.Ordinal);
+        var row = Row(await ShipmentsAsync(), id);
+        Assert.Equal(("book", "Generarea AWB-ului", true), Pending(row));
+        Assert.Equal("resolve", row["action"]!.GetValue<string>());
+        Assert.Empty(row["next"]!.AsArray()); // cât o cerere la transportator așteaptă rezultatul, starea nu se schimbă
         Assert.Contains(
             (await browser.JsonAsync(HttpMethod.Get, "/api/attention")).Body!["items"]!.AsArray(),
             item => item!["title"]!.GetValue<string>().StartsWith("O expediere fără răspuns de la transportator", StringComparison.Ordinal));
@@ -113,13 +112,14 @@ public sealed class InnoshipFlowTest(TestDatabase database) : IAsyncLifetime
         }
 
         // cererea a rămas, dar încă poate veni un răspuns: nimeni nu o lămurește încă
-        var row = Row(await ShipmentsPageAsync(), id);
-        Assert.Contains("Generarea AWB-ului cerută la 17:00 · se așteaptă răspunsul", row, StringComparison.Ordinal);
-        Assert.Contains("disabled>Se așteaptă…</button>", row, StringComparison.Ordinal);
+        var row = Row(await ShipmentsAsync(), id);
+        Assert.Equal(("book", "Generarea AWB-ului", false), Pending(row));
+        Assert.Equal(DateTimeOffset.Parse("2026-11-18T17:00:00+02:00", System.Globalization.CultureInfo.InvariantCulture), row["pending"]!["at"]!.GetValue<DateTimeOffset>());
+        Assert.Equal("waiting", row["action"]!.GetValue<string>());
         Assert.Contains("Rezultatul încă poate veni", (await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/resolve", new JsonObject { ["done"] = true, ["awb"] = "987654321" })).Body!["detail"]!.GetValue<string>(), StringComparison.Ordinal);
 
         app.Clock.Advance(TimeSpan.FromMinutes(3));
-        Assert.Contains("data-action=\"resolve\" data-kind=\"book\"", Row(await ShipmentsPageAsync(), id), StringComparison.Ordinal);
+        Assert.Equal("resolve", Row(await ShipmentsAsync(), id)["action"]!.GetValue<string>());
         Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Post, $"/api/shipments/{id}/resolve", new JsonObject { ["done"] = true, ["awb"] = "987654321" })).Status);
         Assert.Equal("booked", await StatusOfAsync(id));
         Assert.Single(innoship.Requests, r => r.Url.EndsWith("/api/Order", StringComparison.Ordinal)); // un singur AWB cerut
@@ -202,21 +202,14 @@ public sealed class InnoshipFlowTest(TestDatabase database) : IAsyncLifetime
 
     private Task<string?> StatusOfAsync(long id) => database.QueryAsync(db => db.Shipments.Where(s => s.Id == id).Select(s => s.Status).SingleOrDefaultAsync());
 
-    /// <summary>Rândul expedierii din pagina Expedieri.</summary>
-    private static string Row(string page, long id)
-    {
-        var start = page.IndexOf($"<tr data-shipment=\"{id}\"", StringComparison.Ordinal);
-        Assert.True(start >= 0, $"Expedierea {id} nu e în pagină.");
+    /// <summary>Rândul expedierii din lista paginii Expedieri.</summary>
+    private static JsonNode Row(JsonNode list, long id) =>
+        list["shipments"]!.AsArray().Single(s => s!["id"]!.GetValue<long>() == id)!;
 
-        return page[start..page.IndexOf("</tr>", start, StringComparison.Ordinal)];
-    }
+    /// <summary>Cererea la transportator rămasă pe expediere: ce s-a cerut și dacă o lămurește omul.</summary>
+    private static (string Kind, string Title, bool Unanswered) Pending(JsonNode row) =>
+        (row["pending"]!["kind"]!.GetValue<string>(), row["pending"]!["title"]!.GetValue<string>(), row["pending"]!["unanswered"]!.GetValue<bool>());
 
-    // pagina Expedieri, doar cele de la „curier” (sunt pe prima pagină)
-    private async Task<string> ShipmentsPageAsync()
-    {
-        var page = await browser.GetAsync("/shipments?carrier=curier");
-        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
-
-        return await page.Content.ReadAsStringAsync();
-    }
+    // lista paginii Expedieri, doar cele de la „curier” (sunt pe prima pagină)
+    private Task<JsonNode> ShipmentsAsync() => browser.GetJsonAsync("/api/shipments?carrier=curier");
 }

@@ -138,7 +138,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         foreach (var path in new[]
         {
             "/", "/inbound", "/inbound/docks", "/inbound/issues", "/load-plans", "/warehouse", "/warehouse/putaway", "/warehouse/picking",
-            "/warehouse/locations", "/planning", "/trips", "/labels", "/shipments", "/warehouse/loading", "/warehouse/loading/v1", "/shipments?status=in_transit&q=x&carrier=curier", "/settings",
+            "/warehouse/locations", "/planning", "/trips", "/labels", "/warehouse/loading", "/warehouse/loading/v1", "/settings",
         })
         {
             Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync(path)).StatusCode);

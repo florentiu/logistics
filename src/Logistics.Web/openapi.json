@@ -985,6 +985,67 @@
                 }
             }
         },
+        "/api/shipments": {
+            "get": {
+                "tags": [
+                    "ShipmentListApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "carrier",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ShipmentsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/shipments/{id}/awb": {
             "put": {
                 "tags": [
@@ -1043,7 +1104,34 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ShipmentChangeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1066,7 +1154,34 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ShipmentChangeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1129,7 +1244,34 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ShipmentChangeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1192,12 +1334,79 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ShipmentChangeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
         },
         "/api/shipments/{id}/events": {
+            "get": {
+                "tags": [
+                    "ShipmentsApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ShipmentEventsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/shipments/{id}/label": {
             "get": {
                 "tags": [
                     "ShipmentsApi"
@@ -1227,7 +1436,34 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrackResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1240,7 +1476,34 @@
                 "summary": "Adresa pe care Innoship trimite stările; tokenul firmei se face la prima cerere.",
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebhooksResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -3331,7 +3594,7 @@
                         "type": "string"
                     }
                 },
-                "description": "O alegere dintr-un filtru: cheia din adresă și numele."
+                "description": "O alegere dintr-un filtru al unei liste: cheia din adresă și numele."
             },
             "FloorPoint": {
                 "required": [
@@ -4556,6 +4819,368 @@
                 },
                 "description": "Setările firmei ca document: forma din API și din bază (System.Text.Json, JsonSerializerOptions SettingsDocument.Json).\nCe lipsește dintr-un document ia valoarea implicită de aici; cheile necunoscute se ignoră. Un\nnumăr trimis gol (null) rămâne null, iar SettingsValidator îl refuză: un câmp\ngolit în pagină nu devine 0."
             },
+            "ShipmentAction": {
+                "enum": [
+                    "resolve",
+                    "waiting",
+                    "generate",
+                    "awb",
+                    "label",
+                    null
+                ]
+            },
+            "ShipmentCarrier": {
+                "required": [
+                    "id",
+                    "name",
+                    "color"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "color": {
+                        "type": "string"
+                    }
+                },
+                "description": "Transportatorul unei expedieri: cheia, numele și culoarea din temă (\u0060carrier-2\u0060)."
+            },
+            "ShipmentChange": {
+                "required": [
+                    "id",
+                    "order",
+                    "status",
+                    "awb",
+                    "trackingUrl"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "order": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "awb": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "trackingUrl": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                },
+                "description": "Expedierea după un pas: comanda, starea (cheia), AWB-ul și adresa de urmărire."
+            },
+            "ShipmentChangeResponse": {
+                "required": [
+                    "shipment"
+                ],
+                "type": "object",
+                "properties": {
+                    "shipment": {
+                        "$ref": "#/components/schemas/ShipmentChange"
+                    }
+                },
+                "description": "Expedierea, după pas."
+            },
+            "ShipmentEntry": {
+                "required": [
+                    "id",
+                    "orderNumber",
+                    "client",
+                    "place",
+                    "carrier",
+                    "parcels",
+                    "awb",
+                    "trackingUrl",
+                    "status",
+                    "updatedAt",
+                    "pending",
+                    "action",
+                    "next"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "orderNumber": {
+                        "type": "string"
+                    },
+                    "client": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "place": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "carrier": {
+                        "$ref": "#/components/schemas/ShipmentCarrier"
+                    },
+                    "parcels": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "awb": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "trackingUrl": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ShipmentState"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "pending": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/ShipmentPending"
+                            }
+                        ]
+                    },
+                    "action": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/ShipmentAction"
+                            }
+                        ]
+                    },
+                    "next": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ShipmentStep"
+                        }
+                    }
+                },
+                "description": "O expediere: comanda, clientul și localitatea (null dacă nu mai există comanda), transportatorul,\ncoletele, AWB-ul, starea, ultima schimbare, cererea la transportator rămasă fără rezultat și ce se poate\nface acum: acțiunea principală (\u0060Action\u0060; null: niciuna) și stările în care poate trece de mână."
+            },
+            "ShipmentEventEntry": {
+                "required": [
+                    "at",
+                    "status",
+                    "note",
+                    "source"
+                ],
+                "type": "object",
+                "properties": {
+                    "at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "note": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string"
+                    }
+                },
+                "description": "Un pas: când, starea (numele), nota și de unde a venit (\u0060manual\u0060, \u0060plan\u0060, \u0060carrier\u0060)."
+            },
+            "ShipmentEventsResponse": {
+                "required": [
+                    "events"
+                ],
+                "type": "object",
+                "properties": {
+                    "events": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ShipmentEventEntry"
+                        }
+                    }
+                },
+                "description": "Pașii expedierii, în ordine."
+            },
+            "ShipmentPending": {
+                "required": [
+                    "kind",
+                    "title",
+                    "at",
+                    "unanswered"
+                ],
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "unanswered": {
+                        "type": "boolean"
+                    }
+                },
+                "description": "O cerere la transportator pornită și fără rezultat (\u0060book\u0060 sau \u0060cancel\u0060): când s-a cerut și\ndacă nu mai vine un răspuns de la sine (atunci o lămurește omul, după ce verifică la transportator)."
+            },
+            "ShipmentsResponse": {
+                "required": [
+                    "shipments",
+                    "found",
+                    "page",
+                    "perPage",
+                    "total",
+                    "status",
+                    "statuses",
+                    "carriers",
+                    "tracking"
+                ],
+                "type": "object",
+                "properties": {
+                    "shipments": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ShipmentEntry"
+                        }
+                    },
+                    "found": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "page": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "perPage": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "status": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "statuses": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ShipmentStatusCount"
+                        }
+                    },
+                    "carriers": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FilterOption"
+                        }
+                    },
+                    "tracking": {
+                        "type": "boolean"
+                    }
+                },
+                "description": "O pagină din expedieri (\u0060Found\u0060 găsite, din \u0060Total\u0060), starea aleasă (null: toate), meniul\nstărilor, transportatorii și dacă se pot întreba transportatorii unde au ajuns coletele (\u0060Tracking\u0060:\ne unul cu integrare)."
+            },
+            "ShipmentState": {
+                "required": [
+                    "value",
+                    "title",
+                    "tone"
+                ],
+                "type": "object",
+                "properties": {
+                    "value": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "tone": {
+                        "type": "string"
+                    }
+                },
+                "description": "Starea: cheia, numele și culoarea (accent, success, warning, danger sau neutră, \u0022\u0022)."
+            },
+            "ShipmentStatusCount": {
+                "required": [
+                    "value",
+                    "title",
+                    "tone",
+                    "count"
+                ],
+                "type": "object",
+                "properties": {
+                    "value": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "tone": {
+                        "type": "string"
+                    },
+                    "count": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "O stare din meniu: cheia, numele la plural („Predate”), culoarea și câte expedieri are."
+            },
+            "ShipmentStep": {
+                "required": [
+                    "value",
+                    "label",
+                    "title"
+                ],
+                "type": "object",
+                "properties": {
+                    "value": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                },
+                "description": "O stare în care poate trece de mână: cheia, ce scrie în meniu și titlul pasului."
+            },
             "SourceChoiceRequest": {
                 "required": [
                     "source",
@@ -4729,6 +5354,19 @@
                 },
                 "description": "O clasă de marfă (electronice, frig, chimicale): numele, culoarea din desen și ce produse îi\naparțin, după începutul codului (IReadOnlyList\u0026lt;string\u0026gt; StorageClass.Prefixes) sau după cod (IReadOnlyList\u0026lt;string\u0026gt; StorageClass.Products).\nPe un rând preferat (string StorageClass.Preferred) marfa clasei merge întâi; pe unul exclusiv\n(string StorageClass.Exclusive) nu merge altă marfă."
             },
+            "TrackResponse": {
+                "required": [
+                    "changed"
+                ],
+                "type": "object",
+                "properties": {
+                    "changed": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "Câte expedieri și-au schimbat starea."
+            },
             "WarehouseLayout": {
                 "required": [
                     "building"
@@ -4782,6 +5420,18 @@
                     }
                 },
                 "description": "Configurația depozitului: hala, rafturile (rândurile de locații), zonele de pe podea, rampele,\nechipamentele și clasele de marfă. Din ea se desenează depozitul (\u0060Assets/three/warehouse\u0060,\naceeași formă JSON) și din ea ies locațiile de raft (LayoutLocations)."
+            },
+            "WebhooksResponse": {
+                "required": [
+                    "innoship"
+                ],
+                "type": "object",
+                "properties": {
+                    "innoship": {
+                        "type": "string"
+                    }
+                },
+                "description": "Adresa webhook-ului Innoship al firmei."
             },
             "Zone": {
                 "required": [
@@ -4852,6 +5502,9 @@
         },
         {
             "name": "WarehouseApi"
+        },
+        {
+            "name": "ShipmentListApi"
         },
         {
             "name": "ShipmentsApi"

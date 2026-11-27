@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Text.Json.Nodes;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Shipping;
 using Logistics.Domain.Shipping.Gateway;
@@ -18,29 +17,42 @@ namespace Logistics.Web.Shipping;
 /// POST /api/shipments/{id}/status     {status, note}   altă stare, dacă drumul e permis
 /// POST /api/shipments/{id}/resolve    {done, awb}      lămurește o cerere la transportator rămasă fără rezultat
 /// GET  /api/shipments/{id}/events                      pașii expedierii
+/// GET  /api/shipments/{id}/label                       eticheta PDF, de la transportator
 /// POST /api/shipments/track                            întreabă transportatorii unde au ajuns coletele
 /// GET  /api/shipments/webhooks                         adresele de webhook ale firmei (doar admin)
-/// GET  /shipments/{id}/label                           eticheta PDF, de la transportator
 /// </code>
-/// Un refuz e 422 cu <c>{ error }</c>. Când transportatorul n-a dat un răspuns clar, e tot 422,
-/// cu <c>{ error, unanswered: true }</c>: cererea a rămas pe expediere, de lămurit.
+/// Lista e în <see cref="ShipmentListApiController"/>. Un refuz e 422 (ProblemDetails, cu mesajul în
+/// <c>detail</c>). Când transportatorul n-a dat un răspuns clar, e tot 422, cu <c>unanswered: true</c>:
+/// cererea a rămas pe expediere, de lămurit.
 /// </summary>
 [ApiController]
-public sealed class ShipmentsApiController(ShippingService shipping, ISecrets secrets, IUrlGenerator urls) : Controller
+public sealed class ShipmentsApiController(ShippingService shipping, ISecrets secrets, IUrlGenerator urls) : ControllerBase
 {
     /// <summary>Numele secretului cu tokenul webhook-ului Innoship.</summary>
     public const string WebhookSecret = "webhook.innoship";
 
     [HttpPut("api/shipments/{id:int}/awb")]
-    public Task<IActionResult> AwbAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] AwbRequest? request, CancellationToken cancellationToken) =>
+    [Produces("application/json")]
+    [ProducesResponseType<ShipmentChangeResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public Task<ActionResult<ShipmentChangeResponse>> AwbAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] AwbRequest? request, CancellationToken cancellationToken) =>
         AttemptAsync(() => shipping.BookAsync(id, request?.Awb ?? "", cancellationToken));
 
     [HttpPost("api/shipments/{id:int}/generate")]
-    public Task<IActionResult> GenerateAsync(int id, CancellationToken cancellationToken) =>
+    [Produces("application/json")]
+    [ProducesResponseType<ShipmentChangeResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public Task<ActionResult<ShipmentChangeResponse>> GenerateAsync(int id, CancellationToken cancellationToken) =>
         AttemptAsync(() => shipping.GenerateAsync(id, cancellationToken));
 
     [HttpPost("api/shipments/{id:int}/status")]
-    public async Task<IActionResult> StatusAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] StatusRequest? request, CancellationToken cancellationToken)
+    [Produces("application/json")]
+    [ProducesResponseType<ShipmentChangeResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<ShipmentChangeResponse>> StatusAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] StatusRequest? request, CancellationToken cancellationToken)
     {
         if (ShipmentStatus.TryFrom(request?.Status ?? "") is not { } status)
         {
@@ -51,7 +63,11 @@ public sealed class ShipmentsApiController(ShippingService shipping, ISecrets se
     }
 
     [HttpPost("api/shipments/{id:int}/resolve")]
-    public async Task<IActionResult> ResolveAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ResolveRequest? request, CancellationToken cancellationToken)
+    [Produces("application/json")]
+    [ProducesResponseType<ShipmentChangeResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<ShipmentChangeResponse>> ResolveAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ResolveRequest? request, CancellationToken cancellationToken)
     {
         if (request?.Done is not { } done)
         {
@@ -62,34 +78,13 @@ public sealed class ShipmentsApiController(ShippingService shipping, ISecrets se
     }
 
     [HttpGet("api/shipments/{id:int}/events")]
-    public async Task<IActionResult> EventsAsync(int id, CancellationToken cancellationToken) =>
-        Json(new JsonObject
-        {
-            ["events"] = new JsonArray([
-                .. (await shipping.EventsAsync(id, cancellationToken)).Select(e => (JsonNode?)new JsonObject
-                {
-                    ["at"] = e.At,
-                    ["status"] = e.Status.Title,
-                    ["note"] = e.Note,
-                    ["source"] = e.Source.Value,
-                }),
-            ]),
-        });
+    [Produces("application/json")]
+    [ProducesResponseType<ShipmentEventsResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ShipmentEventsResponse> EventsAsync(int id, CancellationToken cancellationToken) =>
+        new([.. (await shipping.EventsAsync(id, cancellationToken)).Select(e => new ShipmentEventEntry(e.At, e.Status.Title, e.Note, e.Source.Value))]);
 
-    [HttpPost("api/shipments/track")]
-    public async Task<IActionResult> TrackAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            return Json(new JsonObject { ["changed"] = await shipping.TrackAsync(cancellationToken) });
-        }
-        catch (GatewayException exception)
-        {
-            return Refused(exception.Message);
-        }
-    }
-
-    [HttpGet("shipments/{id:int}/label")]
+    [HttpGet("api/shipments/{id:int}/label")]
     public async Task<IActionResult> LabelAsync(int id, CancellationToken cancellationToken)
     {
         LabelFile file;
@@ -107,10 +102,31 @@ public sealed class ShipmentsApiController(ShippingService shipping, ISecrets se
         return File(file.Content.ToArray(), file.ContentType);
     }
 
+    [HttpPost("api/shipments/track")]
+    [Produces("application/json")]
+    [ProducesResponseType<TrackResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<TrackResponse>> TrackAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return new TrackResponse(await shipping.TrackAsync(cancellationToken));
+        }
+        catch (GatewayException exception)
+        {
+            return Refused(exception.Message);
+        }
+    }
+
     /// <summary>Adresa pe care Innoship trimite stările; tokenul firmei se face la prima cerere.</summary>
     [HttpGet("api/shipments/webhooks")]
     [Authorize(Permissions.ChangeSettings)]
-    public async Task<IActionResult> WebhooksAsync(CancellationToken cancellationToken)
+    [Produces("application/json")]
+    [ProducesResponseType<WebhooksResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<WebhooksResponse> WebhooksAsync(CancellationToken cancellationToken)
     {
         var token = await secrets.GetAsync(WebhookSecret, cancellationToken);
         if (token is null)
@@ -119,10 +135,10 @@ public sealed class ShipmentsApiController(ShippingService shipping, ISecrets se
             await secrets.SetAsync(WebhookSecret, token, cancellationToken);
         }
 
-        return Json(new JsonObject { ["innoship"] = urls.To($"webhooks/innoship/{token}").AbsoluteUri });
+        return new WebhooksResponse(urls.To($"webhooks/innoship/{token}").AbsoluteUri);
     }
 
-    private async Task<IActionResult> AttemptAsync(Func<Task<Shipment>> action)
+    private async Task<ActionResult<ShipmentChangeResponse>> AttemptAsync(Func<Task<Shipment>> action)
     {
         Shipment shipment;
         try
@@ -138,22 +154,12 @@ public sealed class ShipmentsApiController(ShippingService shipping, ISecrets se
             return Refused(exception.Message);
         }
 
-        return Json(new JsonObject
-        {
-            ["shipment"] = new JsonObject
-            {
-                ["id"] = shipment.Id,
-                ["order"] = shipment.OrderNumber,
-                ["status"] = shipment.Status.Value,
-                ["awb"] = shipment.Awb,
-                ["trackingUrl"] = shipment.TrackingUrl,
-            },
-        });
+        return new ShipmentChangeResponse(new ShipmentChange(shipment.Id, shipment.OrderNumber, shipment.Status.Value, shipment.Awb, shipment.TrackingUrl));
     }
 
     private ObjectResult Refused(string error) => Problem(detail: error, statusCode: StatusCodes.Status422UnprocessableEntity);
 
-    /// <summary>Transportatorul n-a dat un răspuns clar: pagina se ia din nou de la server (<c>unanswered</c>).</summary>
+    /// <summary>Transportatorul n-a dat un răspuns clar: cererea a rămas pe expediere (<c>unanswered</c>).</summary>
     private ObjectResult Unanswered(string error)
     {
         var problem = ProblemDetailsFactory.CreateProblemDetails(HttpContext, StatusCodes.Status422UnprocessableEntity, detail: error);
@@ -171,3 +177,21 @@ public sealed record StatusRequest(string? Status, string? Note);
 
 /// <summary>S-a făcut cererea la transportator? Dacă da, cu ce AWB.</summary>
 public sealed record ResolveRequest(bool? Done, string? Awb);
+
+/// <summary>Expedierea, după pas.</summary>
+public sealed record ShipmentChangeResponse(ShipmentChange Shipment);
+
+/// <summary>Expedierea după un pas: comanda, starea (cheia), AWB-ul și adresa de urmărire.</summary>
+public sealed record ShipmentChange(int? Id, string Order, string Status, string? Awb, string? TrackingUrl);
+
+/// <summary>Pașii expedierii, în ordine.</summary>
+public sealed record ShipmentEventsResponse(IReadOnlyList<ShipmentEventEntry> Events);
+
+/// <summary>Un pas: când, starea (numele), nota și de unde a venit (<c>manual</c>, <c>plan</c>, <c>carrier</c>).</summary>
+public sealed record ShipmentEventEntry(DateTimeOffset At, string Status, string Note, string Source);
+
+/// <summary>Câte expedieri și-au schimbat starea.</summary>
+public sealed record TrackResponse(int Changed);
+
+/// <summary>Adresa webhook-ului Innoship al firmei.</summary>
+public sealed record WebhooksResponse(string Innoship);

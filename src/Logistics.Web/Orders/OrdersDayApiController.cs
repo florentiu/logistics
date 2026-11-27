@@ -3,6 +3,7 @@ using Logistics.Domain.Geo;
 using Logistics.Domain.Orders;
 using Logistics.Domain.Planning;
 using Logistics.Domain.Settings.Transport;
+using Logistics.Web.Shell;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Logistics.Web.Orders;
@@ -118,6 +119,3 @@ public sealed record OrderTransportEntry(string? Key, string Label, string? Colo
     public static OrderTransportEntry From(OrderTransport transport) =>
         new(transport.Key, transport.Label, transport.ColorToken, transport.IsTomorrow, transport.Reason);
 }
-
-/// <summary>O alegere dintr-un filtru: cheia din adresă și numele.</summary>
-public sealed record FilterOption(string Value, string Title);

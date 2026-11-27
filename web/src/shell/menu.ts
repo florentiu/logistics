@@ -66,7 +66,7 @@ export const sections: Section[] = [
       { label: 'Comenzi', icon: IconClipboardList, key: 'c', to: '/orders' },
       { label: 'Planificare', icon: IconCalendarEvent, key: 'p', href: '/planning' },
       { label: 'Curse', icon: IconRoute, key: 'r', href: '/trips' },
-      { label: 'Expedieri', icon: IconPackage, key: 'e', href: '/shipments' },
+      { label: 'Expedieri', icon: IconPackage, key: 'e', to: '/shipments' },
       { label: 'Foi colete', icon: IconTag, key: 'f', href: '/labels' },
       { label: 'Istoric', icon: IconHistory, key: 'i', to: '/history' },
     ],

@@ -76,6 +76,7 @@
   --app-space-5: 3rem;
   --app-radius: 4px;
   --app-overlay-shadow: 0 8px 24px #252a3926;
+  --app-status-bar-height: 24px; /* bara de status, jos: ce stă fix deasupra ei o ocolește */
 
   color-scheme: light;
 }

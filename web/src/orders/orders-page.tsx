@@ -1,12 +1,13 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
 import { IconTag } from '@tabler/icons-react'
-import type { CSSProperties, FormEvent } from 'react'
+import type { FormEvent } from 'react'
 import { useGetApiOrdersDaySuspense, type OrderEntry, type OrderTransportEntry } from '../api/generated.ts'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { DateField } from '../ui/date-field.tsx'
 import { formatDecimal, formatNumber, rangeOf, timeOf } from '../ui/format.ts'
 import list from '../ui/list.module.css'
+import { MethodBadge } from '../ui/method-badge.tsx'
 import { Pager } from '../ui/pager.tsx'
 import styles from './orders-page.module.css'
 
@@ -16,11 +17,7 @@ const route = getRouteApi('/orders')
 function Transport({ transport }: { transport: OrderTransportEntry }) {
   if (transport.tomorrow) return <span className={styles.tomorrow}>Mâine</span>
   if (!transport.key || !transport.color) return <span className={styles.reason}>—</span>
-  return (
-    <span className={styles.method} style={{ '--method': `var(--app-${transport.color})` } as CSSProperties}>
-      {transport.label}
-    </span>
-  )
+  return <MethodBadge color={transport.color}>{transport.label}</MethodBadge>
 }
 
 const column = createColumnHelper<ListFeatures, OrderEntry>()

@@ -1,0 +1,13 @@
+/* Metoda de transport (flota, un transportator): bara în culoarea ei din temă la stânga, textul în culoarea textului. */
+
+.badge {
+  display: inline-block;
+  padding: 0.125rem 0.4rem 0.125rem 0.35rem;
+  font-size: var(--app-text-sm);
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--method) 10%, var(--app-surface));
+  border-left: 3px solid var(--method);
+  border-radius: var(--app-radius);
+}

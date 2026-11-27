@@ -1,6 +1,7 @@
 import { Link, Outlet, getRouteApi, useLocation } from '@tanstack/react-router'
 import { IconApps, IconChevronDown, IconSearch } from '@tabler/icons-react'
 import { useCallback, useEffect, useRef, useState, type AnchorHTMLAttributes, type MouseEvent } from 'react'
+import { Toasts } from '../ui/toasts.tsx'
 import { Attention } from './attention.tsx'
 import { administration, home, pageAt, sections, shortcutOf, type Page } from './menu.ts'
 import { Palette } from './palette.tsx'
@@ -177,6 +178,7 @@ export function Shell() {
       </main>
 
       <StatusBar app={app} />
+      <Toasts />
     </div>
   )
 }

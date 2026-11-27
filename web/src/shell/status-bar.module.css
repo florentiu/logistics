@@ -4,7 +4,7 @@
   display: flex;
   align-items: stretch;
   justify-content: space-between;
-  height: 24px;
+  height: var(--app-status-bar-height);
   padding: 0 0.25rem;
   overflow: hidden;
   font-size: var(--app-text-sm);
