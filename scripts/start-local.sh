@@ -22,7 +22,9 @@ dotnet run --project "$project" -- migrate
 if [ ! -d web/node_modules ]; then
   npm --prefix web ci
 fi
-npm --prefix web run dev &
+npm --prefix web run api
+# vite chiar în procesul din fundal (exec), ca la ieșire să se oprească el, nu doar un npm din jurul lui
+(cd web && exec node_modules/.bin/vite) &
 web=$!
 trap 'kill "$web" 2>/dev/null' EXIT INT TERM
 
