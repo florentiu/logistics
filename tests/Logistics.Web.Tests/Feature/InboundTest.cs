@@ -51,13 +51,13 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         await StepAsync(browser, id, "depart", null, ("status", "departed"));
         await RefusedAsync(browser, id, "cancel", null);
 
-        Assert.Contains("lipsă 6 BUC, deteriorat 2 BUC", await PageAsync(browser, "/inbound/issues"), StringComparison.Ordinal);
+        Assert.Equal("lipsă 6 BUC, deteriorat 2 BUC", Text(Issue(await browser.GetJsonAsync("/api/arrivals/issues"), "AVZ-7781")["lines"]![0], "issue"));
         var issue = (await AttentionAsync(browser))["inbound.issues"];
         Assert.Equal("Diferențe la recepția AVZ-7781", issue!["title"]!.GetValue<string>());
         await RefusedAsync(browser, id, "resolve", new JsonObject { ["note"] = "x" });
         await StepAsync(browser, id, "resolve", new JsonObject { ["note"] = "Furnizorul trimite diferența" });
         Assert.False((await AttentionAsync(browser)).ContainsKey("inbound.issues"));
-        Assert.DoesNotContain("AVZ-7781", await PageAsync(browser, "/inbound/issues"), StringComparison.Ordinal);
+        Assert.Empty((await browser.GetJsonAsync("/api/arrivals/issues"))["issues"]!.AsArray());
 
         // fiecare pas, în istoric, pe numele dispecerului
         Assert.Equal(
@@ -364,30 +364,27 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
     public async Task TheIssuesPageListsWhatIsStillOpen()
     {
         using var browser = await LoginAsync();
-        Assert.Contains("0 sosiri cu diferențe nelămurite", await PageAsync(browser, "/inbound/issues"), StringComparison.Ordinal);
-        Assert.Contains("Nicio diferență nelămurită.", await PageAsync(browser, "/inbound/issues"), StringComparison.Ordinal);
+        var none = await browser.GetJsonAsync("/api/arrivals/issues");
+        Assert.Equal((0, 0), (none["total"]!.GetValue<int>(), none["found"]!.GetValue<int>()));
 
         var id = await AnnounceAsync("AVZ-7781", "16:00", dock: 2);
         await StepAsync(browser, id, "check-in", new JsonObject { ["plate"] = "B 214 MKD" });
         await StepAsync(browser, id, "dock", new JsonObject { ["dock"] = 2 });
         await StepAsync(browser, id, "receive", Lines(("SKU-1", 90, 2), ("SKU-2", 31, 0)));
 
-        var issues = await PageAsync(browser, "/inbound/issues");
-        Assert.Contains("O sosire cu diferențe nelămurite", issues, StringComparison.Ordinal);
-        Assert.Contains($"href=\"/inbound/receive/{id}\">AVZ-7781</a>", issues, StringComparison.Ordinal);
-        Assert.Contains(">18.11.2026 17:00</time>", issues, StringComparison.Ordinal);
-        Assert.Contains(">Prosoape din bumbac</strong>", issues, StringComparison.Ordinal);
-        Assert.Contains(">în plus 1 BUC</span>", issues, StringComparison.Ordinal);
-        Assert.Contains(">Anunțat 30 BUC</span>", issues, StringComparison.Ordinal);
-        Assert.Contains("data-action=\"resolve\">Rezolvă</button>", issues, StringComparison.Ordinal);
-        Assert.Equal([1, 2, 3, 4], (await browser.GetJsonAsync("/api/arrivals"))["docks"]!.AsArray().Select(d => d!.GetValue<int>()));
+        var issues = await browser.GetJsonAsync("/api/arrivals/issues");
+        Assert.Equal((1, 1), (issues["total"]!.GetValue<int>(), issues["found"]!.GetValue<int>()));
+        var issue = Issue(issues, "AVZ-7781");
+        Assert.Equal((id, "Textil Prod SRL", At("2026-11-18 17:00:00")), (issue["id"]!.GetValue<int>(), Text(issue, "supplier"), issue["receivedAt"]!.GetValue<DateTimeOffset>()));
+        var towels = issue["lines"]!.AsArray().Single(line => Text(line, "code") == "SKU-2")!;
+        Assert.Equal(("Prosoape din bumbac", "în plus 1 BUC", 30m, "BUC"), (Text(towels, "name"), Text(towels, "issue"), towels["expected"]!.GetValue<decimal>(), Text(towels, "unit")));
 
-        var filtered = await PageAsync(browser, "/inbound/issues?q=sku2");
-        Assert.Contains("1 din 1 sosire cu diferențe nelămurite", filtered, StringComparison.Ordinal);
-        Assert.Contains(">Tricouri din bumbac</strong>", filtered, StringComparison.Ordinal); // avizul păstrează toate diferențele
-        Assert.Contains("Nicio neconformitate pentru căutarea aleasă.", await PageAsync(browser, "/inbound/issues?q=inexistent"), StringComparison.Ordinal);
+        var filtered = await browser.GetJsonAsync("/api/arrivals/issues?q=sku2");
+        Assert.Equal((1, 1), (filtered["found"]!.GetValue<int>(), filtered["total"]!.GetValue<int>()));
+        Assert.Equal(2, Issue(filtered, "AVZ-7781")["lines"]!.AsArray().Count); // avizul păstrează toate diferențele
+        Assert.Equal((0, 1), ((await browser.GetJsonAsync("/api/arrivals/issues?q=inexistent"))["found"]!.GetValue<int>(), (await browser.GetJsonAsync("/api/arrivals/issues?q=inexistent"))["total"]!.GetValue<int>()));
         await StepAsync(browser, id, "resolve", new JsonObject { ["note"] = "Furnizorul trimite diferența" });
-        Assert.DoesNotContain("data-number=\"AVZ-7781\"", await PageAsync(browser, "/inbound/issues"), StringComparison.Ordinal);
+        Assert.Empty((await browser.GetJsonAsync("/api/arrivals/issues"))["issues"]!.AsArray());
     }
 
     private async Task<int> AnnounceAsync(string number, string time, int? dock, string day = "2026-11-18", int slotMinutes = 60)
@@ -417,6 +414,8 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
 
     private static JsonNode Row(JsonNode list, string number) => list["arrivals"]!.AsArray().Single(a => a!["number"]!.GetValue<string>() == number)!;
 
+    private static JsonNode Issue(JsonNode issues, string number) => issues["issues"]!.AsArray().Single(a => a!["number"]!.GetValue<string>() == number)!;
+
     private static List<int> Lanes(JsonNode docks) => [.. docks["lanes"]!.AsArray().Select(lane => lane!["number"]!.GetValue<int>())];
 
     private static JsonNode Lane(JsonNode docks, int number) => docks["lanes"]!.AsArray().Single(lane => lane!["number"]!.GetValue<int>() == number)!;
@@ -437,14 +436,6 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         (Row(list, number)["state"]!["tone"]!.GetValue<string>(), Row(list, number)["state"]!["title"]!.GetValue<string>());
 
     private static JsonNode Status(JsonNode list, string value) => list["statuses"]!.AsArray().Single(s => s!["value"]!.GetValue<string>() == value)!;
-
-    private static async Task<string> PageAsync(TestBrowser browser, string path)
-    {
-        var page = await browser.GetAsync(path);
-        Assert.True(page.StatusCode == HttpStatusCode.OK, $"{path}: {page.StatusCode}");
-
-        return await page.Content.ReadAsStringAsync();
-    }
 
     private async Task<TestBrowser> LoginAsync()
     {

@@ -2319,6 +2319,53 @@
                 }
             }
         },
+        "/api/arrivals/issues": {
+            "get": {
+                "tags": [
+                    "ArrivalIssuesApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IssuesResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/arrivals": {
             "get": {
                 "tags": [
@@ -4710,6 +4757,106 @@
                 },
                 "description": "Textul fișierului CSV."
             },
+            "IssueEntry": {
+                "required": [
+                    "id",
+                    "number",
+                    "supplier",
+                    "receivedAt",
+                    "lines"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "supplier": {
+                        "type": "string"
+                    },
+                    "receivedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/IssueLineEntry"
+                        }
+                    }
+                },
+                "description": "Un aviz cu diferențe: numărul, furnizorul, când s-a recepționat și produsele cu diferențe."
+            },
+            "IssueLineEntry": {
+                "required": [
+                    "code",
+                    "name",
+                    "issue",
+                    "expected",
+                    "unit"
+                ],
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "issue": {
+                        "type": "string"
+                    },
+                    "expected": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "unit": {
+                        "type": "string"
+                    }
+                },
+                "description": "Un produs cu diferențe: codul, numele, diferența („în plus 1 BUC”) și cât s-a anunțat."
+            },
+            "IssuesResponse": {
+                "required": [
+                    "issues",
+                    "found",
+                    "page",
+                    "perPage",
+                    "total"
+                ],
+                "type": "object",
+                "properties": {
+                    "issues": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/IssueEntry"
+                        }
+                    },
+                    "found": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "page": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "perPage": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "O pagină din avizele cu diferențe nelămurite: \u0060Found\u0060 găsite din \u0060Total\u0060."
+            },
             "LineCountRequest": {
                 "required": [
                     "received",
@@ -6535,6 +6682,9 @@
         },
         {
             "name": "ArrivalDocksApi"
+        },
+        {
+            "name": "ArrivalIssuesApi"
         },
         {
             "name": "ArrivalListApi"

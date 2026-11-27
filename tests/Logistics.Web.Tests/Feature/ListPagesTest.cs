@@ -151,14 +151,13 @@ public sealed class ListPagesTest(TestDatabase database) : IAsyncLifetime
                 .Receive(new Dictionary<string, LineCount> { ["SKU-1"] = new(9, 0) }, at.AddMinutes(i)));
         }
 
-        var first = await PageAsync("/inbound/issues");
-        Assert.Equal(50, Regex.Count(first, "data-action=\"resolve\""));
-        Assert.Contains("1–50 · 51 de sosiri cu diferențe nelămurite", first, StringComparison.Ordinal);
+        var first = await browser.GetJsonAsync("/api/arrivals/issues");
+        Assert.Equal(50, first["issues"]!.AsArray().Count);
+        Assert.Equal((51, 51, 1, 50), (first["found"]!.GetValue<int>(), first["total"]!.GetValue<int>(), first["page"]!.GetValue<int>(), first["perPage"]!.GetValue<int>()));
 
-        var second = await PageAsync("/inbound/issues?q=avz&page=2");
-        Assert.Equal(1, Regex.Count(second, "data-action=\"resolve\""));
-        Assert.Contains("51–51 · 51 din 51 de sosiri cu diferențe nelămurite", second, StringComparison.Ordinal);
-        Assert.Contains("href=\"/inbound/issues?q=avz&amp;page=1\"", second, StringComparison.Ordinal);
+        var second = await browser.GetJsonAsync("/api/arrivals/issues?q=avz&page=2");
+        Assert.Single(second["issues"]!.AsArray());
+        Assert.Equal((51, 2), (second["found"]!.GetValue<int>(), second["page"]!.GetValue<int>()));
     }
 
     [Fact]

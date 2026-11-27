@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 namespace Logistics.Web.Inbound;
 
 /// <summary>
-/// Pașii unei sosiri, din paginile Sosiri și Recepție:
+/// Pașii unei sosiri, din paginile Sosiri, Recepție și Neconformități:
 /// <code>
 /// POST /api/arrivals/{id}/check-in  { plate }       camionul la poartă
 /// POST /api/arrivals/{id}/dock      { dock }        la rampă, începe descărcarea

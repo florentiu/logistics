@@ -228,9 +228,9 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   Din aceleași valori se compilează Bootstrap și stylesheet-ul `theme.scss`, încărcat de
   aplicație și de pagina de print. Bootstrap și harta folosesc variabilele `--app-*` prin
   `Assets/styles/_skin.scss`, iar JavaScript și scena 3D le citesc cu `token()`.
-- Formularul comun de dialog este `Views/Shared/_ActionModal.cshtml`. Paginile Neconformități și
-  Depozit îi completează titlul, câmpurile și acțiunea de salvare.
-- Stoc, Produse, Neconformități, Containere, Depozitare,
+- Formularul comun de dialog este `Views/Shared/_ActionModal.cshtml`. Paginile din Depozit îi
+  completează titlul, câmpurile și acțiunea de salvare.
+- Stoc, Produse, Containere, Depozitare,
   Simulări încărcare folosesc panoul din `Assets/styles/_list.scss`. Filtrele sunt
   deasupra tabelului, iar sumarul și paginarea stau în `Views/Shared/_ListFooter.cshtml`.
 - **Paginarea** (`Shell/Pager.cs`): listele au câte 50 de rânduri pe pagină
@@ -415,9 +415,9 @@ al furnizorului (din ERP): ce produse vin, cât, când și pe ce rampă e progra
   cantitățile pe produs, cu diferența calculată pe loc, și, dacă marfa le are, **lotul și data
   expirării** (vezi **Loturi și expirare** la Depozit). Cât sunt diferențe neconfirmate, plecarea de pe
   pagină întreabă întâi. După recepție, pagina arată ce a venit din fiecare produs.
-- **Neconformități** (`/inbound/issues`) afișează avizele cu lipsuri, surplusuri sau marfă
-  deteriorată. Căutarea găsește avizele după număr, furnizor sau produs. Dialogul arată diferențele
-  în timp ce scrii nota, iar nota salvată se vede în recepție.
+- **Neconformități** (`/inbound/issues`, în aplicația React, din `GET /api/arrivals/issues`) afișează
+  avizele cu lipsuri, surplusuri sau marfă deteriorată. Căutarea găsește avizele după număr, furnizor
+  sau produs. Dialogul arată diferențele în timp ce scrii nota, iar nota salvată se vede în recepție.
 - **Reguli:** programări de 60 de minute, toleranță 15 minute, așteptare la poartă 30 de minute
   (`Logistics.Domain.Inbound.InboundRules`). Deocamdată sunt valorile implicite; urmează să se
   aleagă în Setări.
@@ -1116,7 +1116,7 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
 - **Pașii** (un AWB, o stare nouă …) pleacă dintr-o fereastră (`web/src/ui/action-dialog.tsx`), care arată
   refuzul serverului în ea; rezultatul apare ca mesaj scurt, jos (`web/src/ui/toast.ts`). După orice pas,
   datele de pe ecran se citesc din nou.
-- **Tabelele listelor** (Istoric, Mișcări, Comenzi, Expedieri, Sosiri): pagina își definește coloanele (TanStack Table), iar
+- **Tabelele listelor** (Istoric, Mișcări, Comenzi, Expedieri, Sosiri, Neconformități): pagina își definește coloanele (TanStack Table), iar
   `web/src/ui/data-table.tsx` face din ele tabelul. Paginile și filtrele rămân pe server.
 
 ### Ce e încă provizoriu
