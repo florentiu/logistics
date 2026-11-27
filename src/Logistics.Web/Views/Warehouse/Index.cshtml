@@ -1,8 +1,8 @@
 @using Logistics.Domain.Shared
 @model Logistics.Web.Warehouse.StockPage
-@* Stocul pe produse: totalul, ce așteaptă în recepție, ce e cules și pe ce rafturi. *@
+@* Stocul pe produse, pe pagini: totalul, ce așteaptă în recepție, ce e cules și pe ce rafturi. *@
 @{
-    var summary = $"{RomanianFormat.Count(Model.Products.Count)} din {RomanianFormat.Count(Model.Total)} produse";
+    var summary = $"{RomanianFormat.Count(Model.Pager.Total)} din {RomanianFormat.Count(Model.Total)} produse";
 }
 @section TitleActions {
   <a class="btn btn-sm btn-outline-secondary" href="@Url.Content("~/warehouse/products")" title="Laturile, greutatea și bucățile pe palet ale produselor: din ele se socotește cât încape pe o locație">Produse</a>
@@ -85,6 +85,6 @@
       </table>
     </div>
 
-    @await Html.PartialAsync("~/Views/Shared/_ListFooter.cshtml", (summary, (Pager?)null))
+    @await Html.PartialAsync("~/Views/Shared/_ListFooter.cshtml", (summary, (Pager?)Model.Pager))
   </section>
 </div>

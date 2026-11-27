@@ -289,7 +289,7 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains(">Ana Test</span>", moves, StringComparison.Ordinal);
 
         var filtered = await PageAsync("/warehouse/moves?date=2026-11-18&kind=putaway&q=a011");
-        Assert.Contains("1 din 2 afișate", filtered, StringComparison.Ordinal);
+        Assert.Contains("1 din 2 mișcări", filtered, StringComparison.Ordinal);
         Assert.Contains("datetime=\"14:00\"", filtered, StringComparison.Ordinal);
         Assert.DoesNotContain("datetime=\"13:50\"", filtered, StringComparison.Ordinal);
         Assert.Contains("Nicio mișcare pentru filtrele alese.", await PageAsync("/warehouse/moves?kind=pick"), StringComparison.Ordinal);

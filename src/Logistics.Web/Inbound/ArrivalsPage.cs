@@ -4,8 +4,8 @@ using Logistics.Web.Shell;
 
 namespace Logistics.Web.Inbound;
 
-/// <summary>Pagina Sosiri: sosirile zilei după filtre și câte are ziua din fiecare stare.</summary>
-/// <param name="Arrivals">Sosirile zilei, după filtre.</param>
+/// <summary>Pagina Sosiri: sosirile zilei după filtre, pe pagini, și câte are ziua din fiecare stare.</summary>
+/// <param name="Arrivals">Sosirile paginii, dintre cele ale zilei care se potrivesc cu filtrele.</param>
 /// <param name="Total">Câte are ziua, fără filtre.</param>
 /// <param name="Counts">Stare → câte sosiri are ziua.</param>
 /// <param name="Docks">Rampele depozitului, crescător.</param>
@@ -14,6 +14,7 @@ namespace Logistics.Web.Inbound;
 /// <param name="Date">Ziua arătată.</param>
 /// <param name="Status">Starea aleasă, sau null (toate).</param>
 /// <param name="Query">Ce s-a căutat, așa cum s-a scris.</param>
+/// <param name="Pager">Paginarea sosirilor găsite.</param>
 public sealed record ArrivalsPage(
     IReadOnlyList<Arrival> Arrivals,
     int Total,
@@ -23,7 +24,8 @@ public sealed record ArrivalsPage(
     DateTimeOffset Now,
     DateOnly Date,
     ArrivalStatus? Status,
-    string Query)
+    string Query,
+    Pager Pager)
 {
     public string Day => Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

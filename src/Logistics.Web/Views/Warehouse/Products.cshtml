@@ -2,12 +2,12 @@
 @using Logistics.Web.Warehouse
 @model Logistics.Web.Warehouse.ProductsPage
 @* Produsele și fișele lor: laturile unei bucăți, greutatea și câte intră pe un palet, din care se
-   socotește cât încape pe o locație, și regula de rotație a stocului (FEFO, FIFO …). Fișa se
-   schimbă din fereastră, multe deodată prin CSV (Assets/pages/products.js, cu ProductsApiController). *@
+   socotește cât încape pe o locație, și regula de rotație a stocului (FEFO, FIFO …), pe pagini.
+   Fișa se schimbă din fereastră, multe deodată prin CSV (Assets/pages/products.js, cu ProductsApiController). *@
 @{
-    var summary = Model.Found == Model.Total
+    var summary = Model.Pager.Total == Model.Total
         ? $"{RomanianFormat.Count(Model.Total)} produse"
-        : $"{RomanianFormat.Count(Model.Found)} din {RomanianFormat.Count(Model.Total)} produse";
+        : $"{RomanianFormat.Count(Model.Pager.Total)} din {RomanianFormat.Count(Model.Total)} produse";
     var productsUrl = Url.Content("~/warehouse/products");
 }
 @section TitleActions {
@@ -91,9 +91,7 @@
       </table>
     </div>
 
-    <div class="list-footer">
-      <span class="small text-body-secondary">@summary@(Model.Found > Model.Products.Count ? $" · primele {RomanianFormat.Count(Model.Products.Count)}: caută ca să le găsești pe celelalte" : "")</span>
-    </div>
+    @await Html.PartialAsync("~/Views/Shared/_ListFooter.cshtml", (summary, (Pager?)Model.Pager))
   </section>
 
   @await Html.PartialAsync("~/Views/Shared/_ActionModal.cshtml")

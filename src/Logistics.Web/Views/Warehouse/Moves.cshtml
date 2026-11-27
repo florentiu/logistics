@@ -1,11 +1,13 @@
 @using Logistics.Domain.Shared
 @using Logistics.Domain.Warehouse
 @model Logistics.Web.Warehouse.MovesPage
+@* Registrul de stoc al zilei, pe pagini, cele mai noi întâi. *@
 @{
-    var count = RomanianFormat.Count(Model.Moves.Count);
     var total = RomanianFormat.Count(Model.Total);
-    var totalLabel = Model.Total == 1 ? "O mișcare" : $"{total} {(Model.Total >= 20 ? "de mișcări" : "mișcări")}";
-    var summary = Model.HasFilters && Model.Total > 0 ? $"{count} din {total} afișate" : totalLabel;
+    var moves = Model.Total == 1 ? "1 mișcare" : $"{total} {(Model.Total >= 20 ? "de mișcări" : "mișcări")}";
+    var summary = Model.HasFilters && Model.Total > 0
+        ? $"{RomanianFormat.Count(Model.Pager.Total)} din {moves}"
+        : Model.Total == 1 ? "O mișcare" : moves;
     var reset = Url.Content("~/warehouse/moves" + QueryString.Create("date", Model.Day));
 }
 <div class="moves-page list-page" data-module="warehouse">
@@ -96,6 +98,6 @@
         </tbody>
       </table>
     </div>
-    @await Html.PartialAsync("~/Views/Shared/_ListFooter.cshtml", (summary, (Pager?)null))
+    @await Html.PartialAsync("~/Views/Shared/_ListFooter.cshtml", (summary, (Pager?)Model.Pager))
   </section>
 </div>

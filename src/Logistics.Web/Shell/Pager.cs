@@ -1,4 +1,5 @@
 using System.Globalization;
+using Logistics.Domain.Shared;
 using Microsoft.Extensions.Primitives;
 
 namespace Logistics.Web.Shell;
@@ -12,6 +13,9 @@ public sealed class Pager
 {
     /// <summary>Câte pagini se văd de fiecare parte a celei curente.</summary>
     public const int OnEachSide = 2;
+
+    /// <summary>Câte rânduri are pagina unei liste care nu lasă omul să aleagă (Comenzi lasă).</summary>
+    public const int DefaultPerPage = 50;
 
     private readonly string path;
     private readonly IReadOnlyList<KeyValuePair<string, string?>> filters;
@@ -49,6 +53,9 @@ public sealed class Pager
     /// <summary>Are rost paginarea? (Nu, când lista încape pe o pagină.)</summary>
     public bool HasPages => LastPage > 1;
 
+    /// <summary>Al câtelea rând al listei e primul din pagină și al câtelea ultimul („51–100”), într-o listă cu rânduri.</summary>
+    public string Range => $"{RomanianFormat.Count(Offset + 1)}–{RomanianFormat.Count(Math.Min(Offset + PerPage, Total))}";
+
     /// <summary>
     /// Numerele paginilor care se văd, cu „…” (null) unde lipsesc: prima, ultima și câte
     /// <see cref="OnEachSide"/> de fiecare parte a celei curente. Unde lipsește o singură pagină,
@@ -83,6 +90,16 @@ public sealed class Pager
             return elements;
         }
     }
+
+    /// <summary>Rândurile paginii, dintr-o listă citită întreagă (cu <see cref="Total"/> rânduri).</summary>
+    public IReadOnlyList<T> OnPage<T>(IReadOnlyList<T> rows) => [.. rows.Skip(checked((int)Offset)).Take(PerPage)];
+
+    /// <summary>
+    /// Paginarea unei liste de <paramref name="total"/> rânduri, câte <see cref="DefaultPerPage"/> pe
+    /// pagină, pe adresa cererii: pagina din <c>?page=</c>, iar celelalte pagini cu filtrele ei.
+    /// </summary>
+    public static Pager For(HttpRequest request, int total) =>
+        new(CurrentPage(request), DefaultPerPage, total, (request.PathBase + request.Path).ToString(), request.Query);
 
     /// <summary>Pagina din adresă (<c>?page=</c>): un număr întreg de la 1 în sus, altfel 1.</summary>
     public static int CurrentPage(HttpRequest request) =>

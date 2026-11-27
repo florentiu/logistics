@@ -14,9 +14,6 @@ namespace Logistics.Web.Shipping;
 /// </summary>
 public sealed class ShipmentsPagesController(ShippingService shipping, IShipmentSearch search, PlanService planning, Gateways gateways, TimeProvider clock) : Controller
 {
-    /// <summary>Câte expedieri are o pagină.</summary>
-    public const int PerPage = 50;
-
     [HttpGet("shipments")]
     public async Task<IActionResult> IndexAsync([FromQuery] string? status, [FromQuery] string? q, [FromQuery] string? carrier, CancellationToken cancellationToken)
     {
@@ -26,8 +23,8 @@ public sealed class ShipmentsPagesController(ShippingService shipping, IShipment
         var text = (q ?? "").Trim();
 
         var query = new ShipmentQuery { Status = chosen, Text = text, Carrier = chosenCarrier };
-        var pager = new Pager(Pager.CurrentPage(Request), PerPage, await search.CountAsync(query, cancellationToken).ConfigureAwait(false), Url.Content("~/shipments"), Request.Query);
-        var rows = await search.FindAsync(query, PerPage, pager.Offset, cancellationToken).ConfigureAwait(false);
+        var pager = Pager.For(Request, await search.CountAsync(query, cancellationToken).ConfigureAwait(false));
+        var rows = await search.FindAsync(query, pager.PerPage, pager.Offset, cancellationToken).ConfigureAwait(false);
 
         ViewData["Title"] = "Expedieri";
 

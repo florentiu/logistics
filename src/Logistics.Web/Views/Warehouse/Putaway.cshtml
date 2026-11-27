@@ -1,9 +1,9 @@
 @using Logistics.Domain.Shared
 @model Logistics.Web.Warehouse.PutawayPage
-@* Ce așteaptă în zona de recepție, cel mai vechi întâi, cu raftul sugerat (Assets/pages/warehouse.js: „Depozitează”). *@
+@* Ce așteaptă în zona de recepție, cel mai vechi întâi, pe pagini, cu raftul sugerat (Assets/pages/warehouse.js: „Depozitează”). *@
 @{
     var summary = Model.Query.Length > 0
-        ? $"{RomanianFormat.Count(Model.Items.Count)} din {RomanianFormat.Count(Model.Total)} produse de depozitat"
+        ? $"{RomanianFormat.Count(Model.Pager.Total)} din {RomanianFormat.Count(Model.Total)} produse de depozitat"
         : Model.Total == 1
             ? "Un produs așteaptă în zona de recepție"
             : $"{RomanianFormat.Count(Model.Total)} produse așteaptă în zona de recepție";
@@ -79,7 +79,7 @@
 
     @if (Model.Total > 0)
     {
-      @await Html.PartialAsync("~/Views/Shared/_ListFooter.cshtml", (summary, (Pager?)null))
+      @await Html.PartialAsync("~/Views/Shared/_ListFooter.cshtml", (summary, (Pager?)Model.Pager))
     }
   </section>
 

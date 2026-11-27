@@ -7,6 +7,7 @@ using Logistics.Domain.Warehouse.Layout;
 using Logistics.Domain.Warehouse.Products;
 using Logistics.Domain.Warehouse.Rotation;
 using Logistics.Web.Search;
+using Logistics.Web.Shell;
 
 namespace Logistics.Web.Warehouse;
 
@@ -21,15 +22,19 @@ namespace Logistics.Web.Warehouse;
 /// <param name="Expires">Cea mai apropiată dată de expirare a produsului, oriunde ar fi (null: nu expiră).</param>
 public sealed record StockProduct(string Code, string Name, string Unit, decimal Total, decimal Receiving, decimal Dispatch, IReadOnlyDictionary<string, decimal> Racks, DateOnly? Expires = null);
 
-/// <summary>Pagina Stoc: produsele, după căutare.</summary>
-/// <param name="Products">Produsele care se potrivesc cu căutarea.</param>
+/// <summary>Pagina Stoc: produsele, după căutare, pe pagini.</summary>
+/// <param name="Products">Produsele paginii, dintre cele care se potrivesc cu căutarea.</param>
 /// <param name="Total">Câte produse are stocul, fără căutare.</param>
 /// <param name="Query">Ce s-a căutat.</param>
+/// <param name="Pager">Paginarea produselor care se potrivesc cu căutarea.</param>
 /// <param name="Today">Ziua de azi, pentru marfa expirată sau care expiră curând.</param>
-public sealed record StockPage(IReadOnlyList<StockProduct> Products, int Total, string Query, DateOnly Today = default)
+public sealed record StockPage(IReadOnlyList<StockProduct> Products, int Total, string Query, Pager Pager, DateOnly Today)
 {
-    /// <summary>Stocul adunat pe produse, în ordinea stocului; căutarea e după cod, denumire sau raft, fără diacritice.</summary>
-    public static StockPage Of(IReadOnlyList<StockItem> stock, string query, DateOnly today = default)
+    /// <summary>
+    /// Stocul adunat pe produse, în ordinea stocului; căutarea e după cod, denumire sau raft, fără
+    /// diacritice, iar pagina e cea din adresa cererii.
+    /// </summary>
+    public static StockPage Of(IReadOnlyList<StockItem> stock, string query, DateOnly today, HttpRequest request)
     {
         // un produs are cel mult un rând pe locație (cheia unică din bază)
         IReadOnlyList<StockProduct> products =
@@ -48,13 +53,15 @@ public sealed record StockPage(IReadOnlyList<StockProduct> Products, int Total, 
         ];
 
         var needle = AppSearch.Normalize(query);
-        IReadOnlyList<StockProduct> shown =
+        IReadOnlyList<StockProduct> found =
         [
             .. products.Where(p => needle.Length == 0
                 || AppSearch.Normalize($"{p.Code} {p.Name} {string.Join(' ', p.Racks.Keys)}").Contains(needle, StringComparison.Ordinal)),
         ];
 
-        return new StockPage(shown, products.Count, query, today);
+        var pager = Pager.For(request, found.Count);
+
+        return new StockPage(pager.OnPage(found), products.Count, query, pager, today);
     }
 
     /// <summary>„exp. 12.03.2027”, cu „expirat” sau „în 5 zile” când e cazul, și tonul (danger, warning, muted).</summary>
@@ -68,12 +75,13 @@ public sealed record StockPage(IReadOnlyList<StockProduct> Products, int Total, 
 }
 
 /// <summary>Pagina Depozitare: ce așteaptă în recepție, raftul sugerat și rafturile în care se poate pune.</summary>
-/// <param name="Items">Ce așteaptă în zona de recepție, cel mai vechi întâi.</param>
-/// <param name="Places">Cod produs → raftul sugerat și cât încape pe el (null: niciun loc).</param>
+/// <param name="Items">Ce așteaptă în zona de recepție, după căutare, cel mai vechi întâi: rândurile paginii.</param>
+/// <param name="Places">Cod produs → raftul sugerat și cât încape pe el (null: niciun loc), pentru rândurile paginii.</param>
 /// <param name="Racks">Rafturile neblocate.</param>
 /// <param name="Total">Numărul de produse de depozitat înainte de filtrare.</param>
 /// <param name="Query">Căutare după cod sau denumire.</param>
-public sealed record PutawayPage(IReadOnlyList<StockItem> Items, IReadOnlyDictionary<string, Placement?> Places, IReadOnlyList<Location> Racks, int Total, string Query)
+/// <param name="Pager">Paginarea produselor găsite.</param>
+public sealed record PutawayPage(IReadOnlyList<StockItem> Items, IReadOnlyDictionary<string, Placement?> Places, IReadOnlyList<Location> Racks, int Total, string Query, Pager Pager)
 {
     /// <summary>Raftul sugerat pentru un produs și cât încape pe el, dacă nu încape tot (null: încape tot sau nu se știe).</summary>
     public (string? Code, decimal? Room) PlaceOf(StockItem item) => Places.GetValueOrDefault(item.ProductCode) is { } place
@@ -83,12 +91,16 @@ public sealed record PutawayPage(IReadOnlyList<StockItem> Items, IReadOnlyDictio
 
 /// <summary>
 /// Pagina Produse: fișele (și produsele din stoc fără fișă), filtrate după cod sau denumire și,
-/// dacă se cere, doar cele fără măsuri. Se arată cel mult <see cref="Shown"/>.
+/// dacă se cere, doar cele fără măsuri, pe pagini.
 /// </summary>
-public sealed record ProductsPage(IReadOnlyList<ProductEntry> Products, int Total, int Found, int Missing, string Query, bool OnlyMissing)
+/// <param name="Products">Produsele paginii.</param>
+/// <param name="Total">Câte produse sunt, fără filtre.</param>
+/// <param name="Missing">Câte produse nu au măsuri.</param>
+/// <param name="Query">Ce s-a căutat.</param>
+/// <param name="OnlyMissing">Doar cele fără măsuri?</param>
+/// <param name="Pager">Paginarea produselor găsite.</param>
+public sealed record ProductsPage(IReadOnlyList<ProductEntry> Products, int Total, int Missing, string Query, bool OnlyMissing, Pager Pager)
 {
-    public const int Shown = 500;
-
     /// <summary>Regula de rotație a produselor fără una pe fișă (din Setări).</summary>
     public RotationRule Default { get; init; } = StockRotation.Default;
 
@@ -98,16 +110,18 @@ public sealed record ProductsPage(IReadOnlyList<ProductEntry> Products, int Tota
     /// <summary>Regula unui produs, pentru tabel: a fișei, altfel cea implicită (și dacă e implicită).</summary>
     public (RotationRule Rule, bool Own) RotationOf(ProductSheet sheet) => sheet.RotationRule is { } own ? (own, true) : (Default, false);
 
-    public static ProductsPage Of(IReadOnlyList<ProductEntry> all, string query, bool onlyMissing)
+    /// <summary>Produsele găsite, pe pagina din adresa cererii.</summary>
+    public static ProductsPage Of(IReadOnlyList<ProductEntry> all, string query, bool onlyMissing, HttpRequest request)
     {
         var needle = AppSearch.Normalize(query);
-        List<ProductEntry> found =
+        IReadOnlyList<ProductEntry> found =
         [
             .. all.Where(entry => (!onlyMissing || !entry.Sheet.IsUseful)
                 && (needle.Length == 0 || AppSearch.Normalize($"{entry.Sheet.Code} {entry.Sheet.Name}").Contains(needle, StringComparison.Ordinal))),
         ];
+        var pager = Pager.For(request, found.Count);
 
-        return new ProductsPage([.. found.Take(Shown)], all.Count, found.Count, all.Count(entry => !entry.Sheet.IsUseful), query, onlyMissing);
+        return new ProductsPage(pager.OnPage(found), all.Count, all.Count(entry => !entry.Sheet.IsUseful), query, onlyMissing, pager);
     }
 
     /// <summary>Fișa ca JSON, pentru fereastra de editare.</summary>
@@ -377,27 +391,31 @@ public sealed class LocationsPage
         AppSearch.Normalize($"{item.ProductCode} {item.ProductName}").Contains(needle, StringComparison.Ordinal);
 }
 
-/// <summary>Pagina Mișcări: registrul de stoc al zilei, cele mai noi întâi.</summary>
-public sealed record MovesPage(IReadOnlyList<StockMove> Moves, int Total, DateOnly Date, MoveKind? Kind, string Query)
+/// <summary>Pagina Mișcări: registrul de stoc al zilei, cele mai noi întâi, pe pagini.</summary>
+/// <param name="Moves">Mișcările paginii, dintre cele care se potrivesc cu filtrele.</param>
+/// <param name="Total">Câte mișcări are ziua, fără filtre.</param>
+/// <param name="Date">Ziua.</param>
+/// <param name="Kind">Tipul ales, sau null (toate).</param>
+/// <param name="Query">Ce s-a căutat.</param>
+/// <param name="Pager">Paginarea mișcărilor găsite.</param>
+public sealed record MovesPage(IReadOnlyList<StockMove> Moves, int Total, DateOnly Date, MoveKind? Kind, string Query, Pager Pager)
 {
     public string Day => Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     public bool HasFilters => Kind is not null || Query.Length > 0;
 
-    public static MovesPage Of(IReadOnlyList<StockMove> moves, DateOnly date, MoveKind? kind, string query)
+    /// <summary>Mișcările zilei după tip și căutare (produs, locație, document sau lot), pe pagina din adresa cererii.</summary>
+    public static MovesPage Of(IReadOnlyList<StockMove> moves, DateOnly date, MoveKind? kind, string query, HttpRequest request)
     {
         var needle = AppSearch.Normalize(query);
-        if (kind is null && needle.Length == 0)
-        {
-            return new MovesPage(moves, moves.Count, date, kind, query);
-        }
-
-        IReadOnlyList<StockMove> shown =
+        IReadOnlyList<StockMove> found =
         [
             .. moves.Where(move => (kind is null || move.Kind == kind)
                 && (needle.Length == 0 || AppSearch.Normalize($"{move.ProductCode} {move.ProductName} {move.From} {move.To} {move.Reference} {move.Batch}")
                     .Contains(needle, StringComparison.Ordinal))),
         ];
-        return new MovesPage(shown, moves.Count, date, kind, query);
+        var pager = Pager.For(request, found.Count);
+
+        return new MovesPage(pager.OnPage(found), moves.Count, date, kind, query, pager);
     }
 }

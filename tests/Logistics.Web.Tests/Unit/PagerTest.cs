@@ -6,7 +6,7 @@ namespace Logistics.Web.Tests.Unit;
 
 /// <summary>
 /// Paginarea: paginile care se văd (prima, ultima și două de fiecare parte a celei curente),
-/// adresele lor (cu filtrele păstrate) și pagina din adresă.
+/// adresele lor (cu filtrele păstrate), pagina din adresă și rândurile paginii dintr-o listă întreagă.
 /// </summary>
 public sealed class PagerTest
 {
@@ -49,6 +49,36 @@ public sealed class PagerTest
         Assert.Equal("/orders?date=2026-11-17&q=Ion%20Pop&zone=a&zone=b&page=1", pager.Url(0));
         Assert.Equal("/orders?date=2026-11-17&q=Ion%20Pop&zone=a&zone=b&page=5", pager.Url(9)); // cel mult ultima
         Assert.Equal("/orders?page=2", new Pager(1, 20, 100, "/orders", []).Url(2));
+    }
+
+    [Fact]
+    public void APageTakesItsRowsFromTheWholeList()
+    {
+        IReadOnlyList<int> rows = [.. Enumerable.Range(1, 1_051)];
+
+        var middle = new Pager(2, 50, rows.Count, "/warehouse", []);
+        Assert.Equal(Enumerable.Range(51, 50), middle.OnPage(rows));
+        Assert.Equal("51–100", middle.Range);
+
+        var last = new Pager(99, 50, rows.Count, "/warehouse", []); // după ultima: ultima
+        Assert.Equal([1_051], last.OnPage(rows));
+        Assert.Equal("1.051–1.051", last.Range);
+
+        Assert.Empty(new Pager(1, 50, 0, "/warehouse", []).OnPage(Array.Empty<int>()));
+    }
+
+    [Fact]
+    public void APagerForARequestUsesItsAddress()
+    {
+        var context = new DefaultHttpContext();
+        context.Request.PathBase = "/logistics";
+        context.Request.Path = "/warehouse/moves";
+        context.Request.QueryString = new QueryString("?date=2026-11-18&page=2&kind=receipt");
+
+        var pager = Pager.For(context.Request, 120);
+
+        Assert.Equal((2, Pager.DefaultPerPage, 120, 3), (pager.Page, pager.PerPage, pager.Total, pager.LastPage));
+        Assert.Equal("/logistics/warehouse/moves?date=2026-11-18&kind=receipt&page=3", pager.Url(3));
     }
 
     [Theory]

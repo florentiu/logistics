@@ -2,10 +2,10 @@
 @using System.Globalization
 @using Logistics.Domain.Inbound
 @using Logistics.Domain.Shared
-@* Sosirile zilei, după filtre (Assets/pages/inbound.js face pașii: a sosit, la rampă, a plecat, anularea). *@
+@* Sosirile zilei, după filtre, pe pagini (Assets/pages/inbound.js face pașii: a sosit, la rampă, a plecat, anularea). *@
 @{
     var docks = Model.Docks.Count == 1 ? "o rampă" : $"{RomanianFormat.Count(Model.Docks.Count)} {(Model.Docks.Count >= 20 ? "de rampe" : "rampe")}";
-    var summary = $"{RomanianFormat.Count(Model.Arrivals.Count)} din {RomanianFormat.Count(Model.Total)} · {docks}";
+    var summary = $"{RomanianFormat.Count(Model.Pager.Total)} din {RomanianFormat.Count(Model.Total)} · {docks}";
 }
 <div class="list-page list-with-status" data-module="inbound" data-docks="@(string.Join(',', Model.Docks))">
   @* Stările zilei: câte sosiri are fiecare *@
@@ -148,7 +148,7 @@
       </table>
     </div>
 
-    @await Html.PartialAsync("~/Views/Shared/_ListFooter.cshtml", (summary, (Pager?)null))
+    @await Html.PartialAsync("~/Views/Shared/_ListFooter.cshtml", (summary, (Pager?)Model.Pager))
   </section>
 
   @await Html.PartialAsync("~/Views/Shared/_ActionModal.cshtml")

@@ -1,13 +1,13 @@
 @model Logistics.Web.Inbound.IssuesPage
 @using System.Globalization
 @using Logistics.Domain.Shared
+@* Avizele cu diferențe nelămurite, pe pagini (Assets/pages/inbound.js: „Rezolvă”). *@
 @{
     var total = RomanianFormat.Count(Model.Total);
-    var totalLabel = Model.Total == 1 ? "O sosire cu diferențe nelămurite"
-        : $"{total} {(Model.Total >= 20 ? "de sosiri" : "sosiri")} cu diferențe nelămurite";
+    var arrivals = Model.Total == 1 ? "1 sosire" : $"{total} {(Model.Total >= 20 ? "de sosiri" : "sosiri")}";
     var summary = Model.Query.Length > 0 && Model.Total > 0
-        ? $"{RomanianFormat.Count(Model.Arrivals.Count)} din {total} afișate"
-        : totalLabel;
+        ? $"{RomanianFormat.Count(Model.Pager.Total)} din {arrivals} cu diferențe nelămurite"
+        : Model.Total == 1 ? "O sosire cu diferențe nelămurite" : $"{arrivals} cu diferențe nelămurite";
 }
 <div class="issues-page list-page" data-module="inbound">
   <section class="list-panel app-card" aria-label="Lista neconformităților">
@@ -75,7 +75,7 @@
         </tbody>
       </table>
     </div>
-    @await Html.PartialAsync("~/Views/Shared/_ListFooter.cshtml", (summary, (Pager?)null))
+    @await Html.PartialAsync("~/Views/Shared/_ListFooter.cshtml", (summary, (Pager?)Model.Pager))
   </section>
 
   @await Html.PartialAsync("~/Views/Shared/_ActionModal.cshtml")

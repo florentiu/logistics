@@ -10,8 +10,6 @@ namespace Logistics.Web.History;
 /// <summary>Registrul acțiunilor din ziua aleasă, cu filtre după referință și tip de acțiune.</summary>
 public sealed class HistoryPagesController(IHistorySearch history, TimeProvider clock) : Controller
 {
-    private const int PerPage = 50;
-
     [HttpGet("history")]
     public async Task<IActionResult> IndexAsync([FromQuery] string? q, [FromQuery] string? action, CancellationToken cancellationToken)
     {
@@ -20,7 +18,7 @@ public sealed class HistoryPagesController(IHistorySearch history, TimeProvider 
         var text = (q ?? "").Trim();
         var chosen = HistoryAction.TryFrom(action ?? "");
         var requestedPage = Pager.CurrentPage(Request);
-        var (entries, total) = await history.ReadPageAsync(day, text, chosen, requestedPage, PerPage, cancellationToken).ConfigureAwait(false);
+        var (entries, total) = await history.ReadPageAsync(day, text, chosen, requestedPage, Pager.DefaultPerPage, cancellationToken).ConfigureAwait(false);
         List<KeyValuePair<string, StringValues>> filters = [new("date", date)];
         if (text.Length > 0)
         {
@@ -30,7 +28,7 @@ public sealed class HistoryPagesController(IHistorySearch history, TimeProvider 
         {
             filters.Add(new("action", type.Value));
         }
-        var pager = new Pager(requestedPage, PerPage, total, Url.Content("~/history"), filters);
+        var pager = new Pager(requestedPage, Pager.DefaultPerPage, total, Url.Content("~/history"), filters);
 
         ViewData["Title"] = "Istoric";
 

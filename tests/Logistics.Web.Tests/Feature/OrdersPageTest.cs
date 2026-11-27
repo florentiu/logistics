@@ -48,7 +48,7 @@ public sealed class OrdersPageTest(TestDatabase database) : IAsyncLifetime
         var first = await PageAsync("/orders");
         Assert.Contains("<title>Comenzi · Logistics</title>", first, StringComparison.Ordinal);
         Assert.Equal(newest.Take(20), Rows(first));
-        Assert.Contains($"1–20 din {count} comenzi · {RomanianFormat.Count(parcels)} colete · {RomanianFormat.Number(volume, 1)} m³", first, StringComparison.Ordinal);
+        Assert.Contains($"1–20 · {count} comenzi · {RomanianFormat.Count(parcels)} colete · {RomanianFormat.Number(volume, 1)} m³", first, StringComparison.Ordinal);
         Assert.Contains("<li class=\"page-item disabled\"><span class=\"page-link\">«</span></li>", first, StringComparison.Ordinal);
         Assert.Contains("<li class=\"page-item active\" aria-current=\"page\">\n          <a class=\"page-link\" href=\"/orders?page=1\">1</a>", first, StringComparison.Ordinal);
         Assert.Contains("<a class=\"page-link\" href=\"/orders?page=3\">3</a>", first, StringComparison.Ordinal);
@@ -59,14 +59,14 @@ public sealed class OrdersPageTest(TestDatabase database) : IAsyncLifetime
 
         var last = await PageAsync("/orders?page=3");
         Assert.Equal(newest.Skip(40), Rows(last));
-        Assert.Contains($"41–{count} din {count} comenzi", last, StringComparison.Ordinal);
+        Assert.Contains($"41–{count} · {count} comenzi", last, StringComparison.Ordinal);
         Assert.Contains("<a class=\"page-link\" href=\"/orders?page=2\" aria-label=\"Pagina anterioară\">‹</a>", last, StringComparison.Ordinal);
         Assert.Contains("<li class=\"page-item disabled\"><span class=\"page-link\">»</span></li>", last, StringComparison.Ordinal);
 
         // după ultima pagină: ultima pagină
         var past = await PageAsync("/orders?page=9");
         Assert.Equal(newest.Skip(40), Rows(past));
-        Assert.Contains($"41–{count} din {count} comenzi", past, StringComparison.Ordinal);
+        Assert.Contains($"41–{count} · {count} comenzi", past, StringComparison.Ordinal);
     }
 
     [Fact]

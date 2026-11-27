@@ -10,7 +10,7 @@
     var reset = QueryString.Create("date", filters.Date).Add("per_page", filters.PerPage.ToString(CultureInfo.InvariantCulture));
     const int columns = 10;
     var summary = Model.Totals.Orders > 0
-        ? $"{RomanianFormat.Count(Model.From)}–{RomanianFormat.Count(Model.To)} din {RomanianFormat.Count(Model.Totals.Orders)} comenzi · {RomanianFormat.Count(Model.Totals.Parcels)} colete · {RomanianFormat.Number(Model.Totals.VolumeM3, 1)} m³"
+        ? $"{RomanianFormat.Count(Model.Totals.Orders)} comenzi · {RomanianFormat.Count(Model.Totals.Parcels)} colete · {RomanianFormat.Number(Model.Totals.VolumeM3, 1)} m³"
         : "0 comenzi";
 }
 <div class="list-page" data-module="orders">

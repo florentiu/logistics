@@ -1,5 +1,6 @@
 using Logistics.Domain.Containers;
 using Logistics.Web.Accounts;
+using Logistics.Web.Shell;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,18 +13,22 @@ namespace Logistics.Web.Containers;
 /// </summary>
 public sealed class ContainersPagesController(ContainerService containers, TimeProvider clock, IAuthorizationService authorization) : Controller
 {
-    /// <summary>Containerele: cele urmărite întâi, apoi după ETA.</summary>
+    /// <summary>Containerele: cele urmărite întâi, apoi după ETA, pe pagini (<c>?page=</c>).</summary>
     [HttpGet("containers")]
     public async Task<IActionResult> IndexAsync(CancellationToken cancellationToken)
     {
         var all = await containers.AllAsync(cancellationToken);
-        var events = await containers.EventsAsync([.. all.Select(container => container.Id!.Value)], cancellationToken);
+        var pager = Pager.For(Request, all.Count);
+        var shown = pager.OnPage(all);
+        var events = await containers.EventsAsync([.. shown.Select(container => container.Id!.Value)], cancellationToken);
         var now = clock.GetLocalNow();
 
         ViewData["Title"] = "Containere";
 
-        return View("~/Views/Containers/Index.cshtml", all.Select(container =>
-            ContainerView.Of(container, events.GetValueOrDefault(container.Id!.Value, []), containers.KnownSources, now)).ToList());
+        return View("~/Views/Containers/Index.cshtml", new ContainersPage(
+            [.. shown.Select(container => ContainerView.Of(container, events.GetValueOrDefault(container.Id!.Value, []), containers.KnownSources, now))],
+            all.Count(container => container.Active),
+            pager));
     }
 
     /// <summary>Harta: unde e fiecare container pe drum (datele vin din <c>GET /api/containers/map</c>).</summary>
@@ -66,6 +71,12 @@ public sealed class ContainersPagesController(ContainerService containers, TimeP
         return View("~/Views/Containers/Detail.cshtml", ContainerView.Of(container, events.GetValueOrDefault(container.Id.Value, []), containers.KnownSources, clock.GetLocalNow()));
     }
 }
+
+/// <summary>Lista containerelor, pe pagini.</summary>
+/// <param name="Containers">Containerele paginii.</param>
+/// <param name="Active">Câte sunt urmărite (din toate paginile); celelalte sunt oprite.</param>
+/// <param name="Pager">Paginarea tuturor containerelor.</param>
+public sealed record ContainersPage(IReadOnlyList<ContainerView> Containers, int Active, Pager Pager);
 
 /// <summary>Pagina surselor: fiecare sursă știută și dacă omul le poate schimba.</summary>
 public sealed record SourcesPage(IReadOnlyList<SourceState> Sources, bool CanEdit);

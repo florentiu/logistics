@@ -95,11 +95,4 @@ public sealed record OrdersPage(
     OrderTotals Totals,
     IReadOnlyDictionary<string, OrderTransport> Transport,
     IReadOnlyDictionary<string, string> Methods,
-    OrderFilters Filters)
-{
-    /// <summary>Al câtelea rând e primul din pagină (0 dacă nu e niciunul).</summary>
-    public long From => Totals.Orders > 0 ? Pager.Offset + 1 : 0;
-
-    /// <summary>Al câtelea rând e ultimul din pagină.</summary>
-    public long To => Math.Min((long)Pager.Page * Pager.PerPage, Totals.Orders);
-}
+    OrderFilters Filters);

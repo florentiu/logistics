@@ -214,9 +214,17 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   `Assets/styles/_skin.scss`, iar JavaScript și scena 3D le citesc cu `token()`.
 - Formularul comun de dialog este `Views/Shared/_ActionModal.cshtml`. Paginile Sosiri,
   Depozit și Expedieri îi completează titlul, câmpurile și acțiunea de salvare.
-- Comenzi, Stoc, Sosiri, Neconformități, Depozitare, Mișcări și Expedieri folosesc panoul din `Assets/styles/_list.scss`.
-  Filtrele sunt deasupra tabelului, iar sumarul și paginarea stau în
-  `Views/Shared/_ListFooter.cshtml`.
+- Comenzi, Stoc, Produse, Sosiri, Neconformități, Containere, Depozitare, Mișcări, Expedieri și
+  Istoric folosesc panoul din `Assets/styles/_list.scss`. Filtrele sunt deasupra tabelului, iar
+  sumarul și paginarea stau în `Views/Shared/_ListFooter.cshtml`.
+- **Paginarea** (`Shell/Pager.cs`): listele au câte 50 de rânduri pe pagină
+  (`Pager.DefaultPerPage`; în Comenzi se alege 20, 50 sau 100). Pagina e în adresă (`?page=`), iar
+  legăturile spre celelalte pagini păstrează filtrele; un filtru nou începe de la prima pagină.
+  Pe o listă cu mai multe pagini, sumarul începe cu rândurile paginii („51–100 · …”). Comenzile,
+  expedierile și istoricul se citesc din bază câte o pagină; celelalte liste se citesc întregi
+  (pentru totaluri și căutarea fără diacritice), iar `Pager.OnPage` păstrează rândurile paginii.
+  Culegerea și Încărcarea nu au pagini, pentru că arată ce e de lucru acum; Inventarul arată
+  numărătorile în lucru și ultimele 10 închise.
 - În Recepție, Depozitare și Culegere, câmpurile de cantitate stau lângă produs. Bara de
   confirmare rămâne vizibilă la derulare și când tastatura virtuală micșorează zona de lucru.
 - Culoarea vine din date (metode de transport, curse), din paletele de grafice ale aceluiași

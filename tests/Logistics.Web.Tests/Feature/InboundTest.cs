@@ -381,7 +381,7 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("data-docks=\"1,2,3,4\"", await PageAsync(browser, "/inbound"), StringComparison.Ordinal);
 
         var filtered = await PageAsync(browser, "/inbound/issues?q=sku2");
-        Assert.Contains("1 din 1 afișate", filtered, StringComparison.Ordinal);
+        Assert.Contains("1 din 1 sosire cu diferențe nelămurite", filtered, StringComparison.Ordinal);
         Assert.Contains(">Tricouri din bumbac</strong>", filtered, StringComparison.Ordinal); // avizul păstrează toate diferențele
         Assert.Contains("Nicio neconformitate pentru căutarea aleasă.", await PageAsync(browser, "/inbound/issues?q=inexistent"), StringComparison.Ordinal);
         await StepAsync(browser, id, "resolve", new JsonObject { ["note"] = "Furnizorul trimite diferența" });

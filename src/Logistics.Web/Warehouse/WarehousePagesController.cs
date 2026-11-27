@@ -19,25 +19,28 @@ namespace Logistics.Web.Warehouse;
 /// </summary>
 public sealed class WarehousePagesController(IWarehouseRepository warehouse, TimeProvider clock) : Controller
 {
-    /// <summary>Stocul pe produse (<c>?q=</c> cod, denumire sau locație): totalul, ce așteaptă în recepție, ce e cules și pe ce rafturi.</summary>
+    /// <summary>
+    /// Stocul pe produse (<c>?q=</c> cod, denumire sau locație; <c>?page=</c>): totalul, ce așteaptă în
+    /// recepție, ce e cules și pe ce rafturi.
+    /// </summary>
     [HttpGet("warehouse")]
     public async Task<IActionResult> IndexAsync([FromQuery] string? q, CancellationToken cancellationToken)
     {
         ViewData["Title"] = "Stoc";
 
-        return View("~/Views/Warehouse/Index.cshtml", StockPage.Of(await warehouse.StockAsync(cancellationToken).ConfigureAwait(false), (q ?? "").Trim(), Today()));
+        return View("~/Views/Warehouse/Index.cshtml", StockPage.Of(await warehouse.StockAsync(cancellationToken).ConfigureAwait(false), (q ?? "").Trim(), Today(), Request));
     }
 
     /// <summary>
     /// Produsele și fișele lor (laturile, greutatea, bucățile pe palet), pentru capacitatea
-    /// locațiilor: <c>?q=</c> cod sau denumire, <c>?missing=1</c> doar cele fără măsuri.
+    /// locațiilor: <c>?q=</c> cod sau denumire, <c>?missing=1</c> doar cele fără măsuri, <c>?page=</c>.
     /// </summary>
     [HttpGet("warehouse/products")]
     public async Task<IActionResult> ProductsAsync([FromServices] ProductService products, [FromServices] RotationPolicy rotation, [FromQuery] string? q, [FromQuery] string? missing, CancellationToken cancellationToken)
     {
         ViewData["Title"] = "Produse";
 
-        return View("~/Views/Warehouse/Products.cshtml", ProductsPage.Of(await products.AllAsync(cancellationToken).ConfigureAwait(false), (q ?? "").Trim(), missing == "1") with
+        return View("~/Views/Warehouse/Products.cshtml", ProductsPage.Of(await products.AllAsync(cancellationToken).ConfigureAwait(false), (q ?? "").Trim(), missing == "1", Request) with
         {
             Default = await rotation.DefaultAsync(cancellationToken).ConfigureAwait(false),
         });
@@ -53,16 +56,18 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
         return File(System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(csv)).ToArray(), "text/csv; charset=utf-8", "produse.csv");
     }
 
-    /// <summary>Ce așteaptă în recepție, filtrat după cod sau produs (<c>?q=</c>), cu raftul sugerat.</summary>
+    /// <summary>Ce așteaptă în recepție, filtrat după cod sau produs (<c>?q=</c>), pe pagini (<c>?page=</c>), cu raftul sugerat.</summary>
     [HttpGet("warehouse/putaway")]
     public async Task<IActionResult> PutawayAsync([FromServices] WarehouseService service, [FromQuery] string? q, CancellationToken cancellationToken)
     {
         var waiting = await service.WaitingAsync(cancellationToken).ConfigureAwait(false);
         var query = (q ?? "").Trim();
         var needle = AppSearch.Normalize(query);
-        IReadOnlyList<StockItem> shown = needle.Length == 0
+        IReadOnlyList<StockItem> found = needle.Length == 0
             ? waiting
             : [.. waiting.Where(item => AppSearch.Normalize($"{item.ProductCode} {item.ProductName}").Contains(needle, StringComparison.Ordinal))];
+        var pager = Pager.For(Request, found.Count);
+        var shown = pager.OnPage(found);
         // loc pentru toată cantitatea din recepție (sau, dacă nu încape nicăieri, cât mai mult)
         var places = await service.PlaceAllAsync(
             shown.GroupBy(item => item.ProductCode, StringComparer.Ordinal).ToDictionary(group => group.Key, group => (decimal?)group.Sum(item => item.Quantity), StringComparer.Ordinal),
@@ -71,7 +76,7 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
 
         ViewData["Title"] = "Depozitare";
 
-        return View("~/Views/Warehouse/Putaway.cshtml", new PutawayPage(shown, places, racks, waiting.Count, query));
+        return View("~/Views/Warehouse/Putaway.cshtml", new PutawayPage(shown, places, racks, waiting.Count, query, pager));
     }
 
     /// <summary>Culegerea: comenzile fără listă, listele de cules și ce e cules și așteaptă încărcarea.</summary>
@@ -216,7 +221,7 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
         return View("~/Views/Warehouse/Count.cshtml", new CountSheetPage(count, CountJson.Count(count).ToJsonString()));
     }
 
-    /// <summary>Registrul de stoc al unei zile, filtrat după produs, locație, document sau tip.</summary>
+    /// <summary>Registrul de stoc al unei zile, filtrat după produs, locație, document sau tip, pe pagini (<c>?page=</c>).</summary>
     [HttpGet("warehouse/moves")]
     public async Task<IActionResult> MovesAsync([FromQuery] string? q, [FromQuery] string? kind, CancellationToken cancellationToken)
     {
@@ -225,7 +230,7 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
 
         ViewData["Title"] = "Mișcări";
 
-        return View("~/Views/Warehouse/Moves.cshtml", MovesPage.Of(moves, day, MoveKind.TryFrom(kind ?? ""), (q ?? "").Trim()));
+        return View("~/Views/Warehouse/Moves.cshtml", MovesPage.Of(moves, day, MoveKind.TryFrom(kind ?? ""), (q ?? "").Trim(), Request));
     }
 
     private DateOnly Today() => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);

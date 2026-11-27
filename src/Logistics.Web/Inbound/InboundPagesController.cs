@@ -1,6 +1,7 @@
 using Logistics.Domain.Inbound;
 using Logistics.Web.Http;
 using Logistics.Web.Search;
+using Logistics.Web.Shell;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Logistics.Web.Inbound;
@@ -11,7 +12,10 @@ namespace Logistics.Web.Inbound;
 /// </summary>
 public sealed class InboundPagesController(IArrivalRepository arrivals, IDocks docks, InboundService inbound, TimeProvider clock) : Controller
 {
-    /// <summary>Sosirile zilei (<c>?date=</c>, implicit azi; <c>?status=</c>; <c>?q=</c> aviz, furnizor sau număr auto), cu pasul următor al fiecăreia.</summary>
+    /// <summary>
+    /// Sosirile zilei (<c>?date=</c>, implicit azi; <c>?status=</c>; <c>?q=</c> aviz, furnizor sau număr
+    /// auto), pe pagini (<c>?page=</c>), cu pasul următor al fiecăreia.
+    /// </summary>
     [HttpGet("inbound")]
     public async Task<IActionResult> IndexAsync([FromQuery] string? status, [FromQuery] string? q, CancellationToken cancellationToken)
     {
@@ -20,17 +24,18 @@ public sealed class InboundPagesController(IArrivalRepository arrivals, IDocks d
         var chosen = ArrivalStatus.TryFrom(status ?? "");
         var query = (q ?? "").Trim();
         var text = AppSearch.Normalize(query);
-        IReadOnlyList<Arrival> shown =
+        IReadOnlyList<Arrival> found =
         [
             .. all.Where(a => (chosen is null || a.Status == chosen)
                 && (text.Length == 0 || AppSearch.Normalize($"{a.Number} {a.Supplier} {a.Plate}").Contains(text, StringComparison.Ordinal))),
         ];
+        var pager = Pager.For(Request, found.Count);
         var counts = Enum.GetValues<ArrivalStatus>().ToDictionary(s => s, s => all.Count(a => a.Status == s));
         var numbers = await docks.NumbersAsync(cancellationToken).ConfigureAwait(false);
 
         ViewData["Title"] = "Sosiri";
 
-        return View("~/Views/Inbound/Index.cshtml", new ArrivalsPage(shown, all.Count, counts, numbers, inbound.Rules, clock.GetLocalNow(), date, chosen, query));
+        return View("~/Views/Inbound/Index.cshtml", new ArrivalsPage(pager.OnPage(found), all.Count, counts, numbers, inbound.Rules, clock.GetLocalNow(), date, chosen, query, pager));
     }
 
     /// <summary>Rampele zilei, pe ore: programările și ce se descarcă acum.</summary>
@@ -72,7 +77,7 @@ public sealed class InboundPagesController(IArrivalRepository arrivals, IDocks d
         return View("~/Views/Inbound/Receive.cshtml", arrival);
     }
 
-    /// <summary>Sosirile recepționate cu diferențe încă nelămurite, căutate după aviz, furnizor sau produs.</summary>
+    /// <summary>Sosirile recepționate cu diferențe încă nelămurite, căutate după aviz, furnizor sau produs, pe pagini (<c>?page=</c>).</summary>
     [HttpGet("inbound/issues")]
     public async Task<IActionResult> IssuesAsync([FromQuery] string? q, CancellationToken cancellationToken)
     {
@@ -80,6 +85,6 @@ public sealed class InboundPagesController(IArrivalRepository arrivals, IDocks d
 
         ViewData["Title"] = "Neconformități";
 
-        return View("~/Views/Inbound/Issues.cshtml", IssuesPage.Of(issues, (q ?? "").Trim()));
+        return View("~/Views/Inbound/Issues.cshtml", IssuesPage.Of(issues, (q ?? "").Trim(), Request));
     }
 }

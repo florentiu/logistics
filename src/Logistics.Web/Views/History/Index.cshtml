@@ -9,12 +9,6 @@
         >= 20 => $"{RomanianFormat.Count(total)} de acțiuni",
         _ => $"{RomanianFormat.Count(total)} acțiuni",
     };
-    if (Model.Pager.HasPages)
-    {
-        var start = RomanianFormat.Count(Model.Pager.Offset + 1);
-        var end = RomanianFormat.Count(Model.Pager.Offset + Model.Entries.Count);
-        summary = $"{start}–{end} din {summary}";
-    }
     var reset = Url.Content("~/history" + QueryString.Create("date", Model.Date));
 }
 <div class="history-page list-page">
