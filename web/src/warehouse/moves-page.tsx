@@ -1,6 +1,8 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
+import { createColumnHelper } from '@tanstack/react-table'
 import type { FormEvent } from 'react'
-import { useGetApiWarehouseMovesSuspense } from '../api/generated.ts'
+import { useGetApiWarehouseMovesSuspense, type MoveEntry } from '../api/generated.ts'
+import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { DateField } from '../ui/date-field.tsx'
 import { count, formatNumber, rangeOf, timeOf } from '../ui/format.ts'
 import list from '../ui/list.module.css'
@@ -8,6 +10,50 @@ import { Pager } from '../ui/pager.tsx'
 import styles from './moves-page.module.css'
 
 const route = getRouteApi('/warehouse/moves')
+
+const column = createColumnHelper<ListFeatures, MoveEntry>()
+
+/** Coloanele registrului: ce arată fiecare și clasa ei (lățimea, alinierea numerelor). */
+const columns = column.columns([
+  column.accessor('kindTitle', {
+    header: 'Mișcare',
+    meta: { className: styles.kind },
+    cell: ({ row }) => (
+      <>
+        <span className={list.strong}>{row.original.kindTitle}</span>
+        <time className={`${list.meta} ${list.code}`} dateTime={row.original.at}>
+          {timeOf(row.original.at)}
+        </time>
+      </>
+    ),
+  }),
+  column.accessor('productName', {
+    header: 'Produs',
+    cell: ({ row }) => (
+      <>
+        <span className={list.strong}>{row.original.productName}</span>
+        <span className={`${list.meta} ${list.code}`}>{row.original.productCode}</span>
+        {row.original.lot && <span className={list.meta}>{row.original.lot}</span>}
+      </>
+    ),
+  }),
+  column.accessor('quantity', {
+    header: 'Cantitate',
+    meta: { className: `${list.num} ${styles.quantity}` },
+    cell: ({ row }) => `${formatNumber(row.original.quantity)} ${row.original.unit}`,
+  }),
+  column.accessor('route', { header: 'Traseu', meta: { className: styles.route } }),
+  column.accessor('user', {
+    header: 'Document și operator',
+    meta: { className: styles.document },
+    cell: ({ row }) => (
+      <>
+        {row.original.reference && <span className={`${list.meta} ${list.code}`}>{row.original.reference}</span>}
+        <span>{row.original.user}</span>
+      </>
+    ),
+  }),
+])
 
 /**
  * Mișcări: registrul de stoc al zilei, cele mai noi întâi (intrările din recepție, depozitările,
@@ -65,47 +111,12 @@ export function MovesPage() {
           </div>
         </form>
 
-        <div className={list.table} role="region" aria-label="Tabel mișcări" tabIndex={0}>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col" className={styles.kind}>Mișcare</th>
-                <th scope="col">Produs</th>
-                <th scope="col" className={`${list.num} ${styles.quantity}`}>Cantitate</th>
-                <th scope="col" className={styles.route}>Traseu</th>
-                <th scope="col" className={styles.document}>Document și operator</th>
-              </tr>
-            </thead>
-            <tbody>
-              {moves.moves.map((move, index) => (
-                <tr key={`${move.at}-${index}`}>
-                  <td>
-                    <span className={list.strong}>{move.kindTitle}</span>
-                    <time className={`${list.meta} ${list.code}`} dateTime={move.at}>
-                      {timeOf(move.at)}
-                    </time>
-                  </td>
-                  <td>
-                    <span className={list.strong}>{move.productName}</span>
-                    <span className={`${list.meta} ${list.code}`}>{move.productCode}</span>
-                    {move.lot && <span className={list.meta}>{move.lot}</span>}
-                  </td>
-                  <td className={list.num}>
-                    {formatNumber(move.quantity)} {move.unit}
-                  </td>
-                  <td>{move.route}</td>
-                  <td>
-                    {move.reference && <span className={`${list.meta} ${list.code}`}>{move.reference}</span>}
-                    <span>{move.user}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {moves.moves.length === 0 && (
-            <div className={list.empty}>{moves.total === 0 ? 'Nicio mișcare de stoc în ziua aleasă.' : 'Nicio mișcare pentru filtrele alese.'}</div>
-          )}
-        </div>
+        <DataTable
+          columns={columns}
+          data={moves.moves}
+          label="Tabel mișcări"
+          empty={moves.total === 0 ? 'Nicio mișcare de stoc în ziua aleasă.' : 'Nicio mișcare pentru filtrele alese.'}
+        />
 
         <footer className={list.footer}>
           <span className={list.summary}>

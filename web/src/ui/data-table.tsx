@@ -19,7 +19,8 @@ declare module '@tanstack/react-table' {
 type Props<TData extends RowData> = {
   columns: TableOptions<ListFeatures, TData>['columns']
   data: TData[]
-  rowId: (row: TData) => string
+  /** Cheia rândului; fără ea, poziția lui în listă (pentru rândurile fără un cod al lor). */
+  rowId?: (row: TData) => string
   /** Numele tabelului, pentru cititoarele de ecran. */
   label: string
   /** Ce scrie când nu e niciun rând. */

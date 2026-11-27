@@ -1,6 +1,8 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
+import { createColumnHelper } from '@tanstack/react-table'
 import type { FormEvent } from 'react'
-import { useGetApiHistorySuspense } from '../api/generated.ts'
+import { useGetApiHistorySuspense, type HistoryEntryResponse } from '../api/generated.ts'
+import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { DateField } from '../ui/date-field.tsx'
 import { count, rangeOf, timeOf } from '../ui/format.ts'
 import list from '../ui/list.module.css'
@@ -8,6 +10,27 @@ import { Pager } from '../ui/pager.tsx'
 import styles from './history-page.module.css'
 
 const route = getRouteApi('/history')
+
+const column = createColumnHelper<ListFeatures, HistoryEntryResponse>()
+
+/** Coloanele jurnalului: ce arată fiecare și clasa ei (lățimea). */
+const columns = column.columns([
+  column.accessor('actionTitle', {
+    header: 'Acțiune',
+    meta: { className: styles.action },
+    cell: ({ row }) => (
+      <>
+        <span className={list.strong}>{row.original.actionTitle}</span>
+        <time className={list.meta} dateTime={row.original.at}>
+          {timeOf(row.original.at, true)}
+        </time>
+      </>
+    ),
+  }),
+  column.accessor('subject', { header: 'Referință', meta: { className: styles.reference }, cell: (info) => <span className={list.code}>{info.getValue()}</span> }),
+  column.accessor('actor', { header: 'Utilizator', meta: { className: styles.actor } }),
+  column.accessor('description', { header: 'Detalii', meta: { className: styles.description } }),
+])
 
 /** Istoric: cine a făcut ce și când, în ziua aleasă, cu căutarea după referință și tipul acțiunii. */
 export function HistoryPage() {
@@ -59,38 +82,12 @@ export function HistoryPage() {
           </div>
         </form>
 
-        <div className={list.table} role="region" aria-label="Tabel istoric" tabIndex={0}>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col" className={styles.action}>Acțiune</th>
-                <th scope="col" className={styles.reference}>Referință</th>
-                <th scope="col" className={styles.actor}>Utilizator</th>
-                <th scope="col">Detalii</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.entries.map((entry, index) => (
-                <tr key={`${entry.at}-${index}`}>
-                  <td>
-                    <span className={list.strong}>{entry.actionTitle}</span>
-                    <time className={list.meta} dateTime={entry.at}>
-                      {timeOf(entry.at, true)}
-                    </time>
-                  </td>
-                  <td>
-                    <span className={list.code}>{entry.subject}</span>
-                  </td>
-                  <td>{entry.actor}</td>
-                  <td className={styles.description}>{entry.description}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {history.entries.length === 0 && (
-            <div className={list.empty}>{filtered ? 'Nicio acțiune pentru filtrele alese.' : 'Nicio acțiune în ziua aleasă.'}</div>
-          )}
-        </div>
+        <DataTable
+          columns={columns}
+          data={history.entries}
+          label="Tabel istoric"
+          empty={filtered ? 'Nicio acțiune pentru filtrele alese.' : 'Nicio acțiune în ziua aleasă.'}
+        />
 
         <footer className={list.footer}>
           <span className={list.summary}>
