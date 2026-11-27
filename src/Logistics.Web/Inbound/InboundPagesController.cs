@@ -1,41 +1,15 @@
 using Logistics.Domain.Inbound;
-using Logistics.Web.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Logistics.Web.Inbound;
 
 /// <summary>
-/// Paginile Razor din Sosiri: rampele pe ore și neconformitățile, randate pe server (<c>Assets/pages/inbound.js</c>
-/// face pașii prin <see cref="ArrivalStepsApiController"/>). Lista sosirilor și recepția sunt în aplicația React
-/// (<see cref="ArrivalListApiController"/>, <see cref="ArrivalApiController"/>).
+/// Pagina Razor Neconformități, randată pe server (<c>Assets/pages/inbound.js</c> face lămurirea prin
+/// <see cref="ArrivalStepsApiController"/>). Lista sosirilor, recepția și rampele sunt în aplicația React
+/// (<see cref="ArrivalListApiController"/>, <see cref="ArrivalApiController"/>, <see cref="ArrivalDocksApiController"/>).
 /// </summary>
-public sealed class InboundPagesController(IArrivalRepository arrivals, IDocks docks, InboundService inbound, TimeProvider clock) : Controller
+public sealed class InboundPagesController(IArrivalRepository arrivals) : Controller
 {
-    /// <summary>Rampele zilei, pe ore: programările și ce se descarcă acum.</summary>
-    [HttpGet("inbound/docks")]
-    public async Task<IActionResult> DocksAsync(CancellationToken cancellationToken)
-    {
-        var now = clock.GetLocalNow();
-        var date = Request.AskedDay ?? DateOnly.FromDateTime(now.DateTime);
-        IReadOnlyList<Arrival> day = [.. (await arrivals.OfDayAsync(date, cancellationToken).ConfigureAwait(false)).Where(a => a.Status != ArrivalStatus.Cancelled)];
-        var numbers = await docks.NumbersAsync(cancellationToken).ConfigureAwait(false);
-        Dictionary<int, Arrival> active = [];
-        if (date == DateOnly.FromDateTime(now.DateTime))
-        {
-            foreach (var arrival in await arrivals.UnloadingAsync(cancellationToken).ConfigureAwait(false))
-            {
-                if (numbers.Contains(arrival.Dock!.Value))
-                {
-                    active.TryAdd(arrival.Dock.Value, arrival);
-                }
-            }
-        }
-
-        ViewData["Title"] = "Rampe";
-
-        return View("~/Views/Inbound/Docks.cshtml", DocksPage.For(day, numbers, inbound.Rules, date, now, active));
-    }
-
     /// <summary>Sosirile recepționate cu diferențe încă nelămurite, căutate după aviz, furnizor sau produs, pe pagini (<c>?page=</c>).</summary>
     [HttpGet("inbound/issues")]
     public async Task<IActionResult> IssuesAsync([FromQuery] string? q, CancellationToken cancellationToken)

@@ -40,7 +40,7 @@ export const sections: Section[] = [
     description: 'Avize, poartă, rampe, recepție, containere, simulări de încărcare',
     pages: [
       { label: 'Sosiri', icon: IconTruckDelivery, key: 'o', to: '/inbound' },
-      { label: 'Rampe', icon: IconDoor, key: 'm', href: '/inbound/docks' },
+      { label: 'Rampe', icon: IconDoor, key: 'm', to: '/inbound/docks' },
       { label: 'Neconformități', icon: IconFileAlert, key: 'n', href: '/inbound/issues' },
       { label: 'Containere', icon: IconShip, key: 't', href: '/containers' },
       { label: 'Simulări încărcare', icon: IconPackages, key: 'j', href: '/load-plans' },

@@ -2280,6 +2280,45 @@
                 }
             }
         },
+        "/api/arrivals/docks": {
+            "get": {
+                "tags": [
+                    "ArrivalDocksApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DocksResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/arrivals": {
             "get": {
                 "tags": [
@@ -4261,6 +4300,59 @@
                 },
                 "description": "O rampă de încărcare, într-un perete: numărul ei (ca la Sosiri), peretele, unde e ușa și cât de lată e."
             },
+            "DockActiveEntry": {
+                "required": [
+                    "id",
+                    "number"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "number": {
+                        "type": "string"
+                    }
+                },
+                "description": "Sosirea care se descarcă acum la rampă."
+            },
+            "DockLaneEntry": {
+                "required": [
+                    "number",
+                    "tracks",
+                    "active",
+                    "slots"
+                ],
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "tracks": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "active": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/DockActiveEntry"
+                            }
+                        ]
+                    },
+                    "slots": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DockSlotEntry"
+                        }
+                    }
+                },
+                "description": "O rampă (0: fără rampă): câte rânduri îi trebuie ca programările care se suprapun să nu se acopere, ce se\ndescarcă acum la ea (doar azi) și programările."
+            },
             "DockRequest": {
                 "required": [
                     "dock"
@@ -4276,6 +4368,123 @@
                     }
                 },
                 "description": "Rampa la care trage camionul."
+            },
+            "DockSlotEntry": {
+                "required": [
+                    "id",
+                    "number",
+                    "supplier",
+                    "expectedAt",
+                    "slotEnd",
+                    "state",
+                    "title",
+                    "left",
+                    "width",
+                    "track"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "supplier": {
+                        "type": "string"
+                    },
+                    "expectedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "slotEnd": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "state": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "left": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "width": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "track": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "O programare: avizul, furnizorul, intervalul, starea pentru culoare (\u0060late\u0060, \u0060done\u0060: recepționată\nsau plecată, altfel cheia stării) și numele ei, unde e pe fereastră (începutul și lățimea, în procente) și\nrândul ei pe rampă."
+            },
+            "DocksResponse": {
+                "required": [
+                    "date",
+                    "start",
+                    "end",
+                    "hours",
+                    "arrivals",
+                    "now",
+                    "nowLeft",
+                    "free",
+                    "lanes"
+                ],
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "start": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "end": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "hours": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "arrivals": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "now": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "nowLeft": {
+                        "type": [
+                            "null",
+                            "number"
+                        ],
+                        "format": "double"
+                    },
+                    "free": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "lanes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DockLaneEntry"
+                        }
+                    }
+                },
+                "description": "Rampele unei zile (\u0060Date\u0060, yyyy-MM-dd): fereastra (06:00–20:00, lărgită la ore întregi dacă o\nprogramare iese din ea) și câte ore are, câte sosiri sunt, iar azi „acum” și unde e pe fereastră (procent;\nnull în altă zi sau în afara ferestrei) și câte rampe sunt libere (null în altă zi); apoi liniile."
             },
             "Door": {
                 "required": [
@@ -6323,6 +6532,9 @@
         },
         {
             "name": "ArrivalApi"
+        },
+        {
+            "name": "ArrivalDocksApi"
         },
         {
             "name": "ArrivalListApi"

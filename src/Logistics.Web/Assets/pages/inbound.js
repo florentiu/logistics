@@ -3,18 +3,11 @@ import { delegate, refs } from "../app/dom.js";
 import { actionModal } from "../app/action-modal.js";
 import { html, raw } from "../app/html.js";
 
-// Rampe și neconformități (lista sosirilor și recepția sunt în aplicația React): paginile vin gata de
-// pe server. Aici: ziua se aplică singură, iar lămurirea diferențelor trece printr-o fereastră.
+// Neconformități (celelalte pagini din Sosiri sunt în aplicația React): lista vine gata de pe server,
+// iar lămurirea diferențelor trece printr-o fereastră.
 
 export function mount(root, page) {
   const els = refs(root);
-
-  // filtrele: ziua (și orice select) se aplică la schimbare
-  const filters = els.filters;
-  filters?.addEventListener("change", (e) => {
-    if (e.target.matches('select, input[type="date"]')) filters.requestSubmit();
-  });
-
   if (els.modal) actions(root, page, els.modal);
 }
 

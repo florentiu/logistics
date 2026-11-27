@@ -403,9 +403,10 @@ al furnizorului (din ERP): ce produse vin, cât, când și pe ce rampă e progra
   lista zilei, cu stările și pasul următor al fiecărui camion, pe care îl spune serverul.
   Întârzierea (peste 15 minute) și așteptarea prea lungă la poartă (30 de minute) se văd în
   coloana Stare. Pașii trec prin `/api/arrivals/{id}/…`.
-- **Rampe** (`/inbound/docks`) afișează programările pe ore, cu intervalele suprapuse pe rânduri
-  separate. Pe telefon, programările sunt listate pe rampă. Pentru ziua curentă se văd rampele
-  libere și avizele aflate în descărcare. O rampă primește un singur camion odată.
+- **Rampe** (`/inbound/docks`, în aplicația React, din `GET /api/arrivals/docks`) afișează programările
+  pe ore, cu intervalele suprapuse pe rânduri separate; așezarea lor o face serverul. Pe telefon,
+  programările sunt listate pe rampă. Pentru ziua curentă se văd rampele libere, avizele aflate în
+  descărcare și linia „acum”, citite din nou la un minut. O rampă primește un singur camion odată.
 - **Rampele** sunt cele din ultima versiune publicată a configurației depozitului (`IDocks`,
   `LayoutDocks`); fără nicio versiune, cele ale configurației de pornire (1–4). Ce e doar în
   ciornă intră la publicare. O sosire programată pe o rampă care nu mai e în configurație apare
