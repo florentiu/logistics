@@ -1,6 +1,7 @@
 import { Link, Outlet, getRouteApi, useLocation } from '@tanstack/react-router'
 import { IconApps, IconChevronDown, IconSearch } from '@tabler/icons-react'
 import { useCallback, useEffect, useRef, useState, type AnchorHTMLAttributes, type MouseEvent } from 'react'
+import { Attention } from './attention.tsx'
 import { administration, home, pageAt, sections, shortcutOf, type Page } from './menu.ts'
 import { Palette } from './palette.tsx'
 import { useShortcuts } from './shortcuts.ts'
@@ -41,7 +42,8 @@ const hide = (popover: HTMLElement | null) => {
 }
 
 /**
- * Fereastra aplicației: bara de sus (panoul cu toate paginile, firma, secțiunile, căutarea, contul),
+ * Fereastra aplicației: bara de sus (panoul cu toate paginile, firma, secțiunile, căutarea, ce e de
+ * rezolvat, contul),
  * taburile secțiunii și pagina, plus scurtăturile (G + literă, Ctrl K).
  */
 export function Shell() {
@@ -109,6 +111,8 @@ export function Shell() {
           <kbd className={styles.searchKey}>{searchKey}</kbd>
         </button>
         {searching && <Palette onClose={() => setSearchedAt(null)} />}
+
+        <Attention pathname={pathname} buttonClassName={styles.iconButton} />
 
         <button type="button" popoverTarget="account" className={styles.user} aria-label="Contul meu">
           <span className={styles.avatar} aria-hidden="true">

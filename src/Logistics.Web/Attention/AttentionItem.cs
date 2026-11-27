@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-
 namespace Logistics.Web.Attention;
 
 /// <summary>
@@ -17,18 +15,7 @@ public interface IAttentionSource
 /// ce contează sau ce urmează, cât de urgent e și pagina unde se rezolvă (relativ la aplicație,
 /// „planning”). Cheia („planning.unplanned”) rămâne aceeași de la o citire la alta.
 /// </summary>
-public sealed record AttentionItem(string Key, Severity Severity, string Title, string Detail, string Url)
-{
-    public JsonObject ToJson() => new()
-    {
-        ["key"] = Key,
-        ["severity"] = Severity.Value,
-        ["severityTitle"] = Severity.Title,
-        ["title"] = Title,
-        ["detail"] = Detail,
-        ["url"] = Url,
-    };
-}
+public sealed record AttentionItem(string Key, Severity Severity, string Title, string Detail, string Url);
 
 /// <summary>Cât de urgent e un lucru de rezolvat (în ordinea din listă: cele critice întâi).</summary>
 public enum Severity

@@ -2346,7 +2346,24 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AttentionResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2462,6 +2479,80 @@
                     }
                 },
                 "description": "Instalarea: numele firmei (gol până se completează în Setări) și versiunea."
+            },
+            "AttentionCounts": {
+                "required": [
+                    "critical",
+                    "warning",
+                    "info"
+                ],
+                "type": "object",
+                "properties": {
+                    "critical": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "warning": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "info": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "Câte sunt din fiecare gravitate."
+            },
+            "AttentionEntry": {
+                "required": [
+                    "key",
+                    "severity",
+                    "severityTitle",
+                    "title",
+                    "detail",
+                    "url"
+                ],
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "severity": {
+                        "type": "string"
+                    },
+                    "severityTitle": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "detail": {
+                        "type": "string"
+                    },
+                    "url": {
+                        "type": "string"
+                    }
+                },
+                "description": "Un lucru de rezolvat: cheia, gravitatea (\u0060critical\u0060, \u0060warning\u0060, \u0060info\u0060) și numele ei, ce e, ce urmează și pagina unde se rezolvă."
+            },
+            "AttentionResponse": {
+                "required": [
+                    "items",
+                    "counts"
+                ],
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AttentionEntry"
+                        }
+                    },
+                    "counts": {
+                        "$ref": "#/components/schemas/AttentionCounts"
+                    }
+                },
+                "description": "Ce e de rezolvat și câte sunt din fiecare gravitate."
             },
             "AwbRequest": {
                 "required": [
