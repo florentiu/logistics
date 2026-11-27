@@ -79,7 +79,7 @@ public sealed class WarehouseLayoutTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("A-03-2", locations, StringComparison.Ordinal);
         Assert.Contains("B-04-2", locations, StringComparison.Ordinal);
         Assert.Equal(1, await database.QueryAsync(db => db.History.CountAsync(h => h.Action == "layout.published" && h.Subject == "v1" && h.UserName == "Șef Test")));
-        Assert.Contains("14 locații · 12 noi, 0 scoase", await PageAsync("/history?date=2026-11-18"), StringComparison.Ordinal);
+        Assert.Contains("14 locații · 12 noi, 0 scoase", (await browser.JsonAsync(HttpMethod.Get, "/api/history?date=2026-11-18")).Text, StringComparison.Ordinal);
 
         var read = (await browser.JsonAsync(HttpMethod.Get, "/api/warehouse/layout")).Body!;
         Assert.Equal((false, 1), (read["changed"]!.GetValue<bool>(), read["published"]!["number"]!.GetValue<int>()));

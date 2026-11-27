@@ -80,36 +80,22 @@ public sealed class ParcelsApiTest(TestDatabase database) : IAsyncLifetime
             return Task.CompletedTask;
         });
 
-        // Cele mai noi întâi, pe ziua de azi. Intrările din formate vechi nu intră în numărătoare.
-        var page = await PageAsync("/history");
-        Assert.Matches(
-            $"Foaie corectată</span>.*>{order}-01</span>.*Observații: — → Fragil</span>.*Mutare</span>.*>{order}</span>.*Propunerea automată → Mașina B 02 LOG</span>",
-            page.ReplaceLineEndings(" "));
-        Assert.Contains(">Ana Test</td>", page, StringComparison.Ordinal);
-        Assert.Contains(">17:00:00</time>", page, StringComparison.Ordinal);
-        Assert.Contains("2 acțiuni", page, StringComparison.Ordinal);
-        Assert.DoesNotContain("VECHE-", page, StringComparison.Ordinal);
-        Assert.Contains("<title>Istoric · Logistics</title>", page, StringComparison.Ordinal);
+        // Istoricul (GET /api/history): cele mai noi întâi, pe ziua de azi, cu textul fiecărei acțiuni.
+        // Intrările din formate vechi nu intră în numărătoare.
+        var day = await HistoryAsync("/api/history");
+        Assert.Equal(
+            [("Foaie corectată", $"{order}-01", "Observații: — → Fragil"), ("Mutare", order, "Propunerea automată → Mașina B 02 LOG")],
+            Entries(day).Select(e => (e["actionTitle"]!.GetValue<string>(), e["subject"]!.GetValue<string>(), e["description"]!.GetValue<string>())));
+        Assert.All(Entries(day), e => Assert.Equal("Ana Test", e["actor"]!.GetValue<string>()));
+        Assert.Equal(new DateTimeOffset(2026, 11, 18, 17, 0, 0, TimeSpan.FromHours(2)), Entries(day)[0]["at"]!.GetValue<DateTimeOffset>());
+        Assert.Equal(2, day["total"]!.GetValue<int>());
 
-        var parcel = await PageAsync($"/history?q=+{order}-01+");
-        Assert.Contains("Foaie corectată</span>", parcel, StringComparison.Ordinal);
-        Assert.DoesNotContain("Mutare</span>", parcel, StringComparison.Ordinal);
-        Assert.Contains("1 acțiune", parcel, StringComparison.Ordinal);
-        Assert.Contains($"name=\"q\" value=\"{order}-01\"", parcel, StringComparison.Ordinal);
-
-        var moves = await PageAsync($"/history?date=2026-11-18&q={order}&action=plan.move");
-        Assert.Contains("Mutare</span>", moves, StringComparison.Ordinal);
-        Assert.DoesNotContain("Foaie corectată</span>", moves, StringComparison.Ordinal);
-        Assert.Contains("1 acțiune", moves, StringComparison.Ordinal);
-        Assert.Contains("href=\"/history?date=2026-11-18\"", moves, StringComparison.Ordinal);
-        var unmatched = await PageAsync($"/history?q={order}-01&action=plan.move&page=20");
-        Assert.Contains("Nicio acțiune pentru filtrele alese.", unmatched, StringComparison.Ordinal);
-        Assert.Contains("0 acțiuni", unmatched, StringComparison.Ordinal);
-
-        var yesterday = await PageAsync("/history?date=2026-11-17");
-        Assert.Contains("Nicio acțiune în ziua aleasă.", yesterday, StringComparison.Ordinal);
-        Assert.Contains("value=\"2026-11-17\"", yesterday, StringComparison.Ordinal);
-        Assert.Contains("value=\"2026-11-18\"", await PageAsync("/history?date=2026-02-30"), StringComparison.Ordinal); // o zi care nu există: azi
+        // referința (fără spațiile din jur), tipul acțiunii, filtrele care nu găsesc nimic, altă zi
+        Assert.Equal([$"{order}-01"], Entries(await HistoryAsync($"/api/history?q=+{order}-01+")).Select(e => e["subject"]!.GetValue<string>()));
+        Assert.Equal([order], Entries(await HistoryAsync($"/api/history?date=2026-11-18&q={order}&action=plan.move")).Select(e => e["subject"]!.GetValue<string>()));
+        Assert.Equal(0, (await HistoryAsync($"/api/history?q={order}-01&action=plan.move&page=20"))["total"]!.GetValue<int>());
+        Assert.Equal(0, (await HistoryAsync("/api/history?date=2026-11-17"))["total"]!.GetValue<int>());
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.JsonAsync(HttpMethod.Get, "/api/history?date=2026-02-30")).Status); // o zi care nu există
     }
 
     [Fact]
@@ -120,13 +106,15 @@ public sealed class ParcelsApiTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, (await guest.JsonAsync(HttpMethod.Get, "/api/parcels")).Status);
     }
 
-    private async Task<string> PageAsync(string path)
+    private async Task<JsonNode> HistoryAsync(string path)
     {
-        var page = await browser.GetAsync(path);
-        Assert.True(page.StatusCode == HttpStatusCode.OK, $"{path}: {page.StatusCode}");
+        var answer = await browser.JsonAsync(HttpMethod.Get, path);
+        Assert.True(answer.Status == HttpStatusCode.OK, $"{path}: {answer.Status}");
 
-        return await page.Content.ReadAsStringAsync();
+        return answer.Body!;
     }
+
+    private static List<JsonNode> Entries(JsonNode history) => [.. history["entries"]!.AsArray().Select(e => e!)];
 
     private static JsonNode Notes(JsonNode parcel) =>
         parcel["fields"]!.AsArray().Single(f => f!["key"]!.GetValue<string>() == "notes")!;

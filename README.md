@@ -85,7 +85,8 @@ fus, de pildă comenzile din ERP, e ora României; ce vine cu fus (stările de l
 
 ## Istoric
 
-Pagina **Istoric** (`/history`) arată, pe zile, cine a făcut ce și la ce oră:
+Pagina **Istoric** (`/history`, în aplicația React: `web/src/history/`, cu datele din
+`GET /api/history`) arată, pe zile, cine a făcut ce și la ce oră:
 
 - **mutare:** comanda, de unde → unde („Propunerea automată → Mașina B 02 LOG”);
 - **mutări anulate:** câte mutări erau;
@@ -215,7 +216,7 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
 - Formularul comun de dialog este `Views/Shared/_ActionModal.cshtml`. Paginile Sosiri,
   Depozit și Expedieri îi completează titlul, câmpurile și acțiunea de salvare.
 - Comenzi, Stoc, Produse, Sosiri, Neconformități, Containere, Depozitare, Mișcări, Expedieri,
-  Simulări încărcare și Istoric folosesc panoul din `Assets/styles/_list.scss`. Filtrele sunt
+  Simulări încărcare folosesc panoul din `Assets/styles/_list.scss`. Filtrele sunt
   deasupra tabelului, iar sumarul și paginarea stau în `Views/Shared/_ListFooter.cshtml`.
 - **Paginarea** (`Shell/Pager.cs`): listele au câte 50 de rânduri pe pagină
   (`Pager.DefaultPerPage`; în Comenzi se alege 20, 50 sau 100). Pagina e în adresă (`?page=`), iar
