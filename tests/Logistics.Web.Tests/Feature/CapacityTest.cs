@@ -57,7 +57,6 @@ public sealed class CapacityTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task ASheetIsSavedImportedAndExportedAndShowsOnTheProductsPage()
     {
-        Assert.Contains("href=\"/warehouse/products\"", await PageAsync("/warehouse"), StringComparison.Ordinal);
         var before = WebUtility.HtmlDecode(await PageAsync("/warehouse/products?missing=1"));
         Assert.Contains("SKU-1 · fără măsuri", Text(before), StringComparison.Ordinal);
         Assert.Contains("Doar fără măsuri (1)", before, StringComparison.Ordinal);

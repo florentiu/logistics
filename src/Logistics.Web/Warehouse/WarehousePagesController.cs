@@ -12,24 +12,13 @@ using Microsoft.AspNetCore.Mvc;
 namespace Logistics.Web.Warehouse;
 
 /// <summary>
-/// Paginile Depozit: stocul pe produse, depozitarea, culegerea, locațiile și mișcările, randate pe
-/// server (<c>Assets/pages/warehouse.js</c> face pașii prin <see cref="WarehouseApiController"/> și
-/// <see cref="PickingApiController"/>).
+/// Paginile Razor din Depozit: produsele, depozitarea, culegerea și locațiile, randate pe server
+/// (<c>Assets/pages/warehouse.js</c> face pașii prin <see cref="WarehouseApiController"/> și
+/// <see cref="PickingApiController"/>). Stocul și mișcările sunt în aplicația React
+/// (<see cref="StockApiController"/>, <see cref="MovesApiController"/>).
 /// </summary>
 public sealed class WarehousePagesController(IWarehouseRepository warehouse, TimeProvider clock) : Controller
 {
-    /// <summary>
-    /// Stocul pe produse (<c>?q=</c> cod, denumire sau locație; <c>?page=</c>): totalul, ce așteaptă în
-    /// recepție, ce e cules și pe ce rafturi.
-    /// </summary>
-    [HttpGet("warehouse")]
-    public async Task<IActionResult> IndexAsync([FromQuery] string? q, CancellationToken cancellationToken)
-    {
-        ViewData["Title"] = "Stoc";
-
-        return View("~/Views/Warehouse/Index.cshtml", StockPage.Of(await warehouse.StockAsync(cancellationToken).ConfigureAwait(false), (q ?? "").Trim(), Today(), Request));
-    }
-
     /// <summary>
     /// Produsele și fișele lor (laturile, greutatea, bucățile pe palet), pentru capacitatea
     /// locațiilor: <c>?q=</c> cod sau denumire, <c>?missing=1</c> doar cele fără măsuri, <c>?page=</c>.

@@ -133,7 +133,7 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
         Assert.Contains("<td class=\"mono d-none d-sm-table-cell\">18.11 17:00</td>\n              <td class=\"d-none d-sm-table-cell\">Ana Test</td>", page, StringComparison.Ordinal);
         Assert.Contains("data-action=\"load\">Încărcată</button>", page, StringComparison.Ordinal);
         Assert.Contains("<h2>La expediere</h2><span class=\"caps ms-auto\">1</span>", page, StringComparison.Ordinal);
-        Assert.Contains("<a href=\"/warehouse/picking\" title=\"Culeasă, așteaptă încărcarea\"><span class=\"d-sm-none\">La expediere</span> 9</a>", await PageAsync("/warehouse"), StringComparison.Ordinal);
+        Assert.Equal(9m, (await browser.GetJsonAsync("/api/stock"))["products"]!.AsArray().Sum(p => p!["dispatch"]!.GetValue<decimal>())); // culeasă, așteaptă încărcarea
 
         Assert.Equal("loaded", (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/load")).Body!["pick"]!["status"]!.GetValue<string>());
         await RefusedAsync($"/api/picks/{id}/pick", null);

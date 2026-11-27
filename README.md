@@ -562,8 +562,9 @@ pentru Comenzi).
   traseul scurt de acolo se poate pune pe listă (`POST api/picks/{id}/route`, `Pick.Reorder`):
   rândurile rămân apoi în ordinea lui („în ordinea traseului”), până la cules sau la o completare
   din stoc. Schimbarea intră în istoric.
-- **Stoc** (`/warehouse`): pe produs, totalul, cât e în recepție, cât e în zona de expediere,
-  pe ce rafturi și prima dată de expirare („expirat”, „în 5 zile”).
+- **Stoc** (`/warehouse`, în aplicația React: `web/src/warehouse/`, din `GET /api/stock`): pe produs,
+  totalul, cât e în recepție, cât e în zona de expediere, pe ce rafturi și prima dată de expirare
+  („expirat”, „în 5 zile”), după ceasul serverului.
 - **Loturi și expirare** (`StockLot`, `Lots`): la recepție, marfa bună a fiecărui produs poate
   primi lotul (numărul de la furnizor) și data expirării, amândouă opționale; „+ Alt lot” o
   împarte pe mai multe loturi, cu cantitatea fiecăruia (adunate, cât marfa bună).
@@ -1116,7 +1117,7 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
 - **Pașii** (un AWB, o stare nouă …) pleacă dintr-o fereastră (`web/src/ui/action-dialog.tsx`), care arată
   refuzul serverului în ea; rezultatul apare ca mesaj scurt, jos (`web/src/ui/toast.ts`). După orice pas,
   datele de pe ecran se citesc din nou.
-- **Tabelele listelor** (Istoric, Mișcări, Comenzi, Expedieri, Sosiri, Neconformități): pagina își definește coloanele (TanStack Table), iar
+- **Tabelele listelor** (Istoric, Mișcări, Comenzi, Expedieri, Sosiri, Neconformități, Stoc): pagina își definește coloanele (TanStack Table), iar
   `web/src/ui/data-table.tsx` face din ele tabelul. Paginile și filtrele rămân pe server.
 
 ### Ce e încă provizoriu

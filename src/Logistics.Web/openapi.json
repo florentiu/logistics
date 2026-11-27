@@ -568,6 +568,53 @@
                 }
             }
         },
+        "/api/stock": {
+            "get": {
+                "tags": [
+                    "StockApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StockResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/counts": {
             "post": {
                 "tags": [
@@ -6450,6 +6497,127 @@
                 },
                 "description": "Starea zilei: ora limită și sfârșitul planificării (HH:mm), confirmarea, neplanificatele, distanțele estimate."
             },
+            "StockExpiry": {
+                "required": [
+                    "text",
+                    "tone"
+                ],
+                "type": "object",
+                "properties": {
+                    "text": {
+                        "type": "string"
+                    },
+                    "tone": {
+                        "type": "string"
+                    }
+                },
+                "description": "Cea mai apropiată expirare: „exp. 12.03.2027”, cu „expirat” sau „în 5 zile” când e cazul, și tonul (danger, warning, muted)."
+            },
+            "StockProductEntry": {
+                "required": [
+                    "code",
+                    "name",
+                    "unit",
+                    "total",
+                    "receiving",
+                    "dispatch",
+                    "racks",
+                    "expiry"
+                ],
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "unit": {
+                        "type": "string"
+                    },
+                    "total": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "receiving": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "dispatch": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "racks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/StockRack"
+                        }
+                    },
+                    "expiry": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/StockExpiry"
+                            }
+                        ]
+                    }
+                },
+                "description": "Un produs din stoc: codul, numele, unitatea, totalul, cât așteaptă în recepție, cât e cules (în zona de\nexpediere), rafturile (în ordinea locațiilor) și cea mai apropiată expirare (null: nu expiră)."
+            },
+            "StockRack": {
+                "required": [
+                    "code",
+                    "quantity"
+                ],
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "description": "Un raft al unui produs și cât e pe el."
+            },
+            "StockResponse": {
+                "required": [
+                    "products",
+                    "found",
+                    "page",
+                    "perPage",
+                    "total"
+                ],
+                "type": "object",
+                "properties": {
+                    "products": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/StockProductEntry"
+                        }
+                    },
+                    "found": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "page": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "perPage": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "O pagină din stoc: \u0060Found\u0060 produse găsite din \u0060Total\u0060."
+            },
             "StorageClass": {
                 "required": [
                     "id",
@@ -6628,6 +6796,9 @@
         },
         {
             "name": "ProductsApi"
+        },
+        {
+            "name": "StockApi"
         },
         {
             "name": "StockCountsApi"

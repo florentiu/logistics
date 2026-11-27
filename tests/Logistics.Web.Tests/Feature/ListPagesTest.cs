@@ -46,16 +46,13 @@ public sealed class ListPagesTest(TestDatabase database) : IAsyncLifetime
     {
         await InReceivingAsync();
 
-        var first = await PageAsync("/warehouse");
-        Assert.Equal(50, Regex.Count(first, "class=\"stock-code"));
-        Assert.Contains("1–50 · 51 din 51 produse", first, StringComparison.Ordinal);
-        Assert.Contains("href=\"/warehouse?page=2\" aria-label=\"Ultima pagină\"", first, StringComparison.Ordinal);
+        var first = await browser.GetJsonAsync("/api/stock");
+        Assert.Equal(50, first["products"]!.AsArray().Count);
+        Assert.Equal((51, 51, 1), (first["found"]!.GetValue<int>(), first["total"]!.GetValue<int>(), first["page"]!.GetValue<int>()));
 
-        // căutarea rămâne în adresele paginilor
-        var second = await PageAsync("/warehouse?q=produs&page=2");
-        Assert.Equal(["P-51"], Regex.Matches(second, "class=\"stock-code[^>]*>([^<]+)<").Select(m => m.Groups[1].Value));
-        Assert.Contains("51–51 · 51 din 51 produse", second, StringComparison.Ordinal);
-        Assert.Contains("href=\"/warehouse?q=produs&amp;page=1\" aria-label=\"Prima pagină\"", second, StringComparison.Ordinal);
+        var second = await browser.GetJsonAsync("/api/stock?q=produs&page=2");
+        Assert.Equal(["P-51"], second["products"]!.AsArray().Select(p => p!["code"]!.GetValue<string>()));
+        Assert.Equal((51, 2), (second["found"]!.GetValue<int>(), second["page"]!.GetValue<int>()));
     }
 
     [Fact]

@@ -51,7 +51,7 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         await ReceiveAsync("AVZ-7781", ("SKU-1", 96, 2), ("SKU-2", 30, 0));
 
         Assert.Equal(94, await QuantityAsync("RECEPTIE", "SKU-1")); // fără cele deteriorate
-        Assert.Contains("SKU-1", await PageAsync("/warehouse"), StringComparison.Ordinal);
+        Assert.Contains("SKU-1", Codes(await browser.GetJsonAsync("/api/stock")));
         Assert.Contains(
             "data-product=\"SKU-1\" data-name=\"Tricouri din bumbac\" data-quantity=\"94\" data-unit=\"BUC\" data-suggested=\"A-01-1\"",
             await PageAsync("/warehouse/putaway"),
@@ -69,7 +69,7 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
 
         Assert.Equal(94, await QuantityAsync("A-01-1", "SKU-1"));
         Assert.Equal(0, await QuantityAsync("RECEPTIE", "SKU-1"));
-        Assert.Contains("A-01-1</span> 94", await PageAsync("/warehouse"), StringComparison.Ordinal);
+        Assert.Equal([("A-01-1", 94m)], Racks(Product(await browser.GetJsonAsync("/api/stock"), "SKU-1")));
         var moves = await browser.GetJsonAsync("/api/warehouse/moves?date=2026-11-18");
         Assert.Equal(["Depozitare", "Intrare din recepție", "Intrare din recepție"], Moves(moves, "kindTitle"));
         var (start, end) = RomanianClock.Day(new DateOnly(2026, 11, 18));
@@ -177,31 +177,38 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task TheStockPageAddsUpEachProduct()
     {
-        Assert.Contains("Stocul e gol.", await PageAsync("/warehouse"), StringComparison.Ordinal);
+        var empty = await browser.GetJsonAsync("/api/stock");
+        Assert.Equal((0, 0), (empty["total"]!.GetValue<int>(), empty["found"]!.GetValue<int>()));
 
         await ReceiveAsync("AVZ-7781", ("SKU-1", 96, 2), ("SKU-2", 30, 0));
         await PutAsync("SKU-1", 50, "A-01-1");
         await PutAsync("SKU-1", 20, "B-04-2");
 
-        var stock = await PageAsync("/warehouse");
-        Assert.Contains("2 din 2 produse", stock, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"stock-total num fw-medium\" role=\"cell\">94", stock, StringComparison.Ordinal);
-        Assert.Contains("<a href=\"/warehouse/putaway?q=SKU-1\" class=\"status-chip is-warning\" title=\"De depozitat\"><span class=\"statusbar-dot\" aria-hidden=\"true\"></span><span class=\"d-sm-none\">În recepție</span> 24</a>", stock, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"stock-place\" href=\"/warehouse/locations?q=A-01-1\"><span class=\"mono\">A-01-1</span> 50</a>", stock, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"stock-place\" href=\"/warehouse/locations?q=B-04-2\"><span class=\"mono\">B-04-2</span> 20</a>", stock, StringComparison.Ordinal);
-        Assert.Contains("</span> 30</a>", stock, StringComparison.Ordinal); // prosoapele, toate în recepție
-        Assert.Equal(2, Regex.Count(stock, "class=\"stock-place\"")); // recepția nu e un raft
-        Assert.Equal(2, Regex.Count(stock, "<span class=\"cell-muted\">—</span>")); // nimic la expediere
+        var stock = await browser.GetJsonAsync("/api/stock");
+        Assert.Equal((2, 2, 1, 50), (stock["found"]!.GetValue<int>(), stock["total"]!.GetValue<int>(), stock["page"]!.GetValue<int>(), stock["perPage"]!.GetValue<int>()));
+        var shirts = Product(stock, "SKU-1");
+        Assert.Equal(("Tricouri din bumbac", "BUC"), (Text(shirts, "name"), Text(shirts, "unit")));
+        Assert.Equal((94m, 24m, 0m), (shirts["total"]!.GetValue<decimal>(), shirts["receiving"]!.GetValue<decimal>(), shirts["dispatch"]!.GetValue<decimal>()));
+        Assert.Equal([("A-01-1", 50m), ("B-04-2", 20m)], Racks(shirts)); // recepția nu e un raft
+        Assert.Null(shirts["expiry"]); // fără dată de expirare
+        var towels = Product(stock, "SKU-2");
+        Assert.Equal((30m, 30m), (towels["total"]!.GetValue<decimal>(), towels["receiving"]!.GetValue<decimal>())); // toate în recepție
+        Assert.Empty(Racks(towels));
 
         // căutarea: codul, denumirea sau raftul, fără diacritice
-        var byRack = await PageAsync("/warehouse?q=+b-04+");
-        Assert.Contains("1 din 2 produse", byRack, StringComparison.Ordinal);
-        Assert.Contains("href=\"/warehouse\">Resetează filtrele</a>", byRack, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"stock-name\" role=\"cell\">Tricouri din bumbac</td>", byRack, StringComparison.Ordinal);
-        Assert.Contains("value=\"b-04\"", byRack, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"stock-name\" role=\"cell\">Prosoape din bumbac</td>", await PageAsync("/warehouse?q=prosoape"), StringComparison.Ordinal);
-        Assert.DoesNotContain("Tricouri", await PageAsync("/warehouse?q=prosoape"), StringComparison.Ordinal);
-        Assert.Contains("Niciun produs pentru căutarea aleasă.", await PageAsync("/warehouse?q=nimic"), StringComparison.Ordinal);
+        var byRack = await browser.GetJsonAsync("/api/stock?q=+b-04+");
+        Assert.Equal(["SKU-1"], Codes(byRack));
+        Assert.Equal((1, 2), (byRack["found"]!.GetValue<int>(), byRack["total"]!.GetValue<int>()));
+        Assert.Equal(["SKU-2"], Codes(await browser.GetJsonAsync("/api/stock?q=prosoape")));
+        Assert.Empty(Codes(await browser.GetJsonAsync("/api/stock?q=nimic")));
+    }
+
+    [Fact]
+    public async Task WithoutAnAccountTheStockIs401()
+    {
+        using var guest = app.Browser();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await guest.JsonAsync(HttpMethod.Get, "/api/stock")).Status);
     }
 
     [Fact]
@@ -299,6 +306,14 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
     }
 
     // un câmp al fiecărei mișcări din răspunsul GET /api/warehouse/moves
+    private static List<string> Codes(JsonNode stock) => [.. stock["products"]!.AsArray().Select(p => p!["code"]!.GetValue<string>())];
+
+    private static JsonNode Product(JsonNode stock, string code) => stock["products"]!.AsArray().Single(p => p!["code"]!.GetValue<string>() == code)!;
+
+    /// <summary>Rafturile unui produs, în ordinea locațiilor: codul și cât e pe fiecare.</summary>
+    private static List<(string, decimal)> Racks(JsonNode product) =>
+        [.. product["racks"]!.AsArray().Select(r => (r!["code"]!.GetValue<string>(), r["quantity"]!.GetValue<decimal>()))];
+
     private static List<string> Moves(JsonNode page, string field) => [.. page["moves"]!.AsArray().Select(m => m![field]!.ToString())];
 
     private async Task PutAsync(string product, double quantity, string location)

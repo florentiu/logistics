@@ -10,69 +10,6 @@ using Logistics.Web.Shell;
 
 namespace Logistics.Web.Warehouse;
 
-/// <summary>Un produs din pagina Stoc.</summary>
-/// <param name="Code">Codul produsului.</param>
-/// <param name="Name">Denumirea.</param>
-/// <param name="Unit">Unitatea de măsură.</param>
-/// <param name="Total">Tot ce e în depozit.</param>
-/// <param name="Receiving">Cât așteaptă în zona de recepție.</param>
-/// <param name="Dispatch">Cât e cules și așteaptă încărcarea, în zona de expediere.</param>
-/// <param name="Racks">Raft → cantitate, în ordinea locațiilor.</param>
-/// <param name="Expires">Cea mai apropiată dată de expirare a produsului, oriunde ar fi (null: nu expiră).</param>
-public sealed record StockProduct(string Code, string Name, string Unit, decimal Total, decimal Receiving, decimal Dispatch, IReadOnlyDictionary<string, decimal> Racks, DateOnly? Expires = null);
-
-/// <summary>Pagina Stoc: produsele, după căutare, pe pagini.</summary>
-/// <param name="Products">Produsele paginii, dintre cele care se potrivesc cu căutarea.</param>
-/// <param name="Total">Câte produse are stocul, fără căutare.</param>
-/// <param name="Query">Ce s-a căutat.</param>
-/// <param name="Pager">Paginarea produselor care se potrivesc cu căutarea.</param>
-/// <param name="Today">Ziua de azi, pentru marfa expirată sau care expiră curând.</param>
-public sealed record StockPage(IReadOnlyList<StockProduct> Products, int Total, string Query, Pager Pager, DateOnly Today)
-{
-    /// <summary>
-    /// Stocul adunat pe produse, în ordinea stocului; căutarea e după cod, denumire sau raft, fără
-    /// diacritice, iar pagina e cea din adresa cererii.
-    /// </summary>
-    public static StockPage Of(IReadOnlyList<StockItem> stock, string query, DateOnly today, HttpRequest request)
-    {
-        // un produs are cel mult un rând pe locație (cheia unică din bază)
-        IReadOnlyList<StockProduct> products =
-        [
-            .. stock.GroupBy(i => i.ProductCode).Select(items => new StockProduct(
-                items.Key,
-                items.First().ProductName,
-                items.First().Unit,
-                items.Sum(i => i.Quantity),
-                items.Where(i => i.Location == Location.ReceivingCode).Sum(i => i.Quantity),
-                items.Where(i => i.Location == Location.DispatchCode).Sum(i => i.Quantity),
-                new OrderedDictionary<string, decimal>(items
-                    .Where(i => i.Location is not (Location.ReceivingCode or Location.DispatchCode))
-                    .Select(i => KeyValuePair.Create(i.Location, i.Quantity))),
-                items.Min(i => i.Expires))),
-        ];
-
-        var needle = AppSearch.Normalize(query);
-        IReadOnlyList<StockProduct> found =
-        [
-            .. products.Where(p => needle.Length == 0
-                || AppSearch.Normalize($"{p.Code} {p.Name} {string.Join(' ', p.Racks.Keys)}").Contains(needle, StringComparison.Ordinal)),
-        ];
-
-        var pager = Pager.For(request, found.Count);
-
-        return new StockPage(pager.OnPage(found), products.Count, query, pager, today);
-    }
-
-    /// <summary>„exp. 12.03.2027”, cu „expirat” sau „în 5 zile” când e cazul, și tonul (danger, warning, muted).</summary>
-    public (string Text, string Tone)? Expiry(StockProduct product) => product.Expires is { } date
-        ? Lots.IsExpired(date, Today) ? ($"exp. {Lots.Date(date)} · expirat", "text-danger")
-            : Lots.IsSoon(date, Today) ? ($"exp. {Lots.Date(date)} · {Days(date.DayNumber - Today.DayNumber)}", "text-warning")
-            : ($"exp. {Lots.Date(date)}", "cell-muted")
-        : null;
-
-    private static string Days(int days) => days switch { 0 => "azi", 1 => "mâine", _ => $"în {days} zile" };
-}
-
 /// <summary>Pagina Depozitare: ce așteaptă în recepție, raftul sugerat și rafturile în care se poate pune.</summary>
 /// <param name="Items">Ce așteaptă în zona de recepție, după căutare, cel mai vechi întâi: rândurile paginii.</param>
 /// <param name="Places">Cod produs → raftul sugerat și cât încape pe el (null: niciun loc), pentru rândurile paginii.</param>

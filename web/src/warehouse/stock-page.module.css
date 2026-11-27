@@ -1,0 +1,77 @@
+/* Stoc: coloanele, expirarea, rafturile ca etichete mici și ce trece sub produs pe ecran îngust; restul e
+   al listelor (ui/list.module.css). */
+
+.code {
+  width: 12%;
+}
+
+.unit {
+  width: 6%;
+}
+
+.total {
+  width: 9%;
+}
+
+.balance {
+  width: 11%;
+}
+
+.name {
+  display: block;
+}
+
+.none {
+  color: var(--app-ink-3);
+}
+
+/* expirarea: expirat, curând sau doar data */
+.danger {
+  color: var(--app-danger);
+}
+
+.warning {
+  color: var(--app-warning);
+}
+
+.muted {
+  color: var(--app-ink-2);
+}
+
+.places {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.place {
+  padding: 0 6px;
+  font-size: var(--app-text-sm);
+  line-height: 20px;
+  color: var(--app-ink-2);
+  white-space: nowrap;
+  text-decoration: none;
+  background: var(--app-surface-2);
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+}
+
+.place:hover {
+  color: var(--app-ink);
+  border-color: var(--app-ink-3);
+}
+
+/* pe ecran îngust: o etichetă și ce arăta coloana ei */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-1) var(--app-space-2);
+  align-items: center;
+  margin-top: var(--app-space-1);
+  font-size: var(--app-text-sm);
+  color: var(--app-ink-2);
+}
+
+.products {
+  margin-left: auto;
+}

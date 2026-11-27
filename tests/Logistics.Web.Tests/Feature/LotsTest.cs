@@ -76,8 +76,8 @@ public sealed class LotsTest(TestDatabase database) : IAsyncLifetime
             """[{"location":"A-01-1","batch":"","expires":"2026-11-10","quantity":34},{"location":"A-01-1","batch":"L-1","expires":"2026-12-01","quantity":16},{"location":"RECEPTIE","batch":"L-1","expires":"2026-12-01","quantity":44}]""",
             (await database.RowsAsync(db => db.Stock.Where(s => s.ProductCode == "PH-1").OrderBy(s => s.Location).ThenBy(s => s.Expires).Select(s => new { s.Location, s.Batch, s.Expires, Quantity = Quantities.Normalized(s.Quantity) }))).ToJsonString());
 
-        var stock = WebUtility.HtmlDecode(await PageAsync("/warehouse"));
-        Assert.Contains("exp. 10.11.2026 · expirat", stock, StringComparison.Ordinal);
+        var expiry = (await browser.GetJsonAsync("/api/stock"))["products"]!.AsArray().Single(p => p!["code"]!.GetValue<string>() == "PH-1")!["expiry"]!;
+        Assert.Equal(("exp. 10.11.2026 · expirat", "danger"), (expiry["text"]!.GetValue<string>(), expiry["tone"]!.GetValue<string>()));
         Assert.Contains("expiră 01.12.2026", WebUtility.HtmlDecode(await PageAsync("/warehouse/putaway")), StringComparison.Ordinal);
         var map = await PageAsync("/warehouse/locations");
         Assert.Contains("Marfă expirată", WebUtility.HtmlDecode(map), StringComparison.Ordinal);
