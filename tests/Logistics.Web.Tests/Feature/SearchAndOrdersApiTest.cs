@@ -33,7 +33,7 @@ public sealed class SearchAndOrdersApiTest(TestDatabase database) : IAsyncLifeti
         var orders = (await browser.JsonAsync(HttpMethod.Get, "/api/search?q=cmd-3000")).Body!["groups"]!.AsArray();
         Assert.Equal("Comenzi", orders[0]!["title"]!.GetValue<string>());
         Assert.Equal(5, orders[0]!["hits"]!.AsArray().Count); // cel mult AppSearch.Limit pe sursă
-        Assert.Equal(["title", "detail", "hint", "url"], orders[0]!["hits"]![0]!.AsObject().Select(p => p.Key));
+        Assert.Equal(["title", "url", "detail", "hint"], orders[0]!["hits"]![0]!.AsObject().Select(p => p.Key)); // ca SearchHit
 
         var order = TestData.Orders()[0];
         var number = order.Number;

@@ -1280,7 +1280,24 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SearchResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -3850,6 +3867,64 @@
                     }
                 },
                 "description": "Simularea de salvat, cu versiunea pe care a văzut-o pagina."
+            },
+            "SearchGroup": {
+                "required": [
+                    "title",
+                    "hits"
+                ],
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string"
+                    },
+                    "hits": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SearchHit"
+                        }
+                    }
+                },
+                "description": "Rezultatele unei surse de căutare („Comenzi” și ce s-a găsit în ele)."
+            },
+            "SearchHit": {
+                "required": [
+                    "title",
+                    "url"
+                ],
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string"
+                    },
+                    "url": {
+                        "type": "string"
+                    },
+                    "detail": {
+                        "type": "string",
+                        "default": ""
+                    },
+                    "hint": {
+                        "type": "string",
+                        "default": ""
+                    }
+                },
+                "description": "Un rezultat: codul sau numele lui (titlul), un rând de detalii, o notă scurtă în dreapta\n(data, starea) și pagina care îl arată, relativ la aplicație („orders?date=2026-11-12\u0026amp;q=CMD-30017”)."
+            },
+            "SearchResponse": {
+                "required": [
+                    "groups"
+                ],
+                "type": "object",
+                "properties": {
+                    "groups": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SearchGroup"
+                        }
+                    }
+                },
+                "description": "Ce a găsit căutarea, pe surse."
             },
             "SettingsDocument": {
                 "type": "object",

@@ -99,12 +99,54 @@
   background: var(--app-shell-accent);
 }
 
+.search {
+  display: flex;
+  flex: 0 1 330px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 32px;
+  margin: 0 4px 0 auto;
+  padding: 0 5px 0 9px;
+  font: inherit;
+  color: var(--app-shell-ink-2);
+  text-align: left;
+  background: color-mix(in srgb, var(--app-shell-ink) 5%, var(--app-shell-bg));
+  border: 1px solid var(--app-shell-line);
+  border-radius: var(--app-radius);
+  cursor: pointer;
+}
+
+.search:hover {
+  color: var(--app-shell-ink);
+  border-color: var(--app-shell-accent);
+}
+
+.searchText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.searchKey {
+  padding: 1px 5px;
+  font-family: var(--app-font-mono);
+  font-size: var(--app-text-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--app-shell-ink-2);
+  background: var(--app-shell-bg);
+  border: 1px solid var(--app-shell-line);
+  border-radius: var(--app-radius);
+}
+
 .user {
   display: flex;
   align-items: center;
   gap: 8px;
   height: 34px;
-  margin-left: auto;
   padding: 0 6px 0 4px;
   font: inherit;
   color: var(--app-shell-ink);
@@ -422,9 +464,24 @@
   overflow: auto;
 }
 
-/* pe ecrane înguste: fără numele și rolul de lângă avatar */
+/* pe ecrane înguste: fără numele și rolul de lângă avatar, fără tasta căutării; pe telefon, căutarea e doar iconița */
 @media (max-width: 991.98px) {
-  .userText {
+  .userText,
+  .searchKey {
+    display: none;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .search {
+    flex: 0 0 32px;
+    justify-content: center;
+    padding: 0;
+    background: transparent;
+    border-color: transparent;
+  }
+
+  .searchText {
     display: none;
   }
 }

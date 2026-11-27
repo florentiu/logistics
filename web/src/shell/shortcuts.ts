@@ -8,8 +8,11 @@ const SEQUENCE_MS = 1200 // cât așteptăm litera de după G
 const typing = (target: EventTarget | null) =>
   target instanceof Element && target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') !== null
 
-/** Scurtăturile: G apoi litera unei pagini (Page.key) o deschide, prin router sau ca pagină Razor. */
-export function useShortcuts() {
+/**
+ * Scurtăturile: G apoi litera unei pagini (Page.key) o deschide, prin router sau ca pagină Razor;
+ * Ctrl K / ⌘ K (și din câmpuri) sau / deschid căutarea.
+ */
+export function useShortcuts(onSearch: () => void) {
   const router = useRouter()
 
   useEffect(() => {
@@ -21,7 +24,13 @@ export function useShortcuts() {
     }
 
     function onKeyDown(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || typing(event.target)) return
+      if (event.defaultPrevented || event.isComposing) return
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        onSearch()
+        return
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey || typing(event.target)) return
       if (waiting !== undefined) {
         window.clearTimeout(waiting)
         waiting = undefined
@@ -32,7 +41,12 @@ export function useShortcuts() {
         }
         return
       }
-      if (event.key.toLowerCase() === 'g' && !event.shiftKey) waiting = window.setTimeout(() => (waiting = undefined), SEQUENCE_MS)
+      if (event.key === '/') {
+        event.preventDefault()
+        onSearch()
+      } else if (event.key.toLowerCase() === 'g' && !event.shiftKey) {
+        waiting = window.setTimeout(() => (waiting = undefined), SEQUENCE_MS)
+      }
     }
 
     document.addEventListener('keydown', onKeyDown)
@@ -40,5 +54,5 @@ export function useShortcuts() {
       document.removeEventListener('keydown', onKeyDown)
       window.clearTimeout(waiting)
     }
-  }, [router])
+  }, [router, onSearch])
 }

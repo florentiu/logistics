@@ -1,13 +1,17 @@
 import { Link, Outlet, getRouteApi, useLocation } from '@tanstack/react-router'
-import { IconApps, IconChevronDown } from '@tabler/icons-react'
-import { useEffect, useRef, type AnchorHTMLAttributes, type MouseEvent } from 'react'
+import { IconApps, IconChevronDown, IconSearch } from '@tabler/icons-react'
+import { useCallback, useEffect, useRef, useState, type AnchorHTMLAttributes, type MouseEvent } from 'react'
 import { administration, home, pageAt, sections, shortcutOf, type Page } from './menu.ts'
+import { Palette } from './palette.tsx'
 import { useShortcuts } from './shortcuts.ts'
 import styles from './shell.module.css'
 
 const root = getRouteApi('__root__')
 
 const roles: Record<string, string> = { admin: 'Administrator', dispecer: 'Dispecer' }
+
+// pe Mac, Cmd în loc de Ctrl
+const searchKey = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K'
 
 /** Inițialele numelui, pentru avatar: „Ana Test” → „AT”. */
 function initials(name: string) {
@@ -37,15 +41,22 @@ const hide = (popover: HTMLElement | null) => {
 }
 
 /**
- * Fereastra aplicației: bara de sus (panoul cu toate paginile, firma, secțiunile, contul), taburile
- * secțiunii și pagina, plus scurtăturile G + literă.
+ * Fereastra aplicației: bara de sus (panoul cu toate paginile, firma, secțiunile, căutarea, contul),
+ * taburile secțiunii și pagina, plus scurtăturile (G + literă, Ctrl K).
  */
 export function Shell() {
   const { me, app, antiforgery } = root.useRouteContext()
   const pathname = useLocation({ select: (location) => location.pathname })
   const here = pageAt(pathname)
   const switcher = useRef<HTMLDivElement>(null)
-  useShortcuts()
+  // căutarea e deschisă pe adresa pe care a fost deschisă: pe altă pagină (și înapoi/înainte), nu mai e
+  const [searchedAt, setSearchedAt] = useState<string | null>(null)
+  const searching = searchedAt === pathname
+  const search = useCallback(() => {
+    hide(switcher.current)
+    setSearchedAt(window.location.pathname)
+  }, [])
+  useShortcuts(search)
 
   // pe altă pagină, panoul se închide (și când se ajunge acolo din tastatură)
   useEffect(() => hide(switcher.current), [pathname])
@@ -91,6 +102,13 @@ export function Shell() {
             </PageLink>
           ))}
         </nav>
+
+        <button type="button" className={styles.search} onClick={search} aria-label="Caută o pagină sau un cod" aria-keyshortcuts="Control+K Meta+K /">
+          <IconSearch size={16} aria-hidden="true" />
+          <span className={styles.searchText}>Caută o pagină sau un cod</span>
+          <kbd className={styles.searchKey}>{searchKey}</kbd>
+        </button>
+        {searching && <Palette onClose={() => setSearchedAt(null)} />}
 
         <button type="button" popoverTarget="account" className={styles.user} aria-label="Contul meu">
           <span className={styles.avatar} aria-hidden="true">

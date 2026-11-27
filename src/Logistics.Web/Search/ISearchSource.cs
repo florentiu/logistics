@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-
 namespace Logistics.Web.Search;
 
 /// <summary>
@@ -19,10 +17,7 @@ public interface ISearchSource
 /// Un rezultat: codul sau numele lui (titlul), un rând de detalii, o notă scurtă în dreapta
 /// (data, starea) și pagina care îl arată, relativ la aplicație („orders?date=2026-11-12&amp;q=CMD-30017”).
 /// </summary>
-public sealed record SearchHit(string Title, string Url, string Detail = "", string Hint = "")
-{
-    public JsonObject ToJson() => new() { ["title"] = Title, ["detail"] = Detail, ["hint"] = Hint, ["url"] = Url };
-}
+public sealed record SearchHit(string Title, string Url, string Detail = "", string Hint = "");
 
 /// <summary>Rezultatele unei surse de căutare („Comenzi” și ce s-a găsit în ele).</summary>
 public sealed record SearchGroup(string Title, IReadOnlyList<SearchHit> Hits)
@@ -34,6 +29,4 @@ public sealed record SearchGroup(string Title, IReadOnlyList<SearchHit> Hits)
 
         return Hits.Any(hit => AppSearch.Normalize(hit.Title).StartsWith(needle, StringComparison.Ordinal));
     }
-
-    public JsonObject ToJson() => new() { ["title"] = Title, ["hits"] = new JsonArray([.. Hits.Select(h => (JsonNode?)h.ToJson())]) };
 }
