@@ -40,14 +40,14 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal("Depozitul nu are rampa 9.", await RefusedAsync(browser, id, "dock", new JsonObject { ["dock"] = 9 }));
         await StepAsync(browser, id, "dock", new JsonObject { ["dock"] = 2 }, ("status", "unloading"), ("dock", 2));
 
-        // pagina de recepție are câmpuri doar cât se descarcă
-        Assert.Contains("name=\"received\"", await PageAsync(browser, $"/inbound/receive/{id}"), StringComparison.Ordinal);
+        // recepția se completează doar cât se descarcă
+        Assert.True((await browser.GetJsonAsync($"/api/arrivals/{id}"))["open"]!.GetValue<bool>());
 
         Assert.Equal("Scrie cantitățile ca numere.", await RefusedAsync(browser, id, "receive", Lines(("SKU-1", null, null)))); // un câmp gol
         Assert.Equal(HttpStatusCode.BadRequest, (await browser.JsonAsync(HttpMethod.Post, $"/api/arrivals/{id}/receive", Lines(("SKU-1", "multe", null)))).Status); // nu e un număr
         await RefusedAsync(browser, id, "receive", Lines(("SKU-1", 96, 0))); // lipsește un produs
         await StepAsync(browser, id, "receive", Lines(("SKU-1", 90, 2), ("SKU-2", 30, 0)), ("status", "received"), ("issues", 1));
-        Assert.DoesNotContain("name=\"received\"", await PageAsync(browser, $"/inbound/receive/{id}"), StringComparison.Ordinal);
+        Assert.False((await browser.GetJsonAsync($"/api/arrivals/{id}"))["open"]!.GetValue<bool>());
 
         await StepAsync(browser, id, "depart", null, ("status", "departed"));
         await RefusedAsync(browser, id, "cancel", null);
@@ -89,8 +89,10 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, missing.Status);
         Assert.NotNull(missing.Body!["detail"]);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.JsonAsync(HttpMethod.Post, "/api/arrivals/abc/depart")).Status);
-        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/inbound/receive/{second + 1}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/inbound/receive/abc")).StatusCode);
+        var unknown = await browser.JsonAsync(HttpMethod.Get, $"/api/arrivals/{second + 1}");
+        Assert.Equal(HttpStatusCode.NotFound, unknown.Status);
+        Assert.NotNull(unknown.Body!["detail"]);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.JsonAsync(HttpMethod.Get, "/api/arrivals/abc")).Status);
     }
 
     [Fact]
@@ -321,38 +323,43 @@ public sealed class InboundTest(TestDatabase database) : IAsyncLifetime
         var id = await AnnounceAsync("AVZ-7781", "16:00", dock: 2);
         using var browser = await LoginAsync();
 
-        var before = await PageAsync(browser, $"/inbound/receive/{id}");
-        Assert.Contains("<title>Recepție AVZ-7781 · Logistics</title>", before, StringComparison.Ordinal);
-        Assert.Contains("<dd>Textil Prod SRL<span class=\"receive-sub mono\">CUI 18216962</span></dd>", before, StringComparison.Ordinal);
-        Assert.Contains("<dd>18.11.2026, 16:00–17:00</dd>", before, StringComparison.Ordinal);
-        Assert.Contains("<dd class=\"mono\">— · — · —</dd>", before, StringComparison.Ordinal);
-        Assert.Contains("Recepția se face după ce camionul trage la rampă (Programată acum).", before, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"btn btn-sm btn-outline-secondary\" href=\"/inbound?date=2026-11-18\">← Sosirile zilei</a>", before, StringComparison.Ordinal);
-        Assert.Contains("<tr data-line=\"SKU-1\" data-expected=\"96\" data-unit=\"BUC\" data-has-issue=\"false\">", before, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"num d-none d-sm-table-cell\">—</td>", before, StringComparison.Ordinal); // nimic primit încă
+        var before = await browser.GetJsonAsync($"/api/arrivals/{id}");
+        Assert.Equal((id, "AVZ-7781", "Textil Prod SRL", "18216962"), (before["id"]!.GetValue<int>(), Text(before, "number"), Text(before, "supplier"), Text(before, "supplierCui")));
+        Assert.Equal((At("2026-11-18 16:00:00"), At("2026-11-18 17:00:00"), "2026-11-18"), (before["expectedAt"]!.GetValue<DateTimeOffset>(), before["slotEnd"]!.GetValue<DateTimeOffset>(), Text(before, "date")));
+        Assert.Equal(2, before["dock"]!.GetValue<int>());
+        Assert.Null(before["plate"]);
+        Assert.Null(before["arrivedAt"]);
+        Assert.Null(before["dockedAt"]);
+        Assert.Null(before["receivedAt"]);
+        Assert.Equal(("scheduled", "Programată", ""), (Text(before["status"], "value"), Text(before["status"], "title"), Text(before["status"], "tone")));
+        Assert.False(before["open"]!.GetValue<bool>()); // recepția, după ce camionul trage la rampă
+        Assert.Null(before["resolved"]);
+        var line = before["lines"]![0]!;
+        Assert.Equal(("SKU-1", "Tricouri din bumbac", "BUC", 96m, 0m), (Text(line, "code"), Text(line, "name"), Text(line, "unit"), line["expected"]!.GetValue<decimal>(), line["damaged"]!.GetValue<decimal>()));
+        Assert.Null(line["received"]); // nimic primit încă
+        Assert.Null(line["issue"]);
+        Assert.Empty(line["lots"]!.AsArray());
 
         await StepAsync(browser, id, "check-in", new JsonObject { ["plate"] = "B 214 MKD" });
         app.Clock.Advance(TimeSpan.FromMinutes(5));
         await StepAsync(browser, id, "dock", new JsonObject { ["dock"] = 2 });
-        var open = await PageAsync(browser, $"/inbound/receive/{id}");
-        Assert.Contains("name=\"received\" value=\"96\"", open, StringComparison.Ordinal);
-        Assert.Contains("inputmode=\"decimal\" name=\"received\"", open, StringComparison.Ordinal);
-        Assert.Contains("aria-label=\"Primit: Tricouri din bumbac\"", open, StringComparison.Ordinal);
-        Assert.Contains("Confirmă recepția", open, StringComparison.Ordinal);
-        Assert.Contains($"data-arrival=\"{id}\" data-back=\"/inbound?date=2026-11-18\"", open, StringComparison.Ordinal);
-        Assert.DoesNotContain("trage la rampă", open, StringComparison.Ordinal);
+        var open = await browser.GetJsonAsync($"/api/arrivals/{id}");
+        Assert.True(open["open"]!.GetValue<bool>());
+        Assert.Equal(("unloading", "accent"), (Text(open["status"], "value"), Text(open["status"], "tone")));
 
         await StepAsync(browser, id, "receive", Lines(("SKU-1", 90, 2), ("SKU-2", 30, 0)));
         app.Clock.Advance(TimeSpan.FromMinutes(5));
         await StepAsync(browser, id, "resolve", new JsonObject { ["note"] = "Furnizorul trimite diferența" });
-        var after = await PageAsync(browser, $"/inbound/receive/{id}");
-        Assert.Contains("<dd class=\"mono\">B 214 MKD</dd>", after, StringComparison.Ordinal);
-        Assert.Contains("<dd class=\"mono\">17:00 · 17:05 · 17:05</dd>", after, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"d-none d-sm-table-cell text-danger\">lipsă 6 BUC, deteriorat 2 BUC</td>", after, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"d-none d-sm-table-cell cell-muted\">—</td>", after, StringComparison.Ordinal); // prosoapele au venit toate
-        Assert.Contains("Diferențe lămurite la 18.11 17:10: Furnizorul trimite diferența", after, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"status-chip is-success\">", after, StringComparison.Ordinal);
-        Assert.DoesNotContain("trage la rampă", after, StringComparison.Ordinal); // recepționată
+        var after = await browser.GetJsonAsync($"/api/arrivals/{id}");
+        Assert.Equal("B 214 MKD", Text(after, "plate"));
+        Assert.Equal(
+            (At("2026-11-18 17:00:00"), At("2026-11-18 17:05:00"), At("2026-11-18 17:05:00")),
+            (after["arrivedAt"]!.GetValue<DateTimeOffset>(), after["dockedAt"]!.GetValue<DateTimeOffset>(), after["receivedAt"]!.GetValue<DateTimeOffset>()));
+        Assert.Equal((90m, 2m, "lipsă 6 BUC, deteriorat 2 BUC"), (after["lines"]![0]!["received"]!.GetValue<decimal>(), after["lines"]![0]!["damaged"]!.GetValue<decimal>(), Text(after["lines"]![0], "issue")));
+        Assert.Null(after["lines"]![1]!["issue"]); // prosoapele au venit toate
+        Assert.Equal((At("2026-11-18 17:10:00"), "Furnizorul trimite diferența"), (after["resolved"]!["at"]!.GetValue<DateTimeOffset>(), Text(after["resolved"], "note")));
+        Assert.Equal(("received", "success"), (Text(after["status"], "value"), Text(after["status"], "tone")));
+        Assert.False(after["open"]!.GetValue<bool>());
     }
 
     [Fact]

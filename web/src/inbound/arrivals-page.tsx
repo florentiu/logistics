@@ -22,7 +22,6 @@ const slotOf = (arrival: ArrivalEntry) => `${timeOf(arrival.expectedAt)}–${tim
 /** Pasul următor al unei sosiri (serverul spune care), apoi meniul ei, cât avizul se mai poate anula. */
 function RowActions({ arrival, open }: { arrival: ArrivalEntry; open: (dialog: Dialog) => void }) {
   const depart = usePostApiArrivalsIdDepart()
-  const receive = `/inbound/receive/${arrival.id}`
 
   async function leave() {
     try {
@@ -46,9 +45,9 @@ function RowActions({ arrival, open }: { arrival: ArrivalEntry; open: (dialog: D
         </button>
       )}
       {arrival.action === 'receive' && (
-        <a className={list.primary} href={receive}>
+        <Link to="/inbound/receive/$id" params={{ id: arrival.id }} className={list.primary}>
           Recepție
-        </a>
+        </Link>
       )}
       {arrival.action === 'depart' && (
         <button type="button" className={list.secondary} disabled={depart.isPending} onClick={leave}>
@@ -56,9 +55,9 @@ function RowActions({ arrival, open }: { arrival: ArrivalEntry; open: (dialog: D
         </button>
       )}
       {arrival.action === 'details' && (
-        <a className={list.secondary} href={receive}>
+        <Link to="/inbound/receive/$id" params={{ id: arrival.id }} className={list.secondary}>
           Detalii
-        </a>
+        </Link>
       )}
       {arrival.cancellable && (
         <RowMenu
@@ -88,9 +87,9 @@ function columnsFor(open: (dialog: Dialog) => void) {
       cell: ({ row: { original: arrival } }) => (
         <>
           {arrival.received ? (
-            <a className={`${list.code} ${list.strong}`} href={`/inbound/receive/${arrival.id}`} aria-label={`Detalii recepție ${arrival.number}`}>
+            <Link to="/inbound/receive/$id" params={{ id: arrival.id }} className={`${list.code} ${list.strong}`} aria-label={`Detalii recepție ${arrival.number}`}>
               {arrival.number}
-            </a>
+            </Link>
           ) : (
             <span className={`${list.code} ${list.strong}`}>{arrival.number}</span>
           )}

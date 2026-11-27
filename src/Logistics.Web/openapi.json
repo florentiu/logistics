@@ -2230,6 +2230,56 @@
                 }
             }
         },
+        "/api/arrivals/{id}": {
+            "get": {
+                "tags": [
+                    "ArrivalApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ArrivalResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/arrivals": {
             "get": {
                 "tags": [
@@ -2295,7 +2345,7 @@
         "/api/arrivals/{id}/check-in": {
             "post": {
                 "tags": [
-                    "ArrivalsApi"
+                    "ArrivalStepsApi"
                 ],
                 "parameters": [
                     {
@@ -2395,7 +2445,7 @@
         "/api/arrivals/{id}/dock": {
             "post": {
                 "tags": [
-                    "ArrivalsApi"
+                    "ArrivalStepsApi"
                 ],
                 "parameters": [
                     {
@@ -2495,7 +2545,7 @@
         "/api/arrivals/{id}/receive": {
             "post": {
                 "tags": [
-                    "ArrivalsApi"
+                    "ArrivalStepsApi"
                 ],
                 "parameters": [
                     {
@@ -2595,7 +2645,7 @@
         "/api/arrivals/{id}/depart": {
             "post": {
                 "tags": [
-                    "ArrivalsApi"
+                    "ArrivalStepsApi"
                 ],
                 "parameters": [
                     {
@@ -2655,7 +2705,7 @@
         "/api/arrivals/{id}/cancel": {
             "post": {
                 "tags": [
-                    "ArrivalsApi"
+                    "ArrivalStepsApi"
                 ],
                 "parameters": [
                     {
@@ -2715,7 +2765,7 @@
         "/api/arrivals/{id}/resolve": {
             "post": {
                 "tags": [
-                    "ArrivalsApi"
+                    "ArrivalStepsApi"
                 ],
                 "parameters": [
                     {
@@ -3332,6 +3382,92 @@
                 },
                 "description": "O sosire: avizul, furnizorul, numărul auto, rampa, intervalul programat, câte produse are, ce arată\ncoloana Stare, dacă e recepționată (atunci recepția se deschide din aviz), pasul următor și dacă avizul\nse mai poate anula."
             },
+            "ArrivalLineEntry": {
+                "required": [
+                    "code",
+                    "name",
+                    "unit",
+                    "expected",
+                    "received",
+                    "damaged",
+                    "issue",
+                    "lots"
+                ],
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "unit": {
+                        "type": "string"
+                    },
+                    "expected": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "received": {
+                        "type": [
+                            "null",
+                            "number"
+                        ],
+                        "format": "double"
+                    },
+                    "damaged": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "issue": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "lots": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ArrivalLotEntry"
+                        }
+                    }
+                },
+                "description": "Un produs al avizului: codul, numele, unitatea, cât s-a anunțat, cât a venit (null: încă nimic) și cât e\ndeteriorat, diferența („lipsă 6 BUC, deteriorat 2 BUC”; null: niciuna) și loturile marfii bune."
+            },
+            "ArrivalLotEntry": {
+                "required": [
+                    "title",
+                    "quantity"
+                ],
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "description": "Un lot al marfii bune: numele („lot L-1 · exp. 01.12.2026”) și cât."
+            },
+            "ArrivalResolution": {
+                "required": [
+                    "at",
+                    "note"
+                ],
+                "type": "object",
+                "properties": {
+                    "at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "note": {
+                        "type": "string"
+                    }
+                },
+                "description": "Când și cum s-au lămurit diferențele."
+            },
             "ArrivalResolveRequest": {
                 "required": [
                     "note"
@@ -3346,6 +3482,113 @@
                     }
                 },
                 "description": "Cum s-au lămurit diferențele."
+            },
+            "ArrivalResponse": {
+                "required": [
+                    "id",
+                    "number",
+                    "supplier",
+                    "supplierCui",
+                    "expectedAt",
+                    "slotEnd",
+                    "date",
+                    "dock",
+                    "plate",
+                    "arrivedAt",
+                    "dockedAt",
+                    "receivedAt",
+                    "status",
+                    "open",
+                    "resolved",
+                    "lines"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "supplier": {
+                        "type": "string"
+                    },
+                    "supplierCui": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "expectedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "slotEnd": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "date": {
+                        "type": "string"
+                    },
+                    "dock": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "plate": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "arrivedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "dockedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "receivedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ArrivalStatusEntry"
+                    },
+                    "open": {
+                        "type": "boolean"
+                    },
+                    "resolved": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/ArrivalResolution"
+                            }
+                        ]
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ArrivalLineEntry"
+                        }
+                    }
+                },
+                "description": "O sosire: avizul, furnizorul (cu CUI), intervalul programat și ziua lui (yyyy-MM-dd), rampa, numărul\nauto, când a ajuns la poartă, la rampă și când s-a recepționat, starea, dacă recepția se face acum\n(\u0060Open\u0060: se descarcă), lămurirea diferențelor și produsele."
             },
             "ArrivalsResponse": {
                 "required": [
@@ -3423,6 +3666,26 @@
                     }
                 },
                 "description": "Ce arată coloana Stare: culoarea (danger, warning, accent, success sau neutră, \u0022\u0022) și textul."
+            },
+            "ArrivalStatusEntry": {
+                "required": [
+                    "value",
+                    "title",
+                    "tone"
+                ],
+                "type": "object",
+                "properties": {
+                    "value": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "tone": {
+                        "type": "string"
+                    }
+                },
+                "description": "Starea sosirii: cheia, numele și culoarea."
             },
             "AttentionCounts": {
                 "required": [
@@ -6059,10 +6322,13 @@
             "name": "Parcels"
         },
         {
+            "name": "ArrivalApi"
+        },
+        {
             "name": "ArrivalListApi"
         },
         {
-            "name": "ArrivalsApi"
+            "name": "ArrivalStepsApi"
         },
         {
             "name": "HistoryApi"

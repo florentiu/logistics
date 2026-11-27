@@ -410,8 +410,10 @@ al furnizorului (din ERP): ce produse vin, cât, când și pe ce rampă e progra
   `LayoutDocks`); fără nicio versiune, cele ale configurației de pornire (1–4). Ce e doar în
   ciornă intră la publicare. O sosire programată pe o rampă care nu mai e în configurație apare
   la „Fără rampă”, iar camionul ei se trimite la o rampă a depozitului.
-- **Recepția** (`/inbound/receive/{id}`): cantitățile pe produs, cu diferența calculată pe loc,
-  și, dacă marfa le are, **lotul și data expirării** (vezi **Loturi și expirare** la Depozit).
+- **Recepția** (`/inbound/receive/{id}`, în aplicația React, cu sosirea din `GET /api/arrivals/{id}`):
+  cantitățile pe produs, cu diferența calculată pe loc, și, dacă marfa le are, **lotul și data
+  expirării** (vezi **Loturi și expirare** la Depozit). Cât sunt diferențe neconfirmate, plecarea de pe
+  pagină întreabă întâi. După recepție, pagina arată ce a venit din fiecare produs.
 - **Neconformități** (`/inbound/issues`) afișează avizele cu lipsuri, surplusuri sau marfă
   deteriorată. Căutarea găsește avizele după număr, furnizor sau produs. Dialogul arată diferențele
   în timp ce scrii nota, iar nota salvată se vede în recepție.

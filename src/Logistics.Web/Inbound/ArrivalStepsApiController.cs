@@ -16,7 +16,7 @@ namespace Logistics.Web.Inbound;
 /// POST /api/arrivals/{id}/resolve   { note }        diferențele sunt lămurite
 /// </code>
 /// Fiecare pas dă sosirea de după el; o sosire care nu există e 404, un pas refuzat e 422 (ProblemDetails,
-/// cu mesajul în <c>detail</c>). Lista e în <see cref="ArrivalListApiController"/>.
+/// cu mesajul în <c>detail</c>). Lista e în <see cref="ArrivalListApiController"/>, o sosire în <see cref="ArrivalApiController"/>.
 /// </summary>
 [Route("api/arrivals/{id:int}")]
 [ApiController]
@@ -25,7 +25,7 @@ namespace Logistics.Web.Inbound;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-public sealed class ArrivalsApiController(InboundService inbound) : ControllerBase
+public sealed class ArrivalStepsApiController(InboundService inbound) : ControllerBase
 {
     [HttpPost("check-in")]
     public Task<ActionResult<ArrivalChangeResponse>> CheckInAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CheckInRequest? request, CancellationToken cancellationToken) =>

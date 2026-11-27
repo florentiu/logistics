@@ -5,9 +5,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace Logistics.Web.Inbound;
 
 /// <summary>
-/// Paginile Razor din Sosiri: rampele pe ore, recepția unei sosiri și neconformitățile, randate pe server
-/// (<c>Assets/pages/inbound.js</c> face pașii prin <see cref="ArrivalsApiController"/>). Lista sosirilor e în
-/// aplicația React (<see cref="ArrivalListApiController"/>).
+/// Paginile Razor din Sosiri: rampele pe ore și neconformitățile, randate pe server (<c>Assets/pages/inbound.js</c>
+/// face pașii prin <see cref="ArrivalStepsApiController"/>). Lista sosirilor și recepția sunt în aplicația React
+/// (<see cref="ArrivalListApiController"/>, <see cref="ArrivalApiController"/>).
 /// </summary>
 public sealed class InboundPagesController(IArrivalRepository arrivals, IDocks docks, InboundService inbound, TimeProvider clock) : Controller
 {
@@ -34,20 +34,6 @@ public sealed class InboundPagesController(IArrivalRepository arrivals, IDocks d
         ViewData["Title"] = "Rampe";
 
         return View("~/Views/Inbound/Docks.cshtml", DocksPage.For(day, numbers, inbound.Rules, date, now, active));
-    }
-
-    /// <summary>Recepția unei sosiri: cât a venit din fiecare produs și cât e deteriorat.</summary>
-    [HttpGet("inbound/receive/{id:int}")]
-    public async Task<IActionResult> ReceiveAsync(int id, CancellationToken cancellationToken)
-    {
-        if (await arrivals.FindAsync(id, cancellationToken).ConfigureAwait(false) is not { } arrival)
-        {
-            return NotFound();
-        }
-
-        ViewData["Title"] = $"Recepție {arrival.Number}";
-
-        return View("~/Views/Inbound/Receive.cshtml", arrival);
     }
 
     /// <summary>Sosirile recepționate cu diferențe încă nelămurite, căutate după aviz, furnizor sau produs, pe pagini (<c>?page=</c>).</summary>

@@ -66,7 +66,8 @@ public sealed class LotsTest(TestDatabase database) : IAsyncLifetime
         // 94 bune: 60 din L-1 (expiră pe 1 decembrie) și 34 fără număr, expirate deja (10 noiembrie)
         var received = await browser.JsonAsync(HttpMethod.Post, $"/api/arrivals/{id}/receive", Receive(("L-1", "2026-12-01", 60), ("", "2026-11-10", 34)));
         Assert.True(received.Status == HttpStatusCode.OK, received.Text);
-        Assert.Contains("lot L-1 · exp. 01.12.2026 · 60 CUT", WebUtility.HtmlDecode(await PageAsync($"/inbound/receive/{id}")), StringComparison.Ordinal);
+        var lot = (await browser.GetJsonAsync($"/api/arrivals/{id}"))["lines"]!.AsArray().Single(l => l!["code"]!.GetValue<string>() == "PH-1")!["lots"]![0]!;
+        Assert.Equal(("lot L-1 · exp. 01.12.2026", 60m), (lot["title"]!.GetValue<string>(), lot["quantity"]!.GetValue<decimal>()));
 
         // depozitarea ia întâi ce expiră (lotul expirat), apoi din L-1
         var put = await browser.JsonAsync(HttpMethod.Post, "/api/stock/putaway", new JsonObject { ["product"] = "PH-1", ["quantity"] = 50, ["location"] = "A-01-1" });
