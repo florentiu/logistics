@@ -35,7 +35,10 @@ npm start
 
 Comanda așteaptă ca PostgreSQL să accepte conexiuni pe `127.0.0.1:5434`, creează baza `logistics`
 dacă lipsește, pregătește interfața și aplică migrările. Aplicația pornește în `Development` la
-`http://localhost:5000`, cu șirul de conexiune din `appsettings.Development.json`.
+`http://localhost:5000`, cu șirul de conexiune din `appsettings.Development.json`, iar aplicația
+React (`web/`) la `http://localhost:5174`, cu API-ul și intrarea în cont trimise la cea de pe 5000.
+Ctrl+C le oprește pe amândouă. Pentru intrarea în cont pe 5174, înregistrarea de dezvoltare din
+Entra ID are și adresele `http://localhost:5174/signin-oidc` și `/signout-callback-oidc`.
 
 - Se intră prin contul firmei din Microsoft Entra ID. Înregistrează în Entra ID adresele locale
   `/signin-oidc` și `/signout-callback-oidc` pentru instanța de dezvoltare. Profilul din Logistics

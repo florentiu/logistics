@@ -17,4 +17,13 @@ fi
 npm run build
 
 dotnet run --project "$project" -- migrate
-exec dotnet run --no-build --project "$project"
+
+# aplicația React (web/): serverul ei Vite, pe http://localhost:5174, oprit odată cu scriptul
+if [ ! -d web/node_modules ]; then
+  npm --prefix web ci
+fi
+npm --prefix web run dev &
+web=$!
+trap 'kill "$web" 2>/dev/null' EXIT INT TERM
+
+dotnet run --no-build --project "$project"
