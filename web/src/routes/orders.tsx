@@ -1,7 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { getApiOrdersDay } from '../api/generated.ts'
+import { getGetApiOrdersDaySuspenseQueryOptions } from '../api/generated.ts'
 import { OrdersPage } from '../orders/orders-page.tsx'
-import { goToLogin } from '../session.ts'
 import { day, pageNumber, text } from '../ui/search.ts'
 
 /** Filtrele din adresă: ziua (fără ea, azi), căutarea, zona, transportul, câte pe pagină și pagina. */
@@ -17,11 +16,6 @@ export const Route = createFileRoute('/orders')({
     page: pageNumber(search.page),
   }),
   loaderDeps: ({ search }) => search,
-  loader: async ({ deps }) => {
-    const response = await getApiOrdersDay(deps)
-    if (response.status === 200) return response.data
-    if (response.status === 401) goToLogin()
-    throw new Error('GET /api/orders/day: răspuns neașteptat')
-  },
+  loader: ({ context, deps }) => context.queryClient.ensureQueryData(getGetApiOrdersDaySuspenseQueryOptions(deps)),
   component: OrdersPage,
 })

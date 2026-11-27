@@ -1,6 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { getApiHistory } from '../api/generated.ts'
-import { goToLogin } from '../session.ts'
+import { getGetApiHistorySuspenseQueryOptions } from '../api/generated.ts'
 import { HistoryPage } from '../history/history-page.tsx'
 import { day, pageNumber, text } from '../ui/search.ts'
 
@@ -15,11 +14,6 @@ export const Route = createFileRoute('/history')({
     page: pageNumber(search.page),
   }),
   loaderDeps: ({ search }) => search,
-  loader: async ({ deps }) => {
-    const response = await getApiHistory(deps)
-    if (response.status === 200) return response.data
-    if (response.status === 401) goToLogin()
-    throw new Error('GET /api/history: răspuns neașteptat')
-  },
+  loader: ({ context, deps }) => context.queryClient.ensureQueryData(getGetApiHistorySuspenseQueryOptions(deps)),
   component: HistoryPage,
 })

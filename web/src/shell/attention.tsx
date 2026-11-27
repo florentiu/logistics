@@ -1,16 +1,10 @@
 import { IconAlertTriangle } from '@tabler/icons-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { getApiAttention, type AttentionCounts, type AttentionResponse } from '../api/generated.ts'
+import { useEffect, useRef } from 'react'
+import { useGetApiAttention, type AttentionCounts } from '../api/generated.ts'
 import { AddressLink } from './address-link.tsx'
 import styles from './attention.module.css'
 
 const REFRESH_MS = 60_000
-
-async function load(): Promise<AttentionResponse> {
-  const response = await getApiAttention()
-  if (response.status !== 200) throw new Error('GET /api/attention: răspuns neașteptat')
-  return response.data
-}
 
 /** „1 critic · 2 de azi · 3 de urmărit”, pentru capul listei. */
 function summary(counts: AttentionCounts) {
@@ -33,28 +27,17 @@ function label(counts: AttentionCounts | undefined) {
 
 /**
  * „De rezolvat”, din bara de sus: triunghiul cu numărul celor critice și al celor de azi și lista lor,
- * fiecare spre pagina unde se rezolvă. Lista se citește din nou la un minut (cu fereastra vizibilă), la
- * fiecare pagină nouă și când se deschide.
+ * fiecare spre pagina unde se rezolvă. Lista se citește din nou la un minut (cu fereastra vizibilă),
+ * când revii în fereastră și când se deschide.
  */
 export function Attention({ pathname, buttonClassName }: { pathname: string; buttonClassName: string }) {
-  const [attention, setAttention] = useState<AttentionResponse | null>(null)
+  const { data: attention, refetch } = useGetApiAttention({ query: { refetchInterval: REFRESH_MS } })
   const menu = useRef<HTMLDivElement>(null)
 
-  // lista se pune în stare când vine răspunsul
-  const refresh = useCallback(() => {
-    load().then(setAttention, (error: unknown) => console.error(error))
-  }, [])
-
+  // la fiecare pagină, meniul se închide
   useEffect(() => {
-    const timer = window.setInterval(() => document.visibilityState === 'visible' && refresh(), REFRESH_MS)
-    return () => window.clearInterval(timer)
-  }, [refresh])
-
-  // la fiecare pagină: lista din nou, iar meniul se închide
-  useEffect(() => {
-    refresh()
     if (menu.current?.matches(':popover-open')) menu.current.hidePopover()
-  }, [pathname, refresh])
+  }, [pathname])
 
   const counts = attention?.counts
   const urgent = counts ? counts.critical + counts.warning : 0
@@ -67,7 +50,7 @@ export function Attention({ pathname, buttonClassName }: { pathname: string; but
         className={`${buttonClassName} ${styles.button}`}
         aria-label={label(counts)}
         title="De rezolvat"
-        onClick={refresh}
+        onClick={() => void refetch()}
       >
         <IconAlertTriangle size={18} aria-hidden="true" />
         {urgent > 0 && <span className={counts?.critical ? `${styles.count} ${styles.critical}` : styles.count}>{urgent}</span>}

@@ -1092,6 +1092,18 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
   `/api/plan/moves`). Textele pentru utilizator sunt în română. Nu apar nume de clienți sau
   furnizori; numele firmei și depozitul vin din Setări.
 
+### Aplicația React
+
+- **Contractul:** ASP.NET descrie API-ul în `src/Logistics.Web/openapi.json` (verificat de
+  `OpenApiTest`). Din el, orval face `web/src/api/generated.ts`: tipurile, câte o funcție pe adresă și,
+  pentru React Query, cheile, opțiunile și hook-urile.
+- **Cererile** trec toate prin `web/src/api/http.ts`: un răspuns bun e JSON-ul lui, o eroare devine
+  `ApiError`, iar fără cont (401) browserul merge la login.
+- **Datele de pe server** stau în React Query. Ruta unei pagini le încarcă înainte de a o arăta
+  (`ensureQueryData` în `loader`), iar pagina le citește cu hook-ul ei. „De rezolvat” și bara de status
+  se citesc din nou singure (`refetchInterval`), cât fereastra e vizibilă.
+  O cerere la care serverul a răspuns cu o eroare nu se repetă; una fără răspuns se mai încearcă de trei ori.
+
 ### Ce e încă provizoriu
 
 - Nu știm încă ce produs e în fiecare colet. Pe foaie, câmpul „Conținut” rămâne gol și se scrie

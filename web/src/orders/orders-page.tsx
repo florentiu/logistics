@@ -1,7 +1,7 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { IconTag } from '@tabler/icons-react'
 import type { CSSProperties, FormEvent } from 'react'
-import type { OrderTransportEntry } from '../api/generated.ts'
+import { useGetApiOrdersDaySuspense, type OrderTransportEntry } from '../api/generated.ts'
 import { DateField } from '../ui/date-field.tsx'
 import { formatDecimal, formatNumber, rangeOf, timeOf } from '../ui/format.ts'
 import list from '../ui/list.module.css'
@@ -26,8 +26,8 @@ function Transport({ transport }: { transport: OrderTransportEntry }) {
  * pagină) și totalurile tuturor celor găsite; transportul vine din plan (azi) sau din planurile confirmate.
  */
 export function OrdersPage() {
-  const orders = route.useLoaderData()
   const search = route.useSearch()
+  const { data: orders } = useGetApiOrdersDaySuspense(search) // încărcate deja de rută
   const navigate = route.useNavigate()
   const filtered = Boolean(search.q || search.zone || search.method)
   const summary =

@@ -1,7 +1,7 @@
 import { useRouter } from '@tanstack/react-router'
 import { IconSearch, type Icon } from '@tabler/icons-react'
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { getApiSearch } from '../api/generated.ts'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { useGetApiSearch, type SearchResponse } from '../api/generated.ts'
 import { home, pathOf, sections, shortcutOf } from './menu.ts'
 import { openAddress } from './open.ts'
 import styles from './palette.module.css'
@@ -45,6 +45,13 @@ function matchPages(query: string): Option[] {
   return [...found.filter(starts), ...found.filter((page) => !starts(page))]
 }
 
+/** Ce a găsit serverul, pe grupuri (comenzi, expedieri …): coduri, fiecare spre pagina lui. */
+const groupsOf = (found: SearchResponse): Group[] =>
+  found.groups.map((group) => ({
+    title: group.title,
+    items: group.hits.map((hit) => ({ title: hit.title, detail: hit.detail ?? '', hint: hit.hint ?? '', kbd: '', code: true, href: `/${hit.url}` })),
+  }))
+
 /** Grupurile: paginile, apoi ce a găsit serverul; un grup cu un titlu care începe cu textul căutat trece primul. */
 function arrange(query: string, local: Option[], remote: Group[] = []): Group[] {
   const groups = [...(local.length ? [{ title: 'Pagini', items: local }] : []), ...remote]
@@ -64,13 +71,29 @@ export function Palette({ onClose }: { onClose: () => void }) {
   const router = useRouter()
   const dialog = useRef<HTMLDialogElement>(null)
   const [query, setQuery] = useState('')
-  const [groups, setGroups] = useState<Group[]>(() => arrange('', pages))
-  const [message, setMessage] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [searched, setSearched] = useState('') // ce se caută pe server: textul, după o pauză în tastare
   const [selected, setSelected] = useState(0)
   const moved = useRef(false) // a ales cineva cu săgețile sau cu mouse-ul de la ultima tastare?
   const openWhenReady = useRef(false)
+
+  // paginile pe loc; de la două caractere, și ce găsește serverul (o căutare veche se oprește)
+  const text = query.trim()
+  const long = text.length >= MIN_LENGTH
+  const found = useGetApiSearch({ q: searched }, { query: { enabled: searched.length >= MIN_LENGTH } })
+  const answer = useMemo(() => (found.data ? groupsOf(found.data) : undefined), [found.data])
+  const current = long && searched === text // răspunsul e pentru textul de acum?
+  const remote = current ? answer : undefined
+  const failed = current && found.isError
+  const groups = useMemo(() => arrange(text, matchPages(text), remote), [text, remote])
   const options = groups.flatMap((group) => group.items)
+  const busy = long && !remote && !failed
+  const message = failed
+    ? 'Căutarea în date nu a răspuns. Încearcă din nou.'
+    : !long && options.length === 0
+      ? 'Scrie cel puțin două caractere.'
+      : remote && options.length === 0
+        ? `Nimic pentru „${text}”.`
+        : ''
 
   // deschisă cât e pe ecran (închisă, o scoate din pagină cine a deschis-o: onClose)
   useEffect(() => {
@@ -86,50 +109,24 @@ export function Palette({ onClose }: { onClose: () => void }) {
     [router],
   )
 
-  // la fiecare tastă: paginile pe loc; de la două caractere, se caută și pe server (efectul de mai jos)
+  // la fiecare tastă, alegerea o ia de la capăt
   function type(value: string) {
-    const text = value.trim()
-    const local = matchPages(text)
     setQuery(value)
     moved.current = false
     openWhenReady.current = false
     setSelected(0)
-    setGroups(arrange(text, local))
-    setMessage(local.length || text.length >= MIN_LENGTH ? '' : 'Scrie cel puțin două caractere.')
-    setBusy(text.length >= MIN_LENGTH)
   }
 
-  // căutarea pe server, după o pauză în tastare; una veche se oprește
+  // textul ajunge la server după o pauză în tastare
   useEffect(() => {
-    const text = query.trim()
-    if (text.length < MIN_LENGTH) return
-    const local = matchPages(text)
-    const controller = new AbortController()
-    const timer = window.setTimeout(async () => {
-      try {
-        const response = await getApiSearch({ q: text }, { signal: controller.signal })
-        if (response.status !== 200) throw new Error('GET /api/search: răspuns neașteptat')
-        const remote = response.data.groups.map((group) => ({
-          title: group.title,
-          items: group.hits.map((hit) => ({ title: hit.title, detail: hit.detail ?? '', hint: hit.hint ?? '', kbd: '', code: true, href: `/${hit.url}` })),
-        }))
-        const all = arrange(text, local, remote)
-        setGroups(all)
-        setMessage(all.length ? '' : `Nimic pentru „${text}”.`)
-        if (openWhenReady.current) choose(all.flatMap((group) => group.items)[0])
-      } catch (error) {
-        if (controller.signal.aborted) return
-        setMessage('Căutarea în date nu a răspuns. Încearcă din nou.')
-        console.error(error)
-      } finally {
-        if (!controller.signal.aborted) setBusy(false)
-      }
-    }, DEBOUNCE_MS)
-    return () => {
-      window.clearTimeout(timer)
-      controller.abort()
-    }
-  }, [query, choose])
+    const timer = window.setTimeout(() => setSearched(text), DEBOUNCE_MS)
+    return () => window.clearTimeout(timer)
+  }, [text])
+
+  // un Enter dat înainte de răspuns deschide primul rezultat, când vine
+  useEffect(() => {
+    if (remote && openWhenReady.current) choose(groups.flatMap((group) => group.items)[0])
+  }, [remote, groups, choose])
 
   // rezultatul ales rămâne în vedere
   useEffect(() => {

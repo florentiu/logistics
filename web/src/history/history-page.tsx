@@ -1,5 +1,6 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
 import type { FormEvent } from 'react'
+import { useGetApiHistorySuspense } from '../api/generated.ts'
 import { DateField } from '../ui/date-field.tsx'
 import { count, rangeOf, timeOf } from '../ui/format.ts'
 import list from '../ui/list.module.css'
@@ -10,8 +11,8 @@ const route = getRouteApi('/history')
 
 /** Istoric: cine a făcut ce și când, în ziua aleasă, cu căutarea după referință și tipul acțiunii. */
 export function HistoryPage() {
-  const history = route.useLoaderData()
   const search = route.useSearch()
+  const { data: history } = useGetApiHistorySuspense(search) // încărcate deja de rută
   const navigate = route.useNavigate()
   const filtered = Boolean(search.q || search.action)
 

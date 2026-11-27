@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { getApiStatus, type AppResponse, type StatusResponse } from '../api/generated.ts'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useGetApiStatus, type AppResponse, type StatusResponse } from '../api/generated.ts'
 import { AddressLink } from './address-link.tsx'
 import styles from './status-bar.module.css'
 
@@ -73,44 +73,20 @@ function connection(sync: Sync): Item | null {
   return sync.at ? { key: 'sync', tone: '', text: `Actualizat la ${withSeconds.format(sync.at)}`, title: 'Starea zilei se citește din nou la fiecare 30 de secunde.' } : null
 }
 
-async function load(): Promise<StatusResponse> {
-  const response = await getApiStatus()
-  if (response.status !== 200) throw new Error('GET /api/status: răspuns neașteptat')
-  return response.data
-}
-
 /**
  * Bara de status, jos, pe toată lățimea (ca în editoare): etapa zilei, planul de azi, rutarea (doar cu o
  * problemă) și legătura cu serverul; în dreapta, firma și versiunea.
  */
 export function StatusBar({ app }: { app: AppResponse }) {
-  const [status, setStatus] = useState<StatusResponse | null>(null)
-  const [sync, setSync] = useState<Sync>({ at: null, ok: null })
+  const { data: status, dataUpdatedAt, isError, isSuccess } = useGetApiStatus({ query: { refetchInterval: REFRESH_MS } })
+  // fără răspuns la ultima citire, legătura e pierdută (starea rămâne cea de la ultima citire reușită)
+  const sync: Sync = { at: dataUpdatedAt ? new Date(dataUpdatedAt) : null, ok: isError ? false : isSuccess ? true : null }
   const [now, setNow] = useState(() => new Date())
 
-  // starea se pune în stare când vine răspunsul; fără răspuns, legătura e pierdută
-  const refresh = useCallback(() => {
-    load().then(
-      (data) => {
-        setStatus(data)
-        setSync({ at: new Date(), ok: true })
-      },
-      (error: unknown) => {
-        console.error(error)
-        setSync((last) => ({ at: last.at, ok: false }))
-      },
-    )
-  }, [])
-
   useEffect(() => {
-    refresh()
-    const reading = window.setInterval(() => document.visibilityState === 'visible' && refresh(), REFRESH_MS)
     const ticking = window.setInterval(() => setNow(new Date()), TICK_MS)
-    return () => {
-      window.clearInterval(reading)
-      window.clearInterval(ticking)
-    }
-  }, [refresh])
+    return () => window.clearInterval(ticking)
+  }, [])
 
   const items: Item[] = status
     ? [phase(status, now), plan(status), routing(status), connection(sync)].filter((item) => item !== null)

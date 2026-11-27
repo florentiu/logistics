@@ -1,5 +1,6 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
 import type { FormEvent } from 'react'
+import { useGetApiWarehouseMovesSuspense } from '../api/generated.ts'
 import { DateField } from '../ui/date-field.tsx'
 import { count, formatNumber, rangeOf, timeOf } from '../ui/format.ts'
 import list from '../ui/list.module.css'
@@ -14,8 +15,8 @@ const route = getRouteApi('/warehouse/moves')
  * document sau lot.
  */
 export function MovesPage() {
-  const moves = route.useLoaderData()
   const search = route.useSearch()
+  const { data: moves } = useGetApiWarehouseMovesSuspense(search) // încărcate deja de rută
   const navigate = route.useNavigate()
   const filtered = Boolean(search.q || search.kind)
   const all = moves.total === 1 ? 'O mișcare' : count(moves.total, 'mișcare', 'mișcări')
