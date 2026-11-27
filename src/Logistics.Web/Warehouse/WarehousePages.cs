@@ -3,8 +3,6 @@ using Logistics.Domain.Orders;
 using Logistics.Domain.Warehouse;
 using Logistics.Domain.Warehouse.Counts;
 using Logistics.Domain.Warehouse.Layout;
-using Logistics.Domain.Warehouse.Products;
-using Logistics.Domain.Warehouse.Rotation;
 using Logistics.Web.Search;
 using Logistics.Web.Shell;
 
@@ -23,45 +21,6 @@ public sealed record PutawayPage(IReadOnlyList<StockItem> Items, IReadOnlyDictio
     public (string? Code, decimal? Room) PlaceOf(StockItem item) => Places.GetValueOrDefault(item.ProductCode) is { } place
         ? (place.Location.Code, place.Room is { } room && room < item.Quantity ? room : null)
         : (null, null);
-}
-
-/// <summary>
-/// Pagina Produse: fișele (și produsele din stoc fără fișă), filtrate după cod sau denumire și,
-/// dacă se cere, doar cele fără măsuri, pe pagini.
-/// </summary>
-/// <param name="Products">Produsele paginii.</param>
-/// <param name="Total">Câte produse sunt, fără filtre.</param>
-/// <param name="Missing">Câte produse nu au măsuri.</param>
-/// <param name="Query">Ce s-a căutat.</param>
-/// <param name="OnlyMissing">Doar cele fără măsuri?</param>
-/// <param name="Pager">Paginarea produselor găsite.</param>
-public sealed record ProductsPage(IReadOnlyList<ProductEntry> Products, int Total, int Missing, string Query, bool OnlyMissing, Pager Pager)
-{
-    /// <summary>Regula de rotație a produselor fără una pe fișă (din Setări).</summary>
-    public RotationRule Default { get; init; } = StockRotation.Default;
-
-    /// <summary>Regulile de rotație, de ales în fișă (JSON: cheia, numele, ce fac).</summary>
-    public static string RotationsJson => Settings.SettingsController.Rotations().ToJsonString();
-
-    /// <summary>Regula unui produs, pentru tabel: a fișei, altfel cea implicită (și dacă e implicită).</summary>
-    public (RotationRule Rule, bool Own) RotationOf(ProductSheet sheet) => sheet.RotationRule is { } own ? (own, true) : (Default, false);
-
-    /// <summary>Produsele găsite, pe pagina din adresa cererii.</summary>
-    public static ProductsPage Of(IReadOnlyList<ProductEntry> all, string query, bool onlyMissing, HttpRequest request)
-    {
-        var needle = AppSearch.Normalize(query);
-        IReadOnlyList<ProductEntry> found =
-        [
-            .. all.Where(entry => (!onlyMissing || !entry.Sheet.IsUseful)
-                && (needle.Length == 0 || AppSearch.Normalize($"{entry.Sheet.Code} {entry.Sheet.Name}").Contains(needle, StringComparison.Ordinal))),
-        ];
-        var pager = Pager.For(request, found.Count);
-
-        return new ProductsPage(pager.OnPage(found), all.Count, all.Count(entry => !entry.Sheet.IsUseful), query, onlyMissing, pager);
-    }
-
-    /// <summary>Fișa ca JSON, pentru fereastra de editare.</summary>
-    public static string Json(ProductSheet sheet) => ProductsApiController.Json(sheet).ToJsonString();
 }
 
 /// <summary>Pagina Culegere.</summary>

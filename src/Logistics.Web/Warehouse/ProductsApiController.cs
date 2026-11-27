@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse.Products;
 using Microsoft.AspNetCore.Mvc;
@@ -14,15 +13,21 @@ namespace Logistics.Web.Warehouse;
 /// POST /api/products/import     { csv }   multe fișe deodată (ProductCsv), toate sau niciuna
 /// </code>
 /// Fișele le completează oricine lucrează în depozit (ca stocul); configurația depozitului rămâne a administratorului.
+/// Un refuz e 422 (ProblemDetails): mesajul în <c>detail</c>, iar la import rândurile greșite în <c>problems</c>.
+/// Lista e în <see cref="ProductListApiController"/>.
 /// </summary>
 [ApiController]
-public sealed class ProductsApiController(ProductService products) : Controller
+[Produces("application/json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+public sealed class ProductsApiController(ProductService products) : ControllerBase
 {
     /// <summary>Cel mai mare fișier de import primit (caractere).</summary>
     private const int MaxCsv = 4_000_000;
 
     [HttpPut("api/products/{code}")]
-    public Task<IActionResult> SaveAsync(string code, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ProductRequest? request, CancellationToken cancellationToken) =>
+    [ProducesResponseType<ProductSaveResponse>(StatusCodes.Status200OK)]
+    public Task<ActionResult<ProductSaveResponse>> SaveAsync(string code, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ProductRequest? request, CancellationToken cancellationToken) =>
         StepAsync(async () =>
         {
             var sheet = await products.SaveAsync(
@@ -39,11 +44,12 @@ public sealed class ProductsApiController(ProductService products) : Controller
                     Stackable: request?.Stackable),
                 cancellationToken);
 
-            return new JsonObject { ["product"] = Json(sheet) };
+            return new ProductSaveResponse(ProductSheetResponse.From(sheet));
         });
 
     [HttpPost("api/products/import")]
-    public Task<IActionResult> ImportAsync([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ImportRequest? request, CancellationToken cancellationToken) =>
+    [ProducesResponseType<ProductImportResponse>(StatusCodes.Status200OK)]
+    public Task<ActionResult<ProductImportResponse>> ImportAsync([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ImportRequest? request, CancellationToken cancellationToken) =>
         StepAsync(async () =>
         {
             var csv = request?.Csv ?? "";
@@ -53,30 +59,14 @@ public sealed class ProductsApiController(ProductService products) : Controller
             }
             var result = await products.ImportAsync(csv, cancellationToken);
 
-            return new JsonObject { ["added"] = result.Added, ["updated"] = result.Updated };
+            return new ProductImportResponse(result.Added, result.Updated);
         });
 
-    /// <summary>Fișa ca JSON (pentru pagina Produse).</summary>
-    public static JsonObject Json(ProductSheet sheet) => new()
-    {
-        ["code"] = sheet.Code,
-        ["name"] = sheet.Name,
-        ["unit"] = sheet.Unit,
-        ["palletLength"] = sheet.PalletLength,
-        ["palletWidth"] = sheet.PalletWidth,
-        ["palletHeight"] = sheet.PalletHeight,
-        ["palletWeight"] = sheet.PalletWeight is { } weight ? Quantities.Normalized(weight) : null,
-        ["perPallet"] = sheet.PerPallet,
-        ["stackable"] = sheet.Stackable,
-        ["rotation"] = sheet.Rotation,
-        ["summary"] = ProductService.Summary(sheet),
-    };
-
-    private async Task<IActionResult> StepAsync(Func<Task<JsonObject>> step)
+    private async Task<ActionResult<T>> StepAsync<T>(Func<Task<T>> step)
     {
         try
         {
-            return Json(await step());
+            return await step();
         }
         catch (InvalidProductException refused)
         {
@@ -105,3 +95,40 @@ public sealed record ProductRequest(
 
 /// <summary>Textul fișierului CSV.</summary>
 public sealed record ImportRequest(string? Csv);
+
+/// <summary>Fișa, după salvare.</summary>
+public sealed record ProductSaveResponse(ProductSheetResponse Product);
+
+/// <summary>
+/// Fișa unui produs: codul, denumirea, unitatea, laturile paletului plin (mm), greutatea lui (kg), bucățile pe
+/// palet, dacă se stivuiește, regula de rotație (null: implicită) și rezumatul („Palet 1.200 × 800 × 375 mm · …”).
+/// </summary>
+public sealed record ProductSheetResponse(
+    string Code,
+    string Name,
+    string Unit,
+    int? PalletLength,
+    int? PalletWidth,
+    int? PalletHeight,
+    decimal? PalletWeight,
+    int? PerPallet,
+    bool? Stackable,
+    string? Rotation,
+    string Summary)
+{
+    public static ProductSheetResponse From(ProductSheet sheet) => new(
+        sheet.Code,
+        sheet.Name,
+        sheet.Unit,
+        sheet.PalletLength,
+        sheet.PalletWidth,
+        sheet.PalletHeight,
+        sheet.PalletWeight is { } weight ? Quantities.Normalized(weight) : null,
+        sheet.PerPallet,
+        sheet.Stackable,
+        sheet.Rotation,
+        ProductService.Summary(sheet));
+}
+
+/// <summary>Câte fișe a adăugat importul și câte a schimbat.</summary>
+public sealed record ProductImportResponse(int Added, int Updated);

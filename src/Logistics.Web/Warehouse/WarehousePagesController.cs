@@ -1,8 +1,6 @@
 using Logistics.Domain.Warehouse;
 using Logistics.Domain.Warehouse.Counts;
 using Logistics.Domain.Warehouse.Layout;
-using Logistics.Domain.Warehouse.Products;
-using Logistics.Domain.Warehouse.Rotation;
 using Logistics.Web.Accounts;
 using Logistics.Web.Shell;
 using Logistics.Web.Search;
@@ -12,38 +10,13 @@ using Microsoft.AspNetCore.Mvc;
 namespace Logistics.Web.Warehouse;
 
 /// <summary>
-/// Paginile Razor din Depozit: produsele, depozitarea, culegerea și locațiile, randate pe server
+/// Paginile Razor din Depozit: depozitarea, culegerea și locațiile, randate pe server
 /// (<c>Assets/pages/warehouse.js</c> face pașii prin <see cref="WarehouseApiController"/> și
-/// <see cref="PickingApiController"/>). Stocul și mișcările sunt în aplicația React
-/// (<see cref="StockApiController"/>, <see cref="MovesApiController"/>).
+/// <see cref="PickingApiController"/>). Stocul, produsele și mișcările sunt în aplicația React
+/// (<see cref="StockApiController"/>, <see cref="ProductListApiController"/>, <see cref="MovesApiController"/>).
 /// </summary>
 public sealed class WarehousePagesController(IWarehouseRepository warehouse, TimeProvider clock) : Controller
 {
-    /// <summary>
-    /// Produsele și fișele lor (laturile, greutatea, bucățile pe palet), pentru capacitatea
-    /// locațiilor: <c>?q=</c> cod sau denumire, <c>?missing=1</c> doar cele fără măsuri, <c>?page=</c>.
-    /// </summary>
-    [HttpGet("warehouse/products")]
-    public async Task<IActionResult> ProductsAsync([FromServices] ProductService products, [FromServices] RotationPolicy rotation, [FromQuery] string? q, [FromQuery] string? missing, CancellationToken cancellationToken)
-    {
-        ViewData["Title"] = "Produse";
-
-        return View("~/Views/Warehouse/Products.cshtml", ProductsPage.Of(await products.AllAsync(cancellationToken).ConfigureAwait(false), (q ?? "").Trim(), missing == "1", Request) with
-        {
-            Default = await rotation.DefaultAsync(cancellationToken).ConfigureAwait(false),
-        });
-    }
-
-    /// <summary>Toate produsele ca CSV (pentru Excel sau ERP), de completat și de importat înapoi.</summary>
-    [HttpGet("warehouse/products.csv")]
-    public async Task<IActionResult> ProductsCsvAsync([FromServices] ProductService products, CancellationToken cancellationToken)
-    {
-        var csv = ProductCsv.Write((await products.AllAsync(cancellationToken).ConfigureAwait(false)).Select(entry => entry.Sheet));
-
-        // cu BOM, ca Excel să citească diacriticele
-        return File(System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(csv)).ToArray(), "text/csv; charset=utf-8", "produse.csv");
-    }
-
     /// <summary>Ce așteaptă în recepție, filtrat după cod sau produs (<c>?q=</c>), pe pagini (<c>?page=</c>), cu raftul sugerat.</summary>
     [HttpGet("warehouse/putaway")]
     public async Task<IActionResult> PutawayAsync([FromServices] WarehouseService service, [FromQuery] string? q, CancellationToken cancellationToken)

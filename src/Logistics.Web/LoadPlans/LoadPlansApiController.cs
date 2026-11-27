@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Logistics.Domain.LoadPlans;
 using Logistics.Web.Warehouse;
@@ -35,7 +36,7 @@ public sealed class LoadPlansApiController(LoadPlanService plans) : Controller
     public async Task<IActionResult> ProductsAsync([FromQuery] string? q, CancellationToken cancellationToken) =>
         Json(new JsonObject
         {
-            ["products"] = new JsonArray([.. (await plans.ProductsAsync(q ?? "", cancellationToken)).Select(sheet => (JsonNode)ProductsApiController.Json(sheet))]),
+            ["products"] = new JsonArray([.. (await plans.ProductsAsync(q ?? "", cancellationToken)).Select(sheet => JsonSerializer.SerializeToNode(ProductSheetResponse.From(sheet), JsonSerializerOptions.Web))]),
         });
 
     [HttpDelete("{id:int}")]

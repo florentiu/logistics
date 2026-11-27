@@ -57,9 +57,9 @@ public sealed class CapacityTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task ASheetIsSavedImportedAndExportedAndShowsOnTheProductsPage()
     {
-        var before = WebUtility.HtmlDecode(await PageAsync("/warehouse/products?missing=1"));
-        Assert.Contains("SKU-1 · fără măsuri", Text(before), StringComparison.Ordinal);
-        Assert.Contains("Doar fără măsuri (1)", before, StringComparison.Ordinal);
+        var before = await browser.GetJsonAsync("/api/products?missing=true");
+        Assert.Equal(1, before["missing"]!.GetValue<int>());
+        Assert.False(ProductOf(before, "SKU-1")["useful"]!.GetValue<bool>()); // fără măsuri
 
         var sheet = await browser.JsonAsync(HttpMethod.Put, "/api/products/SKU-1", new JsonObject { ["palletLength"] = 1_200, ["palletWidth"] = 800, ["palletHeight"] = 375, ["palletWeight"] = 400, ["perPallet"] = 40 });
         Assert.Equal(
@@ -75,10 +75,10 @@ public sealed class CapacityTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.Status);
         Assert.Equal(2, refused.Body!["problems"]!.AsArray().Count);
 
-        var page = WebUtility.HtmlDecode(await PageAsync("/warehouse/products"));
-        Assert.Contains("1.200 × 800 × 375 mm", page, StringComparison.Ordinal);
-        Assert.Contains("Doar fără măsuri (0)", page, StringComparison.Ordinal);
-        var csv = await browser.GetAsync("/warehouse/products.csv");
+        var page = await browser.GetJsonAsync("/api/products");
+        Assert.Equal("1.200 × 800 × 375 mm", ProductOf(page, "SKU-1")["size"]!.GetValue<string>());
+        Assert.Equal(0, page["missing"]!.GetValue<int>());
+        var csv = await browser.GetAsync("/api/products.csv");
         Assert.Equal("text/csv", csv.Content.Headers.ContentType?.MediaType);
         var bytes = await csv.Content.ReadAsByteArrayAsync();
         Assert.Equal([0xEF, 0xBB, 0xBF], bytes[..3]); // BOM, pentru Excel
@@ -119,8 +119,6 @@ public sealed class CapacityTest(TestDatabase database) : IAsyncLifetime
         var scene = JsonNode.Parse(WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Match(await PageAsync("/warehouse/locations?view=3d"), "data-ref=\"scene\"[^>]*>([^<]*)<").Groups[1].Value))!;
         Assert.Equal(2.0, scene["locations"]!["A-01-1"]!["fill"]!.GetValue<double>());
     }
-
-    private static string Text(string page) => System.Text.RegularExpressions.Regex.Replace(page, "<[^>]+>", "");
 
     private async Task PutAsync(string product, decimal quantity, string location)
     {
@@ -170,4 +168,7 @@ public sealed class CapacityTest(TestDatabase database) : IAsyncLifetime
             Assert.True(answer.Status == HttpStatusCode.OK, $"{step}: {answer.Text}");
         }
     }
+
+    private static JsonNode ProductOf(JsonNode products, string code) =>
+        products["products"]!.AsArray().Single(p => p!["sheet"]!["code"]!.GetValue<string>() == code)!;
 }

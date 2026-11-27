@@ -607,14 +607,14 @@ pentru Comenzi).
   - Harta din Locații arată ocuparea pe fiecare locație (procentul și o bară; „Plină”, „Peste
     capacitate”), iar fereastra raftului, măsurile. În 3D, o locație plină pe jumătate are
     jumătate din paleți sau colete (un palet din doi pe o coloană de 1,8 m) ori cutia mai joasă.
-- **Produse** (`/warehouse/products`, „Produse” pe pagina Stoc; logica în
-  `Logistics.Domain.Warehouse.Products`): fișa fiecărui produs (paletul plin: laturile în mm și
+- **Produse** (`/warehouse/products`, „Produse” pe pagina Stoc; în aplicația React, din
+  `GET /api/products`; logica în `Logistics.Domain.Warehouse.Products`): fișa fiecărui produs (paletul plin: laturile în mm și
   greutatea în kg, cu tot cu paletul; câte bucăți sunt pe el; dacă se stivuiește) și regula de
   rotație a stocului (coloana „Rotație”; „(implicit)” când e cea din Setări), pentru cele din stoc și
   cele importate. La capacitatea locațiilor, o bucată ocupă paletul împărțit la bucățile de pe el;
   în simulările de încărcare, produsul e paletul din fișă.
   - O completează oricine lucrează în depozit, din „Fișa” (o celulă goală: nu se știe) sau din
-    **CSV**: „Exportă CSV” dă toate produsele (cu „;” și virgula zecimală, pentru Excel), iar
+    **CSV**: „Exportă CSV” (`GET /api/products.csv`) dă toate produsele (cu „;” și virgula zecimală, pentru Excel), iar
     „Importă CSV” le ia înapoi, toate sau niciunul. Antetul:
     `cod;denumire;um;lungime_palet_mm;latime_palet_mm;inaltime_palet_mm;greutate_palet_kg;buc_pe_palet;stivuibil;rotatie`
     (coloanele în orice ordine; trebuie doar „cod”); o celulă goală lasă ce era. La „stivuibil”:
@@ -1104,7 +1104,8 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
 
 - **Contractul:** ASP.NET descrie API-ul în `src/Logistics.Web/openapi.json` (verificat de
   `OpenApiTest`). Din el, orval face `web/src/api/generated.ts`: tipurile, câte o funcție pe adresă și,
-  pentru React Query, cheile, opțiunile și hook-urile. O schemă poartă numele tipului din C#, deci
+  pentru React Query, cheile, opțiunile și hook-urile. Fișierele de descărcat (eticheta unei expedieri,
+  CSV-ul produselor) nu sunt în contract, ci simple linkuri. O schemă poartă numele tipului din C#, deci
   fiecare tip public din `Logistics.Web` are un nume al lui (`ShipmentResolveRequest`,
   `ArrivalResolveRequest`; tot `OpenApiTest` verifică).
 - **Cererile** trec toate prin `web/src/api/http.ts`: una care schimbă ceva poartă tokenul antiforgery
@@ -1117,7 +1118,7 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
 - **Pașii** (un AWB, o stare nouă …) pleacă dintr-o fereastră (`web/src/ui/action-dialog.tsx`), care arată
   refuzul serverului în ea; rezultatul apare ca mesaj scurt, jos (`web/src/ui/toast.ts`). După orice pas,
   datele de pe ecran se citesc din nou.
-- **Tabelele listelor** (Istoric, Mișcări, Comenzi, Expedieri, Sosiri, Neconformități, Stoc): pagina își definește coloanele (TanStack Table), iar
+- **Tabelele listelor** (Istoric, Mișcări, Comenzi, Expedieri, Sosiri, Neconformități, Stoc, Produse): pagina își definește coloanele (TanStack Table), iar
   `web/src/ui/data-table.tsx` face din ele tabelul. Paginile și filtrele rămân pe server.
 
 ### Ce e încă provizoriu

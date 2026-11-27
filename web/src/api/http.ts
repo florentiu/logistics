@@ -3,14 +3,16 @@
 // devine ApiError, cu mesajul pentru om. Fără cont (401), browserul merge la pagina de login a serverului,
 // care îl întoarce apoi la adresa de acum.
 
-/** Serverul a răspuns, dar cu o eroare (status 4xx sau 5xx); mesajul e pentru om. */
+/** Serverul a răspuns, dar cu o eroare (status 4xx sau 5xx): mesajul e pentru om, corpul (ProblemDetails) e cum a venit. */
 export class ApiError extends Error {
   readonly status: number
+  readonly problem: unknown
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, problem: unknown) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.problem = problem
   }
 }
 
@@ -34,7 +36,7 @@ export async function http<T>(url: string, init: RequestInit): Promise<T> {
   if (response.status === 401) goToLogin()
   const body = await response.text()
   const json = body !== '' && (response.headers.get('content-type') ?? '').includes('json') ? (JSON.parse(body) as unknown) : undefined
-  if (!response.ok) throw new ApiError(response.status, messageOf(response.status, json))
+  if (!response.ok) throw new ApiError(response.status, messageOf(response.status, json), json)
   return json as T
 }
 

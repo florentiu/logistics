@@ -73,15 +73,13 @@ public sealed class ListPagesTest(TestDatabase database) : IAsyncLifetime
     {
         await InReceivingAsync();
 
-        var first = WebUtility.HtmlDecode(await PageAsync("/warehouse/products"));
-        Assert.Equal(50, Regex.Count(first, "data-action=\"edit\""));
-        Assert.Contains("1–50 · 51 produse", first, StringComparison.Ordinal);
-        Assert.Contains("href=\"/warehouse/products?page=2\"", first, StringComparison.Ordinal);
+        var first = await browser.GetJsonAsync("/api/products");
+        Assert.Equal(50, first["products"]!.AsArray().Count);
+        Assert.Equal((51, 51, 1), (first["found"]!.GetValue<int>(), first["total"]!.GetValue<int>(), first["page"]!.GetValue<int>()));
 
-        var second = WebUtility.HtmlDecode(await PageAsync("/warehouse/products?missing=1&page=2"));
-        Assert.Equal(1, Regex.Count(second, "data-action=\"edit\""));
-        Assert.Contains("<span class=\"mono\">P-51</span>", second, StringComparison.Ordinal);
-        Assert.Contains("href=\"/warehouse/products?missing=1&page=1\"", second, StringComparison.Ordinal);
+        var second = await browser.GetJsonAsync("/api/products?missing=true&page=2");
+        Assert.Equal(["P-51"], second["products"]!.AsArray().Select(p => p!["sheet"]!["code"]!.GetValue<string>()));
+        Assert.Equal((51, 2), (second["found"]!.GetValue<int>(), second["page"]!.GetValue<int>()));
     }
 
     [Fact]

@@ -454,6 +454,61 @@
                 }
             }
         },
+        "/api/products": {
+            "get": {
+                "tags": [
+                    "ProductListApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "missing",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProductsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/products/{code}": {
             "put": {
                 "tags": [
@@ -510,8 +565,35 @@
                     }
                 },
                 "responses": {
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProductSaveResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -562,8 +644,35 @@
                     }
                 },
                 "responses": {
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProductImportResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1449,29 +1558,6 @@
                                 }
                             }
                         }
-                    }
-                }
-            }
-        },
-        "/api/shipments/{id}/label": {
-            "get": {
-                "tags": [
-                    "ShipmentsApi"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer",
-                            "format": "int32"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
                     }
                 }
             }
@@ -5494,6 +5580,60 @@
                     }
                 }
             },
+            "ProductImportResponse": {
+                "required": [
+                    "added",
+                    "updated"
+                ],
+                "type": "object",
+                "properties": {
+                    "added": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "updated": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "Câte fișe a adăugat importul și câte a schimbat."
+            },
+            "ProductListEntry": {
+                "required": [
+                    "sheet",
+                    "useful",
+                    "size",
+                    "rotation",
+                    "ownRotation",
+                    "inStock"
+                ],
+                "type": "object",
+                "properties": {
+                    "sheet": {
+                        "$ref": "#/components/schemas/ProductSheetResponse"
+                    },
+                    "useful": {
+                        "type": "boolean"
+                    },
+                    "size": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "rotation": {
+                        "$ref": "#/components/schemas/RotationOption"
+                    },
+                    "ownRotation": {
+                        "type": "boolean"
+                    },
+                    "inStock": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "description": "Un produs: fișa, dacă are măsuri (bucățile pe palet), paletul plin („1.200 × 800 × 375 mm”; null: nu se\nștie), regula de rotație (a fișei sau, fără ea, cea implicită) și cât e în stoc."
+            },
             "ProductRequest": {
                 "required": [
                     "name",
@@ -5567,6 +5707,147 @@
                     }
                 },
                 "description": "Fișa unui produs: denumirea și unitatea (goale: cele știute), laturile (mm), greutatea (kg), bucățile pe palet și regula de rotație (null: implicită)."
+            },
+            "ProductSaveResponse": {
+                "required": [
+                    "product"
+                ],
+                "type": "object",
+                "properties": {
+                    "product": {
+                        "$ref": "#/components/schemas/ProductSheetResponse"
+                    }
+                },
+                "description": "Fișa, după salvare."
+            },
+            "ProductSheetResponse": {
+                "required": [
+                    "code",
+                    "name",
+                    "unit",
+                    "palletLength",
+                    "palletWidth",
+                    "palletHeight",
+                    "palletWeight",
+                    "perPallet",
+                    "stackable",
+                    "rotation",
+                    "summary"
+                ],
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "unit": {
+                        "type": "string"
+                    },
+                    "palletLength": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "palletWidth": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "palletHeight": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "palletWeight": {
+                        "type": [
+                            "null",
+                            "number"
+                        ],
+                        "format": "double"
+                    },
+                    "perPallet": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "stackable": {
+                        "type": [
+                            "null",
+                            "boolean"
+                        ]
+                    },
+                    "rotation": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "summary": {
+                        "type": "string"
+                    }
+                },
+                "description": "Fișa unui produs: codul, denumirea, unitatea, laturile paletului plin (mm), greutatea lui (kg), bucățile pe\npalet, dacă se stivuiește, regula de rotație (null: implicită) și rezumatul („Palet 1.200 × 800 × 375 mm · …”)."
+            },
+            "ProductsResponse": {
+                "required": [
+                    "products",
+                    "found",
+                    "page",
+                    "perPage",
+                    "total",
+                    "missing",
+                    "default",
+                    "rotations"
+                ],
+                "type": "object",
+                "properties": {
+                    "products": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProductListEntry"
+                        }
+                    },
+                    "found": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "page": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "perPage": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "missing": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "default": {
+                        "$ref": "#/components/schemas/RotationOption"
+                    },
+                    "rotations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RotationOption"
+                        }
+                    }
+                },
+                "description": "O pagină din produse: \u0060Found\u0060 găsite din \u0060Total\u0060, câte nu au măsuri, regula de rotație implicită\n(din Setări) și toate regulile, de ales în fișă."
             },
             "PutawayRequest": {
                 "required": [
@@ -5775,6 +6056,30 @@
                     }
                 },
                 "description": "Revizia ciornei pe care a văzut-o pagina."
+            },
+            "RotationOption": {
+                "required": [
+                    "key",
+                    "title",
+                    "label",
+                    "description"
+                ],
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    }
+                },
+                "description": "O regulă de rotație: cheia, numele, numele scurt („FEFO”) și ce face."
             },
             "RouteRequest": {
                 "required": [
@@ -6793,6 +7098,9 @@
         },
         {
             "name": "PickingApi"
+        },
+        {
+            "name": "ProductListApi"
         },
         {
             "name": "ProductsApi"

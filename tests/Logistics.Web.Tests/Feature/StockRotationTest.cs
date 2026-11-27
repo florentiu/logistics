@@ -55,10 +55,10 @@ public sealed class StockRotationTest(TestDatabase database) : IAsyncLifetime
     public async Task TheRuleOnTheSheetDecidesWhatIsPicked()
     {
         // fără regulă pe fișă: cea din Setări (FEFO), pe pagina Produse
-        var before = await PageAsync("/warehouse/products");
-        Assert.Contains("data-default-rotation=\"fefo\"", before, StringComparison.Ordinal);
-        Assert.Contains("FEFO (implicit)", before, StringComparison.Ordinal);
-        Assert.Contains("&quot;key&quot;:&quot;fewest-stops&quot;", before, StringComparison.Ordinal);
+        var before = await browser.GetJsonAsync("/api/products");
+        Assert.Equal("fefo", before["default"]!["key"]!.GetValue<string>());
+        Assert.Equal(("FEFO", false), Rotation(before, "SKU-1")); // implicită
+        Assert.Contains(before["rotations"]!.AsArray(), rule => rule!["key"]!.GetValue<string>() == "fewest-stops");
 
         var wrong = await browser.JsonAsync(HttpMethod.Put, "/api/products/SKU-1", new JsonObject { ["rotation"] = "lilo" });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, wrong.Status);
@@ -68,8 +68,8 @@ public sealed class StockRotationTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, saved.Status);
         Assert.Equal("fifo", saved.Body!["product"]!["rotation"]!.GetValue<string>());
         Assert.Equal("fifo", await database.QueryAsync(db => db.ProductSheets.Where(p => p.Code == "SKU-1").Select(p => p.Rotation).SingleAsync()));
-        Assert.Contains("FIFO</span>", await PageAsync("/warehouse/products"), StringComparison.Ordinal);
-        Assert.Contains("\r\nSKU-1;Tricouri din bumbac;BUC;;;;;;;fifo\r\n", await (await browser.GetAsync("/warehouse/products.csv")).Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Equal(("FIFO", true), Rotation(await browser.GetJsonAsync("/api/products"), "SKU-1")); // a fișei
+        Assert.Contains("\r\nSKU-1;Tricouri din bumbac;BUC;;;;;;;fifo\r\n", await (await browser.GetAsync("/api/products.csv")).Content.ReadAsStringAsync(), StringComparison.Ordinal);
 
         // FIFO: de pe A-01-1, din lotul cel mai vechi, deși cel nou expiră mai repede
         Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Post, "/api/picks/prepare")).Status);
@@ -97,11 +97,11 @@ public sealed class StockRotationTest(TestDatabase database) : IAsyncLifetime
         await warehouse.RecordAsync(new StockMove(when, MoveKind.Putaway, "SKU-1", "Tricouri din bumbac", "BUC", quantity, Location.ReceivingCode, rack, "AVZ-1", "Ana Test", batch, expires));
     }
 
-    private async Task<string> PageAsync(string path)
+    /// <summary>Regula de rotație a unui produs, pe pagina Produse: numele scurt și dacă e a fișei (altfel, cea implicită).</summary>
+    private static (string Label, bool Own) Rotation(JsonNode products, string code)
     {
-        var page = await browser.GetAsync(path);
-        Assert.True(page.StatusCode == HttpStatusCode.OK, $"{path}: {page.StatusCode}");
+        var product = products["products"]!.AsArray().Single(p => p!["sheet"]!["code"]!.GetValue<string>() == code)!;
 
-        return await page.Content.ReadAsStringAsync();
+        return (product["rotation"]!["label"]!.GetValue<string>(), product["ownRotation"]!.GetValue<bool>());
     }
 }

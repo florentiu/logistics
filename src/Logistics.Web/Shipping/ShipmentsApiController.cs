@@ -84,7 +84,9 @@ public sealed class ShipmentsApiController(ShippingService shipping, ISecrets se
     public async Task<ShipmentEventsResponse> EventsAsync(int id, CancellationToken cancellationToken) =>
         new([.. (await shipping.EventsAsync(id, cancellationToken)).Select(e => new ShipmentEventEntry(e.At, e.Status.Title, e.Note, e.Source.Value))]);
 
+    /// <summary>Un fișier de deschis, nu JSON: nu e în contractul aplicației React.</summary>
     [HttpGet("api/shipments/{id:int}/label")]
+    [ApiExplorerSettings(IgnoreApi = true)]
     public async Task<IActionResult> LabelAsync(int id, CancellationToken cancellationToken)
     {
         LabelFile file;
