@@ -13,6 +13,12 @@ import { surfaceMaterial } from "./surfaces.js";
 export const SOFT_EDGES = 0.3;
 
 /**
+ * Stratul (layers) pieselor care doar fac umbră: le vede camera umbrei soarelui (view.js), nu și
+ * camera scenei, deci nu se desenează, nu au contur și nu primesc clicuri.
+ */
+export const SHADOW_ONLY = 1;
+
+/**
  * Ce e pe jos, de jos în sus (renderOrder): terenul, umbrele de pe el, placa halei, umplutura zonelor, urmele de roți,
  * marcajele (marginile zonelor, locurile de la sol, liniile rampelor) și plăcuțele cu nume. Sunt în
  * același plan, iar câțiva milimetri de înălțime nu le-ar despărți: de la câteva zeci de metri,

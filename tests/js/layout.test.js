@@ -20,7 +20,7 @@ import { createDock } from "../../src/Logistics.Web/Assets/three/warehouse/hall/
 import { createRack } from "../../src/Logistics.Web/Assets/three/warehouse/racks/rack.js";
 import { createHallShell, lampSpots, solidSpans, wallOpenings } from "../../src/Logistics.Web/Assets/three/warehouse/hall/shell.js";
 import { createGround, createZones } from "../../src/Logistics.Web/Assets/three/warehouse/hall/floor.js";
-import { FLOOR, SOFT_EDGES, createKit, release } from "../../src/Logistics.Web/Assets/three/warehouse/core/kit.js";
+import { FLOOR, SHADOW_ONLY, SOFT_EDGES, createKit, release } from "../../src/Logistics.Web/Assets/three/warehouse/core/kit.js";
 import { sceneText } from "../../src/Logistics.Web/Assets/three/warehouse/core/text.js";
 import { createEffects } from "../../src/Logistics.Web/Assets/three/warehouse/render/effects.js";
 import { Edges } from "../../src/Logistics.Web/Assets/three/warehouse/render/edges.js";
@@ -967,6 +967,43 @@ test("marfa din afara cadrului nu se desenează: în culoar rămân doar rândur
   }
 });
 
+test("umbra mărfii: cutia și paletul ca un bloc, nu scândurile și calupurile; blocul doar face umbră, nu se vede", () => {
+  const layout = normalizeLayout(hall(rack("A")));
+  const { slots } = layoutSlots(layout);
+  const pallets = slots.flatMap((slot) => loadPieces(slot)).length;
+  const seen = new THREE.Layers(); // camera scenei (și contururile, și clicurile): stratul 0
+  const sun = new THREE.Layers(); // camera umbrei soarelui (view.js): și stratul pieselor care doar fac umbră
+  sun.enable(SHADOW_ONLY);
+  // ce ar desena placa video pentru o cameră cu straturile date (ca three.js: vizibil și pe strat)
+  const drawn = (layers, keep) => {
+    let pieces = 0;
+    stock.group.traverseVisible((object) => {
+      if (object.isInstancedMesh && object.layers.test(layers) && keep(object)) pieces += object.count;
+    });
+    return pieces;
+  };
+  const camera = new THREE.PerspectiveCamera(36, 1.6, 0.1, 5_000);
+  const stock = createStockLayer();
+  stock.set(slots.map((slot) => ({ slot, color: 0x2563eb })), []);
+
+  try {
+    for (const distance of [5, 3_000]) { // aproape (paletul în piese) și departe (paletul un bloc)
+      camera.position.set(5.7, 2, -distance);
+      camera.lookAt(5.7, 1, 4.5);
+      stock.update(camera, 900);
+      assert.equal(drawn(sun, (object) => object.castShadow), 2 * pallets, `la ${distance} m: umbra cutiei și a blocului, pe palet`);
+      assert.equal(drawn(sun, (object) => !object.layers.test(seen)), pallets, `la ${distance} m: blocul de umbră, unul pe palet`);
+    }
+    // umbra blocului pornește de pe fețele dinspre soare, ca la paletul plin: marginea care iese
+    // peste grindă o umbrește (de pe fundul blocului, așezat pe grindă, n-ar umbri-o)
+    stock.group.traverse((object) => {
+      if (object.isInstancedMesh && !object.layers.test(seen)) assert.equal(object.material.shadowSide, THREE.FrontSide);
+    });
+  } finally {
+    stock.dispose();
+  }
+});
+
 test("de departe, paletul e un bloc: detaliul după pixelii de pe ecran, de la capătul cel mai apropiat al rândului", () => {
   // un rând de 54 m: din capătul lui, mijlocul e cu 27 m mai departe
   const long = rack("A", { bays: Array.from({ length: 30 }, () => ({ width: 1_800 })) });
@@ -990,7 +1027,7 @@ test("de departe, paletul e un bloc: detaliul după pixelii de pe ecran, de la c
     stock.update(camera, height);
     const shown = {};
     stock.group.traverseVisible((object) => {
-      if (!object.isInstancedMesh) return;
+      if (!object.isInstancedMesh || !object.layers.test(camera.layers)) return; // ce desenează camera
       const surface = surfaces.surfaceOf(object.material);
       shown[surface] = (shown[surface] ?? 0) + object.count;
     });

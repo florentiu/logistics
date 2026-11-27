@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { createViewport } from "../viewport.js";
-import { createKit, owned, release } from "./core/kit.js";
+import { SHADOW_ONLY, createKit, owned, release } from "./core/kit.js";
 import { BACKGROUND_LINEAR, COLORS, EXPOSURE, hexColor } from "./core/palette.js";
 import { createSurfaces } from "./core/surfaces.js";
 import { MM, layoutBounds, layoutSlots, normalizeLayout, piecesBounds, rackFrame, rackLength, rackToWorld, dockFrame } from "../../warehouse/layout.js";
@@ -180,6 +180,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
   const sun = new THREE.DirectionalLight(0xffffff, 0.9);
   sun.castShadow = true;
   sun.shadow.bias = -0.0006;
+  sun.shadow.camera.layers.enable(SHADOW_ONLY); // și piesele care doar fac umbră (paleții, stock.js)
   const fill = new THREE.DirectionalLight(0xe0f2fe, 0.35);
   scene.add(sky, sun, sun.target, fill, fill.target, root);
   // environment: cât luminează mediul (render/environment.js) cu texturile, în locul cerului

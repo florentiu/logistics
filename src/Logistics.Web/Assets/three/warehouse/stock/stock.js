@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { release } from "../core/kit.js";
+import { SHADOW_ONLY, release } from "../core/kit.js";
 import { COLORS } from "../core/palette.js";
 import { surfaceMaterial } from "../core/surfaces.js";
 import { PALLET, loadPieces } from "../../../warehouse/layout.js";
@@ -20,6 +20,11 @@ import { PALLET, loadPieces } from "../../../warehouse/layout.js";
 // pentru furci al paletului are măcar DETAIL_PIXELS pixeli, de la capătul cel mai apropiat al
 // rândului, paletul e în piese și cutiile au bandă; mai departe, paletul e un singur bloc, fără bandă.
 // Cutiile și etichetele cu dunga clasei rămân de oriunde.
+//
+// Umbra mărfii e a cutiei și a paletului ca un bloc, nu a scândurilor și calupurilor: din 2 piese
+// pe palet în loc de 21. Cu cutia deasupra, prin palet nu trece lumină (golurile pentru furci sunt
+// tuneluri joase, lungi cât paletul); doar la gura lor ar intra câțiva centimetri, iar acolo
+// umbra blocului e plină. Blocul paletului doar face umbră (SHADOW_ONLY): nu se desenează.
 
 const unit = new THREE.BoxGeometry(1, 1, 1);
 const unitEdges = new THREE.EdgesGeometry(unit, 15);
@@ -108,10 +113,13 @@ export function palletParts(x, z, { w, d }) {
   return { boards, blocks };
 }
 
-function instanced(material, count, { shadows = true } = {}) {
+/** Fără umbre: nici nu face, nici nu primește (banda, etichetele, volumele blocate). */
+const UNSHADED = { castShadow: false, receiveShadow: false };
+
+function instanced(material, count, { castShadow = true, receiveShadow = true } = {}) {
   const mesh = new THREE.InstancedMesh(unit, material, count);
-  mesh.castShadow = shadows && !material.transparent;
-  mesh.receiveShadow = shadows;
+  mesh.castShadow = castShadow && !material.transparent;
+  mesh.receiveShadow = receiveShadow;
   return mesh;
 }
 
@@ -179,6 +187,9 @@ export function createStockLayer(surfaces = null) {
     volume: new THREE.MeshBasicMaterial({ color: COLORS.red, transparent: true, opacity: 0.16, depthWrite: false }),
     edges: new THREE.LineBasicMaterial({ color: COLORS.red }),
   };
+  // blocul care doar face umbră (nu se desenează): umbra pornește de pe fețele lui dinspre soare, ca
+  // la paletul plin, deci și marginea care iese peste grindă o umbrește
+  const silhouette = new THREE.MeshBasicMaterial({ shadowSide: THREE.FrontSide });
   let parts = new THREE.Group();
   group.add(parts);
   let chunks = []; // marfa pe rânduri (rackStock), cu detaliul ales în update
@@ -188,9 +199,9 @@ export function createStockLayer(surfaces = null) {
     const pieces = items.flatMap(({ slot, color, fill }) => filled(loadPieces(slot), fill).map((piece) => ({ slot, color, piece })));
     if (pieces.length === 0) return;
     const body = instanced(look.body, pieces.length);
-    const tape = instanced(look.tape, pieces.length, { shadows: false });
-    const labels = instanced(look.label, pieces.length * 2, { shadows: false });
-    const stripes = instanced(look.stripe, pieces.length * 2, { shadows: false });
+    const tape = instanced(look.tape, pieces.length, UNSHADED);
+    const labels = instanced(look.label, pieces.length * 2, UNSHADED);
+    const stripes = instanced(look.stripe, pieces.length * 2, UNSHADED);
 
     pieces.forEach(({ slot, color, piece }, i) => {
       const { x, y, z, w, h, d } = piece;
@@ -220,30 +231,36 @@ export function createStockLayer(surfaces = null) {
   /**
    * Paleții de sub cutii: de aproape scândurile și calupurile, câte o instanță pe piesă; de departe,
    * câte un bloc pe palet, în culoarea calupurilor (ele și golurile dintre ele sunt cea mai mare
-   * parte a feței paletului: scândurile sunt doar sus și jos).
+   * parte a feței paletului: scândurile sunt doar sus și jos). Umbra o face, de oriunde, un bloc
+   * cât paletul, care nu se desenează (marfa estompată nu face umbră).
    */
   function pallets(pieces, look, chunk) {
     if (pieces.length === 0) return;
     const shapes = pieces.map(({ slot, piece }) => ({ slot, piece, ...palletParts(piece.x, piece.z, piece.pallet) }));
-    const boards = instanced(look.board, shapes.reduce((n, s) => n + s.boards.length, 0));
-    const blocks = instanced(look.block, shapes.reduce((n, s) => n + s.blocks.length, 0));
-    const whole = instanced(look.block, shapes.length);
+    const boards = instanced(look.board, shapes.reduce((n, s) => n + s.boards.length, 0), { castShadow: false });
+    const blocks = instanced(look.block, shapes.reduce((n, s) => n + s.blocks.length, 0), { castShadow: false });
+    const whole = instanced(look.block, shapes.length, { castShadow: false });
+    const shadow = look.block.transparent ? null : instanced(silhouette, shapes.length, { receiveShadow: false });
+    shadow?.layers.set(SHADOW_ONLY);
     let b = 0;
     let k = 0;
     shapes.forEach(({ slot, piece, boards: planks, blocks: feet }, i) => {
       placeOf(slot, _place);
       for (const [x, y, z, w, h, d] of planks) boards.setMatrixAt(b++, compose(_place, x, y, z, w, h, d));
       for (const [x, y, z, w, h, d] of feet) blocks.setMatrixAt(k++, compose(_place, x, y, z, w, h, d));
-      whole.setMatrixAt(i, compose(_place, piece.x, PALLET.h / 2, piece.z, piece.pallet.w, PALLET.h, piece.pallet.d));
+      const block = compose(_place, piece.x, PALLET.h / 2, piece.z, piece.pallet.w, PALLET.h, piece.pallet.d);
+      whole.setMatrixAt(i, block);
+      shadow?.setMatrixAt(i, block);
     });
     finish(boards, chunk, chunk.near);
     finish(blocks, chunk, chunk.near);
     finish(whole, chunk, chunk.far);
+    if (shadow) finish(shadow, chunk, chunk.group);
   }
 
   function blockedVolumes(slots) {
     if (slots.length === 0) return;
-    const volumes = instanced(blockedLook.volume, slots.length, { shadows: false });
+    const volumes = instanced(blockedLook.volume, slots.length, UNSHADED);
     const outlines = [];
     slots.forEach((slot, i) => {
       placeOf(slot, _place);
@@ -307,6 +324,7 @@ export function createStockLayer(surfaces = null) {
           material.dispose();
         }
       }
+      silhouette.dispose();
     },
   };
 }

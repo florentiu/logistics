@@ -634,7 +634,11 @@ pentru Comenzi).
     cutiile au bandă; mai departe, paletul e un singur bloc, iar banda lipsește. Cutiile și
     etichetele cu dunga clasei se văd de oriunde. Pragul ține de pixelii desenului și de unghiul
     camerei (mărit în plimbare, detaliul vine de mai departe), deci e același pe telefon și pe un
-    monitor 4K.
+    monitor 4K. Umbra mărfii e a cutiei și a paletului ca un bloc, nu a scândurilor și calupurilor:
+    din 2 piese pe palet în loc de 21. Cu cutia deasupra, prin palet nu trece lumină; doar la gura
+    golurilor pentru furci ar intra câțiva centimetri, iar acolo umbra e plină. Blocul doar face
+    umbră, nu se desenează (stratul `SHADOW_ONLY` din `core/kit.js`, pe care îl vede doar camera
+    umbrei soarelui).
   - **Zborul peste depozit, din tastatură** (`Assets/three/warehouse/navigation/fly.js`, doar în Locații 3D;
     în editor săgețile mută rafturile): W/S sau săgețile sus/jos merg înainte și înapoi (încotro
     privește camera), A/D sau săgețile stânga/dreapta în lături, Q/E rotesc, R/F (sau + și −)
