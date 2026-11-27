@@ -5,6 +5,7 @@ import { Attention } from './attention.tsx'
 import { administration, home, pageAt, sections, shortcutOf, type Page } from './menu.ts'
 import { Palette } from './palette.tsx'
 import { useShortcuts } from './shortcuts.ts'
+import { StatusBar } from './status-bar.tsx'
 import styles from './shell.module.css'
 
 const root = getRouteApi('__root__')
@@ -44,7 +45,7 @@ const hide = (popover: HTMLElement | null) => {
 /**
  * Fereastra aplicației: bara de sus (panoul cu toate paginile, firma, secțiunile, căutarea, ce e de
  * rezolvat, contul),
- * taburile secțiunii și pagina, plus scurtăturile (G + literă, Ctrl K).
+ * taburile secțiunii, pagina și bara de status, plus scurtăturile (G + literă, Ctrl K).
  */
 export function Shell() {
   const { me, app, antiforgery } = root.useRouteContext()
@@ -174,6 +175,8 @@ export function Shell() {
       <main className={styles.content}>
         <Outlet />
       </main>
+
+      <StatusBar app={app} />
     </div>
   )
 }

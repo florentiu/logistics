@@ -1,0 +1,81 @@
+/* Bara de status: jos, de 24 px, cu un punct colorat în fața fiecărei stări (roșu e și textul). */
+
+.bar {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  height: 24px;
+  padding: 0 0.25rem;
+  overflow: hidden;
+  font-size: var(--app-text-sm);
+  line-height: 1;
+  color: var(--app-ink-2);
+  white-space: nowrap;
+  background: var(--app-surface);
+  border-top: 1px solid var(--app-line);
+}
+
+.left,
+.right {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.right .item + .item {
+  border-left: 1px solid var(--app-line);
+}
+
+.item {
+  --dot: var(--app-ink-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0.625rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.item strong {
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+a.item:hover {
+  color: var(--app-ink);
+  background: var(--app-surface-2);
+}
+
+.accent {
+  --dot: var(--app-accent);
+}
+
+.success {
+  --dot: var(--app-success);
+}
+
+.warning {
+  --dot: var(--app-warning);
+}
+
+.danger,
+.danger strong {
+  --dot: var(--app-danger);
+  color: var(--app-danger);
+}
+
+.dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  background: var(--dot);
+  border-radius: calc(var(--app-radius) / 2);
+}
+
+/* pe telefon: doar etapa zilei și legătura pierdută */
+@media (max-width: 767.98px) {
+  .item:not([data-item='phase']):not([data-item='sync'].danger),
+  .right {
+    display: none;
+  }
+}

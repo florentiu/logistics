@@ -1441,6 +1441,35 @@
                 }
             }
         },
+        "/api/status": {
+            "get": {
+                "tags": [
+                    "StatusApi"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StatusResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/orders": {
             "get": {
                 "tags": [
@@ -4209,6 +4238,39 @@
                 },
                 "description": "Starea nouă (o cheie din ShipmentStatus) și o notă."
             },
+            "StatusResponse": {
+                "required": [
+                    "cutoff",
+                    "planningEnd",
+                    "confirmedAt",
+                    "unplanned",
+                    "distancesEstimated"
+                ],
+                "type": "object",
+                "properties": {
+                    "cutoff": {
+                        "type": "string"
+                    },
+                    "planningEnd": {
+                        "type": "string"
+                    },
+                    "confirmedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "unplanned": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "distancesEstimated": {
+                        "type": "boolean"
+                    }
+                },
+                "description": "Starea zilei: ora limită și sfârșitul planificării (HH:mm), confirmarea, neplanificatele, distanțele estimate."
+            },
             "StorageClass": {
                 "required": [
                     "id",
@@ -4386,6 +4448,9 @@
         },
         {
             "name": "Routes"
+        },
+        {
+            "name": "StatusApi"
         },
         {
             "name": "OrdersApi"

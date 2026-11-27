@@ -4,7 +4,7 @@
 .app {
   --app-page-gutter: clamp(0.75rem, 2vw, 2rem);
   display: grid;
-  grid-template-rows: 40px auto minmax(0, 1fr);
+  grid-template-rows: 40px auto minmax(0, 1fr) auto;
   height: 100dvh;
 }
 
