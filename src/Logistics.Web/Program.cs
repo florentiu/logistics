@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Logistics.Domain;
 using Logistics.Domain.Shared;
 using Logistics.Infrastructure;
@@ -26,8 +27,10 @@ builder.Services.AddControllersWithViews(options =>
 });
 // erorile API-ului: application/problem+json (RFC 9457)
 builder.Services.AddProblemDetails();
-// contractul API-ului (/openapi/v1.json, doar /api/*), din care aplicația React își face tipurile
+// contractul API-ului (/openapi/v1.json, doar /api/*), din care aplicația React își face tipurile;
+// numerele sunt numere în contract (implicit, .NET le descrie „număr sau text”)
 builder.Services.AddOpenApi(options => options.ShouldInclude = api => HttpRequests.IsApi("/" + api.RelativePath));
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 
 var app = builder.Build();
 

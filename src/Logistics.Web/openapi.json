@@ -141,7 +141,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -165,7 +164,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -233,7 +231,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -257,7 +254,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -321,7 +317,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -385,7 +380,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -575,7 +569,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -647,7 +640,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -671,7 +663,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -695,7 +686,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -837,11 +827,7 @@
                         "name": "quantity",
                         "in": "query",
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
-                            "type": [
-                                "number",
-                                "string"
-                            ],
+                            "type": "number",
                             "format": "double"
                         }
                     }
@@ -948,7 +934,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -1012,7 +997,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -1036,7 +1020,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -1100,7 +1083,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -1164,7 +1146,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -1505,7 +1486,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -1547,7 +1527,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -1664,7 +1643,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -1694,7 +1672,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -1764,7 +1741,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -1788,7 +1764,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -1852,7 +1827,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -1916,7 +1890,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -1980,7 +1953,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -2004,7 +1976,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -2028,7 +1999,6 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
                             "type": "integer",
                             "format": "int32"
                         }
@@ -2077,6 +2047,68 @@
                 "responses": {
                     "200": {
                         "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/history": {
+            "get": {
+                "tags": [
+                    "HistoryApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "action",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HistoryResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2356,11 +2388,9 @@
                         ]
                     },
                     "quantity": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
                         "type": [
                             "null",
-                            "number",
-                            "string"
+                            "number"
                         ],
                         "format": "double"
                     }
@@ -2374,11 +2404,7 @@
                 "type": "object",
                 "properties": {
                     "width": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     }
                 },
@@ -2408,44 +2434,28 @@
                 "type": "object",
                 "properties": {
                     "length": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "width": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "height": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "columnSpacing": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "format": "int32"
                     },
                     "purlinSpacing": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "format": "int32"
                     }
@@ -2488,27 +2498,15 @@
                         "$ref": "#/components/schemas/CargoBody"
                     },
                     "length": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "width": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "height": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "door": {
@@ -2522,11 +2520,9 @@
                         ]
                     },
                     "payload": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "format": "int32"
                     }
@@ -2551,11 +2547,9 @@
                         "type": "string"
                     },
                     "perParcel": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
                         "type": [
                             "null",
-                            "number",
-                            "string"
+                            "number"
                         ],
                         "format": "double"
                     },
@@ -2563,11 +2557,7 @@
                         "type": "string"
                     },
                     "color": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "description": "1 … int Carrier.Colors; altceva: următoarea culoare, la salvare.",
                         "format": "int32"
                     },
@@ -2598,20 +2588,16 @@
                         "type": "string"
                     },
                     "courierId": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "format": "int32"
                     },
                     "serviceId": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "format": "int32"
                     }
@@ -2626,19 +2612,11 @@
                 "type": "object",
                 "properties": {
                     "column": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "level": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     }
                 },
@@ -2724,11 +2702,9 @@
                         ]
                     },
                     "quantity": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
                         "type": [
                             "null",
-                            "number",
-                            "string"
+                            "number"
                         ],
                         "format": "double"
                     },
@@ -2816,35 +2792,19 @@
                         "type": "string"
                     },
                     "x": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "y": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "w": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "h": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     }
                 },
@@ -2861,11 +2821,7 @@
                         "type": "string"
                     },
                     "number": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "wall": {
@@ -2873,20 +2829,12 @@
                         "description": "N, S, E sau W."
                     },
                     "offset": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "description": "Mijlocul ușii, de la capătul de vest (N, S) sau de nord (E, W) al peretelui (mm).",
                         "format": "int32"
                     },
                     "width": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "name": {
@@ -2911,11 +2859,9 @@
                 "type": "object",
                 "properties": {
                     "dock": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "format": "int32"
                     }
@@ -2930,19 +2876,11 @@
                 "type": "object",
                 "properties": {
                     "width": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "height": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     }
                 },
@@ -2966,11 +2904,9 @@
                         ]
                     },
                     "revision": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "format": "int32"
                     }
@@ -2997,27 +2933,15 @@
                         ]
                     },
                     "x": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "z": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "rotation": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     }
                 },
@@ -3031,19 +2955,11 @@
                 "type": "object",
                 "properties": {
                     "x": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "z": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     }
                 }
@@ -3054,6 +2970,96 @@
                     "box"
                 ],
                 "description": "Felul mărfii: un palet sau o cutie pusă direct pe podea."
+            },
+            "HistoryActionOption": {
+                "required": [
+                    "value",
+                    "title"
+                ],
+                "type": "object",
+                "properties": {
+                    "value": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                },
+                "description": "Un tip de acțiune din filtru: cheia (\u0060?action=\u0060) și numele."
+            },
+            "HistoryEntryResponse": {
+                "required": [
+                    "at",
+                    "action",
+                    "actionTitle",
+                    "actor",
+                    "subject",
+                    "description"
+                ],
+                "type": "object",
+                "properties": {
+                    "at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "action": {
+                        "type": "string"
+                    },
+                    "actionTitle": {
+                        "type": "string"
+                    },
+                    "actor": {
+                        "type": "string"
+                    },
+                    "subject": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    }
+                },
+                "description": "O acțiune: când, ce (cheia și numele), cine, referința și ce s-a întâmplat, pe scurt."
+            },
+            "HistoryResponse": {
+                "required": [
+                    "date",
+                    "entries",
+                    "total",
+                    "page",
+                    "perPage",
+                    "actions"
+                ],
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "entries": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/HistoryEntryResponse"
+                        }
+                    },
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "page": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "perPage": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "actions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/HistoryActionOption"
+                        }
+                    }
+                },
+                "description": "O pagină din istoricul zilei (\u0060date\u0060, yyyy-MM-dd), totalul filtrat și tipurile de acțiune."
             },
             "ImportRequest": {
                 "required": [
@@ -3078,20 +3084,16 @@
                 "type": "object",
                 "properties": {
                     "received": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
                         "type": [
                             "null",
-                            "number",
-                            "string"
+                            "number"
                         ],
                         "format": "double"
                     },
                     "damaged": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
                         "type": [
                             "null",
-                            "number",
-                            "string"
+                            "number"
                         ],
                         "format": "double"
                     },
@@ -3130,46 +3132,26 @@
                         "type": "string"
                     },
                     "length": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "width": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "height": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "weight": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
-                        "type": [
-                            "number",
-                            "string"
-                        ],
+                        "type": "number",
                         "format": "double"
                     },
                     "stackable": {
                         "type": "boolean"
                     },
                     "quantity": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "product": {
@@ -3189,11 +3171,9 @@
                 "type": "object",
                 "properties": {
                     "id": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "format": "int32"
                     },
@@ -3223,11 +3203,7 @@
                         "type": "string"
                     },
                     "version": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     }
                 },
@@ -3321,21 +3297,17 @@
                             "object"
                         ],
                         "additionalProperties": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
                             "type": [
                                 "null",
-                                "number",
-                                "string"
+                                "number"
                             ],
                             "format": "double"
                         }
                     },
                     "version": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "format": "int32"
                     }
@@ -3355,27 +3327,15 @@
                         "type": "string"
                     },
                     "x": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "y": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "z": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "turned": {
@@ -3419,11 +3379,9 @@
                         ]
                     },
                     "status": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "format": "int32"
                     },
@@ -3466,47 +3424,37 @@
                         ]
                     },
                     "palletLength": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "format": "int32"
                     },
                     "palletWidth": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "format": "int32"
                     },
                     "palletHeight": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "format": "int32"
                     },
                     "palletWeight": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
                         "type": [
                             "null",
-                            "number",
-                            "string"
+                            "number"
                         ],
                         "format": "double"
                     },
                     "perPallet": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "format": "int32"
                     },
@@ -3540,11 +3488,9 @@
                         ]
                     },
                     "quantity": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
                         "type": [
                             "null",
-                            "number",
-                            "string"
+                            "number"
                         ],
                         "format": "double"
                     },
@@ -3576,43 +3522,23 @@
                         "description": "Felul raftului (IReadOnlyDictionary\u0026lt;string, string\u0026gt; Rack.Types)."
                     },
                     "x": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "z": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "rotation": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "depth": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "height": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "description": "Înălțimea stâlpilor (mm).",
                         "format": "int32"
                     },
@@ -3641,11 +3567,9 @@
                         "description": "Clasa de marfă a rândului (id din IReadOnlyList\u0026lt;StorageClass\u0026gt; WarehouseLayout.StorageClasses); null = orice marfă."
                     },
                     "maxLoad": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "description": "Sarcina pe o locație (kg), cât duce o coloană pe un nivel; null = nu se știe (nu se verifică greutatea).",
                         "format": "int32"
@@ -3667,11 +3591,7 @@
                 "type": "object",
                 "properties": {
                     "elevation": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "storageClass": {
@@ -3681,11 +3601,9 @@
                         ]
                     },
                     "maxLoad": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "format": "int32"
                     }
@@ -3726,11 +3644,9 @@
                         ]
                     },
                     "quantity": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
                         "type": [
                             "null",
-                            "number",
-                            "string"
+                            "number"
                         ],
                         "format": "double"
                     },
@@ -3778,11 +3694,9 @@
                 "type": "object",
                 "properties": {
                     "revision": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "format": "int32"
                     }
@@ -3803,29 +3717,21 @@
                             "array"
                         ],
                         "items": {
-                            "pattern": "^-?(?:0|[1-9]\\d*)$",
-                            "type": [
-                                "integer",
-                                "string"
-                            ],
+                            "type": "integer",
                             "format": "int32"
                         }
                     },
                     "version": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "format": "int32"
                     },
                     "meters": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "format": "int32"
                     }
@@ -3871,61 +3777,49 @@
                         "description": "Regula de rotație a stocului pentru produsele fără una pe fișă (cheia, StockRotation)."
                     },
                     "bigParcels": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
                         "type": [
                             "null",
-                            "number",
-                            "string"
+                            "number"
                         ],
                         "description": "Comandă mare de la atâtea cutii …",
                         "format": "double"
                     },
                     "bigM3": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
                         "type": [
                             "null",
-                            "number",
-                            "string"
+                            "number"
                         ],
                         "description": "… sau de la atâția m³ (sau dacă are palet).",
                         "format": "double"
                     },
                     "maxRouteKm": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
                         "type": [
                             "null",
-                            "number",
-                            "string"
+                            "number"
                         ],
                         "description": "Cursa unei mașini pe zi (dus-întors) nu trece automat de atât.",
                         "format": "double"
                     },
                     "maxDetourKm": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
                         "type": [
                             "null",
-                            "number",
-                            "string"
+                            "number"
                         ],
                         "description": "Coletele mici la cel mult atâția km de drumul mașinii merg cu ea.",
                         "format": "double"
                     },
                     "maxDetourBigKm": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
                         "type": [
                             "null",
-                            "number",
-                            "string"
+                            "number"
                         ],
                         "description": "Comenzile mari intră pe o cursă pornită doar cu ocol de cel mult atât.",
                         "format": "double"
                     },
                     "costPerKm": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
                         "type": [
                             "null",
-                            "number",
-                            "string"
+                            "number"
                         ],
                         "description": "Lei pe km, pentru flota proprie.",
                         "format": "double"
@@ -3965,11 +3859,9 @@
                         ]
                     },
                     "monthlyLimit": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "format": "int32"
                     }
@@ -4100,22 +3992,16 @@
                 "type": "object",
                 "properties": {
                     "version": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "building": {
                         "$ref": "#/components/schemas/Building"
                     },
                     "minAisle": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
                         "type": [
                             "null",
-                            "integer",
-                            "string"
+                            "integer"
                         ],
                         "description": "Cât trebuie să rămână liber în fața fiecărui raft (mm): culoarul pentru stivuitor.",
                         "format": "int32"
@@ -4173,35 +4059,19 @@
                         ]
                     },
                     "x": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "z": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "length": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "width": {
-                        "pattern": "^-?(?:0|[1-9]\\d*)$",
-                        "type": [
-                            "integer",
-                            "string"
-                        ],
+                        "type": "integer",
                         "format": "int32"
                     },
                     "label": {
@@ -4268,6 +4138,9 @@
         },
         {
             "name": "ArrivalsApi"
+        },
+        {
+            "name": "HistoryApi"
         },
         {
             "name": "ContainersApi"
