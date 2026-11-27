@@ -715,6 +715,24 @@
   pointer-events: none;
 }
 
+// contorul de cadre (?perf=1, app/locations-3d.js): sus în stânga, peste desen, fără să oprească
+// clicurile pe el
+.locations-perf {
+  position: absolute;
+  z-index: 1;
+  top: 0.75rem;
+  left: 0.75rem;
+  margin: 0;
+  padding: 0.375rem 0.5rem;
+  font: 0.75rem/1.45 $font-family-monospace;
+  white-space: pre-line;
+  color: $ink;
+  background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
+  pointer-events: none;
+}
+
 .walk-pad {
   display: none;
   grid-template-columns: repeat(3, 2.75rem);

@@ -2,6 +2,7 @@ import { createWarehouseView } from "../three/warehouse/view.js";
 import { delegate, refs } from "./dom.js";
 import { html, setHtml } from "./html.js";
 import { count, url } from "./format.js";
+import { mountPerfPanel, perfRequested } from "./perf-panel.js";
 import { toast } from "./toast.js";
 import { rackTypeOf } from "../warehouse/rack-types.js";
 import { mountPickSimulation, pickChooser } from "./pick-simulation.js";
@@ -15,6 +16,7 @@ import { visit } from "../navigator.js";
 // s-a găsit). Cu ?pick=,
 // simularea culegerii unei liste (app/pick-simulation.js) ține locul depozitului în panou.
 // După o blocare pagina vine din nou de pe server: camera, straturile și locația aleasă rămân.
+// Cu ?perf=1, în colțul desenului: cât de repede se desenează pe dispozitivul acesta (perf-panel.js).
 
 let remembered = null; // { camera, selected, rack, layers, walk }, între încărcările paginii
 
@@ -48,12 +50,14 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
 
   const entry = (code) => scene.locations[code] ?? { blocked: null, class: null, stock: [] };
 
+  const measure = perfRequested();
   let view;
   try {
     view = createWarehouseView(els.viewport, {
       // pe o locație: doar ea; pe plăcuța de sus a unui rând: tot rândul
       onSelect: (hit) => (hit?.type === "rack" ? chooseRack(hit.id) : choose(hit?.type === "location" ? hit.code : null)),
       keyboard: true,
+      measure,
     });
   } catch {
     els.sceneMessage.textContent = "Vederea 3D are nevoie de WebGL, pe care browserul nu-l are. Folosește harta rafturilor.";
@@ -67,6 +71,8 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
     simulation?.dispose();
     view.dispose();
   });
+
+  if (measure) mountPerfPanel(view, els.viewport);
 
   const restore = remembered;
   view.setLayout(layout, { fit: !restore?.camera });

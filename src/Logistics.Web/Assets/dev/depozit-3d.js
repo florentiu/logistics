@@ -1,5 +1,6 @@
 import { createWarehouseView } from "../three/warehouse/view.js";
 import { demoLayout, demoStock, typesLayout } from "../warehouse/demo.js";
+import { mountPerfPanel, perfRequested } from "../app/perf-panel.js";
 
 // Pagina de probă: depozitul demo cu stoc la întâmplare, banda care merge, scannerul care citește
 // din două în două secunde și camionul cu ușile deschise la rampă. Cu ?types=1, un depozit mic cu
@@ -12,10 +13,11 @@ const classes = new Map(layout.storageClasses.map((c) => [c.id, c.name]));
 let stock = { occupied: [], blocked: [] };
 
 // ?quality=low: calitatea redusă a tabletelor (render/quality.js), și pe calculator; ?grid=1:
-// caroiajul de pe teren, ca în editor
+// caroiajul de pe teren, ca în editor; ?perf=1: contorul de cadre, ca în Locații 3D
 const view = createWarehouseView(document.getElementById("scene"), {
   quality: params.get("quality") ?? undefined,
   grid: params.get("grid") === "1",
+  measure: perfRequested(),
   onSelect(hit) {
     if (!hit) {
       info.textContent = "";
@@ -31,6 +33,7 @@ const view = createWarehouseView(document.getElementById("scene"), {
   },
 });
 view.setLayout(layout);
+if (perfRequested()) mountPerfPanel(view, document.getElementById("scene"));
 // ?seed=7: același stoc la fiecare încărcare (capturi de comparat între două variante)
 stock = demoStock(view.layout, view.slots, params.has("seed") ? seeded(Number(params.get("seed"))) : Math.random);
 view.setStock(stock);

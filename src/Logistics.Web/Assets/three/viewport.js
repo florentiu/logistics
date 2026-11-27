@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { token } from "../app/format.js";
+import { createFrameStats } from "./frame-stats.js";
 
 // Baza pentru orice scenă 3D: renderer, cameră, controale cu mouse-ul,
 // redimensionare după container și bucla de randare. dispose() le oprește pe toate
@@ -13,7 +14,8 @@ import { token } from "../app/format.js";
 // exposure pornește tone mapping-ul (ACES, cu expunerea dată); effects(scene, camera),
 // efectele pe tot ecranul (de exemplu warehouse/render/effects.js). Cu efecte, scena se desenează
 // în HDR, efectele lucrează pe ea, iar tone mapping-ul și culorile pentru ecran le pune
-// renderer-ul la sfârșit, pe toată imaginea.
+// renderer-ul la sfârșit, pe toată imaginea. measure: contorul de cadre (frame-stats.js), citit
+// din stats; apelurile și triunghiurile se numără pe tot cadrul, cu toate trecerile lui.
 export function createViewport(container, {
   background = token("surface", "#ffffff"),
   fov = 40,
@@ -23,6 +25,7 @@ export function createViewport(container, {
   exposure = null,
   effects = null,
   powerPreference = "default",
+  measure = false,
   onResize,
   onUpdate,
   onFrame,
@@ -65,20 +68,28 @@ export function createViewport(container, {
 
   let last = null;
   let rendering = false;
+  const stats = measure ? createFrameStats() : null;
+  // cu contorul, numărătoarea desenului o golește bucla, o dată pe cadru (altfel o golește fiecare
+  // desen al cadrului: umbrele, scena, contururile)
+  if (stats) renderer.info.autoReset = false;
 
   function frame(time) {
+    const began = stats ? performance.now() : 0;
+    if (stats) renderer.info.reset();
     const dt = last === null ? 0 : Math.min((time - last) / 1000, 0.05);
     last = time;
     onUpdate?.(dt);
     if (controls.enabled) controls.update(); // oprite: camera o mută altcineva (plimbarea)
     renderer.render(scene, camera);
     onFrame?.();
+    stats?.record(time, performance.now() - began, renderer.info.render);
   }
 
   function setRendering(active) {
     if (rendering === active) return;
     rendering = active;
     last = null;
+    stats?.reset();
     if (active) resize();
     renderer.setAnimationLoop(active ? frame : null);
   }
@@ -102,5 +113,16 @@ export function createViewport(container, {
     renderer.domElement.remove();
   }
 
-  return { scene, camera, renderer, controls, setRendering, dispose };
+  return {
+    scene,
+    camera,
+    renderer,
+    controls,
+    setRendering,
+    dispose,
+    /** Ultima secundă de cadre (frame-stats.js), cu measure; altfel sau până la prima, null. */
+    get stats() {
+      return stats?.summary ?? null;
+    },
+  };
 }

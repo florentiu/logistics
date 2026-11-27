@@ -639,6 +639,12 @@ pentru Comenzi).
     golurilor pentru furci ar intra câțiva centimetri, iar acolo umbra e plină. Blocul doar face
     umbră, nu se desenează (stratul `SHADOW_ONLY` din `core/kit.js`, pe care îl vede doar camera
     umbrei soarelui).
+  - **Cât de repede se desenează** (`?perf=1` în adresa paginii, și pe pagina de probă a scenei;
+    `Assets/app/perf-panel.js`): în colțul desenului, o dată pe secundă, cadrele pe secundă, cât
+    durează un cadru și cât din el lucrează procesorul, triunghiurile și apelurile de desenare ale
+    unui cadru (cu umbrele și contururile) și câți pixeli se desenează, la ce calitate. Cu procesorul
+    puțin ocupat și totuși cadre puține, placa video nu ține pasul. Măsurarea o face bucla de desen
+    (`Assets/three/viewport.js`, cu `measure`; ferestrele de câte o secundă: `three/frame-stats.js`).
   - **Zborul peste depozit, din tastatură** (`Assets/three/warehouse/navigation/fly.js`, doar în Locații 3D;
     în editor săgețile mută rafturile): W/S sau săgețile sus/jos merg înainte și înapoi (încotro
     privește camera), A/D sau săgețile stânga/dreapta în lături, Q/E rotesc, R/F (sau + și −)

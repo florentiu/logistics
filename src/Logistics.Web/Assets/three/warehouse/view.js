@@ -69,14 +69,15 @@ function wrapSlot(outline, slot) {
 
 /**
  * @param {HTMLElement} container
- * @param {{ onSelect?: (hit: object | null) => void, onHover?: (hit: object | null) => void, keyboard?: boolean, quality?: "high" | "low", grid?: boolean }} [options]
+ * @param {{ onSelect?: (hit: object | null) => void, onHover?: (hit: object | null) => void, keyboard?: boolean, quality?: "high" | "low", grid?: boolean, measure?: boolean }} [options]
  *        keyboard: camera se mută și din tastatură, peste depozit (fly.js; nu în editor, unde
  *        săgețile mută rafturile); quality: cât de bine se desenează (render/quality.js),
  *        implicit după dispozitiv (pe tablete, „low”); grid: caroiajul de 1 m pe teren, doar în
- *        editor (acolo se așază lucrurile pe hală)
+ *        editor (acolo se așază lucrurile pe hală); measure: contorul de cadre (stats, viewport.js)
  */
-export function createWarehouseView(container, { onSelect, onHover, keyboard = false, quality = deviceQuality(), grid = false } = {}) {
-  const look = QUALITY[quality] ?? QUALITY.high;
+export function createWarehouseView(container, { onSelect, onHover, keyboard = false, quality = deviceQuality(), grid = false, measure = false } = {}) {
+  const level = QUALITY[quality] ? quality : "high";
+  const look = QUALITY[level];
   let layout = null;
   let presets = null;
   let slots = [];
@@ -105,6 +106,7 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
       return effects.passes;
     },
     powerPreference: "high-performance",
+    measure,
     onResize() {
       if (layout) presets = cameraPresets(layout, viewport.camera);
     },
@@ -622,6 +624,12 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
 
   return {
     setRendering: viewport.setRendering,
+    /** Cât de bine se desenează: „high” sau „low” (render/quality.js). */
+    quality: level,
+    /** Contorul de cadre, cu measure (viewport.js): ultima secundă, sau null. */
+    get stats() {
+      return viewport.stats;
+    },
     setLayout,
     setStock,
     setFilter,
