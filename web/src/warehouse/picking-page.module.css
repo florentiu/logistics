@@ -1,0 +1,177 @@
+/* Culegere: bara de sus, cele două secțiuni (de cules, la expediere), rafturile unei liste în ordinea
+   culegerii și fereastra „Culeasă”; restul e al listelor (ui/list.module.css). */
+
+.page {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-2);
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--app-text-sm);
+  color: var(--app-ink-2);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-2);
+}
+
+.head {
+  display: flex;
+  gap: var(--app-space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.625rem 0.75rem;
+  border-bottom: 1px solid var(--app-line);
+}
+
+.head h2 {
+  margin: 0;
+  font-size: var(--app-text);
+  font-weight: 600;
+}
+
+.head span {
+  font-size: var(--app-text-xs);
+  font-weight: 600;
+  color: var(--app-ink-2);
+}
+
+/* ---------- coloanele ---------- */
+
+.order {
+  width: 14%;
+}
+
+.client {
+  width: 18%;
+}
+
+.time {
+  width: 11%;
+}
+
+.picker {
+  width: 16%;
+}
+
+.short {
+  width: 12%;
+}
+
+.openActions {
+  width: 290px;
+}
+
+.pickedActions {
+  width: 110px;
+  text-align: right;
+}
+
+.none {
+  color: var(--app-ink-3);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-1);
+  justify-content: flex-end;
+}
+
+/* rafturile unei liste: locul, produsul, cât */
+.route {
+  margin: var(--app-space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.route li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  gap: var(--app-space-2);
+}
+
+.route li + li {
+  margin-top: 2px;
+}
+
+.where {
+  font-size: var(--app-text-sm);
+}
+
+.quantity {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.missing {
+  color: var(--app-danger);
+}
+
+/* ---------- fereastra „Culeasă” ---------- */
+
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem;
+  gap: var(--app-space-2) 0.75rem;
+  align-items: center;
+  padding: var(--app-space-2) 0;
+}
+
+.lines li + li {
+  border-top: 1px solid var(--app-line);
+}
+
+.lines strong {
+  font-weight: 600;
+}
+
+.picked {
+  display: grid;
+  gap: var(--app-space-1);
+  font-size: var(--app-text-sm);
+  color: var(--app-ink-2);
+}
+
+.picked input {
+  width: 100%;
+  min-height: 32px;
+  padding: 0 var(--app-space-2);
+  font: inherit;
+  color: var(--app-ink);
+  text-align: right;
+  background: var(--app-surface);
+  border: 1px solid var(--app-line-strong);
+  border-radius: var(--app-radius);
+}
+
+@media (width < 576px) {
+  .openActions {
+    width: 140px;
+  }
+
+  .actions {
+    display: grid;
+    justify-items: end;
+  }
+}
+
+@media (pointer: coarse) {
+  .picked input {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+}

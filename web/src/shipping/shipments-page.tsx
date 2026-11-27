@@ -14,14 +14,12 @@ import { MethodBadge } from '../ui/method-badge.tsx'
 import { Pager } from '../ui/pager.tsx'
 import { RowMenu } from '../ui/row-menu.tsx'
 import { StatusChip, StatusFilter, StatusMenu } from '../ui/statuses.tsx'
-import { toast } from '../ui/toast.ts'
+import { StepButton } from '../ui/step-button.tsx'
 import { ShipmentDialog, type Dialog } from './shipment-dialogs.tsx'
 import statuses from '../ui/statuses.module.css'
 import styles from './shipments-page.module.css'
 
 const route = getRouteApi('/shipments')
-
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 /** Cererea la transportator rămasă fără rezultat: ce și când s-a cerut, și dacă o lămurește omul. */
 function Pending({ shipment }: { shipment: ShipmentEntry }) {
@@ -38,15 +36,6 @@ function Pending({ shipment }: { shipment: ShipmentEntry }) {
 function RowActions({ shipment, open }: { shipment: ShipmentEntry; open: (dialog: Dialog) => void }) {
   const generate = usePostApiShipmentsIdGenerate()
 
-  async function generateAwb() {
-    try {
-      const done = await generate.mutateAsync({ id: shipment.id })
-      toast(`AWB ${done.shipment.awb} generat pentru ${shipment.orderNumber}.`)
-    } catch (error) {
-      toast(messageOf(error), 'danger')
-    }
-  }
-
   return (
     <div className={styles.actions}>
       {shipment.action === 'resolve' && (
@@ -60,9 +49,14 @@ function RowActions({ shipment, open }: { shipment: ShipmentEntry; open: (dialog
         </button>
       )}
       {shipment.action === 'generate' && (
-        <button type="button" className={list.secondary} disabled={generate.isPending} onClick={generateAwb} title="Generează AWB-ul prin integrarea transportatorului">
-          {generate.isPending ? 'Se generează…' : 'Generează AWB'}
-        </button>
+        <StepButton
+          className={list.secondary}
+          busy="Se generează…"
+          title="Generează AWB-ul prin integrarea transportatorului"
+          onRun={async () => `AWB ${(await generate.mutateAsync({ id: shipment.id })).shipment.awb} generat pentru ${shipment.orderNumber}.`}
+        >
+          Generează AWB
+        </StepButton>
       )}
       {shipment.action === 'awb' && (
         <button type="button" className={list.secondary} onClick={() => open({ kind: 'awb', shipment })} title="Pune AWB-ul de la transportator">
@@ -177,24 +171,19 @@ function TrackButton() {
   const track = usePostApiShipmentsTrack()
 
   async function run() {
-    try {
-      const { changed } = await track.mutateAsync()
-      toast(changed ? `${count(changed, 'expediere', 'expedieri')} ${changed === 1 ? 'și-a' : 'și-au'} schimbat starea.` : 'Nicio stare nouă de la transportatori.')
-    } catch (error) {
-      toast(messageOf(error), 'danger')
-    }
+    const { changed } = await track.mutateAsync()
+    return changed ? `${count(changed, 'expediere', 'expedieri')} ${changed === 1 ? 'și-a' : 'și-au'} schimbat starea.` : 'Nicio stare nouă de la transportatori.'
   }
 
   return (
-    <button
-      type="button"
+    <StepButton
       className={`${list.secondary} ${styles.track}`}
-      disabled={track.isPending}
-      onClick={run}
+      busy="Se întreabă…"
       title="Întreabă transportatorii cu integrare unde au ajuns coletele (se face și singur, la 15 minute)"
+      onRun={run}
     >
-      {track.isPending ? 'Se întreabă…' : 'Actualizează stările'}
-    </button>
+      Actualizează stările
+    </StepButton>
   )
 }
 

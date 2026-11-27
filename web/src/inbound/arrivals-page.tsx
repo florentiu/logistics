@@ -10,7 +10,7 @@ import { Pager } from '../ui/pager.tsx'
 import { RowMenu } from '../ui/row-menu.tsx'
 import { StatusChip, StatusFilter, StatusMenu } from '../ui/statuses.tsx'
 import statuses from '../ui/statuses.module.css'
-import { toast } from '../ui/toast.ts'
+import { StepButton } from '../ui/step-button.tsx'
 import { ArrivalDialog, type Dialog } from './arrival-dialogs.tsx'
 import styles from './arrivals-page.module.css'
 
@@ -22,15 +22,6 @@ const slotOf = (arrival: ArrivalEntry) => `${timeOf(arrival.expectedAt)}–${tim
 /** Pasul următor al unei sosiri (serverul spune care), apoi meniul ei, cât avizul se mai poate anula. */
 function RowActions({ arrival, open }: { arrival: ArrivalEntry; open: (dialog: Dialog) => void }) {
   const depart = usePostApiArrivalsIdDepart()
-
-  async function leave() {
-    try {
-      await depart.mutateAsync({ id: arrival.id })
-      toast(`${arrival.number}: camionul a plecat.`)
-    } catch (error) {
-      toast(error instanceof Error ? error.message : String(error), 'danger')
-    }
-  }
 
   return (
     <div className={styles.actions}>
@@ -50,9 +41,15 @@ function RowActions({ arrival, open }: { arrival: ArrivalEntry; open: (dialog: D
         </Link>
       )}
       {arrival.action === 'depart' && (
-        <button type="button" className={list.secondary} disabled={depart.isPending} onClick={leave}>
+        <StepButton
+          className={list.secondary}
+          onRun={async () => {
+            await depart.mutateAsync({ id: arrival.id })
+            return `${arrival.number}: camionul a plecat.`
+          }}
+        >
           A plecat
-        </button>
+        </StepButton>
       )}
       {arrival.action === 'details' && (
         <Link to="/inbound/receive/$id" params={{ id: arrival.id }} className={list.secondary}>

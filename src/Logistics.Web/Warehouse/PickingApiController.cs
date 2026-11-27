@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Logistics.Domain.Warehouse;
 using Logistics.Web.Shell;
 using Microsoft.AspNetCore.Mvc;
@@ -19,24 +18,33 @@ namespace Logistics.Web.Warehouse;
 /// </code>
 /// La culegere, <c>version</c> e versiunea listei pe care a văzut-o pagina (pozițiile sunt ale
 /// ei): dacă lista s-a schimbat între timp, răspunsul e 409 (<see cref="Http.ConcurrentChangeFilter"/>).
+/// Un pas refuzat e 422 (ProblemDetails, cu mesajul în <c>detail</c>). Lista e în <see cref="PickListApiController"/>.
 /// </summary>
 [ApiController]
-public sealed class PickingApiController(PickingService picking) : Controller
+[Produces("application/json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+public sealed class PickingApiController(PickingService picking) : ControllerBase
 {
     [HttpPost("api/picks/prepare")]
-    public async Task<IActionResult> PrepareAsync(CancellationToken cancellationToken) =>
-        Json(new JsonObject { ["prepared"] = await picking.PrepareAllAsync(cancellationToken) });
+    [ProducesResponseType<PrepareResponse>(StatusCodes.Status200OK)]
+    public async Task<PrepareResponse> PrepareAsync(CancellationToken cancellationToken) =>
+        new(await picking.PrepareAllAsync(cancellationToken));
 
     [HttpPost("api/picks/refill")]
-    public async Task<IActionResult> RefillAllAsync(CancellationToken cancellationToken) =>
-        Json(new JsonObject { ["refilled"] = await picking.RefillAllAsync(cancellationToken) });
+    [ProducesResponseType<RefillResponse>(StatusCodes.Status200OK)]
+    public async Task<RefillResponse> RefillAllAsync(CancellationToken cancellationToken) =>
+        new(await picking.RefillAllAsync(cancellationToken));
 
     [HttpPost("api/picks/{id:int}/refill")]
-    public Task<IActionResult> RefillAsync(int id, CancellationToken cancellationToken) =>
+    [ProducesResponseType<PickChangeResponse>(StatusCodes.Status200OK)]
+    public Task<ActionResult<PickChangeResponse>> RefillAsync(int id, CancellationToken cancellationToken) =>
         AttemptAsync(() => picking.RefillAsync(id, cancellationToken));
 
     [HttpPost("api/picks/{id:int}/pick")]
-    public async Task<IActionResult> PickAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] PickRequest? request, CancellationToken cancellationToken)
+    [ProducesResponseType<PickChangeResponse>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<PickChangeResponse>> PickAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] PickRequest? request, CancellationToken cancellationToken)
     {
         var picked = new Dictionary<int, decimal>();
         foreach (var (position, quantity) in request?.Picked ?? new Dictionary<int, decimal?>())
@@ -52,14 +60,16 @@ public sealed class PickingApiController(PickingService picking) : Controller
     }
 
     [HttpPost("api/picks/{id:int}/route")]
-    public Task<IActionResult> RouteAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RouteRequest? request, CancellationToken cancellationToken) =>
+    [ProducesResponseType<PickChangeResponse>(StatusCodes.Status200OK)]
+    public Task<ActionResult<PickChangeResponse>> RouteAsync(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RouteRequest? request, CancellationToken cancellationToken) =>
         AttemptAsync(() => picking.ReorderAsync(id, request?.Order ?? [], request?.Version, request?.Meters, cancellationToken));
 
     [HttpPost("api/picks/{id:int}/load")]
-    public Task<IActionResult> LoadAsync(int id, CancellationToken cancellationToken) =>
+    [ProducesResponseType<PickChangeResponse>(StatusCodes.Status200OK)]
+    public Task<ActionResult<PickChangeResponse>> LoadAsync(int id, CancellationToken cancellationToken) =>
         AttemptAsync(() => picking.LoadAsync(id, cancellationToken));
 
-    private async Task<IActionResult> AttemptAsync(Func<Task<Pick>> step)
+    private async Task<ActionResult<PickChangeResponse>> AttemptAsync(Func<Task<Pick>> step)
     {
         Pick pick;
         try
@@ -71,10 +81,7 @@ public sealed class PickingApiController(PickingService picking) : Controller
             return Problem(detail: exception.Message, statusCode: StatusCodes.Status422UnprocessableEntity);
         }
 
-        return Json(new JsonObject
-        {
-            ["pick"] = new JsonObject { ["id"] = pick.Id, ["order"] = pick.OrderNumber, ["status"] = pick.Status.Value, ["short"] = pick.IsShort },
-        });
+        return new PickChangeResponse(new PickChange(pick.Id, pick.OrderNumber, pick.Status.Value, pick.IsShort));
     }
 }
 
@@ -83,3 +90,15 @@ public sealed record PickRequest(IReadOnlyDictionary<int, decimal?>? Picked, int
 
 /// <summary>Ordinea traseului: pozițiile rândurilor din lista văzută, versiunea ei și lungimea traseului (m).</summary>
 public sealed record RouteRequest(IReadOnlyList<int>? Order, int? Version, int? Meters);
+
+/// <summary>Câte liste de culegere s-au făcut.</summary>
+public sealed record PrepareResponse(int Prepared);
+
+/// <summary>Câte liste s-au completat din stoc.</summary>
+public sealed record RefillResponse(int Refilled);
+
+/// <summary>Lista, după pas.</summary>
+public sealed record PickChangeResponse(PickChange Pick);
+
+/// <summary>O listă după un pas: comanda, starea (cheia) și dacă e cu lipsuri (incompletă).</summary>
+public sealed record PickChange(int? Id, string Order, string Status, bool Incomplete);

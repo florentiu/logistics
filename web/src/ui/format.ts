@@ -9,9 +9,11 @@ export const formatNumber = (value: number) => number.format(value)
 export const formatDecimal = (value: number, digits: number) =>
   new Intl.NumberFormat('ro-RO', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)
 
-/** „1 mișcare”, „3 mișcări”, „20 de mișcări” (de la 20, cu „de”). */
+/** „1 mișcare”, „3 mișcări”, „20 de mișcări”: cu „de” de la 20, dar nu când se termină în 01–19 („101 mișcări”). */
 export function count(total: number, one: string, many: string) {
-  return total === 1 ? `1 ${one}` : `${number.format(total)} ${total >= 20 ? 'de ' : ''}${many}`
+  if (total === 1) return `1 ${one}`
+  const rest = total % 100
+  return `${number.format(total)} ${total >= 20 && (rest === 0 || rest >= 20) ? 'de ' : ''}${many}`
 }
 
 /** Ora unui moment, pe ora României: „14:05”, sau cu secundele, „14:05:30”. */

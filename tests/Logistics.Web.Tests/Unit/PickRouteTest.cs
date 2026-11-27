@@ -8,8 +8,8 @@ using Logistics.Web.Warehouse;
 namespace Logistics.Web.Tests.Unit;
 
 /// <summary>
-/// Pagina Culegere: rândurile unei liste vin în ordinea drumului prin culoare (configurația demo),
-/// lipsurile la urmă, fiecare cu poziția lui din listă, după care se trimite cât s-a cules.
+/// Culegerea (<c>GET /api/picks</c>): rândurile unei liste vin în ordinea drumului prin culoare
+/// (configurația demo), lipsurile la urmă, fiecare cu poziția lui din listă, după care se trimite cât s-a cules.
 /// </summary>
 public sealed class PickRouteTest
 {
@@ -24,13 +24,13 @@ public sealed class PickRouteTest
             new PickLine("SKU-3", "Trei", "BUC", 1, "A-01-1"),
             new PickLine("SKU-4", "Patru", "BUC", 1, "B-06-1"),
         ], RomanianClock.At(new DateTime(2026, 11, 24, 9, 0, 0)));
-        var page = new PickingPage([], [pick], [], [], plan);
+        var route = PickLines.InOrder(pick, plan);
 
-        Assert.Equal([("B-06-1", 3), ("A-01-1", 2), ("C-06-1", 0), (null, 1)], page.Route(pick).Select(entry => (entry.Line.Location, entry.Index)));
-        using var lines = JsonDocument.Parse(page.LinesJson(pick));
-        Assert.Equal([3, 2, 0, 1], lines.RootElement.EnumerateArray().Select(line => line.GetProperty("index").GetInt32()));
+        Assert.Equal([("B-06-1", 3), ("A-01-1", 2), ("C-06-1", 0), (null, 1)], route.Select(entry => (entry.Line.Location, entry.Index)));
+        var entry = OpenPickEntry.From(pick with { Id = 1 }, route, refillable: false);
+        Assert.Equal([3, 2, 0, 1], entry.Lines.Select(line => line.Index));
 
         // fără configurație: după codul raftului
-        Assert.Equal(["A-01-1", "B-06-1", "C-06-1", null], new PickingPage([], [pick], [], [], LayoutPlan.Empty).Route(pick).Select(entry => entry.Line.Location));
+        Assert.Equal(["A-01-1", "B-06-1", "C-06-1", null], PickLines.InOrder(pick, LayoutPlan.Empty).Select(entry => entry.Line.Location));
     }
 }

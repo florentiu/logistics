@@ -9,30 +9,14 @@ using Microsoft.AspNetCore.Mvc;
 namespace Logistics.Web.Warehouse;
 
 /// <summary>
-/// Paginile Razor din Depozit: culegerea și locațiile, randate pe server
+/// Paginile Razor din Depozit: locațiile (pe hartă și în 3D), etichetele lor și inventarul, randate pe server
 /// (<c>Assets/pages/warehouse.js</c> face pașii prin <see cref="WarehouseApiController"/> și
-/// <see cref="PickingApiController"/>). Stocul, produsele, depozitarea și mișcările sunt în aplicația React
-/// (<see cref="StockApiController"/>, <see cref="ProductListApiController"/>, <see cref="PutawayListApiController"/>,
-/// <see cref="MovesApiController"/>).
+/// <see cref="PickingApiController"/>). Stocul, produsele, depozitarea, culegerea și mișcările sunt în aplicația
+/// React (<see cref="StockApiController"/>, <see cref="ProductListApiController"/>, <see cref="PutawayListApiController"/>,
+/// <see cref="PickListApiController"/>, <see cref="MovesApiController"/>).
 /// </summary>
 public sealed class WarehousePagesController(IWarehouseRepository warehouse, TimeProvider clock) : Controller
 {
-    /// <summary>Culegerea: comenzile fără listă, listele de cules și ce e cules și așteaptă încărcarea.</summary>
-    [HttpGet("warehouse/picking")]
-    public async Task<IActionResult> PickingAsync([FromServices] PickingService picking, [FromServices] IPickRepository picks, [FromServices] WarehouseService stock, CancellationToken cancellationToken)
-    {
-        var page = new PickingPage(
-            await picking.PendingAsync(cancellationToken).ConfigureAwait(false),
-            await picks.WithStatusAsync(PickStatus.Open, cancellationToken).ConfigureAwait(false),
-            await picks.WithStatusAsync(PickStatus.Picked, cancellationToken).ConfigureAwait(false),
-            [.. (await picking.RefillableAsync(cancellationToken).ConfigureAwait(false)).Select(p => p.Id!.Value)],
-            await stock.PlanAsync(cancellationToken).ConfigureAwait(false));
-
-        ViewData["Title"] = "Culegere";
-
-        return View("~/Views/Warehouse/Picking.cshtml", page);
-    }
-
     /// <summary>
     /// Rafturile, pe rânduri, cu ce e în fiecare și care sunt blocate (<c>?q=</c> cod sau produs);
     /// cu <c>?view=3d</c>, depozitul desenat după configurația publicată (sau cea de pornire), cu

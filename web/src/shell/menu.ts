@@ -52,7 +52,7 @@ export const sections: Section[] = [
     pages: [
       { label: 'Stoc', icon: IconBuildingWarehouse, key: 'k', to: '/warehouse' },
       { label: 'Depozitare', icon: IconPackageImport, key: 'd', to: '/warehouse/putaway' },
-      { label: 'Culegere', icon: IconListCheck, key: 'g', href: '/warehouse/picking' },
+      { label: 'Culegere', icon: IconListCheck, key: 'g', to: '/warehouse/picking' },
       { label: 'Încărcare', icon: IconTruckLoading, key: 'b', href: '/warehouse/loading' },
       { label: 'Locații', icon: IconGridDots, key: 'l', href: '/warehouse/locations' },
       { label: 'Configurație', icon: IconLayoutGrid, key: 'h', href: '/warehouse/layout' },

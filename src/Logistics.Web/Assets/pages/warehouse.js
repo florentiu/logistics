@@ -1,13 +1,11 @@
 import { api } from "../app/store.js";
 import { delegate, refs } from "../app/dom.js";
 import { html } from "../app/html.js";
-import { actionModal, step } from "../app/action-modal.js";
+import { actionModal } from "../app/action-modal.js";
 
-// Depozit (culegerea și locațiile; stocul, produsele și depozitarea sunt în aplicația React): paginile
-// vin gata de pe server. Aici: filtrele (ziua) se aplică singure; culegerea unei comenzi, mutarea între
-// rafturi și blocarea sau deblocarea unei locații trec printr-o fereastră; listele de culegere, completarea lipsurilor și
-// încărcarea, direct. Locațiile în 3D (cu ?view=3d) le desenează app/locations-3d.js,
-// încărcat doar atunci (three.js e mare).
+// Locațiile (celelalte pagini din Depozit sunt în aplicația React): pagina vine gata de pe server. Aici:
+// mutarea între rafturi și blocarea sau deblocarea unei locații trec printr-o fereastră. Locațiile în 3D
+// (cu ?view=3d) le desenează app/locations-3d.js, încărcat doar atunci (three.js e mare).
 
 // ce e într-un raft; cu `location`, fiecare produs are „Mută” (pe alt raft); `fill`: ocuparea, pentru om,
 // și `ratio` (1 = plină)
@@ -36,14 +34,8 @@ function rackDetails(items, blocked, reason, location = null, fill = "", ratio =
 
 export function mount(root, page) {
   const els = refs(root);
-
-  const filters = els.filters;
-  filters?.addEventListener("change", (e) => {
-    if (e.target.matches('select, input[type="date"]')) filters.requestSubmit();
-  });
-
   if (!els.modal) return;
-  const modal = actionModal(els.modal, page, { scrollable: root.matches(".locations-page, .picking-page") });
+  const modal = actionModal(els.modal, page, { scrollable: root.matches(".locations-page") });
 
   // o locație: ce e în ea, motivul blocării și blocarea sau deblocarea (din hartă sau din 3D)
   function openLocation({ code, blocked, reason = "", stock = [], fill = "", ratio = null }, from) {
@@ -130,61 +122,6 @@ export function mount(root, page) {
   }
 
   root.addEventListener("click", delegate({
-    '[data-action="prepare"]': (button) => step(button, api("POST", "api/picks/prepare"),
-      ({ prepared }) => (prepared === 1 ? "O listă de culegere făcută." : `${prepared} liste de culegere făcute.`)),
-    '[data-action="refill-all"], [data-action="refill"]': (button) => {
-      const row = button.closest("[data-pick]");
-      if (row) {
-        step(button, api("POST", `api/picks/${row.dataset.pick}/refill`),
-          ({ pick }) => `${row.dataset.order}: ${pick.short ? "completată în parte, mai lipsesc produse." : "completată din stoc."}`);
-      } else {
-        step(button, api("POST", "api/picks/refill"),
-          ({ refilled }) => (refilled === 1 ? "O listă completată din stoc." : `${refilled} liste completate din stoc.`));
-      }
-    },
-    '[data-action="pick"]': (button) => {
-      const row = button.closest("[data-pick]");
-      const lines = JSON.parse(row.dataset.lines);
-      const items = lines.map((line, i) => {
-        const quantity = Number(line.quantity).toLocaleString("ro-RO", { maximumFractionDigits: 3 });
-        const expected = `${quantity} ${line.unit}`;
-        if (!line.location) {
-          return html`<li class="quantity-line">
-            <div class="quantity-product"><strong>${line.name}</strong><span class="quantity-meta mono">${line.sku}</span></div>
-            <span class="text-danger">Lipsă stoc · ${expected}</span>
-          </li>`;
-        }
-
-        return html`<li class="quantity-line">
-          <div class="quantity-product">
-            <strong>${line.name}</strong>
-            <span class="quantity-meta">Raft <span class="mono">${line.location}</span> · De cules ${expected}</span>
-          </div>
-          <label class="quantity-field">
-            <span>Cules</span>
-            <input type="number" inputmode="decimal" class="form-control" name="picked-${i}" value="${line.quantity}" min="0" max="${line.quantity}" step="any" aria-label="Cules: ${line.name}, raft ${line.location}">
-          </label>
-        </li>`;
-      });
-      modal.open({
-        title: `Culegerea comenzii ${row.dataset.order}`,
-        body: html`<ul class="quantity-lines" role="list" aria-label="Produse de cules">${items}</ul>
-         <p class="form-text pick-note">Marfa culeasă trece de pe raft în zona de expediere.</p>`,
-        submit: "Culeasă",
-        from: button,
-        onSubmit: (data) => {
-          // rândurile vin în ordinea drumului de culegere; cantitatea se trimite pe poziția din listă (index)
-          const picked = Object.fromEntries(lines.flatMap((l, i) => (l.location ? [[l.index ?? i, Number(data.get(`picked-${i}`))]] : [])));
-          // versiunea listei văzute: pozițiile din picked sunt ale ei
-          const version = Number(row.dataset.version);
-          modal.send(api("POST", `api/picks/${row.dataset.pick}/pick`, { picked, version }), `${row.dataset.order}: culeasă, la expediere.`);
-        },
-      });
-    },
-    '[data-action="load"]': (button) => {
-      const row = button.closest("[data-pick]");
-      step(button, api("POST", `api/picks/${row.dataset.pick}/load`), `${row.dataset.order}: încărcată, a ieșit din depozit.`);
-    },
     '[data-action="relocate"]': (button) => openRelocate(button.dataset, button),
     '[data-action="location"]': (button) => {
       const { code, reason, stock, fill, ratio } = button.dataset;

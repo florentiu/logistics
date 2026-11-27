@@ -264,8 +264,45 @@
                     "PickingApi"
                 ],
                 "responses": {
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PrepareResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -276,8 +313,45 @@
                     "PickingApi"
                 ],
                 "responses": {
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RefillResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -299,8 +373,45 @@
                     }
                 ],
                 "responses": {
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PickChangeResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -362,8 +473,45 @@
                     }
                 },
                 "responses": {
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PickChangeResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -425,8 +573,45 @@
                     }
                 },
                 "responses": {
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PickChangeResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -448,8 +633,74 @@
                     }
                 ],
                 "responses": {
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PickChangeResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/picks": {
+            "get": {
+                "tags": [
+                    "PickListApi"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PicksResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -5525,6 +5776,57 @@
                 },
                 "description": "O pagină din registrul zilei (\u0060date\u0060, yyyy-MM-dd): câte mișcări are ziua, câte s-au găsit, tipurile."
             },
+            "OpenPickEntry": {
+                "required": [
+                    "id",
+                    "order",
+                    "client",
+                    "createdAt",
+                    "version",
+                    "routed",
+                    "refillable",
+                    "missing",
+                    "lines"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "order": {
+                        "type": "string"
+                    },
+                    "client": {
+                        "type": "string"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "version": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "routed": {
+                        "type": "boolean"
+                    },
+                    "refillable": {
+                        "type": "boolean"
+                    },
+                    "missing": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PickLineEntry"
+                        }
+                    }
+                },
+                "description": "O listă de cules: comanda, clientul, când s-a făcut, versiunea (pozițiile rândurilor sunt ale ei: cu ea se\ntrimite ce s-a cules), dacă e în ordinea unui traseu ales, dacă lipsurile ei se pot completa acum din stoc,\ncâte rânduri n-au stoc și rândurile, în ordinea culegerii."
+            },
             "OrderEntry": {
                 "required": [
                     "number",
@@ -5676,6 +5978,120 @@
                 },
                 "description": "Cum pleacă o comandă: cheia (\u0060flota\u0060, transportatorul, \u0060maine\u0060; null: nu se știe), numele,\nculoarea din temă (\u0060--app-flota\u0060, \u0060--app-carrier-2\u0060 …), dacă e pentru mâine și de ce."
             },
+            "PickChange": {
+                "required": [
+                    "id",
+                    "order",
+                    "status",
+                    "incomplete"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "order": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "incomplete": {
+                        "type": "boolean"
+                    }
+                },
+                "description": "O listă după un pas: comanda, starea (cheia) și dacă e cu lipsuri (incompletă)."
+            },
+            "PickChangeResponse": {
+                "required": [
+                    "pick"
+                ],
+                "type": "object",
+                "properties": {
+                    "pick": {
+                        "$ref": "#/components/schemas/PickChange"
+                    }
+                },
+                "description": "Lista, după pas."
+            },
+            "PickedEntry": {
+                "required": [
+                    "id",
+                    "order",
+                    "client",
+                    "pickedAt",
+                    "picker",
+                    "incomplete"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "order": {
+                        "type": "string"
+                    },
+                    "client": {
+                        "type": "string"
+                    },
+                    "pickedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "picker": {
+                        "type": "string"
+                    },
+                    "incomplete": {
+                        "type": "boolean"
+                    }
+                },
+                "description": "O comandă culeasă, care așteaptă încărcarea: când și cine a cules-o și dacă e cu lipsuri (incompletă)."
+            },
+            "PickLineEntry": {
+                "required": [
+                    "index",
+                    "sku",
+                    "name",
+                    "unit",
+                    "quantity",
+                    "location"
+                ],
+                "type": "object",
+                "properties": {
+                    "index": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "sku": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "unit": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "location": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                },
+                "description": "Un rând de cules: poziția lui în listă, produsul, unitatea, cât și de pe ce raft (null: lipsă stoc)."
+            },
             "PickRequest": {
                 "required": [
                     "picked",
@@ -5705,6 +6121,43 @@
                     }
                 },
                 "description": "Ce s-a cules: poziția rândului din lista văzută → cantitatea; și versiunea listei văzute."
+            },
+            "PicksResponse": {
+                "required": [
+                    "pending",
+                    "horizonDays",
+                    "refill",
+                    "open",
+                    "picked"
+                ],
+                "type": "object",
+                "properties": {
+                    "pending": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "horizonDays": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "refill": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "open": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OpenPickEntry"
+                        }
+                    },
+                    "picked": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PickedEntry"
+                        }
+                    }
+                },
+                "description": "Culegerea: câte comenzi din ultimele \u0060HorizonDays\u0060 zile n-au listă (\u0060Pending\u0060), câte liste cu\nlipsuri se pot completa acum din stoc (\u0060Refill\u0060), listele de cules și cele culese."
             },
             "Placement": {
                 "required": [
@@ -5736,6 +6189,19 @@
                     }
                 },
                 "description": "Unde stă o bucată din marfa string Placement.Goods (mm); bool Placement.Turned: rotită cu 90° pe podea."
+            },
+            "PrepareResponse": {
+                "required": [
+                    "prepared"
+                ],
+                "type": "object",
+                "properties": {
+                    "prepared": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "Câte liste de culegere s-au făcut."
             },
             "PreviewRequest": {
                 "required": [
@@ -6349,6 +6815,19 @@
                     }
                 },
                 "description": "Ce s-a primit: cod produs → cât a venit, cât e deteriorat și loturile marfii bune."
+            },
+            "RefillResponse": {
+                "required": [
+                    "refilled"
+                ],
+                "type": "object",
+                "properties": {
+                    "refilled": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "Câte liste s-au completat din stoc."
             },
             "RelocateMove": {
                 "required": [
@@ -7514,6 +7993,9 @@
         },
         {
             "name": "PickingApi"
+        },
+        {
+            "name": "PickListApi"
         },
         {
             "name": "ProductListApi"

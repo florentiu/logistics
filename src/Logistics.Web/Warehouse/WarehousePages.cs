@@ -1,38 +1,10 @@
 using System.Text.Json;
-using Logistics.Domain.Orders;
 using Logistics.Domain.Warehouse;
 using Logistics.Domain.Warehouse.Counts;
 using Logistics.Domain.Warehouse.Layout;
 using Logistics.Web.Search;
 
 namespace Logistics.Web.Warehouse;
-
-/// <summary>Pagina Culegere.</summary>
-/// <param name="Pending">Comenzile recente fără listă de culegere.</param>
-/// <param name="Open">Listele de cules, cele mai vechi întâi.</param>
-/// <param name="Picked">Culese, așteaptă încărcarea, în ordinea culegerii.</param>
-/// <param name="Refill">Listele cu lipsuri care se pot completa acum din stoc.</param>
-/// <param name="Plan">Configurația publicată: ordinea locațiilor pe drumul prin culoare.</param>
-public sealed record PickingPage(IReadOnlyList<Order> Pending, IReadOnlyList<Pick> Open, IReadOnlyList<Pick> Picked, IReadOnlyList<int> Refill, LayoutPlan Plan)
-{
-    /// <summary>
-    /// Rândurile listei în ordinea culegerii (<see cref="PickLines.InOrder"/>), fiecare cu poziția
-    /// lui din listă: după ea se trimite cât s-a cules.
-    /// </summary>
-    public IReadOnlyList<(PickLine Line, int Index)> Route(Pick pick) => PickLines.InOrder(pick, Plan);
-
-    /// <summary>Rândurile listei, pe drum, pentru fereastra „Culeasă” (<c>data-lines</c>, JSON), cu poziția fiecăruia în listă.</summary>
-    public string LinesJson(Pick pick) =>
-        JsonSerializer.Serialize(Route(pick).Select(entry => new
-        {
-            index = entry.Index,
-            sku = entry.Line.Sku,
-            name = entry.Line.Name,
-            unit = entry.Line.Unit,
-            quantity = entry.Line.Quantity,
-            location = entry.Line.Location,
-        }));
-}
 
 /// <summary>Ordinea în care se culeg rândurile unei liste.</summary>
 public static class PickLines

@@ -137,7 +137,7 @@ public sealed class PagesTest(TestDatabase database) : IAsyncLifetime
         // toate paginile modulelor, cu titlul lor
         foreach (var path in new[]
         {
-            "/", "/load-plans", "/warehouse/picking",
+            "/", "/load-plans",
             "/warehouse/locations", "/planning", "/trips", "/labels", "/warehouse/loading", "/warehouse/loading/v1", "/settings",
         })
         {

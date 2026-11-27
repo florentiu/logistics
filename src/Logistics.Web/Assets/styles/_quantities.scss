@@ -58,9 +58,7 @@
 
 @media (pointer: coarse) {
   .quantity-field input,
-  .quantity-actions .btn,
-  .picking-page .list-row-actions .btn,
-  .picking-page .page-toolbar .btn {
+  .quantity-actions .btn {
     min-height: 44px;
   }
 

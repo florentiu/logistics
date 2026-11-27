@@ -545,7 +545,8 @@ pentru Comenzi).
   produselor (mai jos, **Capacitatea locațiilor**), sugestia caută un raft unde încape toată
   cantitatea; dacă nu e niciunul, pe cel unde încape cel mai mult („încap 80 BUC”), iar restul
   primește apoi alt raft. Ce nu încape e refuzat, cu cât mai încape.
-- **Culegere** (`/warehouse/picking`): comenzile cu produse din ultimele 2 zile primesc o
+- **Culegere** (`/warehouse/picking`, în aplicația React, din `GET /api/picks`; pașii prin
+  `/api/picks/…`): comenzile cu produse din ultimele 2 zile primesc o
   **listă de culegere** (butonul „Fă listele de culegere”). Se culeg doar liniile comenzii cu
   cod de produs (SKU) din ERP. Lista ia fiecare produs de pe rafturi în ordinea **regulii lui de
   rotație** (mai jos; implicit FEFO: întâi marfa care expiră mai repede, apoi cea mai veche), doar
@@ -1117,8 +1118,9 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
   se citesc din nou singure (`refetchInterval`), cât fereastra e vizibilă.
   O cerere la care serverul a răspuns cu o eroare nu se repetă; una fără răspuns se mai încearcă de trei ori.
 - **Pașii** (un AWB, o stare nouă …) pleacă dintr-o fereastră (`web/src/ui/action-dialog.tsx`), care arată
-  refuzul serverului în ea; rezultatul apare ca mesaj scurt, jos (`web/src/ui/toast.ts`). După orice pas,
-  datele de pe ecran se citesc din nou.
+  refuzul serverului în ea, sau direct dintr-un buton (`web/src/ui/step-button.tsx`: „A plecat”,
+  „Încărcată” …); rezultatul apare ca mesaj scurt, jos (`web/src/ui/toast.ts`). După orice pas, datele de
+  pe ecran se citesc din nou.
 - **Tabelele listelor** (Istoric, Mișcări, Comenzi, Expedieri, Sosiri, Neconformități, Stoc, Produse,
   Depozitare): pagina își definește coloanele (TanStack Table), iar
   `web/src/ui/data-table.tsx` face din ele tabelul. Paginile și filtrele rămân pe server.
