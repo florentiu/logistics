@@ -1,7 +1,8 @@
 import { Link, Outlet, getRouteApi, useLocation } from '@tanstack/react-router'
-import { IconChevronDown } from '@tabler/icons-react'
-import type { AnchorHTMLAttributes } from 'react'
-import { administration, pageAt, sections, type Page } from './menu.ts'
+import { IconApps, IconChevronDown } from '@tabler/icons-react'
+import { useEffect, useRef, type AnchorHTMLAttributes, type MouseEvent } from 'react'
+import { administration, home, pageAt, sections, shortcutOf, type Page } from './menu.ts'
+import { useShortcuts } from './shortcuts.ts'
 import styles from './shell.module.css'
 
 const root = getRouteApi('__root__')
@@ -19,14 +20,64 @@ function PageLink({ page, ...props }: { page: Page } & AnchorHTMLAttributes<HTML
   return 'to' in page ? <Link to={page.to} {...props} /> : <a href={page.href} {...props} />
 }
 
-/** Fereastra aplicației: bara de sus (firma, secțiunile, contul), taburile secțiunii și pagina. */
+/** O pagină din panoul cu toate paginile: iconița, numele și scurtătura. */
+function SwitcherLink({ page, current }: { page: Page; current: boolean }) {
+  return (
+    <PageLink page={page} aria-current={current ? 'page' : undefined} aria-keyshortcuts={shortcutOf(page)}>
+      <page.icon size={16} aria-hidden="true" />
+      <span>{page.label}</span>
+      <kbd className={styles.kbd}>{shortcutOf(page)}</kbd>
+    </PageLink>
+  )
+}
+
+// un popover deschis se închide; unul închis rămâne așa
+const hide = (popover: HTMLElement | null) => {
+  if (popover?.matches(':popover-open')) popover.hidePopover()
+}
+
+/**
+ * Fereastra aplicației: bara de sus (panoul cu toate paginile, firma, secțiunile, contul), taburile
+ * secțiunii și pagina, plus scurtăturile G + literă.
+ */
 export function Shell() {
   const { me, app, antiforgery } = root.useRouteContext()
-  const here = pageAt(useLocation({ select: (location) => location.pathname }))
+  const pathname = useLocation({ select: (location) => location.pathname })
+  const here = pageAt(pathname)
+  const switcher = useRef<HTMLDivElement>(null)
+  useShortcuts()
+
+  // pe altă pagină, panoul se închide (și când se ajunge acolo din tastatură)
+  useEffect(() => hide(switcher.current), [pathname])
+
+  // un clic pe o pagină din panou îl închide, și pe pagina de acum
+  const leaveSwitcher = (event: MouseEvent<HTMLDivElement>) => {
+    if (event.target instanceof Element && event.target.closest('a')) hide(switcher.current)
+  }
 
   return (
     <div className={styles.app}>
       <header className={styles.bar}>
+        <button type="button" popoverTarget="switcher" className={styles.iconButton} aria-label="Toate paginile" title="Toate paginile">
+          <IconApps size={18} aria-hidden="true" />
+        </button>
+        <div id="switcher" popover="auto" ref={switcher} className={styles.switcher} onClick={leaveSwitcher}>
+          <section className={styles.group}>
+            <h2>Acasă</h2>
+            <p>Ce e de urmărit azi</p>
+            <SwitcherLink page={home} current={pathname === '/'} />
+          </section>
+          {sections.map((section) => (
+            <section key={section.title} className={styles.group}>
+              <h2>{section.title}</h2>
+              <p>{section.description}</p>
+              {section.pages.map((page) => (
+                <SwitcherLink key={page.label} page={page} current={here?.page === page} />
+              ))}
+            </section>
+          ))}
+        </div>
+
         {app.company && (
           <a href="/" className={styles.brand} aria-label={`Panou principal · ${app.company}`}>
             <span className={styles.company}>{app.company}</span>
@@ -86,6 +137,7 @@ export function Shell() {
                   page={page}
                   className={styles.tab}
                   data-label={page.label}
+                  title={`${page.label} · ${shortcutOf(page)}`}
                   aria-current={here.page === page ? 'page' : undefined}
                 >
                   {page.label}

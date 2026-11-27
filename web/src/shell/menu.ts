@@ -10,6 +10,7 @@ import {
   IconFileAlert,
   IconGridDots,
   IconHistory,
+  IconLayoutDashboard,
   IconLayoutGrid,
   IconListCheck,
   IconPackage,
@@ -28,6 +29,9 @@ import type { FileRouteTypes } from '../routeTree.gen.ts'
 export type Page = { label: string; icon: Icon; key: string } & ({ to: FileRouteTypes['to'] } | { href: string })
 
 export type Section = { title: string; description: string; pages: Page[] }
+
+/** Panoul principal (Acasă). */
+export const home: Page = { label: 'Panou principal', icon: IconLayoutDashboard, key: 'a', href: '/' }
 
 /** Secțiunile din bara de sus. */
 export const sections: Section[] = [
@@ -76,7 +80,13 @@ export const administration: Section = {
   pages: [{ label: 'Setări', icon: IconSettings, key: 's', href: '/settings' }],
 }
 
+/** Toate paginile cu scurtătură: Acasă, secțiunile, administrarea. */
+export const allPages: Page[] = [home, ...sections.flatMap((section) => section.pages), ...administration.pages]
+
 export const pathOf = (page: Page) => ('to' in page ? page.to : page.href)
+
+/** Scurtătura unei pagini, cum se scrie: „G I”. */
+export const shortcutOf = (page: Page) => `G ${page.key.toUpperCase()}`
 
 /** Pagina din meniu a unei adrese (și secțiunea ei): adresa paginii sau una de sub ea, cea mai lungă. */
 export function pageAt(pathname: string): { section: Section; page: Page } | undefined {

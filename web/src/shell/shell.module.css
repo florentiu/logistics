@@ -158,6 +158,118 @@
   color: var(--app-shell-ink-2);
 }
 
+.iconButton {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--app-shell-ink-2);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--app-radius);
+  cursor: pointer;
+}
+
+.iconButton:hover {
+  color: var(--app-shell-ink);
+  background: var(--app-shell-hover);
+  border-color: var(--app-shell-line);
+}
+
+/* panoul cu toate paginile: sub bara de sus, pe toată lățimea */
+.switcher {
+  inset: 41px 0 auto;
+  width: auto;
+  max-height: calc(100dvh - 41px);
+  margin: 0;
+  overflow-y: auto;
+  padding: var(--app-space-3) var(--app-page-gutter) 1.25rem;
+  color: var(--app-ink);
+  background: var(--app-surface);
+  border: 0;
+  border-bottom: 1px solid var(--app-line-strong);
+  box-shadow: var(--app-overlay-shadow);
+}
+
+.switcher:popover-open {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 1.25rem 1.5rem;
+}
+
+.group {
+  min-width: 0;
+}
+
+.group h2 {
+  margin: 0;
+  font-size: var(--app-text);
+  font-weight: 600;
+}
+
+.group p {
+  margin: 2px 0 8px;
+  font-size: var(--app-text-sm);
+  color: var(--app-ink-3);
+}
+
+.group a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  margin-left: -8px;
+  padding: 0 8px;
+  color: var(--app-ink-2);
+  text-decoration: none;
+  border-radius: var(--app-radius);
+}
+
+.group a svg {
+  color: var(--app-ink-3);
+}
+
+.group a:hover {
+  color: var(--app-ink);
+  background: var(--app-surface-2);
+}
+
+.group a[aria-current='page'] {
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.group a[aria-current='page'] svg {
+  color: var(--app-ink);
+}
+
+.group a[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  width: 2px;
+  background: var(--app-accent);
+}
+
+.kbd {
+  margin-left: auto;
+  padding: 1px 5px;
+  font-family: var(--app-font-mono);
+  font-size: var(--app-text-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--app-ink-2);
+  background: var(--app-surface);
+  border: 1px solid var(--app-line-strong);
+  border-radius: var(--app-radius);
+}
+
 /* meniul contului: sub bara de sus, în dreapta */
 .account {
   inset: 44px var(--app-page-gutter) auto auto;
