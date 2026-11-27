@@ -60,12 +60,12 @@ public sealed class ListPagesTest(TestDatabase database) : IAsyncLifetime
     {
         await InReceivingAsync();
 
-        var first = await PageAsync("/warehouse/putaway");
-        Assert.Equal(50, Regex.Count(first, "data-action=\"putaway\""));
-        Assert.Contains("1–50 · 51 produse așteaptă în zona de recepție", first, StringComparison.Ordinal);
+        var first = await browser.GetJsonAsync("/api/stock/putaway");
+        Assert.Equal(50, first["items"]!.AsArray().Count);
+        Assert.Equal((51, 51, 1), (first["found"]!.GetValue<int>(), first["total"]!.GetValue<int>(), first["page"]!.GetValue<int>()));
 
-        var second = await PageAsync("/warehouse/putaway?page=2");
-        Assert.Equal(["P-51"], Regex.Matches(second, "<tr data-product=\"([^\"]+)\"").Select(m => m.Groups[1].Value));
+        var second = await browser.GetJsonAsync("/api/stock/putaway?page=2");
+        Assert.Equal(["P-51"], second["items"]!.AsArray().Select(i => i!["productCode"]!.GetValue<string>()));
     }
 
     [Fact]

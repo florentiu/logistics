@@ -534,7 +534,8 @@ pentru Comenzi).
 - **De unde vine marfa:** la recepția unei sosiri, marfa bună (primită, fără cea deteriorată)
   intră în **zona de recepție** (`RECEPTIE`). Depozitul se înscrie la Sosiri ca observator al
   recepției (`IReceiptObserver`), deci Sosirile nu știu de el. Un produs al unui aviz intră o singură dată.
-- **Depozitare** (`/warehouse/putaway`): ce așteaptă în recepție, cu raftul sugerat: unde e deja
+- **Depozitare** (`/warehouse/putaway`, în aplicația React, din `GET /api/stock/putaway`; pasul e
+  `POST /api/stock/putaway`): ce așteaptă în recepție, cu raftul sugerat: unde e deja
   produsul (neblocat) sau, altfel, cel mai potrivit raft liber, după configurația publicată
   (`LayoutPlan`): întâi rândurile clasei de marfă a produsului, apoi cele fără clasă, apoi cele
   doar preferate de altă clasă; la fel de potrivite, cel mai aproape de recepție (zona de recepție
@@ -1118,7 +1119,8 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
 - **Pașii** (un AWB, o stare nouă …) pleacă dintr-o fereastră (`web/src/ui/action-dialog.tsx`), care arată
   refuzul serverului în ea; rezultatul apare ca mesaj scurt, jos (`web/src/ui/toast.ts`). După orice pas,
   datele de pe ecran se citesc din nou.
-- **Tabelele listelor** (Istoric, Mișcări, Comenzi, Expedieri, Sosiri, Neconformități, Stoc, Produse): pagina își definește coloanele (TanStack Table), iar
+- **Tabelele listelor** (Istoric, Mișcări, Comenzi, Expedieri, Sosiri, Neconformități, Stoc, Produse,
+  Depozitare): pagina își definește coloanele (TanStack Table), iar
   `web/src/ui/data-table.tsx` face din ele tabelul. Paginile și filtrele rămân pe server.
 
 ### Ce e încă provizoriu

@@ -24,6 +24,9 @@ export const timeOf = (moment: string, seconds = false) =>
     hourCycle: 'h23',
   }).format(new Date(moment))
 
+/** O zi scrisă yyyy-MM-dd (o dată fără oră, de pildă o expirare), pe românește: „01.12.2026”. */
+export const dayOf = (day: string) => day.split('-').reverse().join('.')
+
 /** Ziua și ora unui moment, pe ora României: „18.11 17:00”, sau cu anul, „18.11.2026 17:00”. */
 export function dayTimeOf(moment: string, year = false) {
   const day = new Intl.DateTimeFormat('ro-RO', { timeZone: 'Europe/Bucharest', day: '2-digit', month: '2-digit', ...(year ? { year: 'numeric' } : {}) })

@@ -3,43 +3,20 @@ using Logistics.Domain.Warehouse.Counts;
 using Logistics.Domain.Warehouse.Layout;
 using Logistics.Web.Accounts;
 using Logistics.Web.Shell;
-using Logistics.Web.Search;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Logistics.Web.Warehouse;
 
 /// <summary>
-/// Paginile Razor din Depozit: depozitarea, culegerea și locațiile, randate pe server
+/// Paginile Razor din Depozit: culegerea și locațiile, randate pe server
 /// (<c>Assets/pages/warehouse.js</c> face pașii prin <see cref="WarehouseApiController"/> și
-/// <see cref="PickingApiController"/>). Stocul, produsele și mișcările sunt în aplicația React
-/// (<see cref="StockApiController"/>, <see cref="ProductListApiController"/>, <see cref="MovesApiController"/>).
+/// <see cref="PickingApiController"/>). Stocul, produsele, depozitarea și mișcările sunt în aplicația React
+/// (<see cref="StockApiController"/>, <see cref="ProductListApiController"/>, <see cref="PutawayListApiController"/>,
+/// <see cref="MovesApiController"/>).
 /// </summary>
 public sealed class WarehousePagesController(IWarehouseRepository warehouse, TimeProvider clock) : Controller
 {
-    /// <summary>Ce așteaptă în recepție, filtrat după cod sau produs (<c>?q=</c>), pe pagini (<c>?page=</c>), cu raftul sugerat.</summary>
-    [HttpGet("warehouse/putaway")]
-    public async Task<IActionResult> PutawayAsync([FromServices] WarehouseService service, [FromQuery] string? q, CancellationToken cancellationToken)
-    {
-        var waiting = await service.WaitingAsync(cancellationToken).ConfigureAwait(false);
-        var query = (q ?? "").Trim();
-        var needle = AppSearch.Normalize(query);
-        IReadOnlyList<StockItem> found = needle.Length == 0
-            ? waiting
-            : [.. waiting.Where(item => AppSearch.Normalize($"{item.ProductCode} {item.ProductName}").Contains(needle, StringComparison.Ordinal))];
-        var pager = Pager.For(Request, found.Count);
-        var shown = pager.OnPage(found);
-        // loc pentru toată cantitatea din recepție (sau, dacă nu încape nicăieri, cât mai mult)
-        var places = await service.PlaceAllAsync(
-            shown.GroupBy(item => item.ProductCode, StringComparer.Ordinal).ToDictionary(group => group.Key, group => (decimal?)group.Sum(item => item.Quantity), StringComparer.Ordinal),
-            cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<Location> racks = [.. (await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false)).Where(l => l.IsRack && !l.IsBlocked)];
-
-        ViewData["Title"] = "Depozitare";
-
-        return View("~/Views/Warehouse/Putaway.cshtml", new PutawayPage(shown, places, racks, waiting.Count, query, pager));
-    }
-
     /// <summary>Culegerea: comenzile fără listă, listele de cules și ce e cules și așteaptă încărcarea.</summary>
     [HttpGet("warehouse/picking")]
     public async Task<IActionResult> PickingAsync([FromServices] PickingService picking, [FromServices] IPickRepository picks, [FromServices] WarehouseService stock, CancellationToken cancellationToken)

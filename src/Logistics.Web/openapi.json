@@ -677,6 +677,130 @@
                 }
             }
         },
+        "/api/stock/putaway": {
+            "get": {
+                "tags": [
+                    "PutawayListApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PutawayResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "WarehouseApi"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "oneOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/PutawayRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "oneOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/PutawayRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "application/*\u002Bjson": {
+                            "schema": {
+                                "oneOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/PutawayRequest"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PutawayMoveResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/stock": {
             "get": {
                 "tags": [
@@ -916,58 +1040,6 @@
                 }
             }
         },
-        "/api/stock/putaway": {
-            "post": {
-                "tags": [
-                    "WarehouseApi"
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "null"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/PutawayRequest"
-                                    }
-                                ]
-                            }
-                        },
-                        "text/json": {
-                            "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "null"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/PutawayRequest"
-                                    }
-                                ]
-                            }
-                        },
-                        "application/*\u002Bjson": {
-                            "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "null"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/PutawayRequest"
-                                    }
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            }
-        },
         "/api/stock/relocate": {
             "post": {
                 "tags": [
@@ -1014,8 +1086,35 @@
                     }
                 },
                 "responses": {
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RelocateMoveResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1051,8 +1150,35 @@
                     }
                 ],
                 "responses": {
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuggestResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1113,8 +1239,35 @@
                     }
                 },
                 "responses": {
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LocationChangeResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1135,8 +1288,35 @@
                     }
                 ],
                 "responses": {
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LocationChangeResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -5146,6 +5326,37 @@
                 },
                 "description": "Ziua planului (yyyy-MM-dd) și cheia încărcăturii."
             },
+            "LocationChange": {
+                "required": [
+                    "code",
+                    "blocked"
+                ],
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "blocked": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                },
+                "description": "O locație: codul și motivul blocării (null: neblocată)."
+            },
+            "LocationChangeResponse": {
+                "required": [
+                    "location"
+                ],
+                "type": "object",
+                "properties": {
+                    "location": {
+                        "$ref": "#/components/schemas/LocationChange"
+                    }
+                },
+                "description": "Locația, după blocare sau deblocare."
+            },
             "MeResponse": {
                 "required": [
                     "name",
@@ -5849,6 +6060,99 @@
                 },
                 "description": "O pagină din produse: \u0060Found\u0060 găsite din \u0060Total\u0060, câte nu au măsuri, regula de rotație implicită\n(din Setări) și toate regulile, de ales în fișă."
             },
+            "PutawayEntry": {
+                "required": [
+                    "productCode",
+                    "productName",
+                    "unit",
+                    "quantity",
+                    "since",
+                    "expires",
+                    "suggested",
+                    "room"
+                ],
+                "type": "object",
+                "properties": {
+                    "productCode": {
+                        "type": "string"
+                    },
+                    "productName": {
+                        "type": "string"
+                    },
+                    "unit": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "since": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "expires": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date"
+                    },
+                    "suggested": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "room": {
+                        "type": [
+                            "null",
+                            "number"
+                        ],
+                        "format": "double"
+                    }
+                },
+                "description": "Marfă de depozitat: produsul, unitatea, cât așteaptă, de când, când expiră (null: nu expiră), raftul\nsugerat (null: niciun raft liber) și, dacă acolo nu încape tot, cât încape (\u0060Room\u0060; null: încape tot)."
+            },
+            "PutawayMove": {
+                "required": [
+                    "product",
+                    "quantity",
+                    "unit",
+                    "to"
+                ],
+                "type": "object",
+                "properties": {
+                    "product": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "unit": {
+                        "type": "string"
+                    },
+                    "to": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                },
+                "description": "Din recepție pe raft: produsul, cât, unitatea și raftul."
+            },
+            "PutawayMoveResponse": {
+                "required": [
+                    "move"
+                ],
+                "type": "object",
+                "properties": {
+                    "move": {
+                        "$ref": "#/components/schemas/PutawayMove"
+                    }
+                },
+                "description": "Marfa pusă pe raft."
+            },
             "PutawayRequest": {
                 "required": [
                     "product",
@@ -5878,6 +6182,48 @@
                     }
                 },
                 "description": "Marfa de pus pe raft: produsul, cantitatea și locația (fără ea, cea propusă)."
+            },
+            "PutawayResponse": {
+                "required": [
+                    "items",
+                    "found",
+                    "page",
+                    "perPage",
+                    "total",
+                    "racks"
+                ],
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PutawayEntry"
+                        }
+                    },
+                    "found": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "page": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "perPage": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "racks": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "description": "O pagină din ce e de depozitat: \u0060Found\u0060 găsite din \u0060Total\u0060 și rafturile neblocate."
             },
             "Rack": {
                 "required": [
@@ -6003,6 +6349,53 @@
                     }
                 },
                 "description": "Ce s-a primit: cod produs → cât a venit, cât e deteriorat și loturile marfii bune."
+            },
+            "RelocateMove": {
+                "required": [
+                    "product",
+                    "quantity",
+                    "unit",
+                    "from",
+                    "to"
+                ],
+                "type": "object",
+                "properties": {
+                    "product": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "unit": {
+                        "type": "string"
+                    },
+                    "from": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "to": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                },
+                "description": "De pe un raft pe altul: produsul, cât, unitatea, de unde și unde."
+            },
+            "RelocateMoveResponse": {
+                "required": [
+                    "move"
+                ],
+                "type": "object",
+                "properties": {
+                    "move": {
+                        "$ref": "#/components/schemas/RelocateMove"
+                    }
+                },
+                "description": "Marfa mutată."
             },
             "RelocateRequest": {
                 "required": [
@@ -6959,6 +7352,29 @@
                 },
                 "description": "O clasă de marfă (electronice, frig, chimicale): numele, culoarea din desen și ce produse îi\naparțin, după începutul codului (IReadOnlyList\u0026lt;string\u0026gt; StorageClass.Prefixes) sau după cod (IReadOnlyList\u0026lt;string\u0026gt; StorageClass.Products).\nPe un rând preferat (string StorageClass.Preferred) marfa clasei merge întâi; pe unul exclusiv\n(string StorageClass.Exclusive) nu merge altă marfă."
             },
+            "SuggestResponse": {
+                "required": [
+                    "location",
+                    "room"
+                ],
+                "type": "object",
+                "properties": {
+                    "location": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "room": {
+                        "type": [
+                            "null",
+                            "number"
+                        ],
+                        "format": "double"
+                    }
+                },
+                "description": "Raftul sugerat (null: niciunul) și cât încape acolo (null: nu se știe)."
+            },
             "TrackResponse": {
                 "required": [
                     "changed"
@@ -7106,13 +7522,16 @@
             "name": "ProductsApi"
         },
         {
+            "name": "PutawayListApi"
+        },
+        {
+            "name": "WarehouseApi"
+        },
+        {
             "name": "StockApi"
         },
         {
             "name": "StockCountsApi"
-        },
-        {
-            "name": "WarehouseApi"
         },
         {
             "name": "ShipmentListApi"

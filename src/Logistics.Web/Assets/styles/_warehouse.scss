@@ -1,7 +1,8 @@
 @use "config" as *;
 
-// Depozit: depozitarea și rafturile pe rânduri (o celulă pe locație: liberă, ocupată, blocată) sau
-// în 3D (scena și panoul locației alese, cu locațiile ca etichete mici); stocul e în aplicația React.
+// Depozit: mutarea între rafturi și rafturile pe rânduri (o celulă pe locație: liberă, ocupată, blocată) sau
+// în 3D (scena și panoul locației alese, cu locațiile ca etichete mici); stocul, produsele și depozitarea
+// sunt în aplicația React.
 
 .stock-place {
   padding: 0 6px;
@@ -21,23 +22,7 @@
   }
 }
 
-// ---------- Depozitarea ----------
-
-.putaway-table {
-  :is(.num, .list-row-actions) {
-    white-space: nowrap;
-  }
-
-  @include media-breakpoint-down(sm) {
-    :is(th, td) {
-      padding-inline: 0.5rem;
-    }
-
-    .list-row-actions .btn {
-      white-space: normal;
-    }
-  }
-}
+// ---------- Mutarea între rafturi (fereastra „Mută”) ----------
 
 .putaway-available {
   display: flex;
@@ -257,7 +242,7 @@
   text-align: right;
 }
 
-:is(.locations-page, .picking-page, .putaway-page) .modal {
+:is(.locations-page, .picking-page) .modal {
   top: var(--app-editor-top, 0);
   height: var(--app-editor-height, 100%);
 

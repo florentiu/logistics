@@ -95,9 +95,8 @@ public sealed class CapacityTest(TestDatabase database) : IAsyncLifetime
 
         // 200 nu încap nicăieri: unde încap cele mai multe (2 paleți × 40), cel mai aproape de rampă
         Assert.Equal("""{"location":"A-02-1","room":80}""", (await browser.JsonAsync(HttpMethod.Get, "/api/stock/suggest?product=SKU-1&quantity=200")).Text);
-        var putaway = WebUtility.HtmlDecode(await PageAsync("/warehouse/putaway"));
-        Assert.Contains("data-suggested=\"A-02-1\" data-room=\"80\"", putaway, StringComparison.Ordinal);
-        Assert.Contains("· încap 80 BUC", putaway, StringComparison.Ordinal);
+        var putaway = (await browser.GetJsonAsync("/api/stock/putaway"))["items"]!.AsArray().Single(i => i!["productCode"]!.GetValue<string>() == "SKU-1")!;
+        Assert.Equal(("A-02-1", 80m), (putaway["suggested"]!.GetValue<string>(), putaway["room"]!.GetValue<decimal>())); // nu încape tot: cât încape acolo
 
         Assert.Equal("Nu încape pe A-01-1: ar fi 3 paleți din 2. Mai încap 80 BUC.", await RefusedAsync("/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 90, ["location"] = "A-01-1" }));
         Assert.Equal("Nu încape pe A-01-2: ar fi 700 din 600 kg. Mai încap 60 BUC.", await RefusedAsync("/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 70, ["location"] = "A-01-2" }));

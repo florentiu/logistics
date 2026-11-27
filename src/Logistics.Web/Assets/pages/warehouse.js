@@ -3,9 +3,9 @@ import { delegate, refs } from "../app/dom.js";
 import { html } from "../app/html.js";
 import { actionModal, step } from "../app/action-modal.js";
 
-// Depozit: paginile vin gata de pe server. Aici: filtrele (ziua) se aplică singure;
-// depozitarea pe un raft, culegerea unei comenzi și blocarea sau deblocarea unei
-// locații trec printr-o fereastră; listele de culegere, completarea lipsurilor și
+// Depozit (culegerea și locațiile; stocul, produsele și depozitarea sunt în aplicația React): paginile
+// vin gata de pe server. Aici: filtrele (ziua) se aplică singure; culegerea unei comenzi, mutarea între
+// rafturi și blocarea sau deblocarea unei locații trec printr-o fereastră; listele de culegere, completarea lipsurilor și
 // încărcarea, direct. Locațiile în 3D (cu ?view=3d) le desenează app/locations-3d.js,
 // încărcat doar atunci (three.js e mare).
 
@@ -43,7 +43,7 @@ export function mount(root, page) {
   });
 
   if (!els.modal) return;
-  const modal = actionModal(els.modal, page, { scrollable: root.matches(".locations-page, .picking-page, .putaway-page") });
+  const modal = actionModal(els.modal, page, { scrollable: root.matches(".locations-page, .picking-page") });
 
   // o locație: ce e în ea, motivul blocării și blocarea sau deblocarea (din hartă sau din 3D)
   function openLocation({ code, blocked, reason = "", stock = [], fill = "", ratio = null }, from) {
@@ -184,43 +184,6 @@ export function mount(root, page) {
     '[data-action="load"]': (button) => {
       const row = button.closest("[data-pick]");
       step(button, api("POST", `api/picks/${row.dataset.pick}/load`), `${row.dataset.order}: încărcată, a ieșit din depozit.`);
-    },
-    '[data-action="putaway"]': (button) => {
-      const { product, name, quantity, unit, suggested = "", room = "" } = button.closest("[data-product]").dataset;
-      const available = Number(quantity).toLocaleString("ro-RO", { maximumFractionDigits: 3 });
-      // pe raftul sugerat nu încape tot: cât încape (restul primește apoi alt raft)
-      const fits = room === "" ? null : Number(room);
-      const amount = fits != null && fits > 0 ? String(fits) : quantity;
-      const hint = suggested
-        ? `Raft sugerat: ${suggested}.${fits != null ? ` Acolo încap ${fits.toLocaleString("ro-RO", { maximumFractionDigits: 3 })} ${unit}; restul primește alt raft după ce depozitezi.` : ""}`
-        : "Alege un raft disponibil.";
-      modal.open({
-        title: `Depozitezi ${name}`,
-        body: html`<p class="putaway-available">
-           <span class="mono">${product}</span>
-           <span>Disponibil în recepție <strong>${available} ${unit}</strong></span>
-         </p>
-         <div class="putaway-fields">
-           <label class="quantity-field">
-             <span>Raftul</span>
-             <input type="text" class="form-control mono" name="location" list="racks" value="${suggested}"
-                    autocomplete="off" autocapitalize="characters" spellcheck="false" required>
-           </label>
-           <label class="quantity-field">
-             <span>Cantitatea (${unit})</span>
-             <input type="number" inputmode="decimal" class="form-control" name="quantity"
-                    value="${amount}" min="0" max="${quantity}" step="any" required>
-           </label>
-         </div>
-         <p class="form-text mb-0">${hint}</p>`,
-        submit: "Depozitează",
-        from: button,
-        onSubmit: (data) =>
-          modal.send(
-            api("POST", "api/stock/putaway", { product, quantity: Number(data.get("quantity")), location: data.get("location") }),
-            `${name}: ${Number(data.get("quantity")).toLocaleString("ro-RO", { maximumFractionDigits: 3 })} ${unit} pe ${String(data.get("location")).toUpperCase()}.`,
-          ),
-      });
     },
     '[data-action="relocate"]': (button) => openRelocate(button.dataset, button),
     '[data-action="location"]': (button) => {

@@ -4,24 +4,8 @@ using Logistics.Domain.Warehouse;
 using Logistics.Domain.Warehouse.Counts;
 using Logistics.Domain.Warehouse.Layout;
 using Logistics.Web.Search;
-using Logistics.Web.Shell;
 
 namespace Logistics.Web.Warehouse;
-
-/// <summary>Pagina Depozitare: ce așteaptă în recepție, raftul sugerat și rafturile în care se poate pune.</summary>
-/// <param name="Items">Ce așteaptă în zona de recepție, după căutare, cel mai vechi întâi: rândurile paginii.</param>
-/// <param name="Places">Cod produs → raftul sugerat și cât încape pe el (null: niciun loc), pentru rândurile paginii.</param>
-/// <param name="Racks">Rafturile neblocate.</param>
-/// <param name="Total">Numărul de produse de depozitat înainte de filtrare.</param>
-/// <param name="Query">Căutare după cod sau denumire.</param>
-/// <param name="Pager">Paginarea produselor găsite.</param>
-public sealed record PutawayPage(IReadOnlyList<StockItem> Items, IReadOnlyDictionary<string, Placement?> Places, IReadOnlyList<Location> Racks, int Total, string Query, Pager Pager)
-{
-    /// <summary>Raftul sugerat pentru un produs și cât încape pe el, dacă nu încape tot (null: încape tot sau nu se știe).</summary>
-    public (string? Code, decimal? Room) PlaceOf(StockItem item) => Places.GetValueOrDefault(item.ProductCode) is { } place
-        ? (place.Location.Code, place.Room is { } room && room < item.Quantity ? room : null)
-        : (null, null);
-}
 
 /// <summary>Pagina Culegere.</summary>
 /// <param name="Pending">Comenzile recente fără listă de culegere.</param>

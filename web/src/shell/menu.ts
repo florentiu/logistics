@@ -51,7 +51,7 @@ export const sections: Section[] = [
     description: 'Stoc, depozitare, locații',
     pages: [
       { label: 'Stoc', icon: IconBuildingWarehouse, key: 'k', to: '/warehouse' },
-      { label: 'Depozitare', icon: IconPackageImport, key: 'd', href: '/warehouse/putaway' },
+      { label: 'Depozitare', icon: IconPackageImport, key: 'd', to: '/warehouse/putaway' },
       { label: 'Culegere', icon: IconListCheck, key: 'g', href: '/warehouse/picking' },
       { label: 'Încărcare', icon: IconTruckLoading, key: 'b', href: '/warehouse/loading' },
       { label: 'Locații', icon: IconGridDots, key: 'l', href: '/warehouse/locations' },

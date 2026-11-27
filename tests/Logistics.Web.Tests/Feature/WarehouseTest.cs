@@ -52,10 +52,9 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
 
         Assert.Equal(94, await QuantityAsync("RECEPTIE", "SKU-1")); // fără cele deteriorate
         Assert.Contains("SKU-1", Codes(await browser.GetJsonAsync("/api/stock")));
-        Assert.Contains(
-            "data-product=\"SKU-1\" data-name=\"Tricouri din bumbac\" data-quantity=\"94\" data-unit=\"BUC\" data-suggested=\"A-01-1\"",
-            await PageAsync("/warehouse/putaway"),
-            StringComparison.Ordinal);
+        var waiting = Waiting(await browser.GetJsonAsync("/api/stock/putaway"), "SKU-1");
+        Assert.Equal(("Tricouri din bumbac", 94m, "BUC", "A-01-1"), (Text(waiting, "productName"), waiting["quantity"]!.GetValue<decimal>(), Text(waiting, "unit"), Text(waiting, "suggested")));
+        Assert.Null(waiting["room"]); // încape tot
         await using (var scope = app.Services.CreateAsyncScope())
         {
             Assert.Equal("A-01-1", (await scope.ServiceProvider.GetRequiredService<WarehouseService>().SuggestAsync("SKU-1"))?.Code);
@@ -214,32 +213,30 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
     [Fact]
     public async Task ThePutawayPageSuggestsAFreeRack()
     {
-        Assert.Contains("Nimic de depozitat.", await PageAsync("/warehouse/putaway"), StringComparison.Ordinal);
+        var empty = await browser.GetJsonAsync("/api/stock/putaway");
+        Assert.Equal((0, 0), (empty["total"]!.GetValue<int>(), empty["found"]!.GetValue<int>()));
 
         await ReceiveAsync("AVZ-1", ("SKU-1", 10, 0));
-        var one = await PageAsync("/warehouse/putaway");
-        Assert.Contains("Un produs așteaptă în zona de recepție", one, StringComparison.Ordinal);
-        Assert.Contains("În recepție de la 18.11 13:50", one, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"num d-none d-sm-table-cell\">10 BUC</td>", one, StringComparison.Ordinal);
-        Assert.Contains("<option value=\"A-01-1\"></option>", one, StringComparison.Ordinal);
-        Assert.Contains("data-action=\"putaway\">Depozitează</button>", one, StringComparison.Ordinal);
+        var one = await browser.GetJsonAsync("/api/stock/putaway");
+        Assert.Equal(1, one["total"]!.GetValue<int>());
+        var shirts = Waiting(one, "SKU-1");
+        Assert.Equal((10m, At("2026-11-18 13:50:00")), (shirts["quantity"]!.GetValue<decimal>(), shirts["since"]!.GetValue<DateTimeOffset>()));
+        Assert.Contains("A-01-1", one["racks"]!.AsArray().Select(r => r!.GetValue<string>())); // rafturile în care se poate pune
 
         foreach (var code in new[] { "A-01-1", "A-01-2", "B-04-2" })
         {
             await browser.JsonAsync(HttpMethod.Post, $"/api/locations/{code}/block", new JsonObject { ["reason"] = "Inventar" });
         }
         await ReceiveAsync("AVZ-2", ("SKU-2", 5, 0));
-        var none = await PageAsync("/warehouse/putaway");
-        Assert.Contains("2 produse așteaptă", none, StringComparison.Ordinal);
-        Assert.Contains("data-suggested=\"\"", none, StringComparison.Ordinal);
-        Assert.Contains("Niciun raft liber", none, StringComparison.Ordinal);
-        Assert.DoesNotContain("<option", none, StringComparison.Ordinal); // rafturile blocate nu se oferă
+        var none = await browser.GetJsonAsync("/api/stock/putaway");
+        Assert.Equal(2, none["total"]!.GetValue<int>());
+        Assert.Null(Waiting(none, "SKU-1")["suggested"]); // niciun raft liber
+        Assert.Empty(none["racks"]!.AsArray()); // rafturile blocate nu se oferă
 
-        var filtered = await PageAsync("/warehouse/putaway?q=tr%C3%ADCOURI");
-        Assert.Contains("data-product=\"SKU-1\"", filtered, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-product=\"SKU-2\"", filtered, StringComparison.Ordinal);
-        Assert.Contains("1 din 2 produse de depozitat", filtered, StringComparison.Ordinal);
-        Assert.Contains("Niciun produs de depozitat pentru căutarea aleasă.", await PageAsync("/warehouse/putaway?q=nimic"), StringComparison.Ordinal);
+        var filtered = await browser.GetJsonAsync("/api/stock/putaway?q=tr%C3%ADCOURI");
+        Assert.Equal(["SKU-1"], filtered["items"]!.AsArray().Select(i => Text(i, "productCode")));
+        Assert.Equal((1, 2), (filtered["found"]!.GetValue<int>(), filtered["total"]!.GetValue<int>()));
+        Assert.Empty((await browser.GetJsonAsync("/api/stock/putaway?q=nimic"))["items"]!.AsArray());
     }
 
     [Fact]
@@ -306,6 +303,8 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
     }
 
     // un câmp al fiecărei mișcări din răspunsul GET /api/warehouse/moves
+    private static JsonNode Waiting(JsonNode putaway, string code) => putaway["items"]!.AsArray().Single(i => i!["productCode"]!.GetValue<string>() == code)!;
+
     private static List<string> Codes(JsonNode stock) => [.. stock["products"]!.AsArray().Select(p => p!["code"]!.GetValue<string>())];
 
     private static JsonNode Product(JsonNode stock, string code) => stock["products"]!.AsArray().Single(p => p!["code"]!.GetValue<string>() == code)!;

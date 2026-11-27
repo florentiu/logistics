@@ -78,7 +78,7 @@ public sealed class LotsTest(TestDatabase database) : IAsyncLifetime
 
         var expiry = (await browser.GetJsonAsync("/api/stock"))["products"]!.AsArray().Single(p => p!["code"]!.GetValue<string>() == "PH-1")!["expiry"]!;
         Assert.Equal(("exp. 10.11.2026 · expirat", "danger"), (expiry["text"]!.GetValue<string>(), expiry["tone"]!.GetValue<string>()));
-        Assert.Contains("expiră 01.12.2026", WebUtility.HtmlDecode(await PageAsync("/warehouse/putaway")), StringComparison.Ordinal);
+        Assert.Equal("2026-12-01", (await browser.GetJsonAsync("/api/stock/putaway"))["items"]!.AsArray().Single(i => i!["productCode"]!.GetValue<string>() == "PH-1")!["expires"]!.GetValue<string>());
         var map = await PageAsync("/warehouse/locations");
         Assert.Contains("Marfă expirată", WebUtility.HtmlDecode(map), StringComparison.Ordinal);
         var lots = JsonNode.Parse(WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Match(map, "data-code=\"A-01-1\"[^>]*data-stock=\"([^\"]*)\"").Groups[1].Value))![0]!["lots"]!;
