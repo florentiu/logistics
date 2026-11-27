@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -69,9 +70,8 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(94, await QuantityAsync("A-01-1", "SKU-1"));
         Assert.Equal(0, await QuantityAsync("RECEPTIE", "SKU-1"));
         Assert.Contains("A-01-1</span> 94", await PageAsync("/warehouse"), StringComparison.Ordinal);
-        var moves = await PageAsync("/warehouse/moves?date=2026-11-18");
-        Assert.Contains("Intrare din recepție", moves, StringComparison.Ordinal);
-        Assert.Contains("Depozitare", moves, StringComparison.Ordinal);
+        var moves = await browser.GetJsonAsync("/api/warehouse/moves?date=2026-11-18");
+        Assert.Equal(["Depozitare", "Intrare din recepție", "Intrare din recepție"], Moves(moves, "kindTitle"));
         var (start, end) = RomanianClock.Day(new DateOnly(2026, 11, 18));
         Assert.Equal(
             """[{"kind":"receipt"},{"kind":"receipt"},{"kind":"putaway"}]""",
@@ -94,9 +94,9 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
             "Alege alt raft decât cel de pe care muți.",
             await RefusedAsync("/api/stock/relocate", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 1, ["from"] = "A-01-1", ["to"] = "A-01-1" }));
 
-        var moves = await PageAsync("/warehouse/moves?date=2026-11-18&kind=relocate");
-        Assert.Contains("Mutare între rafturi", moves, StringComparison.Ordinal);
-        Assert.Contains("A-01-1 → B-04-2", moves, StringComparison.Ordinal);
+        var moves = await browser.GetJsonAsync("/api/warehouse/moves?date=2026-11-18&kind=relocate");
+        Assert.Equal(["Mutare între rafturi"], Moves(moves, "kindTitle"));
+        Assert.Equal(["A-01-1 → B-04-2"], Moves(moves, "route"));
         Assert.Contains("&quot;amount&quot;:6", await PageAsync("/warehouse/locations"), StringComparison.Ordinal); // „Mută” are cantitatea ca număr
     }
 
@@ -276,30 +276,30 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         app.Clock.Advance(TimeSpan.FromMinutes(10));
         await PutAsync("SKU-1", 94, "A-01-1");
 
-        var moves = WebUtility.HtmlDecode(await PageAsync("/warehouse/moves"));
-        Assert.Contains("2 mișcări", moves, StringComparison.Ordinal);
-        Assert.Contains("value=\"2026-11-18\"", moves, StringComparison.Ordinal);
-        var rows = Regex.Matches(moves, "<td class=\"moves-kind\">\\s*<span class=\"fw-medium\">([^<]+)</span>\\s*<time [^>]+>(\\d\\d:\\d\\d)</time>")
-            .Select(m => (m.Groups[2].Value, m.Groups[1].Value));
-        Assert.Equal([("14:00", "Depozitare"), ("13:50", "Intrare din recepție")], rows); // cele mai noi întâi
-        Assert.Contains(">94 BUC</td>", moves, StringComparison.Ordinal);
-        Assert.Contains(">Exterior → Recepție</span>", moves, StringComparison.Ordinal);
-        Assert.Contains(">Recepție → A-01-1</span>", moves, StringComparison.Ordinal);
-        Assert.Contains(">AVZ-7781</span>", moves, StringComparison.Ordinal);
-        Assert.Contains(">Ana Test</span>", moves, StringComparison.Ordinal);
+        // registrul zilei (fără zi, azi), cele mai noi întâi, cu traseul, documentul și operatorul fiecărei mișcări
+        var moves = await browser.GetJsonAsync("/api/warehouse/moves");
+        Assert.Equal(("2026-11-18", 2, 2), (moves["date"]!.GetValue<string>(), moves["total"]!.GetValue<int>(), moves["found"]!.GetValue<int>()));
+        Assert.Equal(["Depozitare", "Intrare din recepție"], Moves(moves, "kindTitle"));
+        Assert.Equal(["14:00", "13:50"], moves["moves"]!.AsArray().Select(m => m!["at"]!.GetValue<DateTimeOffset>().ToString("HH:mm", CultureInfo.InvariantCulture)));
+        Assert.Equal([94m, 94m], moves["moves"]!.AsArray().Select(m => m!["quantity"]!.GetValue<decimal>()));
+        Assert.Equal(["BUC", "BUC"], Moves(moves, "unit"));
+        Assert.Equal(["Recepție → A-01-1", "Exterior → Recepție"], Moves(moves, "route"));
+        Assert.Contains("AVZ-7781", Moves(moves, "reference"));
+        Assert.Equal(["Ana Test", "Ana Test"], Moves(moves, "user"));
 
-        var filtered = await PageAsync("/warehouse/moves?date=2026-11-18&kind=putaway&q=a011");
-        Assert.Contains("1 din 2 mișcări", filtered, StringComparison.Ordinal);
-        Assert.Contains("datetime=\"14:00\"", filtered, StringComparison.Ordinal);
-        Assert.DoesNotContain("datetime=\"13:50\"", filtered, StringComparison.Ordinal);
-        Assert.Contains("Nicio mișcare pentru filtrele alese.", await PageAsync("/warehouse/moves?kind=pick"), StringComparison.Ordinal);
-
-        Assert.Contains("Nicio mișcare de stoc în ziua aleasă.", await PageAsync("/warehouse/moves?date=2026-11-17"), StringComparison.Ordinal);
-        Assert.Contains("0 mișcări", await PageAsync("/warehouse/moves?date=2026-11-17"), StringComparison.Ordinal);
+        // tipul și căutarea (fără diacritice, spații și cratime): câte s-au găsit din câte are ziua
+        var filtered = await browser.GetJsonAsync("/api/warehouse/moves?date=2026-11-18&kind=putaway&q=a011");
+        Assert.Equal((1, 2), (filtered["found"]!.GetValue<int>(), filtered["total"]!.GetValue<int>()));
+        Assert.Equal(["Depozitare"], Moves(filtered, "kindTitle"));
+        Assert.Equal(0, (await browser.GetJsonAsync("/api/warehouse/moves?kind=pick"))["found"]!.GetValue<int>());
+        Assert.Equal(0, (await browser.GetJsonAsync("/api/warehouse/moves?date=2026-11-17"))["total"]!.GetValue<int>());
         await app.Services.GetRequiredService<IWarehouseRepository>().RecordAsync(new StockMove(
             At("2026-11-17 09:00:00"), MoveKind.Receipt, "SKU-9", "Halate", "BUC", 1, null, Location.ReceivingCode, "AVZ-9", "Ana Test"));
-        Assert.Contains("O mișcare", await PageAsync("/warehouse/moves?date=2026-11-17"), StringComparison.Ordinal);
+        Assert.Equal(1, (await browser.GetJsonAsync("/api/warehouse/moves?date=2026-11-17"))["total"]!.GetValue<int>());
     }
+
+    // un câmp al fiecărei mișcări din răspunsul GET /api/warehouse/moves
+    private static List<string> Moves(JsonNode page, string field) => [.. page["moves"]!.AsArray().Select(m => m![field]!.ToString())];
 
     private async Task PutAsync(string product, double quantity, string location)
     {

@@ -1,0 +1,27 @@
+// Numerele, orele și numărătorile, pe românește și pe ora României.
+
+const number = new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 3 })
+
+/** „1.250,5” */
+export const formatNumber = (value: number) => number.format(value)
+
+/** „1 mișcare”, „3 mișcări”, „20 de mișcări” (de la 20, cu „de”). */
+export function count(total: number, one: string, many: string) {
+  return total === 1 ? `1 ${one}` : `${number.format(total)} ${total >= 20 ? 'de ' : ''}${many}`
+}
+
+/** Ora unui moment, pe ora României: „14:05”, sau cu secundele, „14:05:30”. */
+export const timeOf = (moment: string, seconds = false) =>
+  new Intl.DateTimeFormat('ro-RO', {
+    timeZone: 'Europe/Bucharest',
+    hour: '2-digit',
+    minute: '2-digit',
+    ...(seconds ? { second: '2-digit' } : {}),
+    hourCycle: 'h23',
+  }).format(new Date(moment))
+
+/** Rândurile paginii din tot ce s-a găsit: „51–55 · ”, doar când sunt mai multe pagini. */
+export function rangeOf(page: number, perPage: number, found: number) {
+  if (found <= perPage) return ''
+  return `${number.format((page - 1) * perPage + 1)}–${number.format(Math.min(page * perPage, found))} · `
+}

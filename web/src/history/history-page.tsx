@@ -1,30 +1,12 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
 import type { FormEvent } from 'react'
+import { DateField } from '../ui/date-field.tsx'
+import { count, rangeOf, timeOf } from '../ui/format.ts'
+import list from '../ui/list.module.css'
+import { Pager } from '../ui/pager.tsx'
 import styles from './history-page.module.css'
 
 const route = getRouteApi('/history')
-
-const time = new Intl.DateTimeFormat('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
-const count = new Intl.NumberFormat('ro-RO')
-
-/** „1 acțiune”, „3 acțiuni”, „20 de acțiuni”. */
-function actions(total: number) {
-  if (total === 1) return '1 acțiune'
-  return `${count.format(total)} ${total >= 20 ? 'de acțiuni' : 'acțiuni'}`
-}
-
-/** Paginile din jurul celei de acum (câte 2 de o parte), cu prima și ultima; null: un gol. */
-function pages(page: number, last: number): (number | null)[] {
-  const around = []
-  for (let p = Math.max(1, page - 2); p <= Math.min(last, page + 2); p++) around.push(p)
-  const first = around[0]!
-  const final = around[around.length - 1]!
-  return [
-    ...(first > 1 ? [1, ...(first > 2 ? [null] : [])] : []),
-    ...around,
-    ...(final < last ? [...(final < last - 1 ? [null] : []), last] : []),
-  ]
-}
 
 /** Istoric: cine a făcut ce și când, în ziua aleasă, cu căutarea după referință și tipul acțiunii. */
 export function HistoryPage() {
@@ -32,9 +14,6 @@ export function HistoryPage() {
   const search = route.useSearch()
   const navigate = route.useNavigate()
   const filtered = Boolean(search.q || search.action)
-  const lastPage = Math.max(Math.ceil(history.total / history.perPage), 1)
-  const from = (history.page - 1) * history.perPage + 1
-  const to = Math.min(history.page * history.perPage, history.total)
 
   function filter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -46,17 +25,17 @@ export function HistoryPage() {
   return (
     <div>
       <title>Istoric · Logistics</title>
-      <section className={styles.panel} aria-label="Jurnalul operațiunilor">
-        <form key={JSON.stringify(search)} className={styles.filters} onSubmit={filter} aria-label="Filtre pentru istoric">
-          <div className={`${styles.filter} ${styles.search}`}>
+      <section className={list.panel} aria-label="Jurnalul operațiunilor">
+        <form key={JSON.stringify(search)} className={list.filters} onSubmit={filter} aria-label="Filtre pentru istoric">
+          <div className={`${list.filter} ${list.search}`}>
             <label htmlFor="history-query">Referință</label>
             <input type="search" id="history-query" name="q" defaultValue={search.q ?? ''} placeholder="Comandă, aviz, colet sau locație" />
           </div>
-          <div className={styles.filter}>
+          <div className={list.filter}>
             <label htmlFor="history-date">Ziua</label>
-            <input type="date" id="history-date" name="date" defaultValue={history.date} />
+            <DateField id="history-date" name="date" value={history.date} />
           </div>
-          <div className={styles.filter}>
+          <div className={list.filter}>
             <label htmlFor="history-action">Tip de acțiune</label>
             <select id="history-action" name="action" defaultValue={search.action ?? ''}>
               <option value="">Toate acțiunile</option>
@@ -67,19 +46,19 @@ export function HistoryPage() {
               ))}
             </select>
           </div>
-          <div className={styles.filterActions}>
-            <button type="submit" className={styles.primary}>
+          <div className={list.filterActions}>
+            <button type="submit" className={list.primary}>
               Caută
             </button>
             {filtered && (
-              <Link to="/history" search={{ date: history.date }} className={styles.secondary}>
+              <Link to="/history" search={{ date: history.date }} className={list.secondary}>
                 Resetează filtrele
               </Link>
             )}
           </div>
         </form>
 
-        <div className={styles.table} role="region" aria-label="Tabel istoric" tabIndex={0}>
+        <div className={list.table} role="region" aria-label="Tabel istoric" tabIndex={0}>
           <table>
             <thead>
               <tr>
@@ -93,13 +72,13 @@ export function HistoryPage() {
               {history.entries.map((entry, index) => (
                 <tr key={`${entry.at}-${index}`}>
                   <td>
-                    <span className={styles.strong}>{entry.actionTitle}</span>
-                    <time className={styles.meta} dateTime={entry.at}>
-                      {time.format(new Date(entry.at))}
+                    <span className={list.strong}>{entry.actionTitle}</span>
+                    <time className={list.meta} dateTime={entry.at}>
+                      {timeOf(entry.at, true)}
                     </time>
                   </td>
                   <td>
-                    <span className={styles.code}>{entry.subject}</span>
+                    <span className={list.code}>{entry.subject}</span>
                   </td>
                   <td>{entry.actor}</td>
                   <td className={styles.description}>{entry.description}</td>
@@ -108,36 +87,16 @@ export function HistoryPage() {
             </tbody>
           </table>
           {history.entries.length === 0 && (
-            <div className={styles.empty}>{filtered ? 'Nicio acțiune pentru filtrele alese.' : 'Nicio acțiune în ziua aleasă.'}</div>
+            <div className={list.empty}>{filtered ? 'Nicio acțiune pentru filtrele alese.' : 'Nicio acțiune în ziua aleasă.'}</div>
           )}
         </div>
 
-        <footer className={styles.footer}>
-          <span className={styles.summary}>
-            {lastPage > 1 && `${count.format(from)}–${count.format(to)} · `}
-            {actions(history.total)}
+        <footer className={list.footer}>
+          <span className={list.summary}>
+            {rangeOf(history.page, history.perPage, history.total)}
+            {count(history.total, 'acțiune', 'acțiuni')}
           </span>
-          {lastPage > 1 && (
-            <nav className={styles.pager} aria-label="Paginile istoricului">
-              {pages(history.page, lastPage).map((page, index) =>
-                page === null ? (
-                  <span key={`gap-${index}`} className={styles.gap}>
-                    …
-                  </span>
-                ) : (
-                  <Link
-                    key={page}
-                    to="/history"
-                    search={{ ...search, page: page > 1 ? page : undefined }}
-                    className={styles.pageLink}
-                    aria-current={page === history.page ? 'page' : undefined}
-                  >
-                    {page}
-                  </Link>
-                ),
-              )}
-            </nav>
-          )}
+          <Pager page={history.page} lastPage={Math.max(Math.ceil(history.total / history.perPage), 1)} label="Paginile istoricului" />
         </footer>
       </section>
     </div>

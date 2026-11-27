@@ -56,7 +56,7 @@ export const sections: Section[] = [
       { label: 'Încărcare', icon: IconTruckLoading, key: 'b', href: '/warehouse/loading' },
       { label: 'Locații', icon: IconGridDots, key: 'l', href: '/warehouse/locations' },
       { label: 'Configurație', icon: IconLayoutGrid, key: 'h', href: '/warehouse/layout' },
-      { label: 'Mișcări', icon: IconArrowsExchange, key: 'u', href: '/warehouse/moves' },
+      { label: 'Mișcări', icon: IconArrowsExchange, key: 'u', to: '/warehouse/moves' },
     ],
   },
   {

@@ -196,6 +196,68 @@
                 }
             }
         },
+        "/api/warehouse/moves": {
+            "get": {
+                "tags": [
+                    "MovesApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MovesResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/picks/prepare": {
             "post": {
                 "tags": [
@@ -3490,6 +3552,76 @@
                 },
                 "description": "Omul din cont: numele, emailul, rolul (\u0060admin\u0060, \u0060dispecer\u0060) și permisiunile lui."
             },
+            "MoveEntry": {
+                "required": [
+                    "at",
+                    "kind",
+                    "kindTitle",
+                    "productCode",
+                    "productName",
+                    "lot",
+                    "quantity",
+                    "unit",
+                    "route",
+                    "reference",
+                    "user"
+                ],
+                "type": "object",
+                "properties": {
+                    "at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "kindTitle": {
+                        "type": "string"
+                    },
+                    "productCode": {
+                        "type": "string"
+                    },
+                    "productName": {
+                        "type": "string"
+                    },
+                    "lot": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "unit": {
+                        "type": "string"
+                    },
+                    "route": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "user": {
+                        "type": "string"
+                    }
+                },
+                "description": "O mișcare: când, ce fel (cheia și numele), produsul și lotul lui, cantitatea, traseul („Recepție →\nA-01-1”), documentul și cine a făcut-o."
+            },
+            "MoveKindOption": {
+                "required": [
+                    "value",
+                    "title"
+                ],
+                "type": "object",
+                "properties": {
+                    "value": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                },
+                "description": "Un tip de mișcare din filtru: cheia (\u0060?kind=\u0060) și numele."
+            },
             "MoveRequest": {
                 "required": [
                     "orders",
@@ -3514,6 +3646,52 @@
                     }
                 },
                 "description": "Comenzile mutate și unde („curier”, „vehicle:v1”; fără = înapoi la propunerea automată)."
+            },
+            "MovesResponse": {
+                "required": [
+                    "date",
+                    "moves",
+                    "total",
+                    "found",
+                    "page",
+                    "perPage",
+                    "kinds"
+                ],
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "moves": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MoveEntry"
+                        }
+                    },
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "found": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "page": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "perPage": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "kinds": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MoveKindOption"
+                        }
+                    }
+                },
+                "description": "O pagină din registrul zilei (\u0060date\u0060, yyyy-MM-dd): câte mișcări are ziua, câte s-au găsit, tipurile."
             },
             "PickRequest": {
                 "required": [
@@ -4415,6 +4593,9 @@
     "tags": [
         {
             "name": "LayoutApi"
+        },
+        {
+            "name": "MovesApi"
         },
         {
             "name": "PickingApi"

@@ -138,10 +138,9 @@ public sealed class PickingTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal("loaded", (await browser.JsonAsync(HttpMethod.Post, $"/api/picks/{id}/load")).Body!["pick"]!["status"]!.GetValue<string>());
         await RefusedAsync($"/api/picks/{id}/pick", null);
         Assert.Equal(0, await QuantityAtAsync(Location.DispatchCode));
-        var moves = await PageAsync("/warehouse/moves?date=2026-11-18");
-        Assert.Contains("Culegere", moves, StringComparison.Ordinal);
-        Assert.Contains(">Încărcare</span>", WebUtility.HtmlDecode(moves), StringComparison.Ordinal);
-        Assert.Contains(">Expediere → Încărcată</span>", WebUtility.HtmlDecode(moves), StringComparison.Ordinal);
+        var moves = (await browser.GetJsonAsync("/api/warehouse/moves?date=2026-11-18"))["moves"]!.AsArray();
+        Assert.Contains(moves, m => m!["kindTitle"]!.GetValue<string>() == "Culegere");
+        Assert.Contains(moves, m => m!["kindTitle"]!.GetValue<string>() == "Încărcare" && m["route"]!.GetValue<string>() == "Expediere → Încărcată");
 
         Assert.Equal(
             """[{"action":"pick.done","user_name":"Ana Test"},{"action":"pick.loaded","user_name":"Ana Test"}]""",

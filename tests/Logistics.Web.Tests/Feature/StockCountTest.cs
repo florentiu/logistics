@@ -113,10 +113,10 @@ public sealed class StockCountTest(TestDatabase database) : IAsyncLifetime
             (await database.RowsAsync(db => db.Locations.Where(l => l.Code.StartsWith("A-")).OrderBy(l => l.Code).Select(l => new { l.Code, Blocked = l.BlockedReason }))).ToJsonString());
         Assert.Equal($"Inventarul {number} e închis: nu se mai schimbă.", await RefusedAsync($"/api/counts/{id}/cancel", null));
 
-        var moves = await PageAsync("/warehouse/moves?date=2026-11-18&kind=adjust");
-        Assert.Contains("Ajustare inventar", moves, StringComparison.Ordinal);
-        Assert.Contains("A-01-1 → lipsă la inventar", moves, StringComparison.Ordinal);
-        Assert.Contains("găsit în plus → A-01-2", moves, StringComparison.Ordinal);
+        var moves = (await browser.GetJsonAsync("/api/warehouse/moves?date=2026-11-18&kind=adjust"))["moves"]!.AsArray();
+        Assert.All(moves, m => Assert.Equal("Ajustare inventar", m!["kindTitle"]!.GetValue<string>()));
+        Assert.Contains("A-01-1 → lipsă la inventar", moves.Select(m => m!["route"]!.GetValue<string>()));
+        Assert.Contains("găsit în plus → A-01-2", moves.Select(m => m!["route"]!.GetValue<string>()));
         Assert.Equal(
             """[{"action":"count.started"},{"action":"count.closed"}]""",
             (await database.RowsAsync(db => db.History.Where(h => h.Action.StartsWith("count.")).OrderBy(h => h.Id).Select(h => new { h.Action }))).ToJsonString());

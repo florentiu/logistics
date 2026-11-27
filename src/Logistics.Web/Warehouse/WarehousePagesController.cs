@@ -4,7 +4,6 @@ using Logistics.Domain.Warehouse.Layout;
 using Logistics.Domain.Warehouse.Products;
 using Logistics.Domain.Warehouse.Rotation;
 using Logistics.Web.Accounts;
-using Logistics.Web.Http;
 using Logistics.Web.Shell;
 using Logistics.Web.Search;
 using Microsoft.AspNetCore.Authorization;
@@ -221,17 +220,6 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
         return View("~/Views/Warehouse/Count.cshtml", new CountSheetPage(count, CountJson.Count(count).ToJsonString()));
     }
 
-    /// <summary>Registrul de stoc al unei zile, filtrat după produs, locație, document sau tip, pe pagini (<c>?page=</c>).</summary>
-    [HttpGet("warehouse/moves")]
-    public async Task<IActionResult> MovesAsync([FromQuery] string? q, [FromQuery] string? kind, CancellationToken cancellationToken)
-    {
-        var day = Request.DayOrToday(clock);
-        var moves = await warehouse.MovesOnAsync(day, cancellationToken).ConfigureAwait(false);
-
-        ViewData["Title"] = "Mișcări";
-
-        return View("~/Views/Warehouse/Moves.cshtml", MovesPage.Of(moves, day, MoveKind.TryFrom(kind ?? ""), (q ?? "").Trim(), Request));
-    }
 
     private DateOnly Today() => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 }

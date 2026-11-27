@@ -218,7 +218,7 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   `Assets/styles/_skin.scss`, iar JavaScript și scena 3D le citesc cu `token()`.
 - Formularul comun de dialog este `Views/Shared/_ActionModal.cshtml`. Paginile Sosiri,
   Depozit și Expedieri îi completează titlul, câmpurile și acțiunea de salvare.
-- Comenzi, Stoc, Produse, Sosiri, Neconformități, Containere, Depozitare, Mișcări, Expedieri,
+- Comenzi, Stoc, Produse, Sosiri, Neconformități, Containere, Depozitare, Expedieri,
   Simulări încărcare folosesc panoul din `Assets/styles/_list.scss`. Filtrele sunt
   deasupra tabelului, iar sumarul și paginarea stau în `Views/Shared/_ListFooter.cshtml`.
 - **Paginarea** (`Shell/Pager.cs`): listele au câte 50 de rânduri pe pagină
@@ -731,7 +731,8 @@ pentru Comenzi).
     (cele blocate dinainte rămân blocate, cu motivul lor). **Anularea** deblochează rafturile și
     lasă stocul cum era. Pornirea, închiderea și anularea intră în istoric.
   - Publicarea configurației nu scoate un raft aflat la inventar.
-- **Mișcări** (`/warehouse/moves`) afișează intrările din recepție, depozitările, mutările între
+- **Mișcări** (`/warehouse/moves`, în aplicația React: `web/src/warehouse/`, cu datele din
+  `GET /api/warehouse/moves`) afișează intrările din recepție, depozitările, mutările între
   rafturi, culegerile, încărcările și ajustările de inventar, cu traseul, documentul și operatorul. Ziua și
   tipul se pot selecta, iar căutarea găsește produsul, locația, avizul, comanda sau lotul. Stocul se
   schimbă odată cu înregistrarea mișcării în registru.

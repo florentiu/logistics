@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using Logistics.Domain.Orders;
 using Logistics.Domain.Warehouse;
@@ -389,33 +388,4 @@ public sealed class LocationsPage
 
     private bool MatchesProduct(StockItem item) =>
         AppSearch.Normalize($"{item.ProductCode} {item.ProductName}").Contains(needle, StringComparison.Ordinal);
-}
-
-/// <summary>Pagina Mișcări: registrul de stoc al zilei, cele mai noi întâi, pe pagini.</summary>
-/// <param name="Moves">Mișcările paginii, dintre cele care se potrivesc cu filtrele.</param>
-/// <param name="Total">Câte mișcări are ziua, fără filtre.</param>
-/// <param name="Date">Ziua.</param>
-/// <param name="Kind">Tipul ales, sau null (toate).</param>
-/// <param name="Query">Ce s-a căutat.</param>
-/// <param name="Pager">Paginarea mișcărilor găsite.</param>
-public sealed record MovesPage(IReadOnlyList<StockMove> Moves, int Total, DateOnly Date, MoveKind? Kind, string Query, Pager Pager)
-{
-    public string Day => Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-
-    public bool HasFilters => Kind is not null || Query.Length > 0;
-
-    /// <summary>Mișcările zilei după tip și căutare (produs, locație, document sau lot), pe pagina din adresa cererii.</summary>
-    public static MovesPage Of(IReadOnlyList<StockMove> moves, DateOnly date, MoveKind? kind, string query, HttpRequest request)
-    {
-        var needle = AppSearch.Normalize(query);
-        IReadOnlyList<StockMove> found =
-        [
-            .. moves.Where(move => (kind is null || move.Kind == kind)
-                && (needle.Length == 0 || AppSearch.Normalize($"{move.ProductCode} {move.ProductName} {move.From} {move.To} {move.Reference} {move.Batch}")
-                    .Contains(needle, StringComparison.Ordinal))),
-        ];
-        var pager = Pager.For(request, found.Count);
-
-        return new MovesPage(pager.OnPage(found), moves.Count, date, kind, query, pager);
-    }
 }

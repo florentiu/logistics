@@ -81,6 +81,15 @@ public sealed class TestBrowser(TestApp app) : IDisposable
         return response;
     }
 
+    /// <summary>O citire din API care trebuie să meargă (200): corpul JSON.</summary>
+    public async Task<JsonNode> GetJsonAsync(string path)
+    {
+        var answer = await JsonAsync(HttpMethod.Get, path);
+        Assert.True(answer.Status == System.Net.HttpStatusCode.OK, $"{path}: {answer.Status} {answer.Text}");
+
+        return answer.Body!;
+    }
+
     /// <summary>
     /// O cerere către API, ca din JavaScript-ul paginilor (<c>http()</c> din Assets/app/format.js):
     /// cu tokenul antiforgery în antet și corpul JSON.

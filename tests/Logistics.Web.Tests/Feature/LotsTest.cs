@@ -85,9 +85,9 @@ public sealed class LotsTest(TestDatabase database) : IAsyncLifetime
             [("exp. 10.11.2026", "34", "expired"), ("lot L-1 · exp. 01.12.2026", "16", "soon")],
             lots.AsArray().Select(l => (l!["title"]!.GetValue<string>(), l["quantity"]!.GetValue<string>(), l["state"]!.GetValue<string>())));
 
-        var moves = WebUtility.HtmlDecode(await PageAsync("/warehouse/moves?date=2026-11-18&q=L-1"));
-        Assert.Contains("lot L-1 · exp. 01.12.2026", moves, StringComparison.Ordinal);
-        Assert.Contains("2 din 5 mișcări", moves, StringComparison.Ordinal); // intrarea și depozitarea lotului L-1
+        var moves = await browser.GetJsonAsync("/api/warehouse/moves?date=2026-11-18&q=L-1");
+        Assert.Equal(["lot L-1 · exp. 01.12.2026", "lot L-1 · exp. 01.12.2026"], moves["moves"]!.AsArray().Select(m => m!["lot"]!.GetValue<string>()));
+        Assert.Equal((2, 5), (moves["found"]!.GetValue<int>(), moves["total"]!.GetValue<int>())); // intrarea și depozitarea lotului L-1
         Assert.Equal(
             """[{"kind":"receipt","batch":"L-1","quantity":60},{"kind":"receipt","batch":"","quantity":34},{"kind":"receipt","batch":"","quantity":20},{"kind":"putaway","batch":"","quantity":34},{"kind":"putaway","batch":"L-1","quantity":16}]""",
             (await database.RowsAsync(db => db.StockMoves.OrderBy(m => m.Id).Select(m => new { m.Kind, m.Batch, Quantity = Quantities.Normalized(m.Quantity) }))).ToJsonString());

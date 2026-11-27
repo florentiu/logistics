@@ -7,7 +7,7 @@
     "api": "orval",
     "predev": "npm run api",
     "dev": "vite",
-    "prebuild": "npm run api",
+    "prebuild": "npm run api && tsr generate",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"
@@ -23,6 +23,7 @@
     "react-i18next": "^18.0.3"
   },
   "devDependencies": {
+    "@tanstack/router-cli": "^1.168.0",
     "@tanstack/router-plugin": "^1.169.0",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
