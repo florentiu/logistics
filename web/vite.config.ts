@@ -13,8 +13,9 @@ export default defineConfig({
     // 5173 e serverul Vite al paginilor Razor
     port: 5174,
     strictPort: true,
+    // API-ul și intrarea în cont, plus fișierele paginii de login (Razor), prin care trece intrarea
     proxy: Object.fromEntries(
-      ['/api', '/login', '/logout', '/signin-oidc', '/signout-callback-oidc'].map((path) => [path, backend]),
+      ['/api', '/login', '/logout', '/signin-oidc', '/signout-callback-oidc', '/build', '/icons'].map((path) => [path, backend]),
     ),
   },
 })
