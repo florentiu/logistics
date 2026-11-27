@@ -25,3 +25,6 @@ dist-ssr
 
 # tipurile API-ului, din src/Logistics.Web/openapi.json (npm run api)
 src/api/generated.ts
+
+# arborele rutelor, din src/routes (pluginul routerului)
+src/routeTree.gen.ts
