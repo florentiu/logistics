@@ -31,7 +31,14 @@ public sealed class FrontendTest(TestDatabase database) : IAsyncLifetime
         using var browser = app.Browser();
         await browser.LoginAsync("dispecer@example.com");
 
-        foreach (var path in new[] { "/", "/orders", "/login", "/planning", "/app/index.html", "/favicon.ico" })
+        var paths = new[]
+        {
+            "/", "/orders", "/login", "/planning", "/containers", "/labels", "/load-plans", "/settings",
+            "/warehouse/layout", "/warehouse/locations", "/warehouse/labels", "/warehouse/loading/1",
+            "/app/index.html", "/build/manifest.json", "/config.json", "/favicon.ico",
+        };
+
+        foreach (var path in paths)
         {
             var page = await browser.GetAsync(path);
             Assert.Equal(HttpStatusCode.NotFound, page.StatusCode);

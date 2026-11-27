@@ -1,0 +1,256 @@
+@use "config" as *;
+
+// Inventarul: lista (cât s-a numărat din fiecare), fereastra „Inventar nou” (rândurile de bifat)
+// și foaia unui inventar: bara de sus (progresul, raftul scanat, filtrul, închiderea) și câte o
+// fișă pe raft, cu produsele și cantitățile găsite.
+
+.counts-page {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.counts-table td {
+  white-space: nowrap;
+
+  .status-chip {
+    margin-left: 0.5rem;
+  }
+}
+
+.counts-progress {
+  display: grid;
+  grid-template-columns: auto minmax(4rem, 10rem);
+  align-items: center;
+  gap: 0.625rem;
+
+  .progress {
+    --#{$prefix}progress-height: 5px;
+  }
+}
+
+// ---------- fereastra „Inventar nou” ----------
+
+.count-all {
+  margin-top: 0.75rem;
+}
+
+.count-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.375rem;
+  margin: 0.75rem 0;
+
+  legend {
+    grid-column: 1 / -1;
+    margin-bottom: 0.125rem;
+  }
+}
+
+.count-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.5rem;
+  border: $border-width solid $line;
+  border-radius: $radius;
+  cursor: pointer;
+
+  &:has(input:checked) {
+    background: $accent-soft;
+    border-color: $accent;
+  }
+
+  &:has(input:disabled),
+  &.is-covered {
+    color: $ink-3;
+    cursor: default;
+  }
+
+  &.is-covered {
+    background: $surface-2;
+  }
+
+  .form-check-input {
+    margin: 0;
+  }
+}
+
+// ---------- foaia unui inventar ----------
+
+.count-sheet {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.count-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.625rem 0.875rem;
+}
+
+.count-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  color: $ink-2;
+  font-size: 0.875rem;
+
+  strong {
+    color: $ink;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.count-scan {
+  display: flex;
+  gap: 0.375rem;
+  flex: 1 1 16rem;
+  max-width: 26rem;
+
+  .btn {
+    white-space: nowrap;
+  }
+}
+
+.count-filter {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.count-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-left: auto;
+}
+
+.count-locations {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.count-location {
+  scroll-margin-top: 5.5rem; // sub bara de sus, care stă lipită
+  transition: box-shadow 0.2s;
+
+  .app-card-head h2 {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .status-chip {
+    margin-left: auto;
+    font-size: 0.75rem;
+    color: $ink-2;
+    white-space: normal;
+  }
+
+  &.is-counted {
+    background: soft($success, 5%);
+  }
+
+  &.is-scanned {
+    box-shadow: 0 0 0 2px $accent;
+  }
+
+  // produsul, cât s-a găsit și diferența, pe un rând și pe telefon
+  .quantity-line {
+    grid-template-columns: minmax(0, 1fr) auto minmax(2.5rem, auto);
+
+    @include media-breakpoint-down(sm) {
+      grid-template-columns: minmax(0, 1fr) auto minmax(2.5rem, auto);
+      gap: 0.5rem;
+    }
+  }
+
+  .quantity-field {
+    width: 6.5rem;
+  }
+}
+
+.count-empty {
+  margin: 0;
+  padding: 0.75rem;
+  color: $ink-2;
+  font-size: 0.875rem;
+}
+
+.count-extras:not(:empty) {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border-top: $border-width solid $line;
+}
+
+.count-extra {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1fr) minmax(8rem, 1.6fr) 4.5rem 6rem;
+  gap: 0.5rem;
+
+  .quantity-field {
+    width: auto;
+  }
+
+  @include media-breakpoint-down(sm) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.count-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  padding: 0.625rem 0.75rem;
+  border-top: $border-width solid $line;
+}
+
+.count-plus,
+.count-minus {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.count-plus {
+  color: $success;
+}
+
+.count-minus {
+  color: $danger;
+}
+
+@include media-breakpoint-down(md) {
+  .count-toolbar {
+    position: static;
+  }
+
+  .count-scan {
+    max-width: none;
+  }
+
+  .count-actions {
+    margin-left: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .count-buttons .btn,
+  .count-scan .btn,
+  .count-scan input,
+  .count-actions .btn {
+    min-height: 44px;
+  }
+}

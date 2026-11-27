@@ -5,10 +5,8 @@ import { useGetApiCountsSuspense, usePostApiCounts, type CountEntry, type CountR
 import { ActionDialog } from '../ui/action-dialog.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { count, dayTimeOf, formatNumber } from '../ui/format.ts'
-import list from '../ui/list.module.css'
 import { StatusChip } from '../ui/statuses.tsx'
 import { toast } from '../ui/toast.ts'
-import styles from './counts.module.css'
 
 const idOf = (entry: CountEntry) => String(entry.id)
 const racks = (total: number) => count(total, 'raft', 'rafturi')
@@ -30,39 +28,46 @@ function StartDialog({ rows, onClose }: { rows: CountRowEntry[]; onClose: () => 
   }
 
   return (
-    <ActionDialog title="Inventar nou" submit={rows.length ? 'Pornește inventarul' : undefined} ready={all || chosen.length > 0} onClose={onClose} onSubmit={submit}>
+    <ActionDialog
+      title="Inventar nou"
+      submit={rows.length ? 'Pornește inventarul' : undefined}
+      ready={all || chosen.length > 0}
+      onClose={onClose}
+      onSubmit={submit}
+    >
       {rows.length === 0 ? (
         <p>Depozitul nu are încă rafturi.</p>
       ) : (
         <>
-          <p>
-            Rafturile alese se blochează cât se numără: nu se depozitează, nu se culege și nu se mută marfă pe ele sau de pe ele. Un raft cu marfă promisă unei liste de culegere
-            nu poate intra: culege-o întâi. Rafturile deja la alt inventar rămân la el.
+          <p className="layout-note">
+            Rafturile alese se blochează cât se numără: nu se depozitează, nu se culege și nu se mută marfă pe ele sau de pe ele. Un raft cu marfă promisă unei
+            liste de culegere nu poate intra: culege-o întâi. Rafturile deja la alt inventar rămân la el.
           </p>
-          <label className={styles.check}>
-            <input type="checkbox" checked={all} onChange={(event) => setAll(event.target.checked)} />
+          <label className="form-check count-all">
+            <input className="form-check-input" type="checkbox" checked={all} onChange={(event) => setAll(event.target.checked)} />
             Tot depozitul ({racks(rows.reduce((sum, row) => sum + row.racks, 0))})
           </label>
-          <fieldset className={styles.rows}>
-            <legend>Sau rândurile:</legend>
+          <fieldset className="count-rows">
+            <legend className="layout-note">Sau rândurile:</legend>
             {rows.map((row) => (
-              <label key={row.row} className={`${styles.row} ${all ? styles.covered : ''}`}>
+              <label key={row.row} className={`count-row${all ? ' is-covered' : ''}${row.counting ? ' is-busy' : ''}`}>
                 <input
+                  className="form-check-input"
                   type="checkbox"
                   checked={chosen.includes(row.row)}
                   disabled={all || row.counting === row.racks}
                   onChange={(event) => setChosen((previous) => (event.target.checked ? [...previous, row.row] : previous.filter((each) => each !== row.row)))}
                 />
-                <span className={list.code}>{row.row}</span>
-                <span className={styles.note}>
+                <span className="mono">{row.row}</span>
+                <span className="layout-note">
                   {racks(row.racks)}
                   {row.counting > 0 && ` · ${formatNumber(row.counting)} la inventar`}
                 </span>
               </label>
             ))}
           </fieldset>
-          <label className={styles.check}>
-            <input type="checkbox" name="blind" />
+          <label className="form-check">
+            <input className="form-check-input" type="checkbox" name="blind" />
             Numărătoare oarbă: cine numără nu vede cât ar trebui să fie
           </label>
         </>
@@ -74,11 +79,15 @@ function StartDialog({ rows, onClose }: { rows: CountRowEntry[]; onClose: () => 
 /** Inventarul, cu numărul lui (spre foaia lui) și, dacă e cazul, „Oarbă” sau starea. */
 function CountName({ entry, status }: { entry: CountEntry; status: boolean }) {
   return (
-    <span className={styles.name}>
-      <Link to="/warehouse/locations/counts/$id" params={{ id: entry.id }} className={`${list.code} ${list.strong}`}>
+    <span>
+      <Link to="/warehouse/locations/counts/$id" params={{ id: entry.id }} className="mono fw-medium">
         {entry.number}
       </Link>
-      {status ? <StatusChip title={entry.statusTitle} tone={entry.status === 'closed' ? 'success' : ''} /> : entry.blind && <StatusChip title="Oarbă" tone="" />}
+      {status ? (
+        <StatusChip title={entry.statusTitle} tone={entry.status === 'closed' ? 'success' : ''} />
+      ) : (
+        entry.blind && <StatusChip title="Oarbă" tone="" />
+      )}
     </span>
   )
 }
@@ -87,37 +96,46 @@ const column = createColumnHelper<ListFeatures, CountEntry>()
 
 /** Cele în lucru: cât s-a numărat și cine le-a început. */
 const openColumns = column.columns([
-  column.accessor('number', { header: 'Inventar', meta: { className: styles.number }, cell: ({ row }) => <CountName entry={row.original} status={false} /> }),
+  column.accessor('number', { header: 'Inventar', cell: ({ row }) => <CountName entry={row.original} status={false} /> }),
   column.accessor('counted', {
     header: 'Rafturi numărate',
     cell: ({ row: { original: entry } }) => (
-      <span className={styles.progress}>
-        <span className={list.code}>
+      <div className="counts-progress">
+        <span className="mono">
           {entry.counted} / {entry.locations}
         </span>
-        <progress value={entry.counted} max={Math.max(entry.locations, 1)} aria-label={`Rafturi numărate din ${entry.number}`} />
-      </span>
+        <div
+          className="progress"
+          role="progressbar"
+          aria-label={`Rafturi numărate din ${entry.number}`}
+          aria-valuemin={0}
+          aria-valuemax={entry.locations}
+          aria-valuenow={entry.counted}
+        >
+          <div className="progress-bar" style={{ width: `${Math.floor((100 * entry.counted) / Math.max(entry.locations, 1))}%` }} />
+        </div>
+      </div>
     ),
   }),
   column.accessor('startedAt', {
     header: 'Început',
-    meta: { className: `${styles.medium} ${styles.when}` },
+    meta: { className: 'd-none d-md-table-cell' },
     cell: ({ row: { original: entry } }) => `${dayTimeOf(entry.startedAt)} · ${entry.startedBy}`,
   }),
 ])
 
 /** Ultimele încheiate: câte rafturi, câte diferențe și cine le-a încheiat. */
 const recentColumns = column.columns([
-  column.accessor('number', { header: 'Inventar', meta: { className: styles.number }, cell: ({ row }) => <CountName entry={row.original} status /> }),
-  column.accessor('locations', { header: 'Rafturi', meta: { className: list.code } }),
+  column.accessor('number', { header: 'Inventar', cell: ({ row }) => <CountName entry={row.original} status /> }),
+  column.accessor('locations', { header: 'Rafturi', meta: { className: 'mono' } }),
   column.accessor('differences', {
     header: 'Diferențe',
-    meta: { className: list.code },
+    meta: { className: 'mono' },
     cell: ({ row: { original: entry } }) => (entry.status === 'closed' ? formatNumber(entry.differences) : '—'),
   }),
   column.accessor('closedAt', {
     header: 'Încheiat',
-    meta: { className: `${styles.medium} ${styles.when}` },
+    meta: { className: 'd-none d-md-table-cell' },
     cell: ({ row: { original: entry } }) => [entry.closedAt ? dayTimeOf(entry.closedAt) : '', entry.closedBy].filter(Boolean).join(' · '),
   }),
 ])
@@ -128,24 +146,38 @@ export function CountsPage() {
   const [starting, setStarting] = useState(false)
 
   return (
-    <div className={styles.page}>
+    <div className="counts-page">
       <title>Inventar · Logistics</title>
-      <section className={list.panel} aria-labelledby="counts-open">
-        <header className={styles.head}>
+      <section className="list-panel app-card" aria-labelledby="counts-open">
+        <header className="app-card-head">
           <h2 id="counts-open">Inventare în lucru</h2>
-          <button type="button" className={list.primary} onClick={() => setStarting(true)} aria-haspopup="dialog">
+          <button type="button" className="btn btn-sm btn-primary ms-auto" onClick={() => setStarting(true)} aria-haspopup="dialog">
             Inventar nou
           </button>
         </header>
-        <DataTable columns={openColumns} data={counts.open} rowId={idOf} label="Inventare în lucru" empty="Niciun inventar în lucru. „Inventar nou” blochează rafturile alese cât se numără." />
+        <DataTable
+          tableClassName="table table-hover align-middle app-table counts-table"
+          columns={openColumns}
+          data={counts.open}
+          rowId={idOf}
+          label="Inventare în lucru"
+          empty="Niciun inventar în lucru. „Inventar nou” blochează rafturile alese cât se numără."
+        />
       </section>
 
       {counts.recent.length > 0 && (
-        <section className={list.panel} aria-labelledby="counts-recent">
-          <header className={styles.head}>
+        <section className="list-panel app-card" aria-labelledby="counts-recent">
+          <header className="app-card-head">
             <h2 id="counts-recent">Ultimele inventare</h2>
           </header>
-          <DataTable columns={recentColumns} data={counts.recent} rowId={idOf} label="Ultimele inventare" empty="" />
+          <DataTable
+            tableClassName="table table-hover align-middle app-table counts-table"
+            columns={recentColumns}
+            data={counts.recent}
+            rowId={idOf}
+            label="Ultimele inventare"
+            empty=""
+          />
         </section>
       )}
 

@@ -4,8 +4,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MIN_SUPPORT, REASONS, onTop, packAll, packBest, problem, restingHeight, snap } from "../../src/Logistics.Web/Assets/app/packing.js";
-import { balance, centred, centreOfGravity } from "../../src/Logistics.Web/Assets/app/balance.js";
+import { MIN_SUPPORT, REASONS, onTop, packAll, packBest, problem, restingHeight, snap } from "../../legacy-ui/Assets/app/packing.js";
+import { balance, centred, centreOfGravity } from "../../legacy-ui/Assets/app/balance.js";
 
 const ids = (placed) => placed.map(({ item, ...box }) => ({ id: item.id, ...box }));
 

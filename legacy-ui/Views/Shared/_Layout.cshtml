@@ -1,0 +1,45 @@
+@inject PageFrames Frames
+@inject Vite Vite
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var frame = await Frames.ForAsync(Context, ViewData["Title"] as string);
+}
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="base-url" content="@Url.Content("~/")">
+  <meta name="request-verification-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken">
+  <title>@(frame.Title ?? "Admin") · Logistics</title>
+  @Html.Raw(Vite.Tags(Url.Content("~/")))
+</head>
+<body>
+  @* Fereastra: bara de sus (zonele), taburile zonei, pagina și bara de status.
+     La navigarea fără reîncărcare, Assets/navigator.js înlocuiește #shell, #tabbar și #content. *@
+  <div class="app">
+    @await Html.PartialAsync("~/Views/Shared/_Shell.cshtml", frame)
+    <div class="tabbar" id="tabbar">
+      @if (frame.Section is { } section)
+      {
+        <nav class="tabs" aria-label="@("Paginile din " + section.Area.Title)">
+          @foreach (var link in section.Pages)
+          {
+            <a href="@Url.Content("~/" + link.Url)" class="tab" data-label="@link.Label" aria-current="@(frame.Current?.Url == link.Url ? "page" : "false")" title="@(link.Key is null ? null : link.Label + " · " + link.Shortcut)">@link.Label</a>
+          }
+        </nav>
+      }
+      <div class="tabbar-heading">
+        <h1 class="tabbar-title">@(frame.Title ?? frame.Current?.Label)</h1>
+        @await RenderSectionAsync("TitleActions", required: false)
+      </div>
+    </div>
+
+    <main class="content" id="content" tabindex="-1">
+      @RenderBody()
+    </main>
+
+    @await Html.PartialAsync("~/Views/Shared/_StatusBar.cshtml", frame)
+  </div>
+</body>
+</html>

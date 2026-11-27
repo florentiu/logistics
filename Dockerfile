@@ -1,5 +1,5 @@
 # Imaginea API-ului (Dokploy): dotnet publish, pe imaginea aspnet. La pornire rulează `migrate`, apoi
-# API-ul (docker/entrypoint.sh). Interfața, aplicația React, are imaginea ei: web/Dockerfile.
+# API-ul (docker/entrypoint.sh).
 #
 #   docker build -t logistics .
 #   docker run -p 8080:8080 -v /cale/certificat:/run/secrets/logistics:ro \

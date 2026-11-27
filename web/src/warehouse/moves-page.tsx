@@ -5,9 +5,7 @@ import { useGetApiWarehouseMovesSuspense, type MoveEntry } from '../api/generate
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { DateField } from '../ui/date-field.tsx'
 import { count, formatNumber, rangeOf, timeOf } from '../ui/format.ts'
-import list from '../ui/list.module.css'
 import { Pager } from '../ui/pager.tsx'
-import styles from './moves-page.module.css'
 
 const route = getRouteApi('/_app/warehouse/moves')
 
@@ -17,11 +15,11 @@ const column = createColumnHelper<ListFeatures, MoveEntry>()
 const columns = column.columns([
   column.accessor('kindTitle', {
     header: 'Mișcare',
-    meta: { className: styles.kind },
+    meta: { className: 'moves-kind' },
     cell: ({ row }) => (
       <>
-        <span className={list.strong}>{row.original.kindTitle}</span>
-        <time className={`${list.meta} ${list.code}`} dateTime={row.original.at}>
+        <span className="fw-medium">{row.original.kindTitle}</span>
+        <time className="moves-detail mono" dateTime={row.original.at}>
           {timeOf(row.original.at)}
         </time>
       </>
@@ -31,24 +29,31 @@ const columns = column.columns([
     header: 'Produs',
     cell: ({ row }) => (
       <>
-        <span className={list.strong}>{row.original.productName}</span>
-        <span className={`${list.meta} ${list.code}`}>{row.original.productCode}</span>
-        {row.original.lot && <span className={list.meta}>{row.original.lot}</span>}
+        <span className="fw-medium">{row.original.productName}</span>
+        <span className="moves-detail mono">{row.original.productCode}</span>
+        {row.original.lot && <span className="moves-detail">{row.original.lot}</span>}
+        <span className="moves-route d-md-none">{row.original.route}</span>
+        {row.original.reference && <span className="moves-detail mono d-md-none">{row.original.reference}</span>}
+        <span className="moves-detail d-md-none">{row.original.user}</span>
       </>
     ),
   }),
   column.accessor('quantity', {
     header: 'Cantitate',
-    meta: { className: `${list.num} ${styles.quantity}` },
+    meta: { className: 'num moves-quantity' },
     cell: ({ row }) => `${formatNumber(row.original.quantity)} ${row.original.unit}`,
   }),
-  column.accessor('route', { header: 'Traseu', meta: { className: styles.route } }),
+  column.accessor('route', {
+    header: 'Traseu',
+    meta: { className: 'd-none d-md-table-cell' },
+    cell: (info) => <span className="moves-route">{info.getValue()}</span>,
+  }),
   column.accessor('user', {
     header: 'Document și operator',
-    meta: { className: styles.document },
+    meta: { className: 'd-none d-md-table-cell' },
     cell: ({ row }) => (
       <>
-        {row.original.reference && <span className={`${list.meta} ${list.code}`}>{row.original.reference}</span>}
+        {row.original.reference && <span className="moves-detail mono">{row.original.reference}</span>}
         <span>{row.original.user}</span>
       </>
     ),
@@ -76,21 +81,28 @@ export function MovesPage() {
   }
 
   return (
-    <div>
+    <div className="moves-page list-page">
       <title>Mișcări · Logistics</title>
-      <section className={list.panel} aria-label="Registrul mișcărilor de stoc">
-        <form key={JSON.stringify(search)} className={list.filters} onSubmit={filter} aria-label="Filtre pentru mișcări">
-          <div className={`${list.filter} ${list.search}`}>
+      <section className="list-panel app-card" aria-label="Registrul mișcărilor de stoc">
+        <form key={JSON.stringify(search)} className="list-filters" onSubmit={filter} aria-label="Filtre pentru mișcări">
+          <div className="list-filter list-search">
             <label htmlFor="moves-query">Căutare</label>
-            <input type="search" id="moves-query" name="q" defaultValue={search.q ?? ''} placeholder="Produs, locație, aviz, comandă sau lot" />
+            <input
+              className="form-control form-control-sm"
+              type="search"
+              id="moves-query"
+              name="q"
+              defaultValue={search.q ?? ''}
+              placeholder="Produs, locație, aviz, comandă sau lot"
+            />
           </div>
-          <div className={list.filter}>
-            <label htmlFor="moves-date">Ziua</label>
+          <div className="list-filter">
+            <label id="moves-date-label" htmlFor="moves-date">Ziua</label>
             <DateField id="moves-date" name="date" value={moves.date} />
           </div>
-          <div className={list.filter}>
+          <div className="list-filter">
             <label htmlFor="moves-kind">Tip de mișcare</label>
-            <select id="moves-kind" name="kind" defaultValue={search.kind ?? ''}>
+            <select className="form-select form-select-sm" id="moves-kind" name="kind" defaultValue={search.kind ?? ''}>
               <option value="">Toate tipurile</option>
               {moves.kinds.map((kind) => (
                 <option key={kind.value} value={kind.value}>
@@ -99,12 +111,12 @@ export function MovesPage() {
               ))}
             </select>
           </div>
-          <div className={list.filterActions}>
-            <button type="submit" className={list.primary}>
+          <div className="list-filter-actions">
+            <button type="submit" className="btn btn-sm btn-primary">
               Caută
             </button>
             {filtered && (
-              <Link to="/warehouse/moves" search={{ date: moves.date }} className={list.secondary}>
+              <Link to="/warehouse/moves" search={{ date: moves.date }} className="btn btn-sm btn-outline-secondary">
                 Resetează filtrele
               </Link>
             )}
@@ -112,14 +124,15 @@ export function MovesPage() {
         </form>
 
         <DataTable
+          tableClassName="table table-striped table-hover align-middle app-table moves-table"
           columns={columns}
           data={moves.moves}
           label="Tabel mișcări"
           empty={moves.total === 0 ? 'Nicio mișcare de stoc în ziua aleasă.' : 'Nicio mișcare pentru filtrele alese.'}
         />
 
-        <footer className={list.footer}>
-          <span className={list.summary}>
+        <footer className="list-footer">
+          <span className="small text-body-secondary">
             {rangeOf(moves.page, moves.perPage, moves.found)}
             {summary}
           </span>

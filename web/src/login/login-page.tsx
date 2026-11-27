@@ -1,8 +1,7 @@
+import { Icon } from '../ui/icon.tsx'
 import { getRouteApi } from '@tanstack/react-router'
-import { IconChevronRight } from '@tabler/icons-react'
 import { useGetApiLoginSuspense } from '../api/generated.ts'
 import { apiAddress } from '../api/http.ts'
-import styles from './login-page.module.css'
 
 const route = getRouteApi('/login')
 
@@ -16,29 +15,27 @@ export function LoginPage() {
   const action = apiAddress('/login/sso' + (ReturnUrl ? `?ReturnUrl=${encodeURIComponent(ReturnUrl)}` : ''))
 
   return (
-    <main className={styles.page}>
+    <main className="auth-page login-page">
       <title>Autentificare · Logistics</title>
-      <section className={styles.card} aria-labelledby="login-title">
-        <div className={styles.content}>
-          {login.company && <div className={styles.company}>{login.company}</div>}
-          <h1 id="login-title" className={styles.title}>
-            Autentificare
-          </h1>
-          <p className={styles.text}>Vei continua la Microsoft Entra ID pentru autentificare.</p>
+      <div className="auth-card login-card">
+        <div className="login-content">
+          {login.company && <div className="auth-brand">{login.company}</div>}
+          <h1 id="login-title">Autentificare</h1>
+          <p className="login-description">Vei continua la Microsoft Entra ID pentru autentificare.</p>
           {login.error && (
-            <p className={styles.error} role="alert">
+            <p className="alert alert-danger small" role="alert">
               {login.error}
             </p>
           )}
           <form action={action} method="post">
-            <button type="submit" className={styles.submit}>
+            <button type="submit" className="btn btn-primary login-submit">
               <span>Intră cu contul firmei</span>
-              <IconChevronRight size={16} aria-hidden="true" />
+              <Icon name="chevron-right" />
             </button>
           </form>
         </div>
-        <p className={styles.support}>Pentru acces, contactează echipa IT a companiei.</p>
-      </section>
+        <p className="login-support">Pentru acces, contactează echipa IT a companiei.</p>
+      </div>
     </main>
   )
 }

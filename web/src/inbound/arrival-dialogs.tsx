@@ -1,6 +1,5 @@
 import { usePostApiArrivalsIdCancel, usePostApiArrivalsIdCheckIn, usePostApiArrivalsIdDock, type ArrivalEntry } from '../api/generated.ts'
 import { ActionDialog } from '../ui/action-dialog.tsx'
-import list from '../ui/list.module.css'
 import { toast } from '../ui/toast.ts'
 
 /** Fereastra deschisă dintr-un rând: camionul a sosit, trage la rampă, sau avizul se anulează. */
@@ -21,7 +20,17 @@ function CheckInDialog({ arrival, onClose }: Props) {
       }}
     >
       <label htmlFor="arrival-plate">Numărul de înmatriculare</label>
-      <input type="text" id="arrival-plate" name="plate" className={list.code} maxLength={20} defaultValue={arrival.plate ?? ''} autoComplete="off" required autoFocus />
+      <input
+        type="text"
+        id="arrival-plate"
+        name="plate"
+        className="form-control mono"
+        maxLength={20}
+        defaultValue={arrival.plate ?? ''}
+        autoComplete="off"
+        required
+        data-autofocus=""
+      />
     </ActionDialog>
   )
 }
@@ -40,7 +49,7 @@ function DockDialog({ arrival, docks, onClose }: Props & { docks: number[] }) {
       }}
     >
       <label htmlFor="arrival-dock">Rampa</label>
-      <select id="arrival-dock" name="dock" defaultValue={arrival.dock ?? undefined} autoFocus>
+      <select className="form-select form-select-sm" id="arrival-dock" name="dock" defaultValue={arrival.dock ?? undefined} data-autofocus="">
         {docks.map((number) => (
           <option key={number} value={number}>
             Rampa {number}

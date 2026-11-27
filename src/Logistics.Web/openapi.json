@@ -2404,6 +2404,33 @@
             }
         },
         "/api/dashboard": {
+            "get": {
+                "tags": [
+                    "Dashboard"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DashboardResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DashboardResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DashboardResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
             "put": {
                 "tags": [
                     "Dashboard"
@@ -2430,7 +2457,24 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DashboardLayout"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DashboardLayout"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DashboardLayout"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -5504,6 +5548,32 @@
                 },
                 "description": "Aranjarea panoului principal: ce widgeturi se văd și unde, pe o grilă de 12 coloane cu rânduri\nde aceeași înălțime (\u0060Assets/pages/dashboard.js\u0060). Una pentru toată firma, o schimbă\nadministratorul. Un widget care lipsește din listă e ascuns. Indicatorii zilei nu sunt\nwidgeturi: stau mereu sus, pe un rând."
             },
+            "DashboardResponse": {
+                "required": [
+                    "layout",
+                    "default",
+                    "kinds",
+                    "canArrange"
+                ],
+                "type": "object",
+                "properties": {
+                    "layout": {
+                        "$ref": "#/components/schemas/DashboardLayout"
+                    },
+                    "default": {
+                        "$ref": "#/components/schemas/DashboardLayout"
+                    },
+                    "kinds": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DashboardWidgetKind"
+                        }
+                    },
+                    "canArrange": {
+                        "type": "boolean"
+                    }
+                }
+            },
             "DashboardWidget": {
                 "required": [
                     "id",
@@ -5535,6 +5605,36 @@
                     }
                 },
                 "description": "Locul unui widget pe grilă: colțul din stânga sus (coloana, rândul, de la 0), lățimea și înălțimea."
+            },
+            "DashboardWidgetKind": {
+                "required": [
+                    "id",
+                    "title",
+                    "minW",
+                    "minH"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Cheia lui, ca în aranjarea salvată („attention”)."
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Titlul din antetul lui."
+                    },
+                    "minW": {
+                        "type": "integer",
+                        "description": "Cel puțin atâtea coloane.",
+                        "format": "int32"
+                    },
+                    "minH": {
+                        "type": "integer",
+                        "description": "Cel puțin atâtea rânduri.",
+                        "format": "int32"
+                    }
+                },
+                "description": "Un widget pe care îl poate avea panoul principal."
             },
             "Dock": {
                 "required": [

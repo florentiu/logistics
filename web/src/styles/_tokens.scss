@@ -1,0 +1,56 @@
+// Valorile temei, folosite de Bootstrap la compilare și de stylesheet-ul comun.
+
+$indigo: #3f51b5;
+
+$values: (
+  bg: #f4f5fa,
+  surface: #ffffff,
+  surface-2: #eef0f8,
+  line: #d9deea,
+  line-strong: #b8c1d6,
+  ink: #252a39,
+  ink-2: #454d61,
+  ink-3: #596278,
+
+  accent: $indigo,
+  accent-ink: #ffffff,
+
+  danger: #a92832,
+  warning: #8b4b12,
+  success: #246746,
+
+  // metodele de transport
+  flota: #30914c,
+  carrier-1: #168eff, // transportatorii, în ordinea culorilor alese în Setări
+  carrier-2: #c87b00,
+  carrier-3: #8b47d7,
+  carrier-4: #049f9a,
+  carrier-5: #df1278,
+  carrier-6: #75980b,
+  neplanificat: #f53232,
+
+  // cursele și opririle (hartă, 3D, liste)
+  stop-1: #168eff,
+  stop-2: #c87b00,
+  stop-3: #75980b,
+  stop-4: #df1278,
+  stop-5: #8b47d7,
+  stop-6: #049f9a,
+  stop-7: #0070f2,
+  stop-8: #cc00dc,
+  stop-9: #798c77,
+  stop-10: #da6c6c,
+  on-stop: #ffffff, // textul pe culorile curselor
+
+  shell-bg: $indigo,
+  shell-ink: #ffffff,
+  shell-ink-2: #e0e5ff,
+  shell-line: #aab5fa,
+  shell-hover: #33439c,
+  shell-accent: #f0f2ff,
+
+  radius: 4px,
+  overlay-shadow: 0 8px 24px #252a3926,
+  font: ("IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif),
+  font-mono: ("IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace),
+);

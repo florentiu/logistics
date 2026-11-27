@@ -8,9 +8,7 @@ import {
 } from '../api/generated.ts'
 import { ActionDialog } from '../ui/action-dialog.tsx'
 import { dayTimeOf } from '../ui/format.ts'
-import list from '../ui/list.module.css'
 import { toast } from '../ui/toast.ts'
-import styles from './shipment-dialogs.module.css'
 
 /** Fereastra deschisă dintr-un rând: AWB-ul, lămurirea unei cereri, o stare nouă sau pașii expedierii. */
 export type Dialog =
@@ -37,7 +35,7 @@ function AwbDialog({ dialog: { shipment }, onClose }: Props<'awb'>) {
       }}
     >
       <label htmlFor="shipment-awb">AWB-ul de la transportator</label>
-      <input type="text" id="shipment-awb" name="awb" className={list.code} maxLength={40} autoComplete="off" required autoFocus />
+      <input type="text" id="shipment-awb" name="awb" className="form-control mono" maxLength={40} autoComplete="off" required data-autofocus="" />
       <p>Litere, cifre și liniuță. După AWB, expedierea trece în „AWB generat”.</p>
     </ActionDialog>
   )
@@ -57,7 +55,15 @@ function StatusDialog({ dialog: { shipment, step }, onClose }: Props<'status'>) 
       }}
     >
       <label htmlFor="shipment-note">Notă (opțional)</label>
-      <input type="text" id="shipment-note" name="note" maxLength={200} placeholder="de exemplu: adresă greșită, sună înainte" autoFocus />
+      <input
+        className="form-control"
+        type="text"
+        id="shipment-note"
+        name="note"
+        maxLength={200}
+        placeholder="de exemplu: adresă greșită, sună înainte"
+        data-autofocus=""
+      />
     </ActionDialog>
   )
 }
@@ -77,14 +83,17 @@ function ResolveDialog({ dialog: { shipment }, onClose }: Props<'resolve'>) {
         toast(`${order}: lămurită.`)
       }}
     >
-      <p>Transportatorul n-a dat un răspuns clar. Verifică în contul lui ce s-a întâmplat cu {book ? 'AWB-ul acestei comenzi' : 'AWB-ul acesta'}, apoi spune aici.</p>
-      <label className={styles.choice}>
-        <input type="radio" name="done" value="yes" required />
+      <p>
+        Transportatorul n-a dat un răspuns clar. Verifică în contul lui ce s-a întâmplat cu {book ? 'AWB-ul acestei comenzi' : 'AWB-ul acesta'}, apoi spune
+        aici.
+      </p>
+      <label className="form-check">
+        <input className="form-check-input" type="radio" name="done" value="yes" required />
         {book ? 'S-a generat, cu AWB-ul:' : 'S-a anulat'}
       </label>
-      {book && <input type="text" name="awb" className={list.code} maxLength={40} autoComplete="off" aria-label="AWB-ul găsit la transportator" />}
-      <label className={styles.choice}>
-        <input type="radio" name="done" value="no" />
+      {book && <input type="text" name="awb" className="form-control mono" maxLength={40} autoComplete="off" aria-label="AWB-ul găsit la transportator" />}
+      <label className="form-check">
+        <input className="form-check-input" type="radio" name="done" value="no" />
         {book ? 'Nu s-a generat' : 'Nu s-a anulat'}
       </label>
     </ActionDialog>
@@ -100,11 +109,11 @@ function EventsDialog({ dialog: { shipment }, onClose }: Props<'events'>) {
       {events.isPending && <p>Se încarcă…</p>}
       {events.isError && <p role="alert">{events.error.message}</p>}
       {events.data && (
-        <ol className={styles.events}>
+        <ol className="ship-events">
           {events.data.events.map((event, index) => (
             <li key={index}>
-              <span className={list.code}>{dayTimeOf(event.at, true)}</span> <strong>{event.status}</strong>
-              {event.note && ` · ${event.note}`} <span className={styles.source}>({sources[event.source] ?? event.source})</span>
+              <span className="mono">{dayTimeOf(event.at, true)}</span> <strong>{event.status}</strong>
+              {event.note && ` · ${event.note}`} <span className="text-body-secondary">({sources[event.source] ?? event.source})</span>
             </li>
           ))}
         </ol>

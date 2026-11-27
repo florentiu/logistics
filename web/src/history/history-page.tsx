@@ -5,9 +5,7 @@ import { useGetApiHistorySuspense, type HistoryEntryResponse } from '../api/gene
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { DateField } from '../ui/date-field.tsx'
 import { count, rangeOf, timeOf } from '../ui/format.ts'
-import list from '../ui/list.module.css'
 import { Pager } from '../ui/pager.tsx'
-import styles from './history-page.module.css'
 
 const route = getRouteApi('/_app/history')
 
@@ -17,19 +15,37 @@ const column = createColumnHelper<ListFeatures, HistoryEntryResponse>()
 const columns = column.columns([
   column.accessor('actionTitle', {
     header: 'Acțiune',
-    meta: { className: styles.action },
+    meta: { className: 'history-action', cellClassName: '' },
     cell: ({ row }) => (
       <>
-        <span className={list.strong}>{row.original.actionTitle}</span>
-        <time className={list.meta} dateTime={row.original.at}>
+        <span className="fw-semibold">{row.original.actionTitle}</span>
+        <time className="history-meta mono" dateTime={row.original.at}>
           {timeOf(row.original.at, true)}
         </time>
+        <span className="history-meta d-md-none">{row.original.actor}</span>
       </>
     ),
   }),
-  column.accessor('subject', { header: 'Referință', meta: { className: styles.reference }, cell: (info) => <span className={list.code}>{info.getValue()}</span> }),
-  column.accessor('actor', { header: 'Utilizator', meta: { className: styles.actor } }),
-  column.accessor('description', { header: 'Detalii', meta: { className: styles.description } }),
+  column.accessor('subject', {
+    header: 'Referință',
+    meta: { className: 'history-reference d-none d-md-table-cell', cellClassName: 'd-none d-md-table-cell' },
+    cell: (info) => <span className="mono fw-medium">{info.getValue()}</span>,
+  }),
+  column.accessor('actor', { header: 'Utilizator', meta: { className: 'history-actor d-none d-md-table-cell', cellClassName: 'd-none d-md-table-cell' } }),
+  column.accessor('description', {
+    header: () => (
+      <>
+        <span className="d-none d-md-inline">Detalii</span>
+        <span className="d-md-none">Referință și detalii</span>
+      </>
+    ),
+    cell: ({ row }) => (
+      <>
+        <span className="history-subject mono fw-medium d-md-none">{row.original.subject}</span>
+        <span className="history-description">{row.original.description}</span>
+      </>
+    ),
+  }),
 ])
 
 /** Istoric: cine a făcut ce și când, în ziua aleasă, cu căutarea după referință și tipul acțiunii. */
@@ -47,21 +63,28 @@ export function HistoryPage() {
   }
 
   return (
-    <div>
+    <div className="history-page list-page">
       <title>Istoric · Logistics</title>
-      <section className={list.panel} aria-label="Jurnalul operațiunilor">
-        <form key={JSON.stringify(search)} className={list.filters} onSubmit={filter} aria-label="Filtre pentru istoric">
-          <div className={`${list.filter} ${list.search}`}>
+      <section className="list-panel app-card" aria-label="Jurnalul operațiunilor">
+        <form key={JSON.stringify(search)} className="list-filters history-filters" onSubmit={filter} aria-label="Filtre pentru istoric">
+          <div className="list-filter list-search">
             <label htmlFor="history-query">Referință</label>
-            <input type="search" id="history-query" name="q" defaultValue={search.q ?? ''} placeholder="Comandă, aviz, colet sau locație" />
+            <input
+              className="form-control form-control-sm"
+              type="search"
+              id="history-query"
+              name="q"
+              defaultValue={search.q ?? ''}
+              placeholder="Comandă, aviz, colet sau locație"
+            />
           </div>
-          <div className={list.filter}>
-            <label htmlFor="history-date">Ziua</label>
+          <div className="list-filter">
+            <label id="history-date-label" htmlFor="history-date">Ziua</label>
             <DateField id="history-date" name="date" value={history.date} />
           </div>
-          <div className={list.filter}>
+          <div className="list-filter">
             <label htmlFor="history-action">Tip de acțiune</label>
-            <select id="history-action" name="action" defaultValue={search.action ?? ''}>
+            <select className="form-select form-select-sm" id="history-action" name="action" defaultValue={search.action ?? ''}>
               <option value="">Toate acțiunile</option>
               {history.actions.map((action) => (
                 <option key={action.value} value={action.value}>
@@ -70,12 +93,12 @@ export function HistoryPage() {
               ))}
             </select>
           </div>
-          <div className={list.filterActions}>
-            <button type="submit" className={list.primary}>
+          <div className="list-filter-actions">
+            <button type="submit" className="btn btn-sm btn-primary">
               Caută
             </button>
             {filtered && (
-              <Link to="/history" search={{ date: history.date }} className={list.secondary}>
+              <Link to="/history" search={{ date: history.date }} className="btn btn-sm btn-outline-secondary">
                 Resetează filtrele
               </Link>
             )}
@@ -83,14 +106,15 @@ export function HistoryPage() {
         </form>
 
         <DataTable
+          tableClassName="table table-striped table-hover app-table history-table"
           columns={columns}
           data={history.entries}
           label="Tabel istoric"
           empty={filtered ? 'Nicio acțiune pentru filtrele alese.' : 'Nicio acțiune în ziua aleasă.'}
         />
 
-        <footer className={list.footer}>
-          <span className={list.summary}>
+        <footer className="list-footer">
+          <span className="small text-body-secondary">
             {rangeOf(history.page, history.perPage, history.total)}
             {count(history.total, 'acțiune', 'acțiuni')}
           </span>

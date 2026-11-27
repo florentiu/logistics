@@ -2,12 +2,10 @@ import { Link, getRouteApi } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
 import type { FormEvent } from 'react'
 import { useGetApiStockSuspense, type StockProductEntry } from '../api/generated.ts'
+import { TitleActions } from '../shell/title-actions.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { formatNumber, rangeOf } from '../ui/format.ts'
-import list from '../ui/list.module.css'
 import { Pager } from '../ui/pager.tsx'
-import { StatusChip } from '../ui/statuses.tsx'
-import styles from './stock-page.module.css'
 
 const route = getRouteApi('/_app/warehouse/')
 
@@ -17,10 +15,10 @@ const codeOf = (product: StockProductEntry) => product.code
 /** Rafturile unui produs, ca etichete mici: codul și cât e pe el. */
 function Racks({ product }: { product: StockProductEntry }) {
   return (
-    <span className={styles.places}>
+    <span className="stock-places">
       {product.racks.map((rack) => (
-        <span key={rack.code} className={styles.place}>
-          <span className={list.code}>{rack.code}</span> {formatNumber(rack.quantity)}
+        <span key={rack.code} className="stock-place">
+          <span className="mono">{rack.code}</span> {formatNumber(rack.quantity)}
         </span>
       ))}
     </span>
@@ -30,68 +28,80 @@ function Racks({ product }: { product: StockProductEntry }) {
 /** Ce așteaptă în recepție (spre Depozitare) și ce e cules (spre Culegere); „—” când nu e nimic. */
 function Receiving({ product }: { product: StockProductEntry }) {
   return product.receiving > 0 ? (
-    <Link to="/warehouse/putaway" search={{ q: product.code }} title="De depozitat">
-      <StatusChip title={formatNumber(product.receiving)} tone="warning" />
+    <Link to="/warehouse/putaway" search={{ q: product.code }} className="status-chip is-warning" title="De depozitat">
+      <span className="statusbar-dot" aria-hidden="true" />
+      <span className="d-sm-none">În recepție</span> {formatNumber(product.receiving)}
     </Link>
   ) : (
-    <span className={styles.none}>—</span>
+    <span className="cell-muted">—</span>
   )
 }
 
 function Dispatch({ product }: { product: StockProductEntry }) {
   return product.dispatch > 0 ? (
     <Link to="/warehouse/picking" title="Culeasă, așteaptă încărcarea">
-      {formatNumber(product.dispatch)}
+      <span className="d-sm-none">La expediere</span> {formatNumber(product.dispatch)}
     </Link>
   ) : (
-    <span className={styles.none}>—</span>
+    <span className="cell-muted">—</span>
   )
 }
 
-/** Coloanele tabelului; pe ecran îngust, ce e în recepție, la expediere și pe rafturi trece sub produs. */
+/** Pe ecran îngust, aceleași celule se așază în grila din stilurile stocului. */
 const columns = column.columns([
-  column.accessor('code', { header: 'Cod', meta: { className: `${list.wide} ${styles.code}` }, cell: (info) => <span className={`${list.code} ${list.strong}`}>{info.getValue()}</span> }),
+  column.accessor('code', { header: 'Cod', meta: { className: 'd-none d-sm-table-cell', cellClassName: 'stock-code mono fw-medium' } }),
   column.accessor('name', {
     header: 'Produs',
+    meta: { cellClassName: 'stock-name' },
     cell: ({ row: { original: product } }) => (
       <>
-        <span className={styles.name}>{product.name}</span>
-        {product.expiry && <span className={`${list.meta} ${styles[product.expiry.tone]}`}>{product.expiry.text}</span>}
-        <span className={list.narrow}>
-          <span className={`${list.meta} ${list.code}`}>{product.code}</span>
-          {product.receiving > 0 && (
-            <span className={styles.line}>
-              În recepție <Receiving product={product} />
-            </span>
-          )}
-          {product.dispatch > 0 && (
-            <span className={styles.line}>
-              La expediere <Dispatch product={product} />
-            </span>
-          )}
-          {product.racks.length > 0 && (
-            <span className={styles.line}>
-              Pe rafturi <Racks product={product} />
-            </span>
-          )}
-        </span>
+        {product.name}
+        {product.expiry && (
+          <span className={`stock-expiry ${product.expiry.tone === 'muted' ? 'cell-muted' : `text-${product.expiry.tone}`}`}>{product.expiry.text}</span>
+        )}
       </>
     ),
   }),
-  column.accessor('unit', { header: 'UM', meta: { className: `${list.wide} ${styles.unit}` } }),
+  column.accessor('unit', { header: 'UM', meta: { className: 'd-none d-sm-table-cell' } }),
   column.accessor('total', {
     header: 'Total',
-    meta: { className: `${list.num} ${styles.total}` },
+    meta: { className: 'num', cellClassName: 'stock-total num fw-medium' },
     cell: ({ row: { original: product } }) => (
-      <span className={list.strong}>
+      <>
         {formatNumber(product.total)}
-        <span className={list.narrow}> {product.unit}</span>
-      </span>
+        <span className="d-sm-none text-body-secondary fw-normal"> {product.unit}</span>
+      </>
     ),
   }),
-  column.accessor('receiving', { header: 'În recepție', meta: { className: `${list.wide} ${list.num} ${styles.balance}` }, cell: ({ row }) => <Receiving product={row.original} /> }),
-  column.accessor('dispatch', { header: 'La expediere', meta: { className: `${list.wide} ${list.num} ${styles.balance}` }, cell: ({ row }) => <Dispatch product={row.original} /> }),
-  column.accessor('racks', { header: 'Pe rafturi', meta: { className: list.wide }, cell: ({ row }) => <Racks product={row.original} /> }),
+  column.accessor('receiving', {
+    header: 'În recepție',
+    meta: {
+      className: 'num d-none d-sm-table-cell',
+      cellClassName: (product) => (product.receiving > 0 ? 'stock-balance num' : 'stock-balance num d-none d-sm-table-cell'),
+    },
+    cell: ({ row }) => <Receiving product={row.original} />,
+  }),
+  column.accessor('dispatch', {
+    header: 'La expediere',
+    meta: {
+      className: 'num d-none d-sm-table-cell',
+      cellClassName: (product) => (product.dispatch > 0 ? 'stock-balance num' : 'stock-balance num d-none d-sm-table-cell'),
+    },
+    cell: ({ row }) => <Dispatch product={row.original} />,
+  }),
+  column.accessor('racks', {
+    header: 'Pe rafturi',
+    meta: {
+      className: 'd-none d-sm-table-cell',
+      cellClassName: (product) => (product.racks.length ? 'stock-racks' : 'stock-racks d-none d-sm-table-cell'),
+    },
+    cell: ({ row }) => (
+      <>
+        <span className="stock-racks-label d-sm-none">Pe rafturi</span>
+        <Racks product={row.original} />
+      </>
+    ),
+  }),
 ])
 
 /** Stoc: produsele din depozit, cu totalul, ce așteaptă în recepție, ce e cules și pe ce rafturi sunt. */
@@ -107,43 +117,58 @@ export function StockPage() {
   }
 
   return (
-    <div>
+    <div className="stock-page list-page">
       <title>Stoc · Logistics</title>
-      <section className={list.panel} aria-label="Lista produselor din stoc">
-        <form key={JSON.stringify(search)} className={list.filters} onSubmit={filter} aria-label="Filtre pentru stoc">
-          <div className={`${list.filter} ${list.search}`}>
+      <TitleActions>
+        <Link
+          to="/warehouse/products"
+          className="btn btn-sm btn-outline-secondary"
+          title="Laturile, greutatea și bucățile pe palet ale produselor: din ele se socotește cât încape pe o locație"
+        >
+          Produse
+        </Link>
+      </TitleActions>
+      <section className="list-panel app-card" aria-label="Lista produselor din stoc">
+        <form key={JSON.stringify(search)} className="list-filters list-filters-inline" onSubmit={filter} aria-label="Filtre pentru stoc">
+          <div className="list-filter list-search">
             <label htmlFor="stock-query">Căutare</label>
-            <input type="search" id="stock-query" name="q" defaultValue={search.q ?? ''} placeholder="Cod, produs sau locație" />
+            <input
+              className="form-control form-control-sm"
+              type="search"
+              id="stock-query"
+              name="q"
+              defaultValue={search.q ?? ''}
+              placeholder="Cod, produs sau locație"
+            />
           </div>
-          <div className={list.filterActions}>
-            <button type="submit" className={list.primary}>
+          <div className="list-filter-actions">
+            <button type="submit" className="btn btn-sm btn-primary">
               Caută
             </button>
             {search.q && (
-              <Link to="/warehouse" className={list.secondary}>
+              <Link to="/warehouse" className="btn btn-sm btn-outline-secondary">
                 Resetează filtrele
               </Link>
             )}
           </div>
-          <Link
-            to="/warehouse/products"
-            className={`${list.secondary} ${styles.products}`}
-            title="Laturile, greutatea și bucățile pe palet ale produselor: din ele se socotește cât încape pe o locație"
-          >
-            Produse
-          </Link>
         </form>
 
         <DataTable
+          tableClassName="table table-striped table-hover align-middle app-table stock-table"
           columns={columns}
           data={stock.products}
           rowId={codeOf}
           label="Tabel stoc"
-          empty={stock.total === 0 ? 'Stocul e gol. Marfa intră aici la recepția sosirilor, apoi se depozitează pe rafturi.' : 'Niciun produs pentru căutarea aleasă.'}
+          emptyClassName="stock-empty text-center cell-muted py-4"
+          empty={
+            stock.total === 0
+              ? 'Stocul e gol. Marfa intră aici la recepția sosirilor, apoi se depozitează pe rafturi.'
+              : 'Niciun produs pentru căutarea aleasă.'
+          }
         />
 
-        <footer className={list.footer}>
-          <span className={list.summary}>
+        <footer className="list-footer">
+          <span className="small text-body-secondary">
             {rangeOf(stock.page, stock.perPage, stock.found)}
             {formatNumber(stock.found)} din {formatNumber(stock.total)} produse
           </span>

@@ -1,0 +1,257 @@
+@use "config" as *;
+
+.settings-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+}
+
+.settings-layout {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 12.5rem minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0.75rem;
+  min-height: 0;
+}
+
+.settings-nav {
+  align-self: start;
+  max-height: 100%;
+  overflow: auto;
+  padding: 0.25rem 0;
+
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 36px;
+    padding: 0.375rem 0.75rem;
+    border: 0;
+    border-inline-start: 3px solid transparent;
+    background: transparent;
+    color: $ink;
+    font-size: 0.8125rem;
+    text-align: start;
+
+    &:hover {
+      background: $surface-2;
+    }
+
+    &[aria-current="true"] {
+      border-inline-start-color: $accent;
+      background: $accent-soft;
+      font-weight: 600;
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+}
+
+.settings-nav-count {
+  color: $danger;
+  font-size: 0.6875rem;
+  white-space: nowrap;
+}
+
+.settings-picker {
+  display: none;
+}
+
+.settings-editor {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+
+  fieldset {
+    min-width: 0;
+  }
+}
+
+.settings-grid {
+  min-width: 0;
+
+  .app-card-head {
+    flex-wrap: wrap;
+  }
+
+  [data-error]:not(:empty) {
+    display: block;
+    margin-top: 0.25rem;
+  }
+}
+
+.settings-loading {
+  margin: 0;
+  color: $ink-2;
+  font-size: 0.8125rem;
+}
+
+.settings-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem 1rem;
+
+  .form-label {
+    margin-bottom: 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  .form-text {
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+  }
+
+  :is(.form-control, .form-select) {
+    min-width: 0;
+  }
+}
+
+.settings-page[data-can-edit="false"] :is(.form-control, .form-select):disabled {
+  opacity: 1;
+  color: $ink;
+  background-color: $surface-2;
+}
+
+.settings-carrier {
+  padding: 0.75rem;
+  border: $border-width solid $line;
+  border-radius: $radius;
+
+  + .settings-carrier {
+    margin-top: 0.75rem;
+  }
+}
+
+.settings-carrier-fields {
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+
+.settings-color {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  .method-dot {
+    flex-shrink: 0;
+  }
+}
+
+.settings-carrier-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.625rem;
+}
+
+.settings-integration {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  background: $surface-2;
+  border: $border-width solid $line;
+  border-radius: $radius;
+
+  h3 {
+    margin: 0 0 0.625rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+}
+
+.settings-carriers code {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.settings-fleet {
+  table-layout: fixed;
+
+  th,
+  td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+
+    &:nth-child(2) {
+      width: 22%;
+    }
+  }
+}
+
+.settings-actions,
+.settings-errors {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  font-size: 0.8125rem;
+
+  > span:first-child {
+    flex: 1 1 9rem;
+  }
+}
+
+.settings-actions {
+  color: $ink-2;
+}
+
+@include media-breakpoint-down(xl) {
+  .settings-carrier-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@include media-breakpoint-down(md) {
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .settings-nav {
+    display: none;
+  }
+
+  .settings-picker {
+    display: grid;
+  }
+
+  .settings-fields:not(.settings-carrier-fields) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-carrier-integration {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (pointer: coarse) {
+  .settings-page :is(.btn, .form-control, .form-select) {
+    min-height: 44px;
+  }
+}
+
+@media (max-height: 550px) {
+  .settings-page,
+  .settings-layout {
+    flex: none;
+  }
+
+  .settings-layout {
+    grid-template-rows: auto;
+  }
+
+  .settings-actions {
+    position: sticky;
+    bottom: 0;
+  }
+}

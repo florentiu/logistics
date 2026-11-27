@@ -33,8 +33,25 @@ public sealed class DashboardTest(TestDatabase database) : IAsyncLifetime
         var saved = await admin.JsonAsync(HttpMethod.Put, "/api/dashboard", layout);
         Assert.Equal(HttpStatusCode.OK, saved.Status);
         Assert.True(JsonNode.DeepEquals(layout, saved.Body));
+        using var dispatcher = await LoginAsync("dispecer@example.com");
+        var read = await dispatcher.JsonAsync(HttpMethod.Get, "/api/dashboard");
+        Assert.Equal(HttpStatusCode.OK, read.Status);
+        Assert.True(JsonNode.DeepEquals(layout, read.Body!["layout"]));
+        Assert.False(read.Body["canArrange"]!.GetValue<bool>());
         Assert.Equal("""{"widgets":[{"id":"zones","x":0,"y":0,"w":12,"h":8},{"id":"attention","x":0,"y":8,"w":4,"h":5},{"id":"methods","x":4,"y":8,"w":8,"h":5}]}""",
             await database.QueryAsync(db => db.Settings.Where(setting => setting.Name == DbDashboardLayoutStore.Row).Select(setting => setting.Value).SingleAsync()));
+    }
+
+    [Fact]
+    public async Task TheDashboardStartsWithTheDefaultLayout()
+    {
+        using var admin = await LoginAsync("admin@example.com");
+        var read = await admin.JsonAsync(HttpMethod.Get, "/api/dashboard");
+
+        Assert.Equal(HttpStatusCode.OK, read.Status);
+        Assert.True(read.Body!["canArrange"]!.GetValue<bool>());
+        Assert.True(JsonNode.DeepEquals(read.Body["default"], read.Body["layout"]));
+        Assert.Equal(4, read.Body["kinds"]!.AsArray().Count);
     }
 
     [Fact]

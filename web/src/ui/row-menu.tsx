@@ -1,34 +1,40 @@
-import { IconDots } from '@tabler/icons-react'
-import list from './list.module.css'
-import styles from './row-menu.module.css'
+import { Icon } from './icon.tsx'
 
 /** Un grup din meniu: un titlu (opțional) și alegerile lui. */
 export type RowMenuGroup = { title?: string; items: { label: string; onSelect: () => void }[] }
 
 /**
- * Meniul „…” al unui rând: un popover lângă butonul lui (CSS anchor positioning), cu grupurile de
- * alegeri, despărțite de o linie. O alegere închide meniul.
+ * Meniul „…” al unui rând, cu poziționare fixă ca să iasă din zona derulabilă a tabelului.
  */
 export function RowMenu({ id, label, groups }: { id: string; label: string; groups: RowMenuGroup[] }) {
   const menu = `row-menu-${id}`
-  const anchor = `--row-menu-${id}`
   return (
-    <>
-      <button type="button" popoverTarget={menu} className={`${list.secondary} ${styles.button}`} style={{ anchorName: anchor }} aria-label={label} title="Mai mult">
-        <IconDots size={16} aria-hidden="true" />
+    <div className="dropdown">
+      <button
+        type="button"
+        data-bs-toggle="dropdown"
+        data-bs-popper-config='{"strategy":"fixed"}'
+        aria-expanded="false"
+        aria-controls={menu}
+        className="btn btn-sm btn-outline-secondary icon-btn"
+        aria-label={label}
+        title="Mai mult"
+      >
+        <Icon name="dots" />
       </button>
-      <div id={menu} popover="auto" className={styles.menu} style={{ positionAnchor: anchor }}>
+      <div id={menu} className="dropdown-menu dropdown-menu-end">
         {groups.map((group, index) => (
-          <div key={index} className={index > 0 ? styles.group : undefined}>
-            {group.title && <div className={styles.title}>{group.title}</div>}
+          <div key={index}>
+            {index > 0 && <div className="dropdown-divider" />}
+            {group.title && <h2 className="dropdown-header">{group.title}</h2>}
             {group.items.map((item) => (
-              <button key={item.label} type="button" className={styles.item} popoverTarget={menu} popoverTargetAction="hide" onClick={item.onSelect}>
+              <button key={item.label} type="button" className="dropdown-item" onClick={item.onSelect}>
                 {item.label}
               </button>
             ))}
           </div>
         ))}
       </div>
-    </>
+    </div>
   )
 }

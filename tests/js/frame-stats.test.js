@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createFrameStats } from "../../src/Logistics.Web/Assets/three/frame-stats.js";
+import { createFrameStats } from "../../legacy-ui/Assets/three/frame-stats.js";
 
 /** Cadre la `step` ms unul de altul, după `from`, fiecare cu `cpu` ms de procesor și desenul dat. */
 function frames(stats, { from, step, count, cpu, drawn }) {

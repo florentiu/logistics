@@ -1,0 +1,54 @@
+<div class="labels-page" data-module="labels" data-view="list">
+  <div class="labels-views btn-group btn-group-sm" role="group" aria-label="Flux foi colete">
+    <button type="button" class="btn btn-outline-secondary active" data-label-view="list" aria-pressed="true" aria-controls="labels-parcels">Listă</button>
+    <button type="button" class="btn btn-outline-secondary" data-label-view="edit" aria-pressed="false" aria-controls="labels-editor" disabled>Editează</button>
+    <button type="button" class="btn btn-outline-secondary" data-label-view="preview" aria-pressed="false" aria-controls="labels-sheet" disabled>Previzualizare</button>
+  </div>
+
+  <aside class="app-card labels-panel" id="labels-parcels" aria-label="Coletele din plan">
+    <div class="labels-tools list-filters">
+      <div class="list-filter">
+        <label for="labels-search">Caută</label>
+        <input type="search" class="form-control form-control-sm" id="labels-search" placeholder="Comandă, client, localitate sau colet" data-ref="search">
+      </div>
+      <div class="list-filter">
+        <label for="labels-date">Data livrării</label>
+        <date-field steps>
+          <input type="date" class="form-control form-control-sm" id="labels-date" data-ref="date">
+        </date-field>
+      </div>
+    </div>
+    <div class="labels-list" role="region" aria-label="Lista coletelor" tabindex="0" data-ref="list">
+      <p class="labels-empty" role="status">Se încarcă lista…</p>
+    </div>
+    <div class="list-footer small text-body-secondary" data-ref="list-summary"></div>
+  </aside>
+
+  <section class="app-card labels-preview" aria-label="Foaia coletului">
+    <header class="labels-preview-head" data-ref="selection" hidden>
+      <div data-ref="head"></div>
+      <div class="btn-group btn-group-sm labels-neighbors" role="group" aria-label="Navigare între colete">
+        <button type="button" class="btn btn-outline-secondary" data-action="prev" aria-label="Coletul anterior" disabled><app-icon name="chevron-right" /></button>
+        <button type="button" class="btn btn-outline-secondary" data-action="next" aria-label="Coletul următor" disabled><app-icon name="chevron-right" /></button>
+      </div>
+    </header>
+    <p class="labels-empty" data-ref="placeholder">Alege un colet din listă.</p>
+    <div class="labels-body" data-ref="body" hidden>
+      <form class="labels-form" id="labels-editor" data-ref="form" aria-label="Editează foaia coletului" novalidate></form>
+      <div class="labels-sheet" id="labels-sheet">
+        <div class="labels-stage" data-ref="stage">
+          <p class="labels-empty" role="status" data-ref="preview-status">Se încarcă previzualizarea…</p>
+          <div class="labels-frame-wrap" data-ref="wrap" hidden>
+            <iframe title="Previzualizarea foii coletului" data-ref="frame"></iframe>
+          </div>
+        </div>
+        <footer class="labels-actions">
+          <a class="btn btn-sm btn-outline-secondary" data-ref="order-all" target="_blank" rel="noopener">Toate foile comenzii</a>
+          <a class="btn btn-sm btn-outline-secondary" data-ref="open" target="_blank" rel="noopener">Deschide foaia</a>
+          <button type="button" class="btn btn-sm btn-primary" data-action="print" disabled>Printează A6</button>
+          <small class="labels-print-note" data-ref="print-note" hidden>„Printează A6” folosește previzualizarea. Linkurile deschid foile salvate.</small>
+        </footer>
+      </div>
+    </div>
+  </section>
+</div>

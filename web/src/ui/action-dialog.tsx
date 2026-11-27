@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
-import list from './list.module.css'
-import styles from './action-dialog.module.css'
+import { Modal } from 'bootstrap'
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Icon } from './icon.tsx'
+import { ModalFrame } from './modal.tsx'
 
 type Props = {
   title: string
@@ -20,14 +21,10 @@ type Props = {
  * pleacă pasul și eroarea serverului, dacă pasul e refuzat. Deschisă cât e pe ecran.
  */
 export function ActionDialog({ title, submit, onSubmit, ready = true, onClose, children }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null)
+  const dialog = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-
-  useEffect(() => {
-    if (dialog.current && !dialog.current.open) dialog.current.showModal()
-  }, [])
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -36,41 +33,43 @@ export function ActionDialog({ title, submit, onSubmit, ready = true, onClose, c
     setError('')
     try {
       await onSubmit(new FormData(event.currentTarget))
-      dialog.current?.close()
+      if (dialog.current) Modal.getInstance(dialog.current)?.hide()
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure))
       setBusy(false)
     }
   }
 
-  // un clic pe fundalul din jurul ferestrei o închide
-  function onDialogClick(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === event.currentTarget) event.currentTarget.close()
-  }
-
   return (
-    <dialog ref={dialog} className={styles.dialog} aria-labelledby={titleId} onClose={onClose} onClick={onDialogClick}>
-      <form onSubmit={send}>
-        <h2 id={titleId} className={styles.title}>
-          {title}
-        </h2>
-        <div className={styles.body}>{children}</div>
-        {error && (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
-        )}
-        <div className={styles.actions}>
-          <button type="button" className={list.secondary} onClick={() => dialog.current?.close()}>
+    <ModalFrame element={dialog} onClose={onClose} labelledBy={titleId}>
+      <form onSubmit={send} className="modal-content">
+        <div className="modal-header">
+          <h2 id={titleId} className="modal-title fs-6">
+            {title}
+          </h2>
+          <button type="button" className="btn-close" data-bs-dismiss="modal" aria-label="Închide">
+            <Icon name="x" />
+          </button>
+        </div>
+        <div className="modal-body">
+          <div>{children}</div>
+          {error && (
+            <p className="alert alert-danger modal-error mt-3 mb-0" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+        <div className="modal-footer">
+          <button type="button" className="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">
             {submit ? 'Renunță' : 'Închide'}
           </button>
           {submit && (
-            <button type="submit" className={list.primary} disabled={busy || !ready}>
+            <button type="submit" className="btn btn-sm btn-primary" disabled={busy || !ready}>
               {busy ? 'Se trimite…' : submit}
             </button>
           )}
         </div>
       </form>
-    </dialog>
+    </ModalFrame>
   )
 }

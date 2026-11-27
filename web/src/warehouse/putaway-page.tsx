@@ -5,10 +5,8 @@ import { useGetApiStockPutawaySuspense, usePostApiStockPutaway, type PutawayEntr
 import { ActionDialog } from '../ui/action-dialog.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { dayOf, dayTimeOf, formatNumber, rangeOf } from '../ui/format.ts'
-import list from '../ui/list.module.css'
 import { Pager } from '../ui/pager.tsx'
 import { toast } from '../ui/toast.ts'
-import styles from './putaway-page.module.css'
 
 const route = getRouteApi('/_app/warehouse/putaway')
 
@@ -36,31 +34,41 @@ function PutawayDialog({ item, racks, onClose }: { item: PutawayEntry; racks: st
 
   return (
     <ActionDialog title={`Depozitezi ${item.productName}`} submit="Depozitează" onClose={onClose} onSubmit={submit}>
-      <p className={styles.available}>
-        <span className={list.code}>{item.productCode}</span>
+      <p className="putaway-available">
+        <span className="mono">{item.productCode}</span>
         <span>
           Disponibil în recepție <strong>{quantityOf(item)}</strong>
         </span>
       </p>
-      <div className={styles.fields}>
+      <div className="putaway-fields">
         <label>
           Raftul
           <input
             type="text"
             name="location"
-            className={list.code}
+            className="form-control mono"
             list="putaway-racks"
             defaultValue={item.suggested ?? ''}
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
             required
-            autoFocus
+            data-autofocus=""
           />
         </label>
         <label>
           Cantitatea ({item.unit})
-          <input type="number" name="quantity" inputMode="decimal" defaultValue={amount} min={0} max={item.quantity} step="any" required />
+          <input
+            className="form-control"
+            type="number"
+            name="quantity"
+            inputMode="decimal"
+            defaultValue={amount}
+            min={0}
+            max={item.quantity}
+            step="any"
+            required
+          />
         </label>
       </div>
       <datalist id="putaway-racks">
@@ -82,37 +90,46 @@ function columnsFor(open: (item: PutawayEntry) => void) {
       header: 'Produs',
       cell: ({ row: { original: item } }) => (
         <>
-          <strong className={styles.name}>{item.productName}</strong>
-          <span className={`${list.meta} ${list.code}`}>{item.productCode}</span>
-          {item.expires && <span className={list.meta}>expiră {dayOf(item.expires)}</span>}
-          <span className={list.narrow}>
-            <span className={list.meta}>
+          <strong className="quantity-product">{item.productName}</strong>
+          <span className="quantity-meta mono">{item.productCode}</span>
+          {item.expires && <span className="quantity-meta">expiră {dayOf(item.expires)}</span>}
+          <span className="d-sm-none">
+            <span className="quantity-meta">
               Disponibil <strong>{quantityOf(item)}</strong>
             </span>
-            <span className={list.meta}>{item.suggested ? `Raft sugerat ${item.suggested}${fitsOf(item)}` : 'Niciun raft liber'}</span>
-            <span className={list.meta}>În recepție de la {dayTimeOf(item.since)}</span>
+            <span className="quantity-meta">{item.suggested ? `Raft sugerat ${item.suggested}${fitsOf(item)}` : 'Niciun raft liber'}</span>
+            <span className="quantity-meta">În recepție de la {dayTimeOf(item.since)}</span>
           </span>
         </>
       ),
     }),
-    column.accessor('quantity', { header: 'Cantitate', meta: { className: `${list.wide} ${list.num} ${styles.quantity}` }, cell: ({ row }) => quantityOf(row.original) }),
+    column.accessor('quantity', { header: 'Cantitate', meta: { className: 'd-none d-sm-table-cell num' }, cell: ({ row }) => quantityOf(row.original) }),
     column.accessor('suggested', {
       header: 'Raft sugerat',
-      meta: { className: `${list.wide} ${styles.suggested}` },
+      meta: { className: 'd-none d-sm-table-cell mono' },
       cell: ({ row: { original: item } }) => (
         <>
-          <span className={list.code}>{item.suggested ?? '— niciun raft liber'}</span>
-          {item.room !== null && <span className={styles.fits}>{fitsOf(item)}</span>}
+          <span className="mono">{item.suggested ?? '— niciun raft liber'}</span>
+          {item.room !== null && <span className="cell-muted small">{fitsOf(item)}</span>}
         </>
       ),
     }),
-    column.accessor('since', { header: 'În recepție de la', meta: { className: `${list.wide} ${styles.since}` }, cell: (info) => <span className={list.code}>{dayTimeOf(info.getValue())}</span> }),
+    column.accessor('since', {
+      header: 'În recepție de la',
+      meta: { className: 'd-none d-sm-table-cell' },
+      cell: (info) => <span className="mono">{dayTimeOf(info.getValue())}</span>,
+    }),
     column.display({
       id: 'actions',
       header: () => <span className="visually-hidden">Acțiuni</span>,
-      meta: { className: styles.actions },
+      meta: { className: 'list-row-actions' },
       cell: ({ row: { original: item } }) => (
-        <button type="button" className={list.secondary} onClick={() => open(item)} aria-label={`Depozitează ${item.productName} (${item.productCode})`}>
+        <button
+          type="button"
+          className="btn btn-sm btn-outline-secondary"
+          onClick={() => open(item)}
+          aria-label={`Depozitează ${item.productName} (${item.productCode})`}
+        >
           Depozitează
         </button>
       ),
@@ -140,20 +157,27 @@ export function PutawayPage() {
   }
 
   return (
-    <div>
+    <div className="putaway-page list-page">
       <title>Depozitare · Logistics</title>
-      <section className={list.panel} aria-label="Produse de depozitat">
-        <form key={JSON.stringify(search)} className={list.filters} onSubmit={filter} aria-label="Filtre pentru depozitare">
-          <div className={`${list.filter} ${list.search}`}>
+      <section className="list-panel app-card" aria-label="Produse de depozitat">
+        <form key={JSON.stringify(search)} className="list-filters list-filters-inline" onSubmit={filter} aria-label="Filtre pentru depozitare">
+          <div className="list-filter list-search">
             <label htmlFor="putaway-query">Căutare</label>
-            <input type="search" id="putaway-query" name="q" defaultValue={search.q ?? ''} placeholder="Cod sau denumire produs" />
+            <input
+              className="form-control form-control-sm"
+              type="search"
+              id="putaway-query"
+              name="q"
+              defaultValue={search.q ?? ''}
+              placeholder="Cod sau denumire produs"
+            />
           </div>
-          <div className={list.filterActions}>
-            <button type="submit" className={list.primary}>
+          <div className="list-filter-actions">
+            <button type="submit" className="btn btn-sm btn-primary">
               Caută
             </button>
             {search.q && (
-              <Link to="/warehouse/putaway" className={list.secondary}>
+              <Link to="/warehouse/putaway" className="btn btn-sm btn-outline-secondary">
                 Resetează filtrele
               </Link>
             )}
@@ -161,15 +185,20 @@ export function PutawayPage() {
         </form>
 
         <DataTable
+          tableClassName="table table-striped table-hover align-middle app-table putaway-table"
           columns={columns}
           data={putaway.items}
           label="Tabel depozitare"
-          empty={putaway.total === 0 ? 'Nimic de depozitat. Marfa recepționată apare aici până o pui pe un raft.' : 'Niciun produs de depozitat pentru căutarea aleasă.'}
+          empty={
+            putaway.total === 0
+              ? 'Nimic de depozitat. Marfa recepționată apare aici până o pui pe un raft.'
+              : 'Niciun produs de depozitat pentru căutarea aleasă.'
+          }
         />
 
         {putaway.total > 0 && (
-          <footer className={list.footer}>
-            <span className={list.summary}>
+          <footer className="list-footer">
+            <span className="small text-body-secondary">
               {rangeOf(putaway.page, putaway.perPage, putaway.found)}
               {summary}
             </span>

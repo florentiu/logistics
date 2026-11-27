@@ -5,17 +5,15 @@ import { useGetApiOrdersDaySuspense, type OrderEntry, type OrderTransportEntry }
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { DateField } from '../ui/date-field.tsx'
 import { formatDecimal, formatNumber, rangeOf, timeOf } from '../ui/format.ts'
-import list from '../ui/list.module.css'
 import { MethodBadge } from '../ui/method-badge.tsx'
 import { Pager } from '../ui/pager.tsx'
-import styles from './orders-page.module.css'
 
 const route = getRouteApi('/_app/orders')
 
 /** Cum pleacă o comandă: metoda (în culoarea ei), mâine sau „—” când nu se știe. */
 function Transport({ transport }: { transport: OrderTransportEntry }) {
-  if (transport.tomorrow) return <span className={styles.tomorrow}>Mâine</span>
-  if (!transport.key || !transport.color) return <span className={styles.reason}>—</span>
+  if (transport.tomorrow) return <span className="badge text-bg-light border">Mâine</span>
+  if (!transport.key || !transport.color) return <span className="cell-muted">—</span>
   return <MethodBadge color={transport.color}>{transport.label}</MethodBadge>
 }
 
@@ -25,29 +23,48 @@ const numberOf = (order: OrderEntry) => order.number
 /** Coloanele tabelului: ce arată fiecare și clasa ei (lățimea, alinierea numerelor). */
 const columns = column.columns([
   column.accessor('number', {
-    header: 'Nr.',
-    meta: { className: styles.number },
-    cell: (info) => <span className={`${list.code} ${list.strong}`}>{info.getValue()}</span>,
+    header: () => (
+      <>
+        <span className="d-none d-sm-inline">Nr.</span>
+        <span className="d-sm-none">Comandă</span>
+      </>
+    ),
+    cell: ({ row: { original: order } }) => (
+      <>
+        <span className="mono fw-medium">{order.number}</span>
+        <div className="list-identity-detail d-sm-none">
+          <div>{order.client}</div>
+          <div className="cell-muted">
+            {order.city}, {order.county}
+          </div>
+          {(order.transport.tomorrow || order.transport.key) && (
+            <div className="small cell-muted">{order.transport.tomorrow ? 'Mâine' : order.transport.label}</div>
+          )}
+        </div>
+      </>
+    ),
   }),
-  column.accessor('receivedAt', { header: 'Ora', meta: { className: styles.time }, cell: (info) => timeOf(info.getValue()) }),
-  column.accessor('client', { header: 'Client' }),
-  column.display({ id: 'place', header: 'Localitate', cell: ({ row }) => `${row.original.city}, ${row.original.county}` }),
-  column.accessor('zoneName', { header: 'Zonă', meta: { className: styles.zone } }),
-  column.accessor('parcels', { header: 'Colete', meta: { className: `${list.num} ${styles.parcels}` }, cell: (info) => formatNumber(info.getValue()) }),
+  column.accessor('receivedAt', { header: 'Ora', cell: (info) => timeOf(info.getValue()) }),
+  column.accessor('client', { header: 'Client', meta: { className: 'd-none d-sm-table-cell' } }),
+  column.display({
+    id: 'place',
+    header: 'Localitate',
+    meta: { className: 'd-none d-sm-table-cell' },
+    cell: ({ row }) => `${row.original.city}, ${row.original.county}`,
+  }),
+  column.accessor('zoneName', { header: 'Zonă' }),
+  column.accessor('parcels', { header: 'Colete', meta: { className: 'num' }, cell: (info) => formatNumber(info.getValue()) }),
   column.accessor('volumeM3', {
     header: 'Volum',
-    meta: { className: `${list.num} ${styles.volume}` },
+    meta: { className: 'num' },
     cell: (info) => `${formatDecimal(info.getValue(), 1)} m³`,
   }),
-  column.accessor('transport', { header: 'Transport', meta: { className: styles.transport }, cell: (info) => <Transport transport={info.getValue()} /> }),
+  column.accessor('transport', { header: 'Transport', cell: (info) => <Transport transport={info.getValue()} /> }),
   column.display({
     id: 'reason',
     header: 'Motiv',
-    cell: ({ row }) => (
-      <span className={styles.reason} title={row.original.transport.reason}>
-        {row.original.transport.reason}
-      </span>
-    ),
+    meta: { cellClassName: 'cell-muted orders-reason' },
+    cell: ({ row }) => <span title={row.original.transport.reason}>{row.original.transport.reason}</span>,
   }),
 ])
 
@@ -61,9 +78,7 @@ export function OrdersPage() {
   const navigate = route.useNavigate()
   const filtered = Boolean(search.q || search.zone || search.method)
   const summary =
-    orders.found > 0
-      ? `${formatNumber(orders.found)} comenzi · ${formatNumber(orders.parcels)} colete · ${formatDecimal(orders.volumeM3, 1)} m³`
-      : '0 comenzi'
+    orders.found > 0 ? `${formatNumber(orders.found)} comenzi · ${formatNumber(orders.parcels)} colete · ${formatDecimal(orders.volumeM3, 1)} m³` : '0 comenzi'
 
   function filter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -75,21 +90,28 @@ export function OrdersPage() {
   }
 
   return (
-    <div>
+    <div className="list-page">
       <title>Comenzi · Logistics</title>
-      <section className={list.panel} aria-label="Lista comenzilor">
-        <form key={JSON.stringify(search)} className={list.filters} onSubmit={filter} aria-label="Filtre pentru comenzi">
-          <div className={`${list.filter} ${list.search}`}>
+      <section className="list-panel list-panel-compact app-card" aria-label="Lista comenzilor">
+        <form key={JSON.stringify(search)} className="list-filters" onSubmit={filter} aria-label="Filtre pentru comenzi">
+          <div className="list-filter list-search">
             <label htmlFor="orders-query">Căutare</label>
-            <input type="search" id="orders-query" name="q" defaultValue={search.q ?? ''} placeholder="Nr. comandă, client sau oraș" />
+            <input
+              className="form-control form-control-sm"
+              type="search"
+              id="orders-query"
+              name="q"
+              defaultValue={search.q ?? ''}
+              placeholder="Nr. comandă, client sau oraș"
+            />
           </div>
-          <div className={list.filter}>
-            <label htmlFor="orders-date">Ziua</label>
+          <div className="list-filter">
+            <label id="orders-date-label" htmlFor="orders-date">Ziua</label>
             <DateField id="orders-date" name="date" value={orders.date} />
           </div>
-          <div className={list.filter}>
+          <div className="list-filter">
             <label htmlFor="orders-zone">Zonă</label>
-            <select id="orders-zone" name="zone" defaultValue={search.zone ?? ''}>
+            <select className="form-select form-select-sm" id="orders-zone" name="zone" defaultValue={search.zone ?? ''}>
               <option value="">Toate zonele</option>
               {orders.zones.map((zone) => (
                 <option key={zone.value} value={zone.value}>
@@ -98,9 +120,9 @@ export function OrdersPage() {
               ))}
             </select>
           </div>
-          <div className={list.filter}>
+          <div className="list-filter">
             <label htmlFor="orders-method">Transport</label>
-            <select id="orders-method" name="method" defaultValue={search.method ?? ''}>
+            <select className="form-select form-select-sm" id="orders-method" name="method" defaultValue={search.method ?? ''}>
               <option value="">Toate transporturile</option>
               {orders.methods.map((method) => (
                 <option key={method.value} value={method.value}>
@@ -109,9 +131,9 @@ export function OrdersPage() {
               ))}
             </select>
           </div>
-          <div className={list.filter}>
+          <div className="list-filter">
             <label htmlFor="orders-per-page">Afișare</label>
-            <select id="orders-per-page" name="perPage" defaultValue={orders.perPage}>
+            <select className="form-select form-select-sm" id="orders-per-page" name="perPage" defaultValue={orders.perPage}>
               {orders.perPageChoices.map((choice) => (
                 <option key={choice} value={choice}>
                   {choice} pe pagină
@@ -119,22 +141,29 @@ export function OrdersPage() {
               ))}
             </select>
           </div>
-          <div className={list.filterActions}>
-            <button type="submit" className={list.primary}>
+          <div className="list-filter-actions">
+            <button type="submit" className="btn btn-sm btn-primary">
               Caută
             </button>
             {filtered && (
-              <Link to="/orders" search={{ date: orders.date, perPage: search.perPage }} className={list.secondary}>
+              <Link to="/orders" search={{ date: orders.date, perPage: search.perPage }} className="btn btn-sm btn-outline-secondary">
                 Resetează filtrele
               </Link>
             )}
           </div>
         </form>
 
-        <DataTable columns={columns} data={orders.orders} rowId={numberOf} label="Tabel comenzi" empty="Nicio comandă pentru filtrele alese." />
+        <DataTable
+          tableClassName="table table-striped table-hover align-middle app-table orders-table"
+          columns={columns}
+          data={orders.orders}
+          rowId={numberOf}
+          label="Tabel comenzi"
+          empty="Nicio comandă pentru filtrele alese."
+        />
 
-        <footer className={list.footer}>
-          <span className={list.summary}>
+        <footer className="list-footer">
+          <span className="small text-body-secondary">
             {rangeOf(orders.page, orders.perPage, orders.found)}
             {summary}
           </span>

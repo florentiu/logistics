@@ -1,0 +1,39 @@
+@model Logistics.Web.Planning.PlanDayPage
+@* Cursele zilei: azi, planul în lucru; altă zi (?date=), planul ei confirmat, doar de citit. *@
+@section TitleActions {
+    <div class="board-actions" id="trips-actions">
+      <form method="get" action="@Url.Content("~/trips")" class="plan-day" data-ref="day" aria-label="Ziua curselor">
+        <label for="trips-date" class="visually-hidden">Ziua curselor</label>
+        <date-field steps>
+          <input type="date" id="trips-date" name="date" value="@Model.Value" class="form-control form-control-sm">
+        </date-field>
+      </form>
+      @if (!Model.IsToday)
+      {
+        <span class="plan-readonly" data-ref="readonly">Plan confirmat · doar de citit</span>
+      }
+    </div>
+}
+
+<div class="trips-page" data-module="trips" data-day="@Model.Value" data-live="@(Model.IsToday ? "true" : "false")">
+  <div class="trips-views btn-group btn-group-sm d-lg-none" role="group" aria-label="Vizualizare curse">
+    <button type="button" class="btn btn-outline-secondary active" aria-pressed="true" aria-controls="trips-vehicles" data-view="list">Listă</button>
+    <button type="button" class="btn btn-outline-secondary" aria-pressed="false" aria-controls="trips-map-panel" data-view="map">Hartă</button>
+  </div>
+
+  <div class="trips-layout">
+    <div class="trips-panel" id="trips-vehicles" data-ref="panel">
+      <section class="trips-index app-card" aria-labelledby="trips-vehicles-title">
+        <header class="app-card-head">
+          <h2 id="trips-vehicles-title">Vehicule</h2>
+        </header>
+        <div class="trips-list" data-ref="trips"><p class="trips-empty" role="status">Se încarcă planul…</p></div>
+      </section>
+      <section class="trips-detail app-card" id="trips-details" aria-labelledby="trips-detail-title" data-ref="detail" hidden></section>
+    </div>
+
+    <section class="trips-map-panel app-card" id="trips-map-panel" aria-label="Harta curselor" data-ref="map-panel" hidden>
+      <div class="trips-map" data-ref="map"></div>
+    </section>
+  </div>
+</div>

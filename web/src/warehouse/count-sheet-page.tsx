@@ -11,12 +11,11 @@ import {
   type CountLocationEntry,
   type CountSheetResponse,
 } from '../api/generated.ts'
+import { TitleActions } from '../shell/title-actions.tsx'
 import { ActionDialog } from '../ui/action-dialog.tsx'
 import { count, dayTimeOf, formatNumber } from '../ui/format.ts'
-import list from '../ui/list.module.css'
 import { StatusChip } from '../ui/statuses.tsx'
 import { toast } from '../ui/toast.ts'
-import styles from './counts.module.css'
 
 const route = getRouteApi('/_app/warehouse/locations/counts/$id')
 
@@ -72,21 +71,22 @@ function CountForm({ sheet, location, onSaved }: { sheet: CountSheetResponse; lo
   }
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form className="count-form" onSubmit={submit} noValidate>
       {location.lines.length > 0 ? (
-        <ul className={styles.lines}>
+        <ul className="quantity-lines">
           {location.lines.map((line, index) => (
-            <li key={line.product}>
-              <div>
+            <li key={line.product} className="quantity-line">
+              <div className="quantity-product">
                 <strong>{line.name}</strong>
-                <span className={list.meta}>
-                  <span className={list.code}>{line.product}</span>
+                <span className="quantity-meta">
+                  <span className="mono">{line.product}</span>
                   {line.expected !== null && ` · era ${formatNumber(line.expected)} ${line.unit}`}
                 </span>
               </div>
-              <label className={styles.found}>
+              <label className="quantity-field">
                 <span>Găsit ({line.unit})</span>
                 <input
+                  className="form-control"
                   type="number"
                   name={`found-${index}`}
                   inputMode="decimal"
@@ -101,40 +101,52 @@ function CountForm({ sheet, location, onSaved }: { sheet: CountSheetResponse; lo
           ))}
         </ul>
       ) : (
-        <p className={styles.empty}>Gol la pornirea inventarului. Dacă găsești ceva, adaugă cu „+ Alt produs”.</p>
+        <p className="count-empty">Gol la pornirea inventarului. Dacă găsești ceva, adaugă cu „+ Alt produs”.</p>
       )}
       {extras.length > 0 && (
-        <div className={styles.extras}>
+        <div className="count-extras">
           {extras.map((key, index) => (
-            <div key={key} className={styles.extra}>
-              <label className={styles.found}>
+            <div key={key} className="count-extra">
+              <label className="quantity-field">
                 <span>Cod produs</span>
-                <input type="text" name={`extra-product-${key}`} className={list.code} autoCapitalize="characters" spellCheck={false} autoFocus={index === extras.length - 1} />
+                <input
+                  type="text"
+                  name={`extra-product-${key}`}
+                  className="form-control mono"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  autoFocus={index === extras.length - 1}
+                />
               </label>
-              <label className={styles.found}>
+              <label className="quantity-field">
                 <span>Nume (dacă nu e știut)</span>
-                <input type="text" name={`extra-name-${key}`} maxLength={120} />
+                <input className="form-control" type="text" name={`extra-name-${key}`} maxLength={120} />
               </label>
-              <label className={styles.found}>
+              <label className="quantity-field">
                 <span>Unitate</span>
-                <input type="text" name={`extra-unit-${key}`} maxLength={10} placeholder="BUC" />
+                <input className="form-control" type="text" name={`extra-unit-${key}`} maxLength={10} placeholder="BUC" />
               </label>
-              <label className={styles.found}>
+              <label className="quantity-field">
                 <span>Găsit</span>
-                <input type="number" name={`extra-quantity-${key}`} inputMode="decimal" min={0} step="any" />
+                <input className="form-control" type="number" name={`extra-quantity-${key}`} inputMode="decimal" min={0} step="any" />
               </label>
             </div>
           ))}
         </div>
       )}
-      <div className={styles.buttons}>
-        <button type="button" className={list.secondary} onClick={() => setExtras((previous) => [...previous, ++lastExtra.current])}>
+      <div className="count-buttons">
+        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setExtras((previous) => [...previous, ++lastExtra.current])}>
           + Alt produs
         </button>
-        <button type="button" className={list.secondary} disabled={save.isPending} onClick={(event) => void send(event.currentTarget.form!, true)}>
+        <button
+          type="button"
+          className="btn btn-sm btn-outline-secondary"
+          disabled={save.isPending}
+          onClick={(event) => void send(event.currentTarget.form!, true)}
+        >
           Gol
         </button>
-        <button type="submit" className={list.primary} disabled={save.isPending}>
+        <button type="submit" className="btn btn-sm btn-primary" disabled={save.isPending}>
           {counted ? 'Salvează din nou' : 'Salvează'}
         </button>
       </div>
@@ -145,17 +157,32 @@ function CountForm({ sheet, location, onSaved }: { sheet: CountSheetResponse; lo
 /** Cât s-a găsit în plus (verde) sau în minus (roșu) față de cât era; nimic, dacă nu se știe sau e la fel. */
 function Difference({ expected, counted }: { expected: number | null; counted: number | null }) {
   const difference = expected !== null && counted !== null ? counted - expected : 0
-  return difference ? <span className={difference > 0 ? styles.plus : styles.minus}>{signed(difference)}</span> : null
+  return difference ? <span className={difference > 0 ? 'count-plus' : 'count-minus'}>{signed(difference)}</span> : null
 }
 
 /** Fișa unui raft: codul, dacă și când s-a numărat și, cât inventarul e deschis, formularul numărării. */
-function LocationCard({ sheet, location, hidden, onSaved }: { sheet: CountSheetResponse; location: CountLocationEntry; hidden: boolean; onSaved: (code: string) => void }) {
+function LocationCard({
+  sheet,
+  location,
+  hidden,
+  onSaved,
+}: {
+  sheet: CountSheetResponse
+  location: CountLocationEntry
+  hidden: boolean
+  onSaved: (code: string) => void
+}) {
   const counted = location.countedAt !== null
   const open = sheet.status === 'open'
   return (
-    <section id={cardId(location.code)} className={`${list.panel} ${styles.location} ${counted ? styles.counted : ''}`} aria-labelledby={`${cardId(location.code)}-title`} hidden={hidden}>
-      <header className={styles.locationHead}>
-        <h2 id={`${cardId(location.code)}-title`} className={list.code}>
+    <section
+      id={cardId(location.code)}
+      className={`app-card count-location ${counted ? 'is-counted' : ''}`}
+      aria-labelledby={`${cardId(location.code)}-title`}
+      hidden={hidden}
+    >
+      <header className="app-card-head">
+        <h2 id={`${cardId(location.code)}-title`} className="mono">
           {location.code}
         </h2>
         <StatusChip title={counted ? `Numărat · ${location.countedBy}, ${dayTimeOf(location.countedAt!)}` : 'De numărat'} tone={counted ? 'success' : ''} />
@@ -163,23 +190,23 @@ function LocationCard({ sheet, location, hidden, onSaved }: { sheet: CountSheetR
       {open ? (
         <CountForm key={location.countedAt ?? 'nenumărat'} sheet={sheet} location={location} onSaved={onSaved} />
       ) : location.lines.length > 0 ? (
-        <ul className={styles.lines}>
+        <ul className="quantity-lines">
           {location.lines.map((line) => (
-            <li key={line.product}>
-              <div>
+            <li key={line.product} className="quantity-line">
+              <div className="quantity-product">
                 <strong>{line.name}</strong>
-                <span className={list.meta}>
-                  <span className={list.code}>{line.product}</span>
+                <span className="quantity-meta">
+                  <span className="mono">{line.product}</span>
                   {line.expected !== null && ` · era ${formatNumber(line.expected)} ${line.unit}`}
                 </span>
               </div>
-              <span className={styles.quantity}>{line.counted !== null ? `${formatNumber(line.counted)} ${line.unit}` : 'nenumărat'}</span>
+              <span className="mono">{line.counted !== null ? `${formatNumber(line.counted)} ${line.unit}` : 'nenumărat'}</span>
               <Difference expected={line.expected} counted={line.counted} />
             </li>
           ))}
         </ul>
       ) : (
-        <p className={styles.empty}>Gol.</p>
+        <p className="count-empty">Gol.</p>
       )}
     </section>
   )
@@ -205,9 +232,9 @@ function CloseDialog({ sheet, onClose }: { sheet: CountSheetResponse; onClose: (
       {differences.isPending && <p>Se încarcă diferențele…</p>}
       {differences.isError && <p role="alert">{differences.error.message}</p>}
       {uncounted.length > 0 && (
-        <p className={styles.warning}>
+        <p className="alert alert-warning">
           Mai {uncounted.length === 1 ? 'e de numărat raftul' : `sunt de numărat ${uncounted.length} rafturi:`}{' '}
-          <span className={list.code}>
+          <span className="mono">
             {uncounted.slice(0, 12).join(', ')}
             {uncounted.length > 12 ? ' …' : ''}
           </span>
@@ -218,19 +245,19 @@ function CloseDialog({ sheet, onClose }: { sheet: CountSheetResponse; onClose: (
         (differences.data.differences.length > 0 ? (
           <>
             <p>Diferențele intră în stoc (ajustări, cu numărul inventarului), apoi rafturile se deblochează.</p>
-            <ul className={styles.lines}>
+            <ul className="quantity-lines">
               {differences.data.differences.map((difference) => (
                 <li key={`${difference.location}-${difference.product}`}>
                   <div>
                     <strong>{difference.name}</strong>
-                    <span className={list.meta}>
-                      <span className={list.code}>
+                    <span className="quantity-meta">
+                      <span className="mono">
                         {difference.location} · {difference.product}
                       </span>{' '}
                       · era {formatNumber(difference.expected)}, găsit {formatNumber(difference.counted)} {difference.unit}
                     </span>
                   </div>
-                  <span className={difference.difference > 0 ? styles.plus : styles.minus}>
+                  <span className={difference.difference > 0 ? 'count-plus' : 'count-minus'}>
                     {signed(difference.difference)} {difference.unit}
                   </span>
                 </li>
@@ -312,10 +339,15 @@ export function CountSheetPage() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className="count-sheet">
       <title>{`Inventar ${sheet.number} · Logistics`}</title>
-      <section className={`${list.panel} ${styles.toolbar}`} aria-label={`Inventarul ${sheet.number}`}>
-        <div className={styles.summary}>
+      <TitleActions>
+        <Link to="/warehouse/locations/counts" className="btn btn-sm btn-outline-secondary">
+          Toate inventarele
+        </Link>
+      </TitleActions>
+      <section className="app-card count-toolbar" aria-label={`Inventarul ${sheet.number}`}>
+        <div className="count-summary">
           <StatusChip title={sheet.statusTitle} tone={sheet.status === 'closed' ? 'success' : open ? 'warning' : ''} />
           <span>
             Început {dayTimeOf(sheet.startedAt)} de {sheet.startedBy}
@@ -326,46 +358,53 @@ export function CountSheetPage() {
               {sheet.statusTitle} {dayTimeOf(sheet.closedAt)} de {sheet.closedBy}
             </span>
           )}
-          <strong className={list.code}>
+          <strong className="mono">
             {counted} / {sheet.locations.length}
           </strong>
           <span>rafturi numărate</span>
         </div>
         {open && (
           <>
-            <form className={styles.scan} onSubmit={scan} autoComplete="off">
+            <form className="count-scan" onSubmit={scan} autoComplete="off">
               <label htmlFor="count-scan" className="visually-hidden">
                 Raftul
               </label>
-              <input type="search" id="count-scan" name="code" className={list.code} placeholder="Scanează raftul (A-01-2)" autoCapitalize="characters" spellCheck={false} />
-              <button type="submit" className={list.secondary}>
+              <input
+                type="search"
+                id="count-scan"
+                name="code"
+                className="form-control form-control-sm mono"
+                placeholder="Scanează raftul (A-01-2)"
+                autoCapitalize="characters"
+                spellCheck={false}
+              />
+              <button type="submit" className="btn btn-sm btn-outline-secondary">
                 Du-mă la el
               </button>
             </form>
-            <label className={styles.check}>
-              <input type="checkbox" role="switch" checked={onlyLeft} onChange={(event) => setOnlyLeft(event.target.checked)} />
-              Doar ce e de numărat
+            <label className="form-check form-switch count-filter">
+              <input className="form-check-input" type="checkbox" role="switch" checked={onlyLeft} onChange={(event) => setOnlyLeft(event.target.checked)} />
+              <span className="form-check-label">Doar ce e de numărat</span>
             </label>
-            <div className={styles.actions}>
-              <button type="button" className={`${list.secondary} ${styles.danger}`} onClick={() => setDialog('cancel')} aria-haspopup="dialog">
+            <div className="count-actions">
+              <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => setDialog('cancel')} aria-haspopup="dialog">
                 Anulează inventarul
               </button>
-              <button type="button" className={list.primary} onClick={() => setDialog('close')} aria-haspopup="dialog">
+              <button type="button" className="btn btn-sm btn-primary" onClick={() => setDialog('close')} aria-haspopup="dialog">
                 Închide inventarul
               </button>
             </div>
           </>
         )}
-        <Link to="/warehouse/locations/counts" className={list.secondary}>
-          Toate inventarele
-        </Link>
       </section>
 
-      <div ref={cards} className={styles.cards} aria-live="polite">
+      <div ref={cards} className="count-locations" aria-live="polite">
         {sheet.locations.map((location) => (
           <LocationCard key={location.code} sheet={sheet} location={location} hidden={onlyLeft && location.countedAt !== null} onSaved={saved} />
         ))}
-        {onlyLeft && counted === sheet.locations.length && <p className={`${list.panel} ${styles.done}`}>Toate rafturile sunt numărate: închide inventarul.</p>}
+        {onlyLeft && counted === sheet.locations.length && (
+          <p className="list-panel app-card count-empty">Toate rafturile sunt numărate: închide inventarul.</p>
+        )}
       </div>
 
       {dialog === 'close' && <CloseDialog sheet={sheet} onClose={() => setDialog(null)} />}

@@ -7,32 +7,32 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   MM, PALLET, buildingColumns, layoutSlots, loadPieces, normalizeLayout, piecesBounds, rackFootprint, walkObstacles,
-} from "../../src/Logistics.Web/Assets/warehouse/layout.js";
-import { locationCount, structureIssues, validate } from "../../src/Logistics.Web/Assets/warehouse/rules.js";
+} from "../../legacy-ui/Assets/warehouse/layout.js";
+import { locationCount, structureIssues, validate } from "../../legacy-ui/Assets/warehouse/rules.js";
 import {
   addClass, addDock, freeRows, generateRows, keepLevel, move, pairRack, pasteItems, removeClass, retypeRack, rotateRack,
-} from "../../src/Logistics.Web/Assets/warehouse/edit.js";
-import { RACK_TYPES, rackTypes } from "../../src/Logistics.Web/Assets/warehouse/rack-types.js";
-import { EYE, createWalk } from "../../src/Logistics.Web/Assets/three/warehouse/navigation/walk.js";
-import { labelPoint, nearbySlots } from "../../src/Logistics.Web/Assets/three/warehouse/navigation/walk-labels.js";
-import { createHallFloor, createHallStructure } from "../../src/Logistics.Web/Assets/three/warehouse/hall/hall.js";
-import { createDock } from "../../src/Logistics.Web/Assets/three/warehouse/hall/dock.js";
-import { createRack } from "../../src/Logistics.Web/Assets/three/warehouse/racks/rack.js";
-import { createHallShell, lampSpots, solidSpans, wallOpenings } from "../../src/Logistics.Web/Assets/three/warehouse/hall/shell.js";
-import { createGround, createZones } from "../../src/Logistics.Web/Assets/three/warehouse/hall/floor.js";
-import { FLOOR, SHADOW_ONLY, SOFT_EDGES, createKit, release } from "../../src/Logistics.Web/Assets/three/warehouse/core/kit.js";
-import { sceneText } from "../../src/Logistics.Web/Assets/three/warehouse/core/text.js";
-import { createEffects } from "../../src/Logistics.Web/Assets/three/warehouse/render/effects.js";
-import { Edges } from "../../src/Logistics.Web/Assets/three/warehouse/render/edges.js";
-import { QUALITY, deviceQuality } from "../../src/Logistics.Web/Assets/three/warehouse/render/quality.js";
-import { BACKGROUND_LINEAR, COLORS, EXPOSURE, GLOW_WHITE, GROUND_LINEAR } from "../../src/Logistics.Web/Assets/three/warehouse/core/palette.js";
-import { FORKLIFT, buildTimeline, floorGrid, planRoute, poseAt, stopTime } from "../../src/Logistics.Web/Assets/warehouse/route.js";
-import { arrowGeometry, createPointers, pointerSpots } from "../../src/Logistics.Web/Assets/three/warehouse/stock/pointers.js";
-import { createFly, flySpeed } from "../../src/Logistics.Web/Assets/three/warehouse/navigation/fly.js";
-import { createGoodsHighlight, goodsBoxes, goodsOnRay } from "../../src/Logistics.Web/Assets/three/warehouse/stock/highlight.js";
-import { createGhosts } from "../../src/Logistics.Web/Assets/three/warehouse/stock/ghosts.js";
-import { createStockLayer, palletParts } from "../../src/Logistics.Web/Assets/three/warehouse/stock/stock.js";
-import { createSurfaces } from "../../src/Logistics.Web/Assets/three/warehouse/core/surfaces.js";
+} from "../../legacy-ui/Assets/warehouse/edit.js";
+import { RACK_TYPES, rackTypes } from "../../legacy-ui/Assets/warehouse/rack-types.js";
+import { EYE, createWalk } from "../../legacy-ui/Assets/three/warehouse/navigation/walk.js";
+import { labelPoint, nearbySlots } from "../../legacy-ui/Assets/three/warehouse/navigation/walk-labels.js";
+import { createHallFloor, createHallStructure } from "../../legacy-ui/Assets/three/warehouse/hall/hall.js";
+import { createDock } from "../../legacy-ui/Assets/three/warehouse/hall/dock.js";
+import { createRack } from "../../legacy-ui/Assets/three/warehouse/racks/rack.js";
+import { createHallShell, lampSpots, solidSpans, wallOpenings } from "../../legacy-ui/Assets/three/warehouse/hall/shell.js";
+import { createGround, createZones } from "../../legacy-ui/Assets/three/warehouse/hall/floor.js";
+import { FLOOR, SHADOW_ONLY, SOFT_EDGES, createKit, release } from "../../legacy-ui/Assets/three/warehouse/core/kit.js";
+import { sceneText } from "../../legacy-ui/Assets/three/warehouse/core/text.js";
+import { createEffects } from "../../legacy-ui/Assets/three/warehouse/render/effects.js";
+import { Edges } from "../../legacy-ui/Assets/three/warehouse/render/edges.js";
+import { QUALITY, deviceQuality } from "../../legacy-ui/Assets/three/warehouse/render/quality.js";
+import { BACKGROUND_LINEAR, COLORS, EXPOSURE, GLOW_WHITE, GROUND_LINEAR } from "../../legacy-ui/Assets/three/warehouse/core/palette.js";
+import { FORKLIFT, buildTimeline, floorGrid, planRoute, poseAt, stopTime } from "../../legacy-ui/Assets/warehouse/route.js";
+import { arrowGeometry, createPointers, pointerSpots } from "../../legacy-ui/Assets/three/warehouse/stock/pointers.js";
+import { createFly, flySpeed } from "../../legacy-ui/Assets/three/warehouse/navigation/fly.js";
+import { createGoodsHighlight, goodsBoxes, goodsOnRay } from "../../legacy-ui/Assets/three/warehouse/stock/highlight.js";
+import { createGhosts } from "../../legacy-ui/Assets/three/warehouse/stock/ghosts.js";
+import { createStockLayer, palletParts } from "../../legacy-ui/Assets/three/warehouse/stock/stock.js";
+import { createSurfaces } from "../../legacy-ui/Assets/three/warehouse/core/surfaces.js";
 import * as THREE from "three";
 
 const fixture = JSON.parse(readFileSync(new URL("../Support/fixtures/warehouse-layout.json", import.meta.url), "utf8"));

@@ -1,11 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { getGetApiDashboardQueryOptions } from '../../api/generated.ts'
+import { DashboardPage } from '../../planning/dashboard/dashboard-page.tsx'
 
-// Pagina de pornire; deocamdată arată doar cine e în cont.
 export const Route = createFileRoute('/_app/')({
+  loader: ({ context }) => context.queryClient.ensureQueryData(getGetApiDashboardQueryOptions()),
   component: Home,
 })
 
 function Home() {
-  const { me } = Route.useRouteContext()
-  return <div>{me.name}</div>
+  return <DashboardPage layout={Route.useLoaderData()} />
 }

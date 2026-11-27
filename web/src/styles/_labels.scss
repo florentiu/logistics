@@ -1,0 +1,398 @@
+@use "config" as *;
+
+.labels-page {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(17rem, 23%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.labels-views {
+  display: none;
+  justify-self: start;
+}
+
+.labels-panel,
+.labels-preview,
+.labels-form,
+.labels-sheet {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.labels-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+
+.labels-tools .form-control {
+  min-width: 0;
+  width: 100%;
+}
+
+.labels-list,
+.labels-form-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.labels-group + .labels-group,
+.labels-order + .labels-order {
+  border-top: $border-width solid $line;
+}
+
+.labels-group-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: $border-width solid $line;
+  background: $surface-2;
+
+  h2 {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  span:last-child {
+    margin-inline-start: auto;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    color: $ink-2;
+  }
+}
+
+.labels-order {
+  padding: 0.5rem 0.75rem;
+
+  &-head {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .order-id {
+    flex-shrink: 1;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  &-client {
+    font-size: 0.8125rem;
+    color: $ink-2;
+    overflow-wrap: anywhere;
+  }
+}
+
+.labels-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.375rem;
+}
+
+.labels-chip {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 0.375rem;
+  border: $border-width solid $line;
+  border-radius: $radius;
+  background: $surface;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: $ink;
+  cursor: pointer;
+
+  &:hover {
+    border-color: $ink-3;
+  }
+
+  &.is-active {
+    color: $accent-ink;
+    background: $accent;
+    border-color: $accent;
+  }
+
+  &.is-edited {
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 7px;
+      height: 7px;
+      border: 1px solid $surface;
+      border-radius: $radius;
+      background: $warning;
+    }
+  }
+}
+
+.labels-empty {
+  margin: 0;
+  padding: 1rem 0.75rem;
+  font-size: 0.8125rem;
+  color: $ink-2;
+}
+
+.labels-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  border-bottom: $border-width solid $line;
+  flex-shrink: 0;
+
+  > div:first-child {
+    min-width: 0;
+  }
+}
+
+.labels-code {
+  margin: 0 0 0.125rem;
+  font-family: $font-mono;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+
+  span {
+    font-weight: 400;
+    color: $ink-2;
+  }
+}
+
+.labels-meta,
+.labels-dirty {
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.labels-meta {
+  color: $ink-2;
+}
+
+.labels-dirty {
+  margin-top: 0.125rem;
+  font-weight: 600;
+  color: $warning;
+}
+
+.labels-neighbors {
+  flex-shrink: 0;
+
+  .btn {
+    display: grid;
+    min-width: 33px;
+    place-items: center;
+  }
+
+  [data-action="prev"] .icon {
+    transform: rotate(180deg);
+  }
+}
+
+.labels-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(17rem, 34%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.labels-form {
+  border-inline-end: $border-width solid $line;
+}
+
+.labels-form-scroll {
+  padding: 0.75rem 0.875rem;
+}
+
+.labels-fieldset {
+  min-width: 0;
+
+  + fieldset {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: $border-width solid $line;
+  }
+
+  legend {
+    float: none;
+    width: auto;
+    margin-bottom: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+
+    span {
+      margin-inline-start: 0.25rem;
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: $ink-2;
+    }
+  }
+}
+
+.lf {
+  margin-bottom: 0.5rem;
+
+  label {
+    margin-bottom: 0.125rem;
+    font-size: 0.75rem;
+    color: $ink-2;
+  }
+
+  .form-control {
+    min-width: 0;
+  }
+
+  .form-control.is-edited {
+    border-color: $warning;
+    background-color: soft($warning, 10%);
+  }
+}
+
+.lf-row {
+  display: flex;
+  gap: 0.25rem;
+
+  > date-field {
+    flex: 1 1 auto;
+  }
+
+  &:has(.is-invalid) + .invalid-feedback {
+    display: block;
+  }
+}
+
+.lf-reset {
+  flex-shrink: 0;
+  width: 30px;
+  border: $border-width solid $line;
+  border-radius: $radius;
+  background: $surface;
+  font-size: 0.875rem;
+  color: $ink-2;
+
+  &:hover {
+    color: $accent;
+    border-color: $accent;
+  }
+}
+
+.labels-form-actions,
+.labels-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+  padding: 0.625rem 0.875rem;
+  border-top: $border-width solid $line;
+  flex-shrink: 0;
+}
+
+.labels-actions [data-action="print"] {
+  margin-inline-start: auto;
+}
+
+.labels-print-note {
+  flex-basis: 100%;
+  color: $ink-2;
+}
+
+.labels-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: $surface-2;
+  text-align: center;
+}
+
+.labels-frame-wrap {
+  overflow: hidden;
+  background: $surface;
+  outline: $border-width solid $line-strong;
+
+  iframe {
+    display: block;
+    width: 105mm;
+    height: 148mm;
+    border: 0;
+    transform-origin: 0 0;
+  }
+}
+
+@include media-breakpoint-down(xl) {
+  .labels-page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+
+    &[data-view="list"] .labels-preview,
+    &:not([data-view="list"]) .labels-panel,
+    &[data-view="preview"] .labels-form,
+    &[data-view="edit"] .labels-sheet {
+      display: none;
+    }
+  }
+
+  .labels-views {
+    display: inline-flex;
+  }
+
+  .labels-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .labels-form {
+    border-inline-end: 0;
+  }
+}
+
+@media (max-height: 580px) {
+  .labels-page {
+    flex: none;
+  }
+
+  .labels-preview,
+  .labels-panel {
+    min-height: 28rem;
+    max-height: 38rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .labels-page :is(.btn, .form-control, .lf-reset, .labels-chip) {
+    min-height: 44px;
+  }
+
+  .labels-chip,
+  .lf-reset,
+  .labels-neighbors .btn {
+    min-width: 44px;
+  }
+
+  .labels-actions .btn {
+    display: inline-flex;
+    align-items: center;
+  }
+}

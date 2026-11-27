@@ -3,13 +3,12 @@ import { createColumnHelper } from '@tanstack/react-table'
 import { useMemo, useState, type FormEvent } from 'react'
 import { useGetApiProductsSuspense, type ProductListEntry, type ProductSheetResponse } from '../api/generated.ts'
 import { apiAddress } from '../api/http.ts'
+import { TitleActions } from '../shell/title-actions.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { formatNumber, rangeOf } from '../ui/format.ts'
-import list from '../ui/list.module.css'
 import { Pager } from '../ui/pager.tsx'
 import { StatusChip } from '../ui/statuses.tsx'
 import { ImportDialog, SheetDialog } from './product-dialogs.tsx'
-import styles from './products-page.module.css'
 
 const route = getRouteApi('/_app/warehouse/products')
 
@@ -24,50 +23,59 @@ function columnsFor(edit: (sheet: ProductSheetResponse) => void) {
       id: 'product',
       header: 'Produs',
       cell: ({ row: { original: product } }) => (
-        <>
-          <strong className={styles.name}>{product.sheet.name}</strong>
-          <span className={list.meta}>
-            <span className={list.code}>{product.sheet.code}</span>
+        <div className="quantity-product">
+          <strong>{product.sheet.name}</strong>
+          <span className="quantity-meta">
+            <span className="mono">{product.sheet.code}</span>
             {product.useful ? '' : ' · fără măsuri'}
           </span>
-          {product.useful && <span className={`${list.meta} ${styles.compact}`}>{product.sheet.summary}</span>}
-        </>
+          {product.useful && <span className="quantity-meta d-md-none">{product.sheet.summary}</span>}
+        </div>
       ),
     }),
-    column.accessor((product) => product.sheet.unit, { id: 'unit', header: 'UM', meta: { className: `${list.wide} ${styles.unitColumn}` } }),
-    column.accessor('size', { header: 'Paletul plin', meta: { className: `${styles.medium} ${styles.sizeColumn}` }, cell: (info) => info.getValue() ?? '—' }),
+    column.accessor((product) => product.sheet.unit, { id: 'unit', header: 'UM', meta: { className: 'd-none d-sm-table-cell' } }),
+    column.accessor('size', { header: 'Paletul plin', meta: { className: 'd-none d-md-table-cell' }, cell: (info) => info.getValue() ?? '—' }),
     column.accessor((product) => product.sheet.palletWeight, {
       id: 'weight',
       header: 'Greutate palet',
-      meta: { className: `${styles.medium} ${list.num} ${styles.number}` },
+      meta: { className: 'd-none d-md-table-cell num mono' },
       cell: (info) => known(info.getValue(), (kg) => `${formatNumber(kg)} kg`),
     }),
     column.accessor((product) => product.sheet.perPallet, {
       id: 'perPallet',
       header: 'Pe palet',
-      meta: { className: `${styles.medium} ${list.num} ${styles.number}` },
+      meta: { className: 'd-none d-md-table-cell num mono' },
       cell: (info) => known(info.getValue(), formatNumber),
     }),
     column.accessor('rotation', {
       header: () => <span title="Din ce lot și de pe ce raft se culege întâi">Rotație</span>,
-      meta: { className: `${styles.large} ${styles.rotation}` },
+      meta: { className: 'd-none d-lg-table-cell quantity-meta' },
       cell: ({ row: { original: product } }) => (
         <span title={product.rotation.title}>
-          {product.ownRotation ? <StatusChip title={product.rotation.label} tone="accent" /> : <span className={styles.none}>{product.rotation.label} (implicit)</span>}
+          {product.ownRotation ? (
+            <StatusChip title={product.rotation.label} tone="accent" />
+          ) : (
+            <span className="cell-muted">{product.rotation.label} (implicit)</span>
+          )}
         </span>
       ),
     }),
     column.accessor('inStock', {
       header: 'În stoc',
-      meta: { className: `${list.wide} ${list.num} ${styles.number}` },
+      meta: { className: 'd-none d-sm-table-cell num mono' },
       cell: (info) => (info.getValue() > 0 ? formatNumber(info.getValue()) : '—'),
     }),
     column.display({
       id: 'actions',
       header: () => <span className="visually-hidden">Acțiuni</span>,
-      meta: { className: styles.actions },
+      meta: { className: 'list-row-actions' },
       cell: ({ row: { original: product } }) => (
-        <button type="button" className={list.secondary} onClick={() => edit(product.sheet)} aria-label={`Fișa produsului ${product.sheet.name} (${product.sheet.code})`}>
+        <button
+          type="button"
+          className="btn btn-sm btn-outline-secondary"
+          onClick={() => edit(product.sheet)}
+          aria-label={`Fișa produsului ${product.sheet.name} (${product.sheet.code})`}
+        >
           Fișa
         </button>
       ),
@@ -86,7 +94,10 @@ export function ProductsPage() {
   const [editing, setEditing] = useState<ProductSheetResponse | null>(null)
   const [importing, setImporting] = useState(false)
   const columns = useMemo(() => columnsFor(setEditing), [])
-  const summary = products.found === products.total ? `${formatNumber(products.total)} produse` : `${formatNumber(products.found)} din ${formatNumber(products.total)} produse`
+  const summary =
+    products.found === products.total
+      ? `${formatNumber(products.total)} produse`
+      : `${formatNumber(products.found)} din ${formatNumber(products.total)} produse`
 
   function filter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -95,45 +106,68 @@ export function ProductsPage() {
   }
 
   return (
-    <div>
+    <div className="products-page list-page">
       <title>Produse · Logistics</title>
-      <section className={list.panel} aria-label="Lista produselor">
+      <TitleActions>
+        <a
+          className="btn btn-sm btn-outline-secondary"
+          href={apiAddress('/api/products.csv')}
+          download
+          title="Toate produsele, de completat în Excel și de importat înapoi"
+        >
+          Exportă CSV
+        </a>
+        <button type="button" className="btn btn-sm btn-primary" onClick={() => setImporting(true)} aria-haspopup="dialog">
+          Importă CSV
+        </button>
+      </TitleActions>
+      <section className="list-panel app-card" aria-label="Lista produselor">
         <form
           key={JSON.stringify(search)}
-          className={list.filters}
+          className="list-filters list-filters-inline"
           onSubmit={filter}
           onChange={(event) => event.target instanceof HTMLInputElement && event.target.type === 'checkbox' && event.currentTarget.requestSubmit()}
           aria-label="Filtre pentru produse"
         >
-          <div className={`${list.filter} ${list.search}`}>
+          <div className="list-filter list-search">
             <label htmlFor="products-query">Căutare</label>
-            <input type="search" id="products-query" name="q" defaultValue={search.q ?? ''} placeholder="Cod sau denumire" />
+            <input
+              className="form-control form-control-sm"
+              type="search"
+              id="products-query"
+              name="q"
+              defaultValue={search.q ?? ''}
+              placeholder="Cod sau denumire"
+            />
           </div>
-          <label className={styles.check}>
-            <input type="checkbox" role="switch" name="missing" value="true" defaultChecked={search.missing === true} />
-            Doar fără măsuri ({formatNumber(products.missing)})
-          </label>
-          <div className={list.filterActions}>
-            <button type="submit" className={list.primary}>
+          <div className="form-check form-switch list-filter-check">
+            <input
+              className="form-check-input"
+              id="products-missing"
+              type="checkbox"
+              role="switch"
+              name="missing"
+              value="true"
+              defaultChecked={search.missing === true}
+            />
+            <label className="form-check-label" htmlFor="products-missing">
+              Doar fără măsuri ({formatNumber(products.missing)})
+            </label>
+          </div>
+          <div className="list-filter-actions">
+            <button type="submit" className="btn btn-sm btn-primary">
               Caută
             </button>
             {(search.q || search.missing) && (
-              <Link to="/warehouse/products" className={list.secondary}>
+              <Link to="/warehouse/products" className="btn btn-sm btn-outline-secondary">
                 Resetează filtrele
               </Link>
             )}
           </div>
-          <div className={styles.tools}>
-            <a className={list.secondary} href={apiAddress('/api/products.csv')} title="Toate produsele, de completat în Excel și de importat înapoi">
-              Exportă CSV
-            </a>
-            <button type="button" className={list.primary} onClick={() => setImporting(true)} aria-haspopup="dialog">
-              Importă CSV
-            </button>
-          </div>
         </form>
 
         <DataTable
+          tableClassName="table table-striped table-hover align-middle app-table products-table"
           columns={columns}
           data={products.products}
           rowId={codeOf}
@@ -141,8 +175,8 @@ export function ProductsPage() {
           empty={products.total === 0 ? 'Niciun produs încă: apar aici cele din stoc și cele importate din CSV.' : 'Niciun produs pentru filtrele alese.'}
         />
 
-        <footer className={list.footer}>
-          <span className={list.summary}>
+        <footer className="list-footer">
+          <span className="small text-body-secondary">
             {rangeOf(products.page, products.perPage, products.found)}
             {summary}
           </span>

@@ -1,0 +1,20 @@
+@* Fereastra pașilor (Assets/app/action-modal.js): titlul, câmpurile și acțiunea de salvare le
+   completează modulul paginii; eroarea unui pas apare sub câmpuri. *@
+<div class="modal fade" tabindex="-1" data-ref="modal" aria-hidden="true" aria-labelledby="action-modal-title">
+  <div class="modal-dialog">
+    <form class="modal-content" data-ref="modal-form">
+      <div class="modal-header">
+        <h2 class="modal-title fs-6" id="action-modal-title" data-ref="modal-title"></h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Închide"><app-icon name="x" /></button>
+      </div>
+      <div class="modal-body">
+        <div data-ref="modal-body"></div>
+        <p class="alert alert-danger modal-error mt-3 mb-0" role="alert" data-ref="modal-error" hidden></p>
+      </div>
+      <div class="modal-footer" data-ref="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Renunță</button>
+        <button type="submit" class="btn btn-sm btn-primary" data-ref="modal-submit">Salvează</button>
+      </div>
+    </form>
+  </div>
+</div>

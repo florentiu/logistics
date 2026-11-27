@@ -1,14 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import type { StatusCount } from '../api/generated.ts'
 import { formatNumber } from './format.ts'
-import list from './list.module.css'
-import styles from './statuses.module.css'
 
 /** Starea unui rând: punctul în culoarea ei (accent, success, warning, danger sau neutră) și textul. */
 export function StatusChip({ title, tone }: { title: string; tone: string }) {
   return (
-    <span className={`${styles.chip} ${styles[tone] ?? ''}`}>
-      <span className={styles.dot} aria-hidden="true" />
+    <span className={`status-chip is-${tone}`}>
+      <span className="statusbar-dot" aria-hidden="true" />
       {title}
     </span>
   )
@@ -30,22 +28,22 @@ type Props = {
 export function StatusMenu({ statuses, chosen, total, label }: Props) {
   const to = (status: string | undefined) => (previous: Record<string, unknown>) => ({ ...previous, status, page: undefined })
   return (
-    <nav className={`${list.panel} ${styles.menu}`} aria-label={label}>
-      <Link to="." search={to(undefined)} className={styles.link} aria-current={chosen ? undefined : 'page'}>
+    <nav className="status-menu app-card d-none d-sm-flex" aria-label={label}>
+      <Link to="." search={to(undefined)} className={chosen ? 'status-menu-item' : 'status-menu-item active'} aria-current={chosen ? undefined : 'page'}>
         <span>Toate</span>
-        <span className={styles.count}>{formatNumber(total)}</span>
+        <span className="status-menu-count">{formatNumber(total)}</span>
       </Link>
       {statuses.map((status) => (
         <Link
           key={status.value}
           to="."
           search={to(status.value)}
-          className={`${styles.link} ${styles[status.tone] ?? ''} ${status.count === 0 ? styles.none : ''}`}
+          className={`status-menu-item is-${status.tone}${status.count === 0 ? ' is-empty' : ''}${status.value === chosen ? ' active' : ''}`}
           aria-current={status.value === chosen ? 'page' : undefined}
         >
-          <span className={styles.dot} aria-hidden="true" />
+          <span className="statusbar-dot" aria-hidden="true" />
           <span>{status.title}</span>
-          <span className={styles.count}>{formatNumber(status.count)}</span>
+          <span className="status-menu-count">{formatNumber(status.count)}</span>
         </Link>
       ))}
     </nav>
@@ -55,18 +53,16 @@ export function StatusMenu({ statuses, chosen, total, label }: Props) {
 /** Filtrul stării, în formularul filtrelor: ține locul meniului pe ecran îngust (`name="status"`). */
 export function StatusFilter({ id, statuses, chosen, total }: Omit<Props, 'label'> & { id: string }) {
   return (
-    <div className={styles.filter}>
-      <div className={list.filter}>
-        <label htmlFor={id}>Stare</label>
-        <select id={id} name="status" defaultValue={chosen ?? ''}>
-          <option value="">Toate · {formatNumber(total)}</option>
-          {statuses.map((status) => (
-            <option key={status.value} value={status.value}>
-              {status.title} · {formatNumber(status.count)}
-            </option>
-          ))}
-        </select>
-      </div>
+    <div className="list-filter d-sm-none">
+      <label htmlFor={id}>Stare</label>
+      <select id={id} name="status" className="form-select form-select-sm" defaultValue={chosen ?? ''}>
+        <option value="">Toate · {formatNumber(total)}</option>
+        {statuses.map((status) => (
+          <option key={status.value} value={status.value}>
+            {status.title} · {formatNumber(status.count)}
+          </option>
+        ))}
+      </select>
     </div>
   )
 }

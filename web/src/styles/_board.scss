@@ -1,0 +1,612 @@
+@use "config" as *;
+
+// Planificare: coloane pe metode de transport + hartă
+
+.board-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.board-group-picker {
+  flex-shrink: 0;
+}
+
+// Ziua planului (Planificare, Curse): azi planul în lucru, altă zi planul ei confirmat, doar de citit
+.plan-day date-field {
+  width: 13.75rem;
+}
+
+// pe telefon ziua are rândul ei, iar acțiunile vin dedesubt
+@include media-breakpoint-down(sm) {
+  .plan-day {
+    flex: 1 1 100%;
+
+    date-field {
+      width: 100%;
+    }
+  }
+}
+
+.plan-readonly {
+  align-self: center;
+  font-size: 0.75rem;
+  color: $ink-2;
+}
+
+.board-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  margin-inline-start: auto;
+
+  .btn {
+    white-space: nowrap;
+  }
+
+  .btn-success:disabled {
+    opacity: 1;
+  }
+
+  @include media-breakpoint-down(sm) {
+    .btn {
+      min-height: 2.25rem;
+    }
+
+    button[data-action] {
+      width: 2.25rem;
+      padding-inline: 0;
+    }
+  }
+}
+
+.board-confirm-error {
+  margin: 0;
+}
+
+.board-group-picker select {
+  min-height: 36px;
+}
+
+.board {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(220px, 1fr);
+  gap: 0.625rem;
+  overflow-x: auto;
+
+  @include media-breakpoint-down(lg) {
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
+
+.board-col {
+  --col-color: #{$ink};
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: $surface;
+  border: $border-width solid $line;
+  border-top: 2px solid var(--col-color);
+  border-radius: $radius;
+
+  &[class*="lane-"] {
+    --col-color: var(--method-color);
+  }
+
+  &-head {
+    flex-shrink: 0;
+    padding: 0.5rem 0.625rem;
+    border-bottom: $border-width solid $line;
+  }
+
+  &-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    .method-dot {
+      display: none; // culoarea e pe linia de sus a coloanei
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+  }
+
+  &-count {
+    margin-left: auto;
+    font-family: $font-mono;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: $ink;
+  }
+
+  &-meta {
+    margin-top: 0.1rem;
+    font-size: 12px;
+    color: $ink-2;
+  }
+
+  &-actions {
+    display: flex;
+    gap: 0.375rem;
+    margin-top: 0.375rem;
+
+    .btn {
+      --#{$prefix}btn-padding-y: 0.0625rem;
+      --#{$prefix}btn-padding-x: 0.4rem;
+      --#{$prefix}btn-font-size: 12px;
+    }
+  }
+
+  &-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: 0.375rem;
+    background: $surface-2;
+  }
+}
+
+// Zonă în care se poate lăsa o comandă (drag & drop)
+.is-drop-target {
+  outline: 2px dashed $ink;
+  outline-offset: -2px;
+  background-color: $accent-soft !important;
+}
+
+.board-group-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+  padding: 0 0.15rem;
+  @include label;
+
+  span:last-child {
+    margin-left: auto;
+    text-transform: none; // unitățile (m³) rămân cum sunt
+  }
+}
+
+.board-empty {
+  padding: 1rem 0.5rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: $ink-3;
+}
+
+// ---------- Mașinile flotei în coloană ----------
+
+.board-vehicle {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.4rem;
+  background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
+
+  &-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem;
+    font-size: 0.8125rem;
+
+    strong {
+      overflow-wrap: anywhere;
+      font-family: $font-mono;
+      font-weight: 600;
+    }
+
+    a {
+      margin-left: auto;
+      font-size: 12px;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+  }
+
+  &-type {
+    font-size: 12px;
+    color: $ink-2;
+  }
+
+  &-meters {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+
+  &.is-overloaded {
+    border-color: $danger;
+  }
+
+  &-overload {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: $danger;
+  }
+
+  &-route {
+    font-size: 12px;
+    color: $ink-2;
+
+    &.is-warning {
+      color: $warning;
+      font-weight: 600;
+    }
+  }
+
+  .board-empty {
+    padding: 0.6rem;
+    border: 1px dashed $line;
+  }
+}
+
+.bar {
+  font-size: 11px;
+  color: $ink-2;
+
+  &-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 2px;
+  }
+
+  .progress {
+    --#{$prefix}progress-height: 4px;
+  }
+}
+
+// ---------- Cardul unei comenzi ----------
+
+.order-card {
+  padding: 0.3rem 0.5rem 0.35rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
+  cursor: grab;
+
+  &:hover {
+    border-color: $ink-3;
+  }
+
+  &.is-dragging {
+    opacity: 0.45;
+  }
+
+  &-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+  }
+}
+
+.order-identity,
+.order-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.order-identity {
+  flex-wrap: wrap;
+  min-width: 0;
+
+  .order-id {
+    flex-shrink: 1;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+.order-actions {
+  flex-shrink: 0;
+
+  .order-back {
+    align-items: center;
+  }
+}
+
+.order-id {
+  flex-shrink: 0;
+  font-family: $font-mono;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+// Ora cedează când identificatorul sau starea comenzii ocupă rândul.
+.order-time {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  color: $ink-3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.order-stop,
+.order-tag,
+.order-back {
+  flex-shrink: 0;
+}
+
+// etichete mici, conturate: „mare”, „pe drum”
+.order-tag {
+  padding: 0 0.3rem;
+  border: $border-width solid $line;
+  border-radius: $radius;
+  font-family: $font-mono;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: $ink-2;
+
+  &.is-big {
+    border-color: color-mix(in srgb, var(--app-warning) 55%, var(--app-surface));
+    color: $warning;
+  }
+}
+
+.order-stop {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 3px;
+  border-radius: $radius;
+  font-family: $font-mono;
+  font-size: 11px;
+  font-weight: 500;
+  color: $surface;
+  background: $ink;
+}
+
+// ↩ trimite comanda înapoi în Neplanificate
+.order-back {
+  --#{$prefix}btn-padding-x: 0.2rem;
+  --#{$prefix}btn-padding-y: 0;
+  --#{$prefix}btn-border-width: 0;
+  --#{$prefix}btn-hover-color: #{method(neplanificat)};
+  color: $ink-3;
+
+  .icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.board-col-actions .btn .icon {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
+
+// clientul la stânga, coletele și volumul la dreapta, pe același rând
+.order-client {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-weight: 500;
+
+  span:first-child {
+    min-width: 0;
+    @include text-truncate();
+  }
+}
+
+.order-qty {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  color: $ink-2;
+  white-space: nowrap;
+}
+
+.order-meta {
+  font-size: 12px;
+  color: $ink-2;
+  @include text-truncate();
+}
+
+.order-reason {
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px dashed $line;
+  font-size: 12px;
+  color: $danger;
+
+  &.is-manual {
+    color: $ink-2;
+    font-style: normal;
+  }
+}
+
+// ---------- Harta ----------
+
+.board-map {
+  flex: 1;
+  min-height: 0;
+  isolation: isolate;
+  overflow: hidden;
+  border: $border-width solid $line;
+  border-radius: $radius;
+  background: $surface-2;
+}
+
+@media (max-height: 650px) {
+  .board-page {
+    flex: none;
+  }
+
+  .board,
+  .board-map {
+    flex: none;
+    height: max(24rem, 64dvh);
+  }
+}
+
+@include media-breakpoint-down(lg) {
+  .board-page {
+    .order-card {
+      padding: 0.5rem 0.625rem;
+      cursor: default;
+    }
+
+    .order-client {
+      flex-wrap: wrap;
+      gap: 0.125rem 0.5rem;
+
+      span:first-child {
+        overflow: visible;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+    }
+
+    .order-meta {
+      overflow: visible;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+@media (pointer: coarse) {
+  .board-page :is(.btn, .form-select, .board-col-actions .dropdown-item) {
+    min-height: 44px;
+  }
+}
+
+:is(.board-map, .trips-map) {
+  .leaflet-popup-content {
+    max-width: calc(100vw - 5rem);
+    max-height: min(19rem, 39dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  // Comenzile din hartă pot acoperi meniul de realocare pe telefon.
+  &:has(.leaflet-popup) .leaflet-top {
+    visibility: hidden;
+  }
+
+  @media (pointer: coarse) {
+    .leaflet-control-zoom a {
+      width: 44px;
+      height: 44px;
+      line-height: 44px;
+    }
+
+    .map-assign-btn {
+      min-height: 44px;
+    }
+  }
+}
+
+.map-popup {
+  min-width: 210px;
+  font-family: var(--app-font);
+  font-size: 0.875rem;
+
+  .order-meta {
+    margin-bottom: 0.4rem;
+  }
+
+  .btn-group {
+    display: flex;
+    margin-top: 0.4rem;
+  }
+}
+
+.map-assign-title {
+  margin: 0.55rem 0 0.3rem;
+  @include label;
+}
+
+// dubele pe toată lățimea (cu destinația), apoi Platformă / Curier / Neplanificat pe un rând
+.map-assign {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+
+  .map-assign-btn {
+    flex: 1 1 auto;
+  }
+
+  .is-van {
+    flex-basis: 100%;
+  }
+}
+
+.map-assign-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.3rem 0.45rem;
+  font-size: 12px;
+  text-align: left;
+  color: $ink;
+  background: $surface;
+  border: $border-width solid $line;
+  border-radius: $radius;
+  cursor: pointer;
+
+  span:not(.method-dot) {
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  small {
+    min-width: 0;
+    overflow: hidden;
+    color: $ink-3;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  &:hover {
+    border-color: $ink-3;
+  }
+
+  &.is-active {
+    border-color: $ink;
+    background: $accent-soft;
+  }
+}
+
+.map-legend {
+  padding: 0.5rem 0.65rem;
+  font-size: 12px;
+  line-height: 1.7;
+  color: $ink;
+  background: $surface;
+  border: $border-width solid $ink-3;
+  border-radius: $radius;
+
+  div {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+}

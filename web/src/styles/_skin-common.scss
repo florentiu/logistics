@@ -1,0 +1,90 @@
+@use "config" as *;
+
+// Aspectul de bază, butonul principal și mesajele, comune aplicației și loginului.
+
+:root {
+  color-scheme: light;
+
+  --#{$prefix}body-bg: #{$bg};
+  --#{$prefix}body-color: #{$ink};
+  --#{$prefix}body-font-family: var(--app-font);
+  --#{$prefix}font-sans-serif: var(--app-font);
+  --#{$prefix}font-monospace: var(--app-font-mono);
+  --#{$prefix}emphasis-color: #{$ink};
+  --#{$prefix}heading-color: #{$ink};
+  --#{$prefix}secondary-color: #{$ink-2};
+  --#{$prefix}tertiary-color: #{$ink-3};
+  --#{$prefix}secondary-bg: #{$surface-2};
+  --#{$prefix}tertiary-bg: #{$surface-2};
+  --#{$prefix}border-color: #{$line};
+  --#{$prefix}border-color-translucent: #{$line};
+  --#{$prefix}border-radius: #{$radius};
+  --#{$prefix}border-radius-sm: #{$radius};
+  --#{$prefix}border-radius-lg: #{$radius};
+  --#{$prefix}border-radius-xl: #{$radius};
+  --#{$prefix}border-radius-xxl: #{$radius};
+  --#{$prefix}border-radius-pill: #{$radius};
+  --#{$prefix}box-shadow: none;
+  --#{$prefix}box-shadow-sm: none;
+  --#{$prefix}box-shadow-lg: none;
+  --#{$prefix}box-shadow-inset: none;
+  --#{$prefix}danger-bg-subtle: #{soft($danger)};
+  --#{$prefix}danger-border-subtle: #{soft($danger, 40%)};
+  --#{$prefix}warning-bg-subtle: #{soft($warning)};
+  --#{$prefix}secondary-bg-subtle: #{$surface-2};
+  --#{$prefix}code-color: #{$ink}; // nu rozul din Bootstrap: codul are culoarea textului (font monospace)
+}
+
+body {
+  background: $bg;
+  color: $ink;
+  font-family: var(--app-font);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--app-accent) 22%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 1px;
+}
+
+.btn {
+  --#{$prefix}btn-font-weight: 500;
+  --#{$prefix}btn-border-radius: #{$radius};
+  --#{$prefix}btn-box-shadow: none;
+  --#{$prefix}btn-focus-box-shadow: none;
+}
+
+.btn-primary {
+  --#{$prefix}btn-color: #{$accent-ink};
+  --#{$prefix}btn-bg: #{$accent};
+  --#{$prefix}btn-border-color: #{$accent};
+  --#{$prefix}btn-hover-color: #{$accent-ink};
+  --#{$prefix}btn-hover-bg: color-mix(in srgb, var(--app-accent) 86%, black);
+  --#{$prefix}btn-hover-border-color: var(--#{$prefix}btn-hover-bg);
+  --#{$prefix}btn-active-color: #{$accent-ink};
+  --#{$prefix}btn-active-bg: color-mix(in srgb, var(--app-accent) 76%, black);
+  --#{$prefix}btn-active-border-color: var(--#{$prefix}btn-active-bg);
+  --#{$prefix}btn-disabled-color: #{$accent-ink};
+  --#{$prefix}btn-disabled-bg: #{$accent};
+  --#{$prefix}btn-disabled-border-color: #{$accent};
+}
+
+.alert {
+  --#{$prefix}alert-border-radius: #{$radius};
+  --#{$prefix}alert-color: #{$ink};
+  border-left-width: 3px;
+}
+
+@each $name, $color in (info: $ink-2, warning: $warning, danger: $danger, success: $success, primary: $accent, secondary: $ink-3) {
+  .alert-#{$name} {
+    --#{$prefix}alert-bg: #{soft($color, 8%)};
+    --#{$prefix}alert-border-color: #{soft($color, 40%)};
+    --#{$prefix}alert-link-color: #{$ink};
+    border-left-color: $color;
+  }
+}

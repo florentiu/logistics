@@ -6,15 +6,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { createCameraWatch } from "../../src/Logistics.Web/Assets/three/camera-watch.js";
-import { REDRAW, redraw } from "../../src/Logistics.Web/Assets/three/redraw.js";
-import { createPointers } from "../../src/Logistics.Web/Assets/three/warehouse/stock/pointers.js";
-import { createGoodsHighlight } from "../../src/Logistics.Web/Assets/three/warehouse/stock/highlight.js";
-import { sceneText } from "../../src/Logistics.Web/Assets/three/warehouse/core/text.js";
-import { createKit } from "../../src/Logistics.Web/Assets/three/warehouse/core/kit.js";
-import { createTruck } from "../../src/Logistics.Web/Assets/three/warehouse/equipment/truck.js";
-import { equipmentFactory } from "../../src/Logistics.Web/Assets/three/warehouse/equipment/registry.js";
-import { layoutSlots, normalizeLayout } from "../../src/Logistics.Web/Assets/warehouse/layout.js";
+import { createCameraWatch } from "../../legacy-ui/Assets/three/camera-watch.js";
+import { REDRAW, redraw } from "../../legacy-ui/Assets/three/redraw.js";
+import { createPointers } from "../../legacy-ui/Assets/three/warehouse/stock/pointers.js";
+import { createGoodsHighlight } from "../../legacy-ui/Assets/three/warehouse/stock/highlight.js";
+import { sceneText } from "../../legacy-ui/Assets/three/warehouse/core/text.js";
+import { createKit } from "../../legacy-ui/Assets/three/warehouse/core/kit.js";
+import { createTruck } from "../../legacy-ui/Assets/three/warehouse/equipment/truck.js";
+import { equipmentFactory } from "../../legacy-ui/Assets/three/warehouse/equipment/registry.js";
+import { layoutSlots, normalizeLayout } from "../../legacy-ui/Assets/warehouse/layout.js";
 
 /** O scenă care numără de câte ori i s-a cerut un cadru nou. */
 function watchedScene() {

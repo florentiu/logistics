@@ -3,9 +3,7 @@ import type { CSSProperties, FormEvent } from 'react'
 import { useGetApiArrivalsDocksSuspense, type DockSlotEntry } from '../api/generated.ts'
 import { DateField } from '../ui/date-field.tsx'
 import { count, timeOf } from '../ui/format.ts'
-import list from '../ui/list.module.css'
 import { StatusChip } from '../ui/statuses.tsx'
-import styles from './docks-page.module.css'
 
 const route = getRouteApi('/_app/inbound/docks')
 
@@ -27,13 +25,13 @@ function Slot({ slot, date }: { slot: DockSlotEntry; date: string }) {
   const description = `${slot.number} · ${slot.supplier} · ${interval} · ${slot.title}`
   const place = { '--slot-left': `${slot.left}%`, '--slot-width': `${slot.width}%`, '--track': slot.track } as CSSProperties
   return (
-    <Link to="/inbound" search={{ date, q: slot.number }} className={`${styles.slot} ${styles[slot.state] ?? ''}`} style={place} title={description} aria-label={description}>
-      <span className={styles.heading}>
-        <strong className={list.code}>{slot.number}</strong>
-        <span className={styles.state}>{slot.title}</span>
+    <Link to="/inbound" search={{ date, q: slot.number }} className={`dock-slot is-${slot.state}`} style={place} title={description} aria-label={description}>
+      <span className="dock-slot-heading">
+        <strong className="mono">{slot.number}</strong>
+        <span className="dock-slot-state">{slot.title}</span>
       </span>
-      <span className={`${styles.time} ${list.code}`}>{interval}</span>
-      <span className={styles.supplier}>{slot.supplier}</span>
+      <span className="dock-slot-time mono">{interval}</span>
+      <span className="dock-slot-supplier">{slot.supplier}</span>
     </Link>
   )
 }
@@ -59,76 +57,78 @@ export function DocksPage() {
   }
 
   return (
-    <section className={list.panel} aria-label="Rampele">
+    <section className="docks-page" aria-label="Rampele">
       <title>Rampe · Logistics</title>
-      <form key={docks.date} className={`${list.filters} ${styles.toolbar}`} onSubmit={choose} onChange={(event) => event.currentTarget.requestSubmit()} aria-label="Alege ziua">
-        <div className={list.filter}>
-          <label htmlFor="docks-date">Ziua</label>
-          <DateField id="docks-date" name="date" value={docks.date} />
-        </div>
-        <div className={styles.summary}>
-          {today && <strong>{free}</strong>}
-          <span>
-            {arrivals} · {timeOf(docks.start)}–{timeOf(docks.end)}
-          </span>
-        </div>
-      </form>
-      {docks.arrivals > 0 && (
-        <div className={styles.legend}>
-          {legend.map(([state, title]) => (
-            <span key={state} className={`${styles.key} ${styles[state] ?? ''}`}>
-              {title}
-            </span>
-          ))}
-        </div>
-      )}
-      <div className={`${list.table} ${styles.scroll}`} role="region" aria-label="Programul rampelor" tabIndex={0}>
-        <div className={styles.board} style={{ '--hours': docks.hours } as CSSProperties}>
-          <div className={`${styles.row} ${styles.hours}`} aria-hidden="true">
-            <div className={styles.name}>Rampă</div>
-            <div className={styles.lane}>
-              {hours.map(({ hour, at }) => (
-                <span key={hour} className={styles.hour} style={{ left: `${(hour / docks.hours) * 100}%` }}>
-                  {timeOf(at)}
-                </span>
-              ))}
-              {docks.now && docks.nowLeft !== null && (
-                <span className={`${styles.now} ${styles.nowLabel}`} style={{ left: `${docks.nowLeft}%` }}>
-                  <span>{timeOf(docks.now)}</span>
-                </span>
-              )}
-            </div>
+      <div className="app-card">
+        <form key={docks.date} className="list-filters dock-toolbar" onSubmit={choose} aria-label="Alege ziua">
+          <div className="list-filter">
+            <label id="docks-date-label" htmlFor="docks-date">Ziua</label>
+            <DateField id="docks-date" name="date" value={docks.date} />
           </div>
-          {docks.lanes.map((lane) => (
-            <section key={lane.number} className={styles.row} aria-labelledby={`dock-heading-${lane.number}`}>
-              <header className={styles.name}>
-                <h2 id={`dock-heading-${lane.number}`}>{lane.number === 0 ? 'Fără rampă' : `Rampa ${lane.number}`}</h2>
-                {lane.active ? (
-                  <>
-                    <StatusChip title="În descărcare" tone="accent" />
-                    <Link
-                      to="/inbound/receive/$id"
-                      params={{ id: lane.active.id }}
-                      className={`${list.code} ${styles.active}`}
-                      title={lane.active.number}
-                      aria-label={`Recepție ${lane.active.number}`}
-                    >
-                      {lane.active.number}
-                    </Link>
-                  </>
-                ) : (
-                  today && lane.number > 0 && <StatusChip title="Liberă acum" tone="success" />
-                )}
-              </header>
-              <div className={styles.lane} style={{ '--tracks': lane.tracks } as CSSProperties}>
-                {lane.slots.map((slot) => (
-                  <Slot key={slot.id} slot={slot} date={docks.date} />
+          <div className="list-tools dock-summary">
+            {today && <strong className="fw-medium">{free}</strong>}
+            <span className="small text-body-secondary">
+              {arrivals} · {timeOf(docks.start)}–{timeOf(docks.end)}
+            </span>
+          </div>
+        </form>
+        {docks.arrivals > 0 && (
+          <div className="dock-legend d-none d-md-flex">
+            {legend.map(([state, title]) => (
+              <span key={state} className={`dock-key is-${state}`}>
+                {title}
+              </span>
+            ))}
+          </div>
+        )}
+        <div className="list-table dock-scroll" role="region" aria-label="Programul rampelor" tabIndex={0}>
+          <div className="dock-board" style={{ '--hours': docks.hours } as CSSProperties}>
+            <div className="dock-row dock-hours" aria-hidden="true">
+              <div className="dock-name">Rampă</div>
+              <div className="dock-lane">
+                {hours.map(({ hour, at }) => (
+                  <span key={hour} className="dock-hour" style={{ left: `${(hour / docks.hours) * 100}%` }}>
+                    {timeOf(at)}
+                  </span>
                 ))}
-                {lane.slots.length === 0 && <p className={styles.empty}>Nicio programare.</p>}
-                {docks.nowLeft !== null && <span className={styles.now} style={{ left: `${docks.nowLeft}%` }} aria-hidden="true" />}
+                {docks.now && docks.nowLeft !== null && (
+                  <span className="dock-now dock-now-label" style={{ left: `${docks.nowLeft}%` }}>
+                    <span>{timeOf(docks.now)}</span>
+                  </span>
+                )}
               </div>
-            </section>
-          ))}
+            </div>
+            {docks.lanes.map((lane) => (
+              <section key={lane.number} className="dock-row" aria-labelledby={`dock-heading-${lane.number}`}>
+                <header className="dock-name">
+                  <h2 id={`dock-heading-${lane.number}`}>{lane.number === 0 ? 'Fără rampă' : `Rampa ${lane.number}`}</h2>
+                  {lane.active ? (
+                    <>
+                      <StatusChip title="În descărcare" tone="accent" />
+                      <Link
+                        to="/inbound/receive/$id"
+                        params={{ id: lane.active.id }}
+                        className="mono dock-active"
+                        title={lane.active.number}
+                        aria-label={`Recepție ${lane.active.number}`}
+                      >
+                        {lane.active.number}
+                      </Link>
+                    </>
+                  ) : (
+                    today && lane.number > 0 && <StatusChip title="Liberă acum" tone="success" />
+                  )}
+                </header>
+                <div className="dock-lane" style={{ '--tracks': lane.tracks } as CSSProperties}>
+                  {lane.slots.map((slot) => (
+                    <Slot key={slot.id} slot={slot} date={docks.date} />
+                  ))}
+                  {lane.slots.length === 0 && <p className="dock-empty">Nicio programare.</p>}
+                  {docks.nowLeft !== null && <span className="dock-now" style={{ left: `${docks.nowLeft}%` }} aria-hidden="true" />}
+                </div>
+              </section>
+            ))}
+          </div>
         </div>
       </div>
     </section>

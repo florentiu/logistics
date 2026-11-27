@@ -1,0 +1,394 @@
+@use "config" as *;
+
+// Încărcarea 3D a unei mașini (Views/Loading/Vehicle.cshtml): mașinile planului, duba cu
+// coletele și opririle în ordinea încărcării, cu „Confirmă încărcarea” dedesubt.
+
+.load3d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+}
+
+.load3d {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(12rem, 19%) minmax(0, 1fr) minmax(15rem, 24%);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0.75rem;
+  min-height: 0;
+}
+
+.load3d-picker {
+  display: none;
+}
+
+.load3d-fleet,
+.load3d-main,
+.load3d-scene,
+.load3d-stops {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.load3d-main {
+  gap: 0.625rem;
+}
+
+.load3d .app-card-head {
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+
+.load3d-list,
+.load3d-stops-list {
+  min-height: 0;
+  overflow: auto;
+}
+
+.load3d-item {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.625rem 0.75rem;
+  border-inline-start: 3px solid transparent;
+  color: $ink;
+  text-decoration: none;
+
+  + .load3d-item {
+    border-top: $border-width solid $line;
+  }
+
+  &:hover {
+    color: $ink;
+    background: $surface-2;
+  }
+
+  &[aria-current="page"] {
+    border-inline-start-color: $accent;
+    background: $accent-soft;
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  &-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: start;
+    gap: 0.25rem 0.5rem;
+    font-size: 0.8125rem;
+
+    > div {
+      min-width: 0;
+    }
+
+    .status-chip {
+      font-size: 0.6875rem;
+    }
+  }
+}
+
+.load3d-plate {
+  font-family: $font-mono;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.load3d-meta {
+  display: block;
+  font-size: 0.75rem;
+  color: $ink-2;
+  overflow-wrap: anywhere;
+}
+
+.load3d-meter {
+  font-size: 0.75rem;
+  color: $ink-2;
+
+  > div:first-child {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.125rem;
+  }
+
+  .progress {
+    --#{$prefix}progress-height: 4px;
+  }
+}
+
+.load3d-scene {
+  flex: 1;
+  overflow: hidden;
+}
+
+.load3d-camera,
+.load3d-selection {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.load3d-camera {
+  border-bottom: $border-width solid $line;
+
+  [data-zoom] {
+    min-width: 34px;
+    font-size: 1rem;
+    line-height: 1;
+  }
+}
+
+.load3d-main .viewport {
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  background: $surface-2;
+}
+
+.load3d-landmark {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  padding: 0.1875rem 0.4375rem;
+  border: $border-width solid $line-strong;
+  border-radius: $radius;
+  background: $surface;
+  color: $ink;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.load3d-selection {
+  min-height: 44px;
+  justify-content: space-between;
+  border-top: $border-width solid $line;
+  font-size: 0.75rem;
+  color: $ink-2;
+
+  strong {
+    display: block;
+    color: $ink;
+  }
+}
+
+// textul se rupe pe rânduri, „Toate opririle” rămâne în dreapta lui
+.load3d-status {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.load3d-stops-list {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li + li {
+    border-top: $border-width solid $line;
+  }
+}
+
+.load3d-stop {
+  display: flex;
+  align-items: start;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-inline-start: 3px solid transparent;
+  background: $surface;
+  color: $ink;
+  font-size: 0.8125rem;
+  text-align: start;
+
+  &:hover {
+    background: $surface-2;
+  }
+
+  &[aria-pressed="true"] {
+    border-inline-start-color: $accent;
+    background: $accent-soft;
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.load3d-stop-num {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  min-height: 22px;
+  padding-inline: 0.1875rem;
+  flex-shrink: 0;
+  border: $border-width solid var(--stop-color);
+  border-radius: $radius;
+  background: $surface;
+  color: $ink;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.load3d-stop-info {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.load3d-stop-city {
+  display: block;
+  font-weight: 600;
+}
+
+.load3d-stop-code,
+.load3d-stop-meta,
+.load3d-hint {
+  font-size: 0.75rem;
+  color: $ink-2;
+}
+
+.load3d-stop-code {
+  margin-inline-start: 0.25rem;
+  font-weight: 400;
+}
+
+.load3d-stop-meta {
+  display: block;
+}
+
+.load3d-stop-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0.5rem;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+
+  .status-chip {
+    white-space: normal;
+  }
+}
+
+.load3d-foot {
+  display: grid;
+  flex-shrink: 0;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-top: $border-width solid $line;
+
+  .load-activity {
+    justify-content: space-between;
+  }
+}
+
+.load3d-hint {
+  margin: 0;
+}
+
+.load3d-none {
+  grid-column: 2 / -1;
+  display: grid;
+  place-items: center;
+}
+
+.load3d-empty {
+  margin: 0;
+  padding: 0.75rem;
+  font-size: 0.8125rem;
+  color: $ink-2;
+}
+
+@include media-breakpoint-down(xl) {
+  .load3d {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .load3d-picker {
+    display: grid;
+    grid-column: 1 / -1;
+  }
+
+  .load3d-fleet {
+    display: none;
+  }
+
+  .load3d-none {
+    grid-column: 1 / -1;
+  }
+}
+
+@include media-breakpoint-down(md) {
+  .load3d {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .load3d-picker {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.75rem;
+  }
+
+  .load3d-scene > .app-card-head {
+    @include visually-hidden();
+  }
+
+  .load3d-main .viewport {
+    flex: 0 0 clamp(10rem, 23dvh, 16rem);
+  }
+
+  .load3d-stops {
+    min-height: 12rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .load3d :is(.btn, .form-select, .load3d-stop) {
+    min-height: 44px;
+  }
+
+  .load3d-camera [data-zoom] {
+    min-width: 44px;
+  }
+}
+
+@media (max-height: 680px) {
+  .load3d {
+    flex: none;
+  }
+
+  .load3d-main .viewport {
+    min-height: 13rem;
+  }
+
+  .load3d-stops {
+    max-height: 20rem;
+  }
+}
+
+@include media-breakpoint-down(md) {
+  @media (max-height: 780px) {
+    .load3d {
+      flex: none;
+    }
+
+    .load3d-stops {
+      max-height: 18rem;
+    }
+  }
+}

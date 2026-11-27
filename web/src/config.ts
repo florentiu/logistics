@@ -1,6 +1,5 @@
-// Configurația instalării, citită la pornire din /config.json: în dezvoltare, web/public/config.json;
-// în producție, fișierul scris de containerul aplicației din variabilele lui (web/docker/config.sh),
-// deci aceeași imagine merge la orice instalare.
+// Configurația instalării, citită la pornire din /config.json. În dezvoltare răspunde Vite.
+// Buildul copiază web/public/config.json în web/dist.
 
 /** Ce află aplicația la pornire: adresa API-ului (schema, gazda și portul, de exemplu https://api.firma.ro). */
 export type Config = { apiUrl: string }

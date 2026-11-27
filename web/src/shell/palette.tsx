@@ -1,16 +1,17 @@
 import { useRouter } from '@tanstack/react-router'
-import { IconSearch, type Icon } from '@tabler/icons-react'
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { Modal } from 'bootstrap'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useGetApiSearch, type SearchResponse } from '../api/generated.ts'
+import { Icon } from '../ui/icon.tsx'
+import { ModalFrame } from '../ui/modal.tsx'
 import { home, sections, shortcutOf } from './menu.ts'
 import { openAddress } from './open.ts'
-import styles from './palette.module.css'
 
 const MIN_LENGTH = 2 // ca AppSearch.MinLength
 const DEBOUNCE_MS = 150 // cât se așteaptă după ultima tastă, înainte de căutarea pe server
 
 /** Un rezultat: o pagină (cu iconița și scurtătura ei) sau ce a găsit serverul (un cod). */
-type Option = { title: string; detail: string; hint: string; kbd: string; icon?: Icon; code: boolean; href: string }
+type Option = { title: string; detail: string; hint: string; kbd: string; icon?: string; code: boolean; href: string }
 type Group = { title: string; items: Option[] }
 
 // ca AppSearch.Normalize: litere mici, fără diacritice, fără spații și cratime
@@ -69,7 +70,7 @@ function arrange(query: string, local: Option[], remote: Group[] = []): Group[] 
  */
 export function Palette({ onClose }: { onClose: () => void }) {
   const router = useRouter()
-  const dialog = useRef<HTMLDialogElement>(null)
+  const dialog = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
   const [searched, setSearched] = useState('') // ce se caută pe server: textul, după o pauză în tastare
   const [selected, setSelected] = useState(0)
@@ -95,15 +96,10 @@ export function Palette({ onClose }: { onClose: () => void }) {
         ? `Nimic pentru „${text}”.`
         : ''
 
-  // deschisă cât e pe ecran (închisă, o scoate din pagină cine a deschis-o: onClose)
-  useEffect(() => {
-    if (dialog.current && !dialog.current.open) dialog.current.showModal()
-  }, [])
-
   const choose = useCallback(
     (option: Option | undefined) => {
       if (!option) return
-      dialog.current?.close()
+      if (dialog.current) Modal.getInstance(dialog.current)?.hide()
       openAddress(router, option.href)
     },
     [router],
@@ -149,80 +145,77 @@ export function Palette({ onClose }: { onClose: () => void }) {
     }
   }
 
-  // un clic pe fundalul din jurul ferestrei o închide
-  function onDialogClick(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === event.currentTarget) event.currentTarget.close()
-  }
-
   // indicele primului rezultat din fiecare grup, în lista tuturor rezultatelor
   const firsts = groups.map((_, n) => groups.slice(0, n).reduce((count, group) => count + group.items.length, 0))
 
   return (
-    <dialog ref={dialog} className={styles.palette} aria-label="Caută" onClose={onClose} onClick={onDialogClick}>
-      <div className={styles.field}>
-        <IconSearch size={18} aria-hidden="true" />
-        <input
-          type="text"
-          className={styles.input}
-          role="combobox"
-          aria-expanded="true"
-          aria-controls="palette-results"
-          aria-autocomplete="list"
-          aria-activedescendant={options.length ? `palette-option-${selected}` : undefined}
-          aria-label="Caută o pagină sau un cod"
-          placeholder="Caută o pagină, o comandă, un AWB, un număr auto…"
-          autoComplete="off"
-          spellCheck={false}
-          autoFocus
-          value={query}
-          onChange={(event) => type(event.target.value)}
-          onKeyDown={onKeyDown}
-        />
-        {busy && <span className={styles.busy}>Se caută…</span>}
-      </div>
-      <div className={styles.results} id="palette-results" role="listbox" aria-label="Rezultate">
-        {groups.map((group, n) => (
-          <div key={group.title} role="group" aria-labelledby={`palette-group-${n}`}>
-            <div className={styles.group} id={`palette-group-${n}`}>
-              {group.title}
+    <ModalFrame element={dialog} dialogClassName="modal-dialog palette-dialog" label="Caută" onClose={onClose}>
+      <div className="modal-content">
+        <div className="palette-field">
+          <Icon name="search" />
+          <input
+            type="text"
+            className="palette-input"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="palette-results"
+            aria-autocomplete="list"
+            aria-activedescendant={options.length ? `palette-option-${selected}` : undefined}
+            aria-label="Caută o pagină sau un cod"
+            placeholder="Caută o pagină, o comandă, un AWB, un număr auto…"
+            autoComplete="off"
+            spellCheck={false}
+            data-autofocus=""
+            value={query}
+            onChange={(event) => type(event.target.value)}
+            onKeyDown={onKeyDown}
+          />
+          {busy && <span className="palette-busy">Se caută…</span>}
+        </div>
+        <div className="palette-results" id="palette-results" role="listbox" aria-label="Rezultate">
+          {groups.map((group, n) => (
+            <div key={group.title} role="group" aria-labelledby={`palette-group-${n}`}>
+              <div className="palette-group" id={`palette-group-${n}`}>
+                {group.title}
+              </div>
+              {group.items.map((item, i) => {
+                const at = firsts[n]! + i
+                return (
+                  <div
+                    key={`${item.href}-${at}`}
+                    id={`palette-option-${at}`}
+                    role="option"
+                    aria-selected={at === selected}
+                    className="palette-item"
+                    onMouseMove={() => at !== selected && pick(at)}
+                    onClick={() => choose(item)}
+                  >
+                    <span aria-hidden="true">{item.icon && <Icon name={item.icon} />}</span>
+                    <span className={item.code ? `palette-title mono` : 'palette-title'}>{item.title}</span>
+                    <span className="palette-detail">{item.detail}</span>
+                    <span className="palette-hint">{item.kbd ? <kbd className="kbd">{item.kbd}</kbd> : item.hint}</span>
+                  </div>
+                )
+              })}
             </div>
-            {group.items.map((item, i) => {
-              const at = firsts[n]! + i
-              return (
-                <div
-                  key={`${item.href}-${at}`}
-                  id={`palette-option-${at}`}
-                  role="option"
-                  aria-selected={at === selected}
-                  className={styles.item}
-                  onMouseMove={() => at !== selected && pick(at)}
-                  onClick={() => choose(item)}
-                >
-                  <span aria-hidden="true">{item.icon && <item.icon size={16} />}</span>
-                  <span className={item.code ? `${styles.title} ${styles.code}` : styles.title}>{item.title}</span>
-                  <span className={styles.detail}>{item.detail}</span>
-                  <span className={styles.hint}>{item.kbd ? <kbd className={styles.kbd}>{item.kbd}</kbd> : item.hint}</span>
-                </div>
-              )
-            })}
-          </div>
-        ))}
-        {message && <div className={styles.empty}>{message}</div>}
+          ))}
+          {message && <div className="palette-empty">{message}</div>}
+        </div>
+        <div className="palette-foot">
+          <span>
+            <kbd className="kbd">↑</kbd> <kbd className="kbd">↓</kbd> alegi
+          </span>
+          <span>
+            <kbd className="kbd">Enter</kbd> deschizi
+          </span>
+          <span>
+            <kbd className="kbd">Esc</kbd> închizi
+          </span>
+          <span>
+            <kbd className="kbd">G</kbd> apoi litera: o pagină direct, de oriunde
+          </span>
+        </div>
       </div>
-      <div className={styles.foot}>
-        <span>
-          <kbd className={styles.kbd}>↑</kbd> <kbd className={styles.kbd}>↓</kbd> alegi
-        </span>
-        <span>
-          <kbd className={styles.kbd}>Enter</kbd> deschizi
-        </span>
-        <span>
-          <kbd className={styles.kbd}>Esc</kbd> închizi
-        </span>
-        <span>
-          <kbd className={styles.kbd}>G</kbd> apoi litera: o pagină direct, de oriunde
-        </span>
-      </div>
-    </dialog>
+    </ModalFrame>
   )
 }

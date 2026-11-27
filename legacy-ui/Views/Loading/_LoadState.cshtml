@@ -1,0 +1,35 @@
+@model Logistics.Domain.Loading.Load
+@using Logistics.Domain.Loading
+@* Starea unei încărcături (se culege, gata, încărcată: cine și când) și „Confirmă încărcarea”, în lista Încărcare și în încărcarea 3D.
+   Butonul trimite încărcătura din elementul [data-load] în care stă (Assets/app/loads.js). *@
+@{
+    var status = Model.Status;
+    var waiting = status == LoadStatus.Picking ? Model.Waiting.Count : 0;
+    var shortOrders = Model.Orders.Count(o => o.Pick?.IsShort == true);
+    var statusText = waiting switch
+    {
+        0 => status.Title,
+        1 => "O comandă de cules",
+        _ => $"{waiting} comenzi de cules",
+    };
+    var statusId = $"load-status-{Model.Key}";
+}
+<div class="load-state" id="@statusId">
+  <span class="@Css.Classes("status-chip", ("is-" + status.Tone, status.Tone != ""))">
+    <span class="statusbar-dot" aria-hidden="true"></span>@statusText
+  </span>
+  @if (shortOrders > 0)
+  {
+    <span class="small text-danger">@(shortOrders == 1 ? "O comandă cu lipsuri" : $"{shortOrders} comenzi cu lipsuri")</span>
+  }
+  @if (Model.Loaded is { } loaded)
+  {
+    <span class="small text-body-secondary">la @loaded.At.Format("dd.MM HH:mm"), @loaded.By</span>
+  }
+</div>
+@if (Model.Loaded is null)
+{
+  <button type="button" class="btn btn-sm load-action @(status == LoadStatus.Ready ? "btn-primary" : "btn-outline-secondary")"
+          aria-label="@($"Confirmă încărcarea pentru {Model.Title}")" aria-describedby="@statusId"
+          data-action="load" disabled="@(status != LoadStatus.Ready)">Confirmă încărcarea</button>
+}

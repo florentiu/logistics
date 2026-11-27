@@ -1,0 +1,116 @@
+@model Logistics.Domain.LoadPlans.LoadPlan
+@using Logistics.Domain.LoadPlans
+@using Logistics.Web.LoadPlans
+@* O simulare de încărcare: spațiul și marfa în stânga, așezarea în 3D în dreapta (Assets/pages/load-plans.js,
+   din JSON-ul de la sfârșit: așază marfa, o mută de mână și salvează singură fiecare schimbare). *@
+@{
+    var truck = Model.Space.Kind == CargoSpaceKind.Truck;
+}
+@section TitleActions {
+  <div class="loadplan-actions" id="loadplan-actions">
+    <span class="loadplan-save small text-body-secondary" data-ref="save-state" role="status">Salvată @Model.SavedAt.Format("dd.MM HH:mm") · @Model.SavedBy</span>
+    <a class="btn btn-sm btn-outline-secondary" href="@Url.Content("~/load-plans")">Toate simulările</a>
+    <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete">Șterge</button>
+  </div>
+}
+
+<div class="loadplan" data-module="load-plans" data-plan="@Model.Id">
+  <section class="app-card loadplan-side" aria-label="Spațiul și marfa">
+    <header class="app-card-head"><h2 id="loadplan-space-title">Spațiul</h2></header>
+    <div class="loadplan-fields" role="group" aria-labelledby="loadplan-space-title">
+      <div class="loadplan-field loadplan-field-wide">
+        <label for="loadplan-name">Numele simulării</label>
+        <input type="text" id="loadplan-name" class="form-control form-control-sm" data-ref="name" value="@Model.Name" maxlength="@LoadPlan.NameMaxLength" autocomplete="off">
+      </div>
+      <div class="loadplan-field loadplan-field-wide">
+        <label for="loadplan-space">Container sau camion</label>
+        <select id="loadplan-space" class="form-select form-select-sm" data-ref="space-key">
+          @foreach (var group in CargoSpaces.All.GroupBy(space => space.Kind))
+          {
+            <optgroup label="@(group.Key == CargoSpaceKind.Container ? "Containere" : "Camioane")">
+              @foreach (var space in group)
+              {
+                <option value="@space.Key" selected="@(space.Key == Model.Space.Key)">@space.Name</option>
+              }
+            </optgroup>
+          }
+        </select>
+      </div>
+      <fieldset class="loadplan-sizes">
+        <legend>Interiorul (mm)</legend>
+        <input type="number" class="form-control form-control-sm mono" data-space="length" min="1" step="1" aria-label="Lungimea interiorului (mm)" title="Lungimea">
+        <span aria-hidden="true">×</span>
+        <input type="number" class="form-control form-control-sm mono" data-space="width" min="1" step="1" aria-label="Lățimea interiorului (mm)" title="Lățimea">
+        <span aria-hidden="true">×</span>
+        <input type="number" class="form-control form-control-sm mono" data-space="height" min="1" step="1" aria-label="Înălțimea interiorului (mm)" title="Înălțimea">
+      </fieldset>
+      <fieldset class="loadplan-sizes" data-ref="door">
+        <legend>Ușa (mm)</legend>
+        <input type="number" class="form-control form-control-sm mono" data-space="door-width" min="1" step="1" aria-label="Lățimea ușii (mm)" title="Lățimea">
+        <span aria-hidden="true">×</span>
+        <input type="number" class="form-control form-control-sm mono" data-space="door-height" min="1" step="1" aria-label="Înălțimea ușii (mm)" title="Înălțimea">
+      </fieldset>
+      <div class="loadplan-field">
+        <label for="loadplan-payload">Sarcina utilă (kg)</label>
+        <input type="number" id="loadplan-payload" class="form-control form-control-sm mono" data-space="payload" min="1" step="1" placeholder="nu se știe">
+      </div>
+      <div class="loadplan-field loadplan-field-end">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="standard">Valorile standard</button>
+      </div>
+      <p class="loadplan-hint loadplan-field-wide" data-ref="space-hint"></p>
+    </div>
+
+    <header class="app-card-head loadplan-goods-head">
+      <h2 id="loadplan-goods-title">Marfa</h2>
+      <label class="visually-hidden" for="loadplan-add">Adaugă marfă</label>
+      <select id="loadplan-add" class="form-select form-select-sm loadplan-add" data-ref="add">
+        <option value="" selected>Adaugă…</option>
+        <option value="product">Produs din fișe…</option>
+        <optgroup label="Paleți (ISO 6780)">
+          <option value="pallet:1200:800">Palet EUR · 1200 × 800</option>
+          <option value="pallet:1200:1000">Palet industrial · 1200 × 1000</option>
+          <option value="pallet:1100:1100">Palet Asia · 1100 × 1100</option>
+          <option value="pallet:1219:1016">Palet America · 1219 × 1016</option>
+          <option value="pallet">Palet, alt format</option>
+        </optgroup>
+        <optgroup label="Fără palet">
+          <option value="box">Cutie</option>
+        </optgroup>
+      </select>
+    </header>
+    <ol class="loadplan-goods" role="list" aria-labelledby="loadplan-goods-title" data-ref="goods"></ol>
+    <p class="loadplan-hint loadplan-goods-hint">Măsurile unei bucăți (cu paletul), în mm; greutatea, în kg. Când schimbi marfa, așezarea se face din nou.</p>
+  </section>
+
+  <section class="app-card loadplan-scene" aria-labelledby="loadplan-scene-title">
+    <header class="app-card-head">
+      <h2 id="loadplan-scene-title">Încărcare 3D</h2>
+      <div class="loadplan-tools">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Unghiul de vizualizare">
+          <button type="button" class="btn btn-outline-secondary active" data-perspective="overview" aria-pressed="true" disabled>Ansamblu</button>
+          <button type="button" class="btn btn-outline-secondary" data-perspective="top" aria-pressed="false" disabled>De sus</button>
+          <button type="button" class="btn btn-outline-secondary" data-perspective="side" aria-pressed="false" disabled>Lateral</button>
+          <button type="button" class="btn btn-outline-secondary" data-perspective="doors" aria-pressed="false" disabled>Dinspre uși</button>
+        </div>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Zoom">
+          <button type="button" class="btn btn-outline-secondary" data-zoom="out" aria-label="Micșorează modelul" disabled>−</button>
+          <button type="button" class="btn btn-outline-secondary" data-zoom="in" aria-label="Mărește modelul" disabled>+</button>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="walls" aria-pressed="false" disabled title="Arată și peretele dinspre tine și acoperișul">Închis</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="rotate" disabled title="Rotește bucata aleasă cu 90° (R)">Rotește</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="undo" disabled title="Anulează ultima mutare (Ctrl Z)">Anulează</button>
+        <button type="button" class="btn btn-sm btn-primary" data-action="arrange">Așază automat</button>
+      </div>
+    </header>
+    <div class="viewport loadplan-viewport" data-ref="viewport">
+      <p class="loadplan-empty" data-ref="scene-message" role="status">Se pregătește vederea 3D…</p>
+      <span class="load3d-landmark" data-landmark="front" hidden>@(truck ? "Cabină" : "Capăt")</span>
+      <span class="load3d-landmark" data-landmark="doors" hidden>Uși</span>
+    </div>
+    <div class="loadplan-move" data-ref="move" role="status">Trage o bucată ca s-o muți; R o rotește, Ctrl Z anulează mutarea.</div>
+    <dl class="loadplan-summary" data-ref="summary"></dl>
+  </section>
+
+  @await Html.PartialAsync("~/Views/Shared/_ActionModal.cshtml")
+  <script type="application/json" data-ref="editor">@Html.Raw(LoadPlanJson.Editor(Model).ToJsonString())</script>
+</div>

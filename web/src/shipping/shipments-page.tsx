@@ -1,24 +1,16 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
 import { useMemo, useState, type FormEvent } from 'react'
-import {
-  usePostApiShipmentsIdGenerate,
-  usePostApiShipmentsTrack,
-  useGetApiShipmentsSuspense,
-  type ShipmentEntry,
-} from '../api/generated.ts'
+import { usePostApiShipmentsIdGenerate, usePostApiShipmentsTrack, useGetApiShipmentsSuspense, type ShipmentEntry } from '../api/generated.ts'
 import { apiAddress } from '../api/http.ts'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { count, dayTimeOf, formatNumber, rangeOf, timeOf } from '../ui/format.ts'
-import list from '../ui/list.module.css'
 import { MethodBadge } from '../ui/method-badge.tsx'
 import { Pager } from '../ui/pager.tsx'
 import { RowMenu } from '../ui/row-menu.tsx'
 import { StatusChip, StatusFilter, StatusMenu } from '../ui/statuses.tsx'
 import { StepButton } from '../ui/step-button.tsx'
 import { ShipmentDialog, type Dialog } from './shipment-dialogs.tsx'
-import statuses from '../ui/statuses.module.css'
-import styles from './shipments-page.module.css'
 
 const route = getRouteApi('/_app/shipments')
 
@@ -27,9 +19,9 @@ function Pending({ shipment }: { shipment: ShipmentEntry }) {
   const pending = shipment.pending
   if (!pending) return null
   return (
-    <span className={pending.unanswered ? styles.unanswered : list.meta}>
+    <div className={pending.unanswered ? 'small text-danger' : 'small cell-muted'}>
       {pending.title} cerută la {timeOf(pending.at)} · {pending.unanswered ? 'fără răspuns, de lămurit' : 'se așteaptă răspunsul'}
-    </span>
+    </div>
   )
 }
 
@@ -38,20 +30,25 @@ function RowActions({ shipment, open }: { shipment: ShipmentEntry; open: (dialog
   const generate = usePostApiShipmentsIdGenerate()
 
   return (
-    <div className={styles.actions}>
+    <div className="list-action-group d-inline-flex gap-1">
       {shipment.action === 'resolve' && (
-        <button type="button" className={`${list.secondary} ${styles.resolve}`} onClick={() => open({ kind: 'resolve', shipment })} title="Verifică la transportator ce s-a întâmplat, apoi spune aici">
+        <button
+          type="button"
+          className="btn btn-sm btn-outline-danger"
+          onClick={() => open({ kind: 'resolve', shipment })}
+          title="Verifică la transportator ce s-a întâmplat, apoi spune aici"
+        >
           Lămurește
         </button>
       )}
       {shipment.action === 'waiting' && (
-        <button type="button" className={list.secondary} disabled>
+        <button type="button" className="btn btn-sm btn-outline-secondary" disabled>
           Se așteaptă…
         </button>
       )}
       {shipment.action === 'generate' && (
         <StepButton
-          className={list.secondary}
+          className="btn btn-sm btn-outline-secondary"
           busy="Se generează…"
           title="Generează AWB-ul prin integrarea transportatorului"
           onRun={async () => `AWB ${(await generate.mutateAsync({ id: shipment.id })).shipment.awb} generat pentru ${shipment.orderNumber}.`}
@@ -60,12 +57,23 @@ function RowActions({ shipment, open }: { shipment: ShipmentEntry; open: (dialog
         </StepButton>
       )}
       {shipment.action === 'awb' && (
-        <button type="button" className={list.secondary} onClick={() => open({ kind: 'awb', shipment })} title="Pune AWB-ul de la transportator">
+        <button
+          type="button"
+          className="btn btn-sm btn-outline-secondary"
+          onClick={() => open({ kind: 'awb', shipment })}
+          title="Pune AWB-ul de la transportator"
+        >
           AWB
         </button>
       )}
       {shipment.action === 'label' && (
-        <a className={list.secondary} href={apiAddress(`/api/shipments/${shipment.id}/label`)} target="_blank" rel="noopener" title="Eticheta PDF de lipit pe colet">
+        <a
+          className="btn btn-sm btn-outline-secondary"
+          href={apiAddress(`/api/shipments/${shipment.id}/label`)}
+          target="_blank"
+          rel="noopener"
+          title="Eticheta PDF de lipit pe colet"
+        >
           Etichetă
         </a>
       )}
@@ -74,7 +82,12 @@ function RowActions({ shipment, open }: { shipment: ShipmentEntry; open: (dialog
         label={`Mai mult pentru ${shipment.orderNumber}`}
         groups={[
           ...(shipment.next.length > 0
-            ? [{ title: 'Treci în', items: shipment.next.map((step) => ({ label: step.label, onSelect: () => open({ kind: 'status', shipment, step }) })) }]
+            ? [
+                {
+                  title: 'Treci în',
+                  items: shipment.next.map((step) => ({ label: step.label, onSelect: () => open({ kind: 'status', shipment, step }) })),
+                },
+              ]
             : []),
           { items: [{ label: 'Pașii expedierii', onSelect: () => open({ kind: 'events', shipment }) }] },
         ]}
@@ -91,57 +104,54 @@ function columnsFor(open: (dialog: Dialog) => void) {
   return column.columns([
     column.accessor('orderNumber', {
       header: 'Comanda',
-      meta: { className: styles.order },
       cell: ({ row: { original: shipment } }) => (
         <>
-          <span className={`${list.code} ${list.strong}`}>{shipment.orderNumber}</span>
-          <span className={list.narrow}>
-            {shipment.client && <span className={list.meta}>{shipment.client}</span>}
-            {shipment.place && <span className={list.meta}>{shipment.place}</span>}
+          <span className="mono fw-medium">{shipment.orderNumber}</span>
+          <div className="list-identity-detail d-sm-none">
+            {shipment.client && <div>{shipment.client}</div>}
+            {shipment.place && <div className="cell-muted">{shipment.place}</div>}
             <StatusChip title={shipment.status.title} tone={shipment.status.tone} />
-          </span>
+          </div>
         </>
       ),
     }),
     column.accessor('client', {
       header: 'Client',
-      meta: { className: list.wide },
+      meta: { className: 'd-none d-sm-table-cell' },
       cell: (info) => (
-        <span className={styles.clip} title={info.getValue() ?? ''}>
+        <span className="cell-clip" title={info.getValue() ?? ''}>
           {info.getValue() ?? '—'}
         </span>
       ),
     }),
     column.accessor('place', {
       header: 'Localitate',
-      meta: { className: list.wide },
+      meta: { className: 'd-none d-sm-table-cell' },
       cell: (info) => (
-        <span className={styles.clip} title={info.getValue() ?? ''}>
+        <span className="cell-clip is-short" title={info.getValue() ?? ''}>
           {info.getValue() ?? '—'}
         </span>
       ),
     }),
     column.accessor('carrier', {
       header: 'Transportator',
-      meta: { className: styles.carrier },
       cell: (info) => <MethodBadge color={info.getValue().color}>{info.getValue().name}</MethodBadge>,
     }),
-    column.accessor('parcels', { header: 'Colete', meta: { className: `${list.num} ${styles.parcels}` }, cell: (info) => formatNumber(info.getValue()) }),
+    column.accessor('parcels', { header: 'Colete', meta: { className: 'num' }, cell: (info) => formatNumber(info.getValue()) }),
     column.accessor('awb', {
       header: 'AWB',
-      meta: { className: styles.awb },
+      meta: { cellClassName: 'mono' },
       cell: ({ row: { original: shipment } }) =>
         shipment.awb && shipment.trackingUrl ? (
-          <a className={list.code} href={shipment.trackingUrl} target="_blank" rel="noopener" title="Urmărește la transportator">
+          <a href={shipment.trackingUrl} target="_blank" rel="noopener" title="Urmărește la transportator">
             {shipment.awb}
           </a>
         ) : (
-          <span className={list.code}>{shipment.awb ?? '—'}</span>
+          (shipment.awb ?? '—')
         ),
     }),
     column.accessor('status', {
       header: 'Stare',
-      meta: { className: styles.status },
       cell: ({ row: { original: shipment } }) => (
         <>
           <StatusChip title={shipment.status.title} tone={shipment.status.tone} />
@@ -151,9 +161,9 @@ function columnsFor(open: (dialog: Dialog) => void) {
     }),
     column.accessor('updatedAt', {
       header: 'Actualizată',
-      meta: { className: styles.updated },
+      meta: { cellClassName: 'cell-muted' },
       cell: (info) => (
-        <span className={styles.muted} title={dayTimeOf(info.getValue(), true)}>
+        <span className="cell-muted" title={dayTimeOf(info.getValue(), true)}>
           {dayTimeOf(info.getValue())}
         </span>
       ),
@@ -161,7 +171,7 @@ function columnsFor(open: (dialog: Dialog) => void) {
     column.display({
       id: 'actions',
       header: () => <span className="visually-hidden">Acțiuni</span>,
-      meta: { className: styles.actionsColumn },
+      meta: { className: 'list-row-actions' },
       cell: ({ row }) => <RowActions shipment={row.original} open={open} />,
     }),
   ])
@@ -173,12 +183,14 @@ function TrackButton() {
 
   async function run() {
     const { changed } = await track.mutateAsync()
-    return changed ? `${count(changed, 'expediere', 'expedieri')} ${changed === 1 ? 'și-a' : 'și-au'} schimbat starea.` : 'Nicio stare nouă de la transportatori.'
+    return changed
+      ? `${count(changed, 'expediere', 'expedieri')} ${changed === 1 ? 'și-a' : 'și-au'} schimbat starea.`
+      : 'Nicio stare nouă de la transportatori.'
   }
 
   return (
     <StepButton
-      className={`${list.secondary} ${styles.track}`}
+      className="btn btn-sm btn-outline-secondary list-tools"
       busy="Se întreabă…"
       title="Întreabă transportatorii cu integrare unde au ajuns coletele (se face și singur, la 15 minute)"
       onRun={run}
@@ -210,26 +222,33 @@ export function ShipmentsPage() {
   }
 
   return (
-    <div className={statuses.layout}>
+    <div className="list-page list-with-status">
       <title>Expedieri · Logistics</title>
       <StatusMenu statuses={shipments.statuses} chosen={shipments.status ?? null} total={shipments.total} label="Stările expedierilor" />
 
-      <section className={list.panel} aria-label="Lista expedierilor">
+      <section className="list-panel list-panel-compact app-card" aria-label="Lista expedierilor">
         <form
           key={JSON.stringify(search)}
-          className={list.filters}
+          className="list-filters list-filters-compact"
           onSubmit={filter}
           onChange={(event) => event.target instanceof HTMLSelectElement && event.currentTarget.requestSubmit()}
           aria-label="Filtre pentru expedieri"
         >
-          <div className={`${list.filter} ${list.search}`}>
+          <div className="list-filter list-search">
             <label htmlFor="shipments-query">Căutare</label>
-            <input type="search" id="shipments-query" name="q" defaultValue={search.q ?? ''} placeholder="Comandă, client sau AWB" />
+            <input
+              className="form-control form-control-sm"
+              type="search"
+              id="shipments-query"
+              name="q"
+              defaultValue={search.q ?? ''}
+              placeholder="Comandă, client sau AWB"
+            />
           </div>
           <StatusFilter id="shipments-status" statuses={shipments.statuses} chosen={shipments.status ?? null} total={shipments.total} />
-          <div className={list.filter}>
+          <div className="list-filter">
             <label htmlFor="shipments-carrier">Transportator</label>
-            <select id="shipments-carrier" name="carrier" defaultValue={search.carrier ?? ''}>
+            <select className="form-select form-select-sm" id="shipments-carrier" name="carrier" defaultValue={search.carrier ?? ''}>
               <option value="">Toți transportatorii</option>
               {shipments.carriers.map((carrier) => (
                 <option key={carrier.value} value={carrier.value}>
@@ -238,12 +257,12 @@ export function ShipmentsPage() {
               ))}
             </select>
           </div>
-          <div className={list.filterActions}>
-            <button type="submit" className={list.primary}>
+          <div className="list-filter-actions">
+            <button type="submit" className="btn btn-sm btn-primary">
               Caută
             </button>
             {filtered && (
-              <Link to="/shipments" search={{ status: shipments.status ?? undefined }} className={list.secondary}>
+              <Link to="/shipments" search={{ status: shipments.status ?? undefined }} className="btn btn-sm btn-outline-secondary">
                 Resetează filtrele
               </Link>
             )}
@@ -252,6 +271,7 @@ export function ShipmentsPage() {
         </form>
 
         <DataTable
+          tableClassName="table table-striped table-hover align-middle app-table shipments-table list-actions-compact"
           columns={columns}
           data={shipments.shipments}
           rowId={idOf}
@@ -263,8 +283,8 @@ export function ShipmentsPage() {
           }
         />
 
-        <footer className={list.footer}>
-          <span className={list.summary}>
+        <footer className="list-footer">
+          <span className="small text-body-secondary">
             {rangeOf(shipments.page, shipments.perPage, shipments.found)}
             {chosen?.title ?? 'Toate expedierile'} · {formatNumber(shipments.found)}
           </span>

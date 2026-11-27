@@ -14,11 +14,9 @@ import {
 import { ActionDialog } from '../ui/action-dialog.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { count, dayTimeOf, formatNumber } from '../ui/format.ts'
-import list from '../ui/list.module.css'
 import { StatusChip } from '../ui/statuses.tsx'
 import { StepButton } from '../ui/step-button.tsx'
 import { toast } from '../ui/toast.ts'
-import styles from './picking-page.module.css'
 
 const quantityOf = (line: PickLineEntry) => `${formatNumber(line.quantity)} ${line.unit}`.trim()
 const positionsOf = (pick: OpenPickEntry) => (pick.lines.length === 1 ? 'O poziție' : count(pick.lines.length, 'poziție', 'poziții'))
@@ -37,25 +35,26 @@ function PickDialog({ pick, onClose }: { pick: OpenPickEntry; onClose: () => voi
 
   return (
     <ActionDialog title={`Culegerea comenzii ${pick.order}`} submit="Culeasă" onClose={onClose} onSubmit={submit}>
-      <ul className={styles.lines} aria-label="Produse de cules">
+      <ul className="quantity-lines" aria-label="Produse de cules">
         {pick.lines.map((line) => (
-          <li key={line.index}>
-            <div>
+          <li key={line.index} className="quantity-line">
+            <div className="quantity-product">
               <strong>{line.name}</strong>
-              <span className={list.meta}>
+              <span className="quantity-meta">
                 {line.location ? (
                   <>
-                    Raft <span className={list.code}>{line.location}</span> · De cules {quantityOf(line)}
+                    Raft <span className="mono">{line.location}</span> · De cules {quantityOf(line)}
                   </>
                 ) : (
-                  <span className={list.code}>{line.sku}</span>
+                  <span className="mono">{line.sku}</span>
                 )}
               </span>
             </div>
             {line.location ? (
-              <label className={styles.picked}>
-                Cules
+              <label className="quantity-field">
+                <span>Cules</span>
                 <input
+                  className="form-control"
                   type="number"
                   name={`picked-${line.index}`}
                   inputMode="decimal"
@@ -67,7 +66,7 @@ function PickDialog({ pick, onClose }: { pick: OpenPickEntry; onClose: () => voi
                 />
               </label>
             ) : (
-              <span className={styles.missing}>Lipsă stoc · {quantityOf(line)}</span>
+              <span className="text-danger">Lipsă stoc · {quantityOf(line)}</span>
             )}
           </li>
         ))}
@@ -82,12 +81,12 @@ function Route({ pick }: { pick: OpenPickEntry }) {
   return (
     <>
       {pick.routed && <StatusChip title="în ordinea traseului" tone="accent" />}
-      <ul className={styles.route}>
+      <ul className="pick-lines">
         {pick.lines.map((line) => (
-          <li key={line.index} className={line.location ? undefined : styles.missing}>
-            <span className={`${list.code} ${styles.where}`}>{line.location ?? 'lipsă stoc'}</span>
+          <li key={line.index} className={line.location ? undefined : 'text-danger'}>
+            <span className="mono pick-where">{line.location ?? 'lipsă stoc'}</span>
             <span>{line.name}</span>
-            <span className={styles.quantity}>{quantityOf(line)}</span>
+            <span className="pick-qty">{quantityOf(line)}</span>
           </li>
         ))}
       </ul>
@@ -98,10 +97,10 @@ function Route({ pick }: { pick: OpenPickEntry }) {
 function OpenActions({ pick, open }: { pick: OpenPickEntry; open: (pick: OpenPickEntry) => void }) {
   const refill = usePostApiPicksIdRefill()
   return (
-    <div className={styles.actions}>
+    <div className="list-row-actions">
       {pick.refillable && (
         <StepButton
-          className={list.secondary}
+          className="btn btn-sm btn-outline-secondary"
           title="Marfa care lipsea a intrat între timp"
           onRun={async () => {
             const done = (await refill.mutateAsync({ id: pick.id })).pick
@@ -111,9 +110,9 @@ function OpenActions({ pick, open }: { pick: OpenPickEntry; open: (pick: OpenPic
           Caută în stoc
         </StepButton>
       )}
-      <button type="button" className={list.primary} onClick={() => open(pick)}>
-        <span className={list.wide}>Culeasă</span>
-        <span className={list.narrow}>Deschide lista</span>
+      <button type="button" className="btn btn-sm btn-primary" onClick={() => open(pick)}>
+        <span className="d-none d-sm-inline">Culeasă</span>
+        <span className="d-sm-none">Deschide lista</span>
       </button>
     </div>
   )
@@ -126,26 +125,33 @@ function openColumns(choose: (pick: OpenPickEntry) => void) {
   return openColumn.columns([
     openColumn.accessor('order', {
       header: 'Comanda',
-      meta: { className: styles.order },
       cell: ({ row: { original: pick } }) => (
         <>
-          <span className={`${list.code} ${list.strong}`}>{pick.order}</span>
-          <span className={list.narrow}>
-            <span className={list.meta}>{pick.client}</span>
-            <span className={list.meta}>{positionsOf(pick)}</span>
+          <span className="mono fw-medium">{pick.order}</span>
+          <span className="d-sm-none">
+            <span className="quantity-meta">{pick.client}</span>
+            <span className="quantity-meta">{positionsOf(pick)}</span>
             {pick.missing > 0 && <StatusChip title={`${formatNumber(pick.missing)} fără stoc`} tone="danger" />}
-            <span className={list.meta}>Listă făcută {dayTimeOf(pick.createdAt)}</span>
+            <span className="quantity-meta">Listă făcută {dayTimeOf(pick.createdAt)}</span>
           </span>
         </>
       ),
     }),
-    openColumn.accessor('client', { header: 'Client', meta: { className: `${list.wide} ${styles.client}` } }),
-    openColumn.accessor('lines', { header: 'De pe rafturi', meta: { className: list.wide }, cell: ({ row }) => <Route pick={row.original} /> }),
-    openColumn.accessor('createdAt', { header: 'Făcută', meta: { className: `${list.wide} ${styles.time}` }, cell: (info) => <span className={list.code}>{dayTimeOf(info.getValue())}</span> }),
+    openColumn.accessor('client', { header: 'Client', meta: { className: 'd-none d-sm-table-cell' } }),
+    openColumn.accessor('lines', {
+      header: 'De pe rafturi',
+      meta: { className: 'd-none d-sm-table-cell' },
+      cell: ({ row }) => <Route pick={row.original} />,
+    }),
+    openColumn.accessor('createdAt', {
+      header: 'Făcută',
+      meta: { className: 'd-none d-sm-table-cell' },
+      cell: (info) => <span className="mono">{dayTimeOf(info.getValue())}</span>,
+    }),
     openColumn.display({
       id: 'actions',
       header: () => <span className="visually-hidden">Acțiuni</span>,
-      meta: { className: styles.openActions },
+      meta: { className: 'pick-actions' },
       cell: ({ row }) => <OpenActions pick={row.original} open={choose} />,
     }),
   ])
@@ -155,7 +161,7 @@ function LoadButton({ pick }: { pick: PickedEntry }) {
   const load = usePostApiPicksIdLoad()
   return (
     <StepButton
-      className={list.secondary}
+      className="btn btn-sm btn-outline-secondary"
       onRun={async () => {
         await load.mutateAsync({ id: pick.id })
         return `${pick.order}: încărcată, a ieșit din depozit.`
@@ -172,34 +178,33 @@ const pickedColumn = createColumnHelper<ListFeatures, PickedEntry>()
 const pickedColumns = pickedColumn.columns([
   pickedColumn.accessor('order', {
     header: 'Comanda',
-    meta: { className: styles.order },
     cell: ({ row: { original: pick } }) => (
       <>
-        <span className={`${list.code} ${list.strong}`}>{pick.order}</span>
-        <span className={list.narrow}>
-          <span className={list.meta}>{pick.client}</span>
-          <span className={list.meta}>{[pick.pickedAt ? dayTimeOf(pick.pickedAt) : '', pick.picker].filter(Boolean).join(' ')}</span>
+        <span className="mono fw-medium">{pick.order}</span>
+        <span className="d-sm-none">
+          <span className="quantity-meta">{pick.client}</span>
+          <span className="quantity-meta">{[pick.pickedAt ? dayTimeOf(pick.pickedAt) : '', pick.picker].filter(Boolean).join(' ')}</span>
           {pick.incomplete && <StatusChip title="Culeasă cu lipsuri" tone="danger" />}
         </span>
       </>
     ),
   }),
-  pickedColumn.accessor('client', { header: 'Client', meta: { className: list.wide } }),
+  pickedColumn.accessor('client', { header: 'Client', meta: { className: 'd-none d-sm-table-cell' } }),
   pickedColumn.accessor('pickedAt', {
     header: 'Culeasă',
-    meta: { className: `${list.wide} ${styles.time}` },
-    cell: (info) => <span className={list.code}>{info.getValue() ? dayTimeOf(info.getValue()!) : ''}</span>,
+    meta: { className: 'd-none d-sm-table-cell' },
+    cell: (info) => <span className="mono">{info.getValue() ? dayTimeOf(info.getValue()!) : ''}</span>,
   }),
-  pickedColumn.accessor('picker', { header: 'Cine', meta: { className: `${list.wide} ${styles.picker}` } }),
+  pickedColumn.accessor('picker', { header: 'Cine', meta: { className: 'd-none d-sm-table-cell' } }),
   pickedColumn.accessor('incomplete', {
     header: 'Lipsuri',
-    meta: { className: `${list.wide} ${styles.short}` },
-    cell: (info) => (info.getValue() ? <StatusChip title="incompletă" tone="danger" /> : <span className={styles.none}>—</span>),
+    meta: { className: 'd-none d-sm-table-cell d-sm-none' },
+    cell: (info) => (info.getValue() ? <StatusChip title="incompletă" tone="danger" /> : <span className="cell-muted">—</span>),
   }),
   pickedColumn.display({
     id: 'actions',
     header: () => <span className="visually-hidden">Acțiuni</span>,
-    meta: { className: styles.pickedActions },
+    meta: { className: 'pick-actions' },
     cell: ({ row }) => <LoadButton pick={row.original} />,
   }),
 ])
@@ -221,14 +226,14 @@ export function PickingPage() {
       : `${picks.pending === 1 ? 'O comandă' : count(picks.pending, 'comandă', 'comenzi')} fără listă de culegere (din ultimele ${picks.horizonDays} zile)`
 
   return (
-    <div className={styles.page}>
+    <div className="picking-page">
       <title>Culegere · Logistics</title>
-      <div className={styles.toolbar}>
+      <div className="page-toolbar">
         <span>{pending}</span>
-        <span className={styles.tools}>
+        <span className="ms-auto d-flex flex-wrap gap-2">
           {picks.refill > 0 && (
             <StepButton
-              className={list.secondary}
+              className="btn btn-sm btn-outline-secondary"
               onRun={async () => {
                 const { refilled } = await refillAll.mutateAsync()
                 return refilled === 1 ? 'O listă completată din stoc.' : `${count(refilled, 'listă completată', 'liste completate')} din stoc.`
@@ -239,7 +244,7 @@ export function PickingPage() {
           )}
           {picks.pending > 0 && (
             <StepButton
-              className={list.primary}
+              className="btn btn-sm btn-primary"
               onRun={async () => {
                 const { prepared } = await prepare.mutateAsync()
                 return prepared === 1 ? 'O listă de culegere făcută.' : `${count(prepared, 'listă de culegere făcută', 'liste de culegere făcute')}.`
@@ -251,20 +256,34 @@ export function PickingPage() {
         </span>
       </div>
 
-      <section className={list.panel} aria-labelledby="picking-open">
-        <header className={styles.head}>
+      <section className="app-card picking-section" aria-labelledby="picking-open">
+        <header className="app-card-head">
           <h2 id="picking-open">De cules</h2>
           <span>{formatNumber(picks.open.length)}</span>
         </header>
-        <DataTable columns={columns} data={picks.open} rowId={idOf} label="Liste de cules" empty="Nicio listă de cules. Listele se fac din comenzile cu produse din depozit." />
+        <DataTable
+          tableClassName="table align-middle app-table picking-table"
+          columns={columns}
+          data={picks.open}
+          rowId={idOf}
+          label="Liste de cules"
+          empty="Nicio listă de cules. Listele se fac din comenzile cu produse din depozit."
+        />
       </section>
 
-      <section className={list.panel} aria-labelledby="picking-picked">
-        <header className={styles.head}>
+      <section className="app-card picking-section" aria-labelledby="picking-picked">
+        <header className="app-card-head">
           <h2 id="picking-picked">La expediere</h2>
           <span>{formatNumber(picks.picked.length)}</span>
         </header>
-        <DataTable columns={pickedColumns} data={picks.picked} rowId={idOf} label="Liste la expediere" empty="Nimic în zona de expediere." />
+        <DataTable
+          tableClassName="table align-middle app-table picking-table"
+          columns={pickedColumns}
+          data={picks.picked}
+          rowId={idOf}
+          label="Liste la expediere"
+          empty="Nimic în zona de expediere."
+        />
       </section>
 
       {picking && <PickDialog pick={picking} onClose={() => setPicking(null)} />}

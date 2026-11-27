@@ -1,0 +1,41 @@
+@use "config" as *;
+
+// Stiluri globale peste Bootstrap (body, reset etc. vin din Reboot + _skin.scss).
+
+svg.icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+// Coduri: numere de comandă, numere de înmatriculare, coduri de colet
+.mono {
+  font-family: $font-mono;
+  font-feature-settings: "zero" 0;
+  letter-spacing: -0.01em;
+}
+
+// Etichete mici (titluri de grup, note lângă titluri)
+.caps {
+  @include label;
+}
+
+// O tastă sau o scurtătură („Ctrl K”, „G C”): pe suprafață, nu pe fond închis ca <kbd> din Bootstrap
+.kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  font-family: $font-mono;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: $ink-2;
+  background: $surface;
+  border: $border-width solid $line-strong;
+  border-radius: $radius;
+}

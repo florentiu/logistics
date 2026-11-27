@@ -74,26 +74,29 @@ din `web/src`; acolo se deschide. Ctrl+C le oprește pe amândouă.
 
 Adresa implicită a bazei locale și a aplicației sunt în `src/Logistics.Web/appsettings.Development.json`.
 
-Aplicația React (imaginea din `web/Dockerfile`) are o singură setare, la pornirea containerului:
-`LOGISTICS_API_URL`, adresa API-ului, fără cale (de exemplu `https://api.firma.ro`). Ea o citește din
-`/config.json`; local, `/config.json` îl dă serverul Vite (implicit `http://localhost:5000`).
+Aplicația React citește adresa API-ului din `/config.json`. Buildul copiază
+`web/public/config.json` în `web/dist`. În dezvoltare, Vite răspunde cu propria adresă
+și trimite cererile API și formularele de autentificare către `LOGISTICS_API_URL` sau,
+implicit, către `http://localhost:5000`.
 
 ## Interfața
 
 Interfața e aplicația React din `web/` (Vite, TanStack Router și React Query, clientul API-ului făcut
-de orval din `src/Logistics.Web/openapi.json`). API-ul nu are pagini: o pagină care nu e încă în
-aplicația React nu există. Sursele interfeței vechi (JS, SCSS, scenele three.js, hărțile Leaflet) au
-rămas în `src/Logistics.Web/Assets`, de portat; testele lor sunt în `tests/js` (`npm test`).
+de orval din `src/Logistics.Web/openapi.json`). Rutele interfeței apar în aplicație pe măsură ce
+paginile sunt portate.
+
+Sursele pentru portare sunt în `legacy-ui/`. `Views/` păstrează paginile Razor care mai au funcții de
+portat și șabloanele lor comune. `PageSources/` păstrează controllerele și modelele care arată de unde
+veneau datele paginilor. `Assets/` conține JavaScript, SCSS, pictograme, hărți și scenele 3D, cu testele
+în `tests/js` (`npm test`). Directorul se află în afara proiectului ASP.NET și a buildului React.
 
 **În aplicația React:** login, Sosiri, Rampe, Recepția, Neconformități, Stoc, Produse, Depozitare,
-Culegere, Inventar, Încărcare (lista), Mișcări, Comenzi, Expedieri, Istoric și panoul principal
-(deocamdată doar cine e în cont).
+Culegere, Inventar, Încărcare (lista), Mișcări, Comenzi, Expedieri, Istoric și panoul principal.
 
 **De portat**, cu API-ul de azi; ce citea pagina Razor din server vine în API odată cu pagina:
 
 | Pagina | API-ul de azi | De adăugat la portare |
 |---|---|---|
-| Panoul principal (widgeturile) | `PUT /api/dashboard` | citirea aranjării |
 | Planificare, Curse | `/api/plan` (și mutările, confirmarea), `/api/routes` | — |
 | Foi colete | `/api/parcels` | foile de tipărit |
 | Containere | `/api/containers` (lista, fișa, harta, sursele) | — |
@@ -236,9 +239,9 @@ la login, cu eroarea.
 ### Entra ID (Microsoft 365)
 
 1. **App registrations → New registration:** „Accounts in this organizational directory only”
-   (un singur tenant). Redirect URI (Web): `https://<adresa aplicației>/signin-oidc`.
+   (un singur tenant). Redirect URI (Web): `https://api-logistics.florentiu.me/signin-oidc`.
 2. **Authentication → Web → Redirect URIs:** se adaugă și
-   `https://<adresa aplicației>/signout-callback-oidc` (întoarcerea după ieșire).
+   `https://api-logistics.florentiu.me/signout-callback-oidc` (întoarcerea după ieșire).
 3. **Certificates & secrets → New client secret:** valoarea e `Logistics__Sso__ClientSecret`. Expiră
    (cel mult 24 de luni): pune un memento să-l schimbi la timp.
 4. **App roles:** două roluri pentru „Users/Groups”, cu valorile `admin` și `dispecer`.
@@ -256,20 +259,25 @@ publică, altfel trimite furnizorului adrese `http://`. Imaginea Docker are deja
 
 ## Design
 
+React compilează fișierele SCSS copiate din `main` în `web/src/styles/`. `theme.scss` se
+încarcă pe toate paginile, alături de `main.scss` în aplicație sau `login.scss` la autentificare.
+Componentele folosesc clasele
+și pictogramele Tabler din șabloanele originale.
+
 Tema aplicației folosește gri grafit pentru bara de navigare, albastru închis pentru acțiuni și
 selecții și gri neutru pentru suprafețe. Panoul principal grupează indicatorii zilei, iar
 listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM Plex Sans,
 încărcat local, iar codurile folosesc IBM Plex Mono.
 
-- Culorile, colțurile și fonturile se editează în `Assets/styles/_tokens.scss`.
+- Culorile, colțurile și fonturile se editează în `legacy-ui/Assets/styles/_tokens.scss`.
   Din aceleași valori se compilează Bootstrap și stylesheet-ul `theme.scss`, încărcat de
   aplicație și de pagina de print. Bootstrap și harta folosesc variabilele `--app-*` prin
-  `Assets/styles/_skin.scss`, iar JavaScript și scena 3D le citesc cu `token()`.
-- Formularul comun de dialog este `Views/Shared/_ActionModal.cshtml`. Paginile din Depozit îi
+  `legacy-ui/Assets/styles/_skin.scss`, iar JavaScript și scena 3D le citesc cu `token()`.
+- Formularul comun de dialog este `legacy-ui/Views/Shared/_ActionModal.cshtml`. Paginile din Depozit îi
   completează titlul, câmpurile și acțiunea de salvare.
 - Stoc, Produse, Containere, Depozitare,
-  Simulări încărcare folosesc panoul din `Assets/styles/_list.scss`. Filtrele sunt
-  deasupra tabelului, iar sumarul și paginarea stau în `Views/Shared/_ListFooter.cshtml`.
+  Simulări încărcare folosesc panoul din `legacy-ui/Assets/styles/_list.scss`. Filtrele sunt
+  deasupra tabelului, iar sumarul și paginarea stau în `legacy-ui/Views/Shared/_ListFooter.cshtml`.
 - **Paginarea** (`Shell/Pager.cs`): listele au câte 50 de rânduri pe pagină
   (`Pager.DefaultPerPage`). Pagina e în adresă (`?page=`), iar
   legăturile spre celelalte pagini păstrează filtrele; un filtru nou începe de la prima pagină.
@@ -283,11 +291,11 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
 - Culoarea vine din date (metode de transport, curse), din paletele de grafice ale aceluiași
   design system.
 - Densitatea e de aplicație de lucru: text de 13 px, câmpuri și butoane de ~30 px, rânduri de
-  tabel de 32 px și etichete mici (`@include label` din `Assets/styles/_config.scss`). Pagina
+  tabel de 32 px și etichete mici (`@include label` din `legacy-ui/Assets/styles/_config.scss`). Pagina
   folosește toată lățimea ferestrei. Navigarea pe secțiuni și taburile stau deasupra titlului
   paginii (vezi „Navigare”).
 - Bara de sus și pagina de login afișează numele firmei din Setări.
-- **Câmpul de dată** e `<date-field>` (`Assets/app/date-field.js`) în jurul unui
+- **Câmpul de dată** e `<date-field>` (`legacy-ui/Assets/app/date-field.js`) în jurul unui
   `<input type="date">`, pe toate paginile. Arată ziua pe românește („Azi, 18.11.2026”,
   „Mi, 19.11.2026”) și deschide calendarul (cally: tastatura și cititoarele de ecran merg, lunile și
   zilele vin în română din `Intl`, culorile din tokenuri). Cu `steps`, săgețile de lângă el trec la
@@ -295,13 +303,13 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   și anunță `input` și `change`, deci paginile îl ascultă ca pe un câmp obișnuit. Un câmp de dată
   nou: `<date-field steps><input type="date" …></date-field>`.
 - **Câmpul de oră** (Setări: ora limită, sfârșitul planificării) e `<time-field>`
-  (`Assets/app/time-field.js`) în jurul unui `<input type="time">`, la fel ca cel de dată: un buton
+  (`legacy-ui/Assets/app/time-field.js`) în jurul unui `<input type="time">`, la fel ca cel de dată: un buton
   cu ora și lista orelor din 15 în 15 minute (`step`), din tastatură (săgeți, PageUp / PageDown
   câte o oră, cifrele tastate sar la oră). Câmpul nativ rămâne în formular, cu valoarea `HH:mm`.
   Ce au comun cele două câmpuri (câmpul nativ ascuns, urmat de buton; fereastra așezată lângă
-  câmp, în ecranul vizibil) e în `Assets/app/picker.js`.
-- Pictogramele Tabler Outline sunt în `src/Logistics.Web/wwwroot/icons/tabler.svg`. View-urile le
-  folosesc prin `<app-icon name="…" />`, iar paginile JavaScript prin `icon()` din `Assets/app/icon.js`.
+  câmp, în ecranul vizibil) e în `legacy-ui/Assets/app/picker.js`.
+- Pictogramele Tabler Outline ale interfeței vechi sunt în `legacy-ui/Assets/icons/tabler.svg`. View-urile le
+  folosesc prin `<app-icon name="…" />`, iar paginile JavaScript prin `icon()` din `legacy-ui/Assets/app/icon.js`.
 
 ## Expedieri
 
@@ -382,7 +390,7 @@ Sus, în Curse și Planificare, câmpul de zi alege ce plan se vede:
 Planul altei zile vine din `GET /api/plan?date=` (`PlanService.ConfirmedAsync`). Se reface din
 ce s-a păstrat la confirmare: coloana, mașina, ordinea opririlor și motivul fiecărei comenzi. Km,
 durata, volumul și costurile se calculează din nou, cu distanțele și prețurile de acum. Nu intră
-în planul paginilor (`Assets/app/store.js`), deci bara de status rămâne pe azi. „Foi colete” apare
+în planul paginilor (`legacy-ui/Assets/app/store.js`), deci bara de status rămâne pe azi. „Foi colete” apare
 doar pentru azi, pentru că foile se fac din planul de azi.
 
 ## Bara de status
@@ -398,24 +406,24 @@ Jos, pe toată lățimea ferestrei, mereu vizibilă (ca în editoare):
 - **legătura cu serverul:** ora ultimei actualizări a planului sau „Fără legătură”;
 - în dreapta, firma și versiunea (`Logistics__Version`).
 
-Datele vin din planul din `Assets/app/store.js`, același pe care îl folosesc paginile. Un
-element nou e încă un obiect în `items()` din `Assets/statusbar.js`. Pe telefon rămâne doar
+Datele vin din planul din `legacy-ui/Assets/app/store.js`, același pe care îl folosesc paginile. Un
+element nou e încă un obiect în `items()` din `legacy-ui/Assets/statusbar.js`. Pe telefon rămâne doar
 etapa zilei.
 
 ## Navigare
 
 Fără bară laterală: pagina are toată lățimea, iar navigarea stă în două rânduri sus.
 
-- **Bara de sus** (`Views/Shared/_Shell.cshtml`): butonul cu toate paginile, numele firmei (duce
+- **Bara de sus** (`legacy-ui/Views/Shared/_Shell.cshtml`): butonul cu toate paginile, numele firmei (duce
   la panoul principal), **secțiunile**, căutarea și contul. Secțiunile sunt domeniile
   produsului, în ordinea drumului mărfii (`Shell/Area`; azi Sosiri, Depozit și Transport).
   Administrarea (Setări) stă în meniul contului.
-- **Taburile** (`Views/Shared/_Layout.cshtml`): paginile secțiunii curente. Cel mult 7 pe
+- **Taburile** (`legacy-ui/Views/Shared/_Layout.cshtml`): paginile secțiunii curente. Cel mult 7 pe
   secțiune (`NavigationTest` pică altfel): una care crește peste se împarte în două secțiuni.
 - **O pagină nouă:** un `MenuItem` în `Menu` (`src/Logistics.Web/Shell/Menu.cs`), cu secțiunea,
   adresa, numele, iconița, locul printre taburi și, opțional, litera scurtăturii. Două pagini cu
   aceeași adresă sau scurtătură: `NavigationTest` pică.
-- **Căutarea** (Ctrl K / ⌘ K sau `/`, `Assets/palette.js`): caută în pagini și, de la două
+- **Căutarea** (Ctrl K / ⌘ K sau `/`, `legacy-ui/Assets/palette.js`): caută în pagini și, de la două
   caractere, pe server (`GET /api/search`), în toate sursele (clase `ISearchSource`, înregistrate în
   `AddWeb`). Un cod întreg (comandă, AWB, număr auto, cu sau fără spații) vine
   primul, iar Enter dat imediat, de pildă de un scaner, îl deschide de îndată ce vine
@@ -426,7 +434,7 @@ Fără bară laterală: pagina are toată lățimea, iar navigarea stă în dou�
 - **Pe telefon** secțiunile trec în panoul cu toate paginile (butonul cu secțiunea curentă),
   iar taburile se derulează orizontal.
 - Codul: `Shell/Navigation.cs` (secțiunile, pagina și secțiunea de la o adresă) și
-  `Assets/shell.js` (panoul, scurtăturile).
+  `legacy-ui/Assets/shell.js` (panoul, scurtăturile).
 
 ## Sosiri
 
@@ -508,7 +516,7 @@ destinație.
     câteva milisecunde, iar drumurile calculate se păstrează cât merge aplicația. E un drum pentru
     desen, nu pentru navigație.
   - Leaflet se încarcă doar pe pagina hărții. Harta de bază (OpenStreetMap) e în
-    `Assets/app/base-map.js`, singurul modul care importă Leaflet (îl folosește și harta curselor).
+    `legacy-ui/Assets/app/base-map.js`, singurul modul care importă Leaflet (îl folosește și harta curselor).
 - **API:** `GET /api/containers`, `GET /api/containers/{cod}`, `POST /api/containers` (`{ number }`),
   `POST /api/containers/{cod}/refresh`, `DELETE /api/containers/{cod}`, `GET /api/containers/map`
   (GeoJSON), `GET` și `PUT /api/containers/sources`.
@@ -520,7 +528,7 @@ destinație.
 ## Simulări încărcare
 
 Cât încape într-un container maritim sau într-o semiremorcă, înainte de comandă (logica în
-`Logistics.Domain.LoadPlans`, pagina în `Assets/pages/load-plans.js`). O simulare are un nume, un
+`Logistics.Domain.LoadPlans`, pagina în `legacy-ui/Assets/pages/load-plans.js`). O simulare are un nume, un
 spațiu și marfa de încărcat; se salvează singură la fiecare schimbare.
 
 - **Spațiile** (`CargoSpaces`): containerele uscate 20' DV, 40' DV, 40' HC și 45' HC, reefer-ele
@@ -535,7 +543,7 @@ spațiu și marfa de încărcat; se salvează singură la fiecare schimbare.
   și **produse din fișe** (Depozit → Produse): paletul plin din fișă, cu măsurile, greutatea și
   stivuirea lui, căutat după cod sau denumire (doar produsele cu paletul complet în fișă). Fiecare
   marfă are bucățile ei: laturile (mm), greutatea (kg), dacă se stivuiește și câte sunt.
-- **Așezarea** (`Assets/app/packing.js`): marfa stă cu fața în sus și se rotește doar pe podea; peste
+- **Așezarea** (`legacy-ui/Assets/app/packing.js`): marfa stă cu fața în sus și se rotește doar pe podea; peste
   alta stă pe cel puțin 70% din bază, iar amândouă trebuie să se stivuiască; prin ușă trece doar ce
   e mai îngust și mai jos decât ea; ce ar trece de sarcina utilă rămâne afară. Automat: întâi marfa
   cea mai grea, de la capăt spre uși, de două ori (fiecare marfă întâi cum e dată, apoi rotită) și
@@ -544,7 +552,7 @@ spațiu și marfa de încărcat; se salvează singură la fiecare schimbare.
   mijloc. De mână: o bucată se trage pe podea (se lipește de pereți și de vecini), R o rotește, Ctrl Z
   anulează; o poziție care încalcă o regulă se vede roșie și nu se păstrează, iar o bucată cu marfă
   peste ea nu se mută. Serverul verifică aceleași reguli, cu aceleași mesaje (`LoadPlanRules`).
-- **Echilibrul** (`Assets/app/balance.js`, Codul CTU, anexa 7): centrul de greutate al mărfii, pe
+- **Echilibrul** (`legacy-ui/Assets/app/balance.js`, Codul CTU, anexa 7): centrul de greutate al mărfii, pe
   lungime, lățime și înălțime. La container: în banda din mijloc lată de 5% din lungime e bine,
   până la 10% doar cu spreadere care compensează (benzile se văd pe podea); la camion, limitele sunt
   în diagrama vehiculului. Pe înălțime, sub jumătatea spațiului.
@@ -689,8 +697,8 @@ pentru Comenzi).
     nivelurile, clasa și ocuparea lui. O locație goală din fața plăcuței nu-i fură clicul: doar
     marfa ei, dacă o acoperă. Fără nimic ales, depozitul pe scurt (ocuparea, clasele de marfă, ce
     s-a găsit). După o blocare, camera și locația sau rândul ales rămân. Datele vin în pagină (`Warehouse/LocationsScene`); three.js se încarcă doar aici
-    (`Assets/app/locations-3d.js`).
-  - **Cât se desenează** (`Assets/three/warehouse/stock/stock.js`): marfa e desenată pe rânduri de
+    (`legacy-ui/Assets/app/locations-3d.js`).
+  - **Cât se desenează** (`legacy-ui/Assets/three/warehouse/stock/stock.js`): marfa e desenată pe rânduri de
     raft, iar rândurile din afara cadrului nu se desenează; la fel plăcuțele cu text. Detaliul
     mărfii e după cât s-ar vedea pe ecran, de la capătul rândului cel mai apropiat de cameră: cât
     golul pentru furci al paletului are măcar 2 pixeli, paletul e în piese (scânduri, calupuri) și
@@ -702,7 +710,7 @@ pentru Comenzi).
     golurilor pentru furci ar intra câțiva centimetri, iar acolo umbra e plină. Blocul doar face
     umbră, nu se desenează (stratul `SHADOW_ONLY` din `core/kit.js`, pe care îl vede doar camera
     umbrei soarelui).
-  - **Se desenează doar ce se schimbă** (`Assets/three/viewport.js`, cu `onDemand`): cât nu se
+  - **Se desenează doar ce se schimbă** (`legacy-ui/Assets/three/viewport.js`, cu `onDemand`): cât nu se
     mișcă nimic, scena nu se desenează deloc, iar pe ecran rămâne ultimul cadru (placa video stă:
     mai puțină baterie și căldură, iar restul paginii răspunde mai repede). Un cadru se desenează
     când s-a mișcat camera sau s-a schimbat mărimea desenului (`three/camera-watch.js`), când scena
@@ -712,15 +720,15 @@ pentru Comenzi).
     culegerii cât merge, echipamentele (camionul, banda, stivuitorul) mișcate de pagină. O piesă
     nouă care se schimbă singură trebuie să-și anunțe scena la fel (`redraw(piesă)`).
   - **Cât de repede se desenează** (`?perf=1` în adresa paginii, și pe pagina de probă a scenei;
-    `Assets/app/perf-panel.js`): în colțul desenului, o dată pe secundă, cadrele pe secundă, cât
+    `legacy-ui/Assets/app/perf-panel.js`): în colțul desenului, o dată pe secundă, cadrele pe secundă, cât
     durează un cadru și cât din el lucrează procesorul, triunghiurile și apelurile de desenare ale
     unui cadru (cu umbrele și contururile) și câți pixeli se desenează, la ce calitate. Cu procesorul
     puțin ocupat și totuși cadre puține, placa video nu ține pasul. În repaus scrie că nu se
     desenează nimic; cadrele pe secundă se măsoară cât se desenează încontinuu (camera rotită câteva
-    secunde). Măsurarea o face bucla de desen (`Assets/three/viewport.js`, cu `measure`; ferestrele
+    secunde). Măsurarea o face bucla de desen (`legacy-ui/Assets/three/viewport.js`, cu `measure`; ferestrele
     de câte o secundă: `three/frame-stats.js`). Pe pagina de probă, `?still=1` oprește banda, ca
     scena să intre în repaus.
-  - **Zborul peste depozit, din tastatură** (`Assets/three/warehouse/navigation/fly.js`, doar în Locații 3D;
+  - **Zborul peste depozit, din tastatură** (`legacy-ui/Assets/three/warehouse/navigation/fly.js`, doar în Locații 3D;
     în editor săgețile mută rafturile): W/S sau săgețile sus/jos merg înainte și înapoi (încotro
     privește camera), A/D sau săgețile stânga/dreapta în lături, Q/E rotesc, R/F (sau + și −)
     apropie și depărtează, Shift grăbește. Camera rămâne la aceeași înălțime și același unghi,
@@ -731,7 +739,7 @@ pentru Comenzi).
     se vede (hala, etichetele, ocuparea, activitatea), în dreapta iconițele: info (cum se folosește desenul și plimbarea, într-un
     panou care se închide la un clic în afară sau la Esc), plimbarea (omul care merge) și ecranul
     complet.
-  - **Plimbare** (iconița cu omul care merge; `Assets/three/warehouse/navigation/walk.js`): prin depozit, la
+  - **Plimbare** (iconița cu omul care merge; `legacy-ui/Assets/three/warehouse/navigation/walk.js`): prin depozit, la
     ochii unui om de 1,7 m. W/S sau săgețile sus/jos merg, A/D pășesc în lături, săgețile
     stânga/dreapta (sau Q/E) întorc, Shift aleargă, trasul cu mouse-ul (sau cu degetul) privește în
     jur, Esc iese (tastele sunt și în panoul de info). Rotița, ca în Street View: înainte mărește
@@ -753,7 +761,7 @@ pentru Comenzi).
     cât durează. Pleacă din zona de expediere (altfel de pregătire, altfel de la prima rampă),
     trece pe la fiecare locație o dată și se întoarce. Drumurile ocolesc rafturile, stâlpii și
     echipamentele: hala e o grilă de cel puțin 25 cm, cu obstacolele lățite cu jumătate din
-    stivuitor, iar distanțele vin din Dijkstra din fiecare oprire (`Assets/warehouse/route.js`).
+    stivuitor, iar distanțele vin din Dijkstra din fiecare oprire (`legacy-ui/Assets/warehouse/route.js`).
     „Traseul scurt” (cel mai apropiat următor, îmbunătățit cu 2-opt, pornind și din ordinea
     listei, deci niciodată mai lung) se compară cu „Ordinea listei”: metri și timp economisiți.
     Timpul estimat: 1,6 m/s mersul, 0,35 m/s furcile, 15 s pe produs luat, 4 s întorsul la
@@ -809,9 +817,9 @@ pentru Comenzi).
   rampele (din ele, rampele de la Sosiri), echipamentele și **clasele de marfă** (nume, culoare,
   produsele după începutul codului sau după cod; un rând le preferă sau le primește doar pe ele).
   Măsurile sunt în mm; documentul are aceeași formă în server (`WarehouseLayout`) și în desen
-  (`Assets/warehouse/layout.js`). Din el ies **locațiile de raft**: rândul A cu 3 coloane și
+  (`legacy-ui/Assets/warehouse/layout.js`). Din el ies **locațiile de raft**: rândul A cu 3 coloane și
   2 niveluri dă A-01-1 … A-03-2.
-  - **Felurile de raft** (`Assets/warehouse/rack-types.js`, `Rack.Types` în server), cu
+  - **Felurile de raft** (`legacy-ui/Assets/warehouse/rack-types.js`, `Rack.Types` în server), cu
     aceleași coduri de locații la toate:
     - **paletizare**: grinzi; nivelurile sunt grinzile;
     - **polițe**: pentru colete și marfă mică (cel mult 1,5 m adâncime, coloane de cel mult 3 m);
@@ -836,7 +844,7 @@ pentru Comenzi).
   - **Pornirea:** fără nicio configurație, ciorna e făcută din locațiile de acum (un raft pe rând,
     perechi spate în spate, rampele 1–4): publicată așa, nu schimbă nicio locație.
   - Configurația o citește oricine și o schimbă doar administratorul.
-  - **Editorul** (`Assets/pages/layout.js`): planul văzut de sus (`app/layout-plan.js`, SVG în mm)
+  - **Editorul** (`legacy-ui/Assets/pages/layout.js`): planul văzut de sus (`app/layout-plan.js`, SVG în mm)
     sau 3D, și alături proprietățile elementului ales (`app/layout-inspector.js`), în metri.
     - Pe plan: clic alege (Shift: încă unul), tragerea mută ce e ales, cu fixare la 10 cm și la
       marginile apropiate (cel mult 30 cm, doar pe axa mutată; Alt: fără), rotița face zoom,
@@ -851,7 +859,7 @@ pentru Comenzi).
     - **Generatorul de rânduri**: N rânduri × M coloane, de la un colț, de-a lungul halei sau
       de-a latul ei, perechi spate în spate sau câte unul, cu culoarul în față și, dacă vrei,
       culoarele marcate pe podea.
-    - Regulile se verifică pe loc (`Assets/warehouse/rules.js`, aceleași mesaje ca în
+    - Regulile se verifică pe loc (`legacy-ui/Assets/warehouse/rules.js`, aceleași mesaje ca în
       server): ce le încalcă e roșu pe plan, iar lista „De rezolvat înainte de publicare” duce la
       element. Ciorna se salvează singură după fiecare schimbare (dacă structura e bună); peste
       una salvată între timp de altcineva, pagina spune să fie încărcată din nou.
@@ -867,7 +875,7 @@ pentru Comenzi).
   pentru că pozițiile cantităților sunt ale ei. Depozitarea ține pe loc și raftul pe care pune
   marfa, iar publicarea configurației locațiile pe care le scoate: o locație nu dispare cu marfă
   pusă pe ea între timp.
-- **Scena 3D a depozitului** (`Assets/three/warehouse/`): desenul configurației, în stil CAD —
+- **Scena 3D a depozitului** (`legacy-ui/Assets/three/warehouse/`): desenul configurației, în stil CAD —
   hala, zonele, rafturile, rampele, echipamentele și stocul. Paginile folosesc doar `view.js`
   (scena) și `pick-sim.js` (simularea culegerii); piesele sunt pe grupuri: `core/` (geometriile și
   materialele refolosite, culorile, suprafețele reale cu texturile lor), `hall/` (hala, podeaua cu zonele,
@@ -875,7 +883,7 @@ pentru Comenzi).
   `cantilever.js`), `equipment/` (registrul din `registry.js`: banda cu scanner, stația de
   încărcare, AGV-ul; camionul de la rampă îl pune pagina, cu `showTruck`), `stock/` (stocul și
   scoaterea lui în evidență) și `navigation/` (camera, zborul, plimbarea). Configurația pe care o
-  desenează e în `Assets/warehouse/`, fără three.js (documentul, regulile, schimbările din editor,
+  desenează e în `legacy-ui/Assets/warehouse/`, fără three.js (documentul, regulile, schimbările din editor,
   traseul de culegere): o folosesc și editorul și testele. Stocul pe
   locații (pe fiecare locație ocupată, ce încape după felul raftului, cu dunga în culoarea clasei de marfă; cele blocate,
   roșii). Pe paletizare și la sol, marfa stă pe paleți EUR (`PALLET` din `layout.js`: 0,8 × 1,2 m,
@@ -933,7 +941,7 @@ Legătura dintre Depozit și Transport (logica în `Logistics.Domain.Loading`). 
   Totul sau nimic: dacă un pas nu se poate face, nicio comandă a mașinii nu iese din stoc.
 - **Încărcarea 3D** (`/warehouse/loading/{mașina}`, cu aceeași `?date=`; butonul „Încărcare 3D”
   de pe fiecare mașină): în stânga mașinile planului, cu starea și volumul; în mijloc duba, cu
-  coletele așezate în browser (`Assets/app/packing.js`); în dreapta opririle, în ordinea
+  coletele așezate în browser (`legacy-ui/Assets/app/packing.js`); în dreapta opririle, în ordinea
   încărcării sau a livrării, cu starea culegerii, și „Confirmă încărcarea”. Datele dubei vin în
   pagină (`Loading/LoadResponse`). Planul e confirmat, deci coletele care nu încap în așezarea
   calculată doar se arată sub dubă: se lămuresc la rampă, nu se mai mută din Planificare.
@@ -951,14 +959,15 @@ widgeturile: De rezolvat, Pe metode de transport, Flota proprie și Pe zone.
   să-i schimbi mărimea. Acțiunile stau într-o bară care plutește sus, pe mijloc, sub bara de
   navigare. Un widget se poate ascunde și adăuga înapoi („Adaugă widget”). „Aranjarea
   implicită” le pune pe toate la locul de la început. Nimic nu se schimbă până la „Salvează”.
-- Grila are 12 coloane și rânduri de 40 px. Serverul așază widgeturile direct, cu CSS grid
+- Grila are 12 coloane și rânduri de 40 px. Aplicația citește aranjarea din API și așază widgeturile cu CSS grid
   (`grid-area`), iar GridStack (`gridstack`) se încarcă doar la aranjare. Pe tabletă și
   telefon, widgeturile stau unul sub altul, de sus în jos și de la stânga la dreapta.
-- Aranjarea se păstrează în tabela `settings`, în rândul `dashboard` (`PUT /api/dashboard`, doar
-  administratorul). Fără rând, sau cu o aranjare care nu mai e validă, panoul are aranjarea
+- Aranjarea se păstrează în tabela `settings`, în rândul `dashboard`. Toți utilizatorii o citesc
+  prin `GET /api/dashboard`, iar administratorul o salvează prin `PUT /api/dashboard`. Fără rând,
+  sau cu o aranjare care nu mai e validă, panoul are aranjarea
   implicită (`DashboardLayout.Default`).
 - Un widget nou are nevoie de o intrare în `DashboardLayout.Kinds` și în `Default`, de conținutul
-  lui în `src/Logistics.Web/Views/Planning/Dashboard.cshtml` și de datele lui în `Assets/pages/dashboard.js`.
+  lui în `web/src/planning/dashboard/dashboard-widgets.tsx` și de datele lui în `web/src/planning/dashboard/dashboard-data.ts`.
 
 ## De rezolvat
 
@@ -972,20 +981,20 @@ Fiecare rând duce la pagina unde se rezolvă.
 | Atenție | de rezolvat azi | camioane care așteaptă la poartă, recepții cu diferențe nelămurite, liste de culegere care se pot completa din stoc, comenzi fără stoc destul, liste de culegere neculese de peste 3 ore, marfă în recepție de peste 2 ore, comenzi neplanificate (înainte de ultima oră), expedieri fără AWB din zilele trecute, expedieri fără veste de 3 zile |
 | De urmărit | de știut | comenzi fără listă de culegere, expedieri întoarse în ultimele 3 zile, locații blocate |
 
-- `GET /api/attention` dă lista și numărătorile; în pagină o citește `Assets/app/attention.js`
+- `GET /api/attention` dă lista și numărătorile; în pagină o citește `legacy-ui/Assets/app/attention.js`
   (la un minut, la fiecare pagină și la deschiderea meniului).
 - Ce e de rezolvat vine din clase `IAttentionSource` (înregistrate în `AddWeb`), care întorc
   `AttentionItem` (cheie, gravitate, ce e, ce urmează, pagina). Sursele de azi:
   `ArrivalAttention`, `StockAttention`, `PlanAttention`, `ShipmentAttention`.
 
-## Navigare fără reîncărcare
+## Navigarea în interfața veche
 
-Linkurile interne și formularele GET se deschid fără reîncărcarea paginii
-(`Assets/navigator.js`). Se înlocuiesc doar conținutul, titlul, bara de sus și taburile, iar
+În interfața veche, linkurile interne și formularele GET se deschideau fără reîncărcarea paginii
+(`legacy-ui/Assets/navigator.js`). Se înlocuiesc doar conținutul, titlul, bara de sus și taburile, iar
 planul rămâne încărcat între pagini. Din cod se navighează cu `visit(href)`; după fiecare
 pagină, pe `document` vine evenimentul `app:navigated`.
 
-- O pagină nouă: modulul ei JS e `Assets/pages/<nume>.js` (îl găsește singur navigatorul,
+- Modulul JS al unei pagini e `legacy-ui/Assets/pages/<nume>.js` (îl găsește navigatorul,
   după `<div data-module="nume">`).
 - `mount(el, page)` primește `page`. Prin el trec timerele (`page.every`), ascultătorii de pe
   `window`/`document` (`page.on`), abonările și tot ce trebuie oprit (`page.cleanup`).
@@ -996,11 +1005,10 @@ pagină, pe `document` vine evenimentul `app:navigated`.
 ## Instalare
 
 ```sh
-npm ci && npm run build                          # interfața, în src/Logistics.Web/wwwroot/build
-npm --prefix web ci && npm --prefix web run build  # aplicația React, în src/Logistics.Web/wwwroot/app
+npm --prefix web ci && npm --prefix web run build  # aplicația React, în web/dist
 dotnet publish src/Logistics.Web -c Release -o out
 dotnet out/Logistics.Web.dll migrate             # după fiecare actualizare
-dotnet out/Logistics.Web.dll                     # cu ConnectionStrings__Logistics, certificatul și Logistics__Sso__*
+dotnet out/Logistics.Web.dll                     # cu conexiunea la bază, certificatul, SSO și Logistics__Frontend
 ```
 
 - Certificatul instalării, o dată, apoi păstrat (cu el se citesc cheile din bază):
@@ -1027,11 +1035,14 @@ dotnet out/Logistics.Web.dll                     # cu ConnectionStrings__Logisti
 
 ## Producție
 
-**https://logistics.florentiu.me**, pe serverul cu Dokploy. Se lucrează pe branch-uri; **ce intră
-în `main` ajunge singur în producție**:
+În producție, Cloudflare va servi aplicația React la **https://logistics.florentiu.me**, iar Dokploy
+va rula API-ul ASP.NET la **https://api-logistics.florentiu.me**. Buildul din `web/dist` conține aplicația React
+și configurația cu adresa API-ului.
+
+Publicarea API-ului pornește la push pe `main`:
 
 1. push pe `main` (de obicei un merge de pull request) → CI-ul: compilarea, testele, interfața;
-2. dacă au trecut toate, jobul `deploy` din CI cheamă webhook-ul aplicației din Dokploy
+2. dacă au trecut toate, jobul `deploy` din CI cheamă webhook-ul API-ului din Dokploy
    (secretul `DOKPLOY_DEPLOY_URL` din GitHub);
 3. Dokploy face imaginea din `Dockerfile`, iar containerul nou rulează `migrate` și pornește;
 4. versiunea veche se oprește doar după ce cea nouă răspunde la `/health/live`. Dacă nu
@@ -1041,15 +1052,17 @@ dotnet out/Logistics.Web.dll                     # cu ConnectionStrings__Logisti
 Un `main` roșu nu ajunge în producție. Dokploy nu mai pornește singur la push (are declanșatorul pe
 „tag”), ca să nu ocolească testele; „Deploy” din Dokploy merge oricând, de mână, pe ultimul `main`.
 
-- Imaginea: `Dockerfile` (Vite, `dotnet publish`, `aspnet:10.0`, portul 8080). Fără argumente
+- Imaginea API-ului: `Dockerfile` (`dotnet publish`, `aspnet:10.0`, portul 8080). Fără argumente
   pornește aplicația, cu argumente rulează doar comanda: `docker run -it --rm <imagine> migrate`.
 - Baza: PostgreSQL 17 din Dokploy. Versiunea cu EF Core cere o bază nouă: pe cea făcută de
   scripturile SQL, `migrate` pică, iar versiunea veche rămâne pornită până când
   `ConnectionStrings__Logistics` arată spre o bază goală.
 - Setările (`ConnectionStrings__Logistics`, `Logistics__DataProtection__CertificatePath`,
   `Logistics__DataProtection__CertificatePassword`, `Logistics__Sso__Authority`, `Logistics__Sso__ClientId`,
-  `Logistics__Sso__ClientSecret`, `Logistics__Url`, `Logistics__Routing__OsrmUrl`) sunt în
-  Environment-ul aplicației din Dokploy; fișierul `.pfx` e montat în container. Serverul de
+  `Logistics__Sso__ClientSecret`, `Logistics__Frontend`, `Logistics__Url`, `Logistics__Routing__OsrmUrl`) sunt în
+  Environment-ul API-ului din Dokploy. `Logistics__Frontend=https://logistics.florentiu.me` stabilește
+  originea permisă pentru cererile cu sesiune și destinația după autentificare. `Logistics__Url` este
+  adresa API-ului. Fișierul `.pfx` e montat în container. Serverul de
   rutare e compose-ul `osrm` din Dokploy, cu adresa în `Logistics__Routing__OsrmUrl`.
 
 ## Arhitectura
@@ -1057,8 +1070,8 @@ Un `main` roșu nu ajunge în producție. Dokploy nu mai pornește singur la pus
 Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `Warehouse/` ...):
 
 ```
- Logistics.Web ──────────────── pornirea (Program.cs), controllerele, view-urile, meniul, căutarea,
-    │          │                „De rezolvat”, intrarea în cont, comenzile din terminal, Assets/
+ Logistics.Web ──────────────── pornirea (Program.cs), controllerele API, căutarea, „De rezolvat”,
+    │          │                intrarea în cont și comenzile din terminal
     │          ▼
     │   Logistics.Infrastructure ─ EF Core (tabelele, repository-urile, interogările, migrările),
     │          │                   integrările (Innoship, OSRM), cheile, tabelele conturilor
@@ -1143,23 +1156,17 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
 
 ### Aplicația React
 
-- **Unde stă:** pe aceeași adresă cu paginile Razor și cu API-ul, deci cu aceeași sesiune și același
-  token antiforgery (`src/Logistics.Web/Shell/ReactApp.cs`). O adresă care nu e a unei pagini Razor,
-  a API-ului sau a unui fișier e o pagină a ei, după toate celelalte rute: routerul ei alege ce
-  arată, inclusiv „Nu am găsit pagina”. Construită, e în `wwwroot/app` (fișierele la `/app/`, pagina
-  cu `Cache-Control: no-cache`, ca după o versiune nouă să se ceară din nou); cât se lucrează la ea,
-  cu `ReactApp__DevServer`, pagina, modulele și reîncărcarea vin de la serverul ei Vite, prin YARP.
-  Linkurile dintre cele două aplicații sunt simple linkuri: o pagină React se deschide prin router,
-  una Razor o încarcă browserul.
+- Routerul React alege pagina afișată, inclusiv „Nu am găsit pagina”. Vite servește aplicația în
+  dezvoltare și scrie fișierele statice de producție în `web/dist`.
 - **Contractul:** ASP.NET descrie API-ul în `src/Logistics.Web/openapi.json` (verificat de
   `OpenApiTest`). Din el, orval face `web/src/api/generated.ts`: tipurile, câte o funcție pe adresă și,
   pentru React Query, cheile, opțiunile și hook-urile. Fișierele de descărcat (eticheta unei expedieri,
   CSV-ul produselor) nu sunt în contract, ci simple linkuri. O schemă poartă numele tipului din C#, deci
   fiecare tip public din `Logistics.Web` are un nume al lui (`ShipmentResolveRequest`,
   `ArrivalResolveRequest`; tot `OpenApiTest` verifică).
-- **Cererile** trec toate prin `web/src/api/http.ts`: una care schimbă ceva poartă tokenul antiforgery
-  al sesiunii; un răspuns bun e JSON-ul lui, o eroare devine `ApiError` cu mesajul serverului, iar fără
-  cont (401) browserul merge la login.
+- **Cererile** trec prin `web/src/api/http.ts` și includ cookie-ul sesiunii. API-ul verifică originea
+  la schimbările făcute cu sesiunea. O eroare devine `ApiError` cu mesajul serverului. La 401,
+  browserul merge la login.
 - **Datele de pe server** stau în React Query. Ruta unei pagini le încarcă înainte de a o arăta
   (`ensureQueryData` în `loader`), iar pagina le citește cu hook-ul ei. „De rezolvat” și bara de status
   se citesc din nou singure (`refetchInterval`), cât fereastra e vizibilă.
@@ -1204,15 +1211,11 @@ src/Logistics.Infrastructure/    Data/ (baza: contextul EF Core, unitatea de luc
                                  Migrations/), un folder pe funcție (tabelele, repository-urile,
                                  interogările), Innoship/, Routing/ (OSRM),
                                  Http/, Keys/ (cheile și secretele), Accounts/ (tabelele conturilor)
-src/Logistics.Web/               Program.cs, un folder pe funcție (controllerele, căutarea, ce e de
-                                 rezolvat), Accounts/ (intrarea, sesiunea), Shell/ (meniul,
-                                 navigarea, fereastra paginilor), Search/, Attention/, Http/,
-                                 Commands/ (comenzile din terminal), Views/ (Razor), Assets/
-                                 (interfața: JS, SCSS, scena 3D) și wwwroot/ (build/ și app/ le
-                                 face Vite)
-package.json, vite.config.js     interfața: Vite, Bootstrap, Leaflet, three.js, cally
+src/Logistics.Web/               Program.cs, controllerele API pe funcții, Accounts/ (intrarea și
+                                 sesiunea), Search/, Attention/, Http/, Commands/ (terminal)
 web/                             aplicația React: Vite, TanStack Router, React Query, orval
-                                 (clientul API-ului din openapi.json); construită, în wwwroot/app
+                                 (clientul API-ului din openapi.json), build în web/dist
+legacy-ui/                       paginile Razor și resursele interfeței vechi păstrate pentru portare
 tests/Logistics.Testing/         ce folosesc toate testele: instantaneele, datele fixe, ceasul,
                                  logica în memorie
 tests/Logistics.Domain.Tests/    testele logicii și ale integrărilor, în memorie
@@ -1226,14 +1229,13 @@ tests/Support/                   datele fixe (fixtures/) și instantaneele (snap
 dotnet build          # cu analizoarele: avertismentele sunt erori
 dotnet test           # logica în memorie și aplicația pe PostgreSQL (baza logistics_dotnet_test
                       # din docker-compose, sau alta în LOGISTICS_TEST_DATABASE)
-npm run build         # interfața
-npm test              # interfața: configurația depozitului în browser (tests/js, node --test)
+npm test              # sursele pentru portare (tests/js, node --test)
 npm --prefix web run lint && npm --prefix web run build   # aplicația React: lint, tipuri, build
 ```
 
-- **CI** (`.github/workflows/ci.yml`) compilează aplicația, interfața și aplicația React și rulează
-  testele .NET pe PostgreSQL 17 și testele interfeței (`npm test`) doar la push pe `main`, apoi face deploy-ul.
-  Pe celelalte ramuri și în pull request-uri nu rulează: comenzile de mai sus se rulează local.
+- **CI** (`.github/workflows/ci.yml`) compilează API-ul și aplicația React și rulează testele .NET pe
+  PostgreSQL 17 și testele JS doar la push pe `main`, apoi publică API-ul prin Dokploy. Pe celelalte
+  ramuri și în pull request-uri, verificările se rulează local.
 - `tests/js`: ce face interfața fără browser (Node, `node --test`): locațiile din configurație,
   regulile ei (aceleași mesaje ca în server, pe aceleași cazuri ca testele C#, plus depozitul demo
   din `tests/Support/fixtures/warehouse-layout.json`) și schimbările din editor.

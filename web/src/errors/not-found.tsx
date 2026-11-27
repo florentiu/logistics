@@ -1,23 +1,24 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import styles from './not-found.module.css'
 
 /** „Nu am găsit pagina”: o adresă pe care aplicația n-o are. */
 export function NotFound() {
   const { t } = useTranslation()
   return (
-    <div className={styles.page}>
+    <main className="auth-page">
       <title>{`${t('notFound.title')} · Logistics`}</title>
-      <section className={styles.card} aria-labelledby="not-found-title">
-        <div className={styles.code}>{t('notFound.code')}</div>
-        <h1 id="not-found-title" className={styles.title}>
-          {t('notFound.title')}
-        </h1>
-        <p className={styles.text}>{t('notFound.text')}</p>
-        <Link className={styles.button} to="/">
-          {t('notFound.home')}
-        </Link>
+      <section className="auth-card" aria-labelledby="not-found-title">
+        <div className="card-body p-4">
+          <div className="caps mb-2">{t('notFound.code')}</div>
+          <h1 id="not-found-title" className="h5 mb-2">
+            {t('notFound.title')}
+          </h1>
+          <p className="text-body-secondary mb-4">{t('notFound.text')}</p>
+          <Link className="btn btn-primary" to="/">
+            {t('notFound.home')}
+          </Link>
+        </div>
       </section>
-    </div>
+    </main>
   )
 }
