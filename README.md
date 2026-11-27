@@ -1103,6 +1103,8 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
   (`ensureQueryData` în `loader`), iar pagina le citește cu hook-ul ei. „De rezolvat” și bara de status
   se citesc din nou singure (`refetchInterval`), cât fereastra e vizibilă.
   O cerere la care serverul a răspuns cu o eroare nu se repetă; una fără răspuns se mai încearcă de trei ori.
+- **Tabelele listelor** (deocamdată Comenzi): pagina își definește coloanele (TanStack Table), iar
+  `web/src/ui/data-table.tsx` face din ele tabelul. Paginile și filtrele rămân pe server.
 
 ### Ce e încă provizoriu
 

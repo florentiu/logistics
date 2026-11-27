@@ -1,7 +1,9 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
+import { createColumnHelper } from '@tanstack/react-table'
 import { IconTag } from '@tabler/icons-react'
 import type { CSSProperties, FormEvent } from 'react'
-import { useGetApiOrdersDaySuspense, type OrderTransportEntry } from '../api/generated.ts'
+import { useGetApiOrdersDaySuspense, type OrderEntry, type OrderTransportEntry } from '../api/generated.ts'
+import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { DateField } from '../ui/date-field.tsx'
 import { formatDecimal, formatNumber, rangeOf, timeOf } from '../ui/format.ts'
 import list from '../ui/list.module.css'
@@ -20,6 +22,48 @@ function Transport({ transport }: { transport: OrderTransportEntry }) {
     </span>
   )
 }
+
+const column = createColumnHelper<ListFeatures, OrderEntry>()
+const numberOf = (order: OrderEntry) => order.number
+
+/** Coloanele tabelului: ce arată fiecare și clasa ei (lățimea, alinierea numerelor). */
+const columns = column.columns([
+  column.accessor('number', {
+    header: 'Nr.',
+    meta: { className: styles.number },
+    cell: (info) => <span className={`${list.code} ${list.strong}`}>{info.getValue()}</span>,
+  }),
+  column.accessor('receivedAt', { header: 'Ora', meta: { className: styles.time }, cell: (info) => timeOf(info.getValue()) }),
+  column.accessor('client', { header: 'Client' }),
+  column.display({ id: 'place', header: 'Localitate', cell: ({ row }) => `${row.original.city}, ${row.original.county}` }),
+  column.accessor('zoneName', { header: 'Zonă', meta: { className: styles.zone } }),
+  column.accessor('parcels', { header: 'Colete', meta: { className: `${list.num} ${styles.parcels}` }, cell: (info) => formatNumber(info.getValue()) }),
+  column.accessor('volumeM3', {
+    header: 'Volum',
+    meta: { className: `${list.num} ${styles.volume}` },
+    cell: (info) => `${formatDecimal(info.getValue(), 1)} m³`,
+  }),
+  column.accessor('transport', { header: 'Transport', meta: { className: styles.transport }, cell: (info) => <Transport transport={info.getValue()} /> }),
+  column.display({
+    id: 'reason',
+    header: 'Motiv',
+    cell: ({ row }) => (
+      <span className={styles.reason} title={row.original.transport.reason}>
+        {row.original.transport.reason}
+      </span>
+    ),
+  }),
+  column.display({
+    id: 'labels',
+    header: () => <span className="visually-hidden">Acțiuni</span>,
+    meta: { className: styles.actions },
+    cell: ({ row }) => (
+      <a className={styles.labels} href={`/labels?parcel=${row.original.number}-01`} title="Foi colete" aria-label={`Foi colete pentru ${row.original.number}`}>
+        <IconTag size={16} aria-hidden="true" />
+      </a>
+    ),
+  }),
+])
 
 /**
  * Comenzi: comenzile zilei, cele mai noi întâi, cu filtrele (căutarea, ziua, zona, transportul, câte pe
@@ -101,57 +145,7 @@ export function OrdersPage() {
           </div>
         </form>
 
-        <div className={list.table} role="region" aria-label="Tabel comenzi" tabIndex={0}>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col" className={styles.number}>Nr.</th>
-                <th scope="col" className={styles.time}>Ora</th>
-                <th scope="col">Client</th>
-                <th scope="col">Localitate</th>
-                <th scope="col" className={styles.zone}>Zonă</th>
-                <th scope="col" className={`${list.num} ${styles.parcels}`}>Colete</th>
-                <th scope="col" className={`${list.num} ${styles.volume}`}>Volum</th>
-                <th scope="col" className={styles.transport}>Transport</th>
-                <th scope="col">Motiv</th>
-                <th scope="col" className={styles.actions}>
-                  <span className="visually-hidden">Acțiuni</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.orders.map((order) => (
-                <tr key={order.number}>
-                  <td>
-                    <span className={`${list.code} ${list.strong}`}>{order.number}</span>
-                  </td>
-                  <td>{timeOf(order.receivedAt)}</td>
-                  <td>{order.client}</td>
-                  <td>
-                    {order.city}, {order.county}
-                  </td>
-                  <td>{order.zoneName}</td>
-                  <td className={list.num}>{formatNumber(order.parcels)}</td>
-                  <td className={list.num}>{formatDecimal(order.volumeM3, 1)} m³</td>
-                  <td>
-                    <Transport transport={order.transport} />
-                  </td>
-                  <td>
-                    <span className={styles.reason} title={order.transport.reason}>
-                      {order.transport.reason}
-                    </span>
-                  </td>
-                  <td>
-                    <a className={styles.labels} href={`/labels?parcel=${order.number}-01`} title="Foi colete" aria-label={`Foi colete pentru ${order.number}`}>
-                      <IconTag size={16} aria-hidden="true" />
-                    </a>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {orders.orders.length === 0 && <div className={list.empty}>Nicio comandă pentru filtrele alese.</div>}
-        </div>
+        <DataTable columns={columns} data={orders.orders} rowId={numberOf} label="Tabel comenzi" empty="Nicio comandă pentru filtrele alese." />
 
         <footer className={list.footer}>
           <span className={list.summary}>
