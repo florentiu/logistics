@@ -135,10 +135,6 @@
     container-type: inline-size;
   }
 
-  .orders-table:has(.list-row-actions) {
-    --app-list-action-width: calc(32px + 1.5rem + #{$border-width});
-  }
-
   .list-filters-compact .list-filter:not(.list-search) {
     flex: 1 1 8rem;
   }

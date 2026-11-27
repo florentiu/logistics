@@ -799,18 +799,6 @@
   overflow: auto;
 }
 
-.orders-table td {
-  white-space: nowrap;
-
-  // motivul rămâne pe un rând (textul întreg, la hover)
-  &.orders-reason span {
-    display: block;
-    max-width: 300px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-
 .cell-muted {
   color: $ink-2;
 }

@@ -103,6 +103,18 @@ afișează 50 de acțiuni pe pagină, începând cu cele mai recente. Fiecare r�
 utilizatorului și valorile de atunci, deci istoricul rămâne la fel și după ce un cont sau o mașină
 se schimbă. Ce se face din consolă apare pe numele „Sistem”.
 
+## Comenzi
+
+Pagina **Comenzi** (`/orders`, în aplicația React: `web/src/orders/`, cu datele din
+`GET /api/orders/day`) arată comenzile unei zile, cele mai noi întâi, câte 20, 50 sau 100 pe pagină.
+Se caută după număr, client sau localitate (`?q=`) și se filtrează după zonă (`?zone=`) și
+transport (`?method=`). Transportul fiecărei comenzi vine din planul de azi sau din planurile
+confirmate: flota, transportatorul, „Mâine” (cu motivul) sau „—”, când nu se știe.
+Sumarul are totalurile tuturor comenzilor filtrate: comenzi, colete și m³.
+
+Pentru integrări, `GET /api/orders?from=…&to=…` dă toate comenzile primite într-un interval, fără
+paginare (forma lor e în `Orders/OrderJson.cs`).
+
 ## Funcțiile
 
 | Funcția | Ce face |
@@ -218,11 +230,11 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   `Assets/styles/_skin.scss`, iar JavaScript și scena 3D le citesc cu `token()`.
 - Formularul comun de dialog este `Views/Shared/_ActionModal.cshtml`. Paginile Sosiri,
   Depozit și Expedieri îi completează titlul, câmpurile și acțiunea de salvare.
-- Comenzi, Stoc, Produse, Sosiri, Neconformități, Containere, Depozitare, Expedieri,
+- Stoc, Produse, Sosiri, Neconformități, Containere, Depozitare, Expedieri,
   Simulări încărcare folosesc panoul din `Assets/styles/_list.scss`. Filtrele sunt
   deasupra tabelului, iar sumarul și paginarea stau în `Views/Shared/_ListFooter.cshtml`.
 - **Paginarea** (`Shell/Pager.cs`): listele au câte 50 de rânduri pe pagină
-  (`Pager.DefaultPerPage`; în Comenzi se alege 20, 50 sau 100). Pagina e în adresă (`?page=`), iar
+  (`Pager.DefaultPerPage`). Pagina e în adresă (`?page=`), iar
   legăturile spre celelalte pagini păstrează filtrele; un filtru nou începe de la prima pagină.
   Pe o listă cu mai multe pagini, sumarul începe cu rândurile paginii („51–100 · …”). Comenzile,
   expedierile și istoricul se citesc din bază câte o pagină; celelalte liste se citesc întregi

@@ -63,7 +63,7 @@ export const sections: Section[] = [
     title: 'Transport',
     description: 'Comenzi, plan, curse, expedieri',
     pages: [
-      { label: 'Comenzi', icon: IconClipboardList, key: 'c', href: '/orders' },
+      { label: 'Comenzi', icon: IconClipboardList, key: 'c', to: '/orders' },
       { label: 'Planificare', icon: IconCalendarEvent, key: 'p', href: '/planning' },
       { label: 'Curse', icon: IconRoute, key: 'r', href: '/trips' },
       { label: 'Expedieri', icon: IconPackage, key: 'e', href: '/shipments' },

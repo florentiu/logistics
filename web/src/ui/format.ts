@@ -5,6 +5,10 @@ const number = new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 3 })
 /** „1.250,5” */
 export const formatNumber = (value: number) => number.format(value)
 
+/** Cu un număr fix de zecimale: „12,5”. */
+export const formatDecimal = (value: number, digits: number) =>
+  new Intl.NumberFormat('ro-RO', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)
+
 /** „1 mișcare”, „3 mișcări”, „20 de mișcări” (de la 20, cu „de”). */
 export function count(total: number, one: string, many: string) {
   return total === 1 ? `1 ${one}` : `${number.format(total)} ${total >= 20 ? 'de ' : ''}${many}`

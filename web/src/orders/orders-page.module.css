@@ -1,0 +1,75 @@
+/* Coloanele Comenzilor și cum pleacă fiecare comandă; restul e al listelor (ui/list.module.css). */
+
+.number {
+  width: 11%;
+}
+
+.time {
+  width: 6%;
+}
+
+.zone {
+  width: 9%;
+}
+
+.parcels {
+  width: 7%;
+}
+
+.volume {
+  width: 8%;
+}
+
+.transport {
+  width: 13%;
+}
+
+.actions {
+  width: 52px;
+}
+
+/* metoda de transport: bara în culoarea ei (din temă) la stânga, textul în culoarea textului */
+.method {
+  display: inline-block;
+  padding: 0.125rem 0.4rem 0.125rem 0.35rem;
+  font-size: var(--app-text-sm);
+  font-weight: 500;
+  line-height: 1.25;
+  background: color-mix(in srgb, var(--method) 10%, var(--app-surface));
+  border-left: 3px solid var(--method);
+  border-radius: var(--app-radius);
+}
+
+.tomorrow {
+  display: inline-block;
+  padding: 0.125rem 0.4rem;
+  font-size: var(--app-text-sm);
+  font-weight: 500;
+  line-height: 1.25;
+  background: var(--app-surface-2);
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+}
+
+.reason {
+  display: block;
+  overflow: hidden;
+  color: var(--app-ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.labels {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--app-ink-2);
+  border: 1px solid var(--app-line-strong);
+  border-radius: var(--app-radius);
+}
+
+.labels:hover {
+  color: var(--app-ink);
+  background: var(--app-surface-2);
+}

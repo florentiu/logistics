@@ -1560,6 +1560,83 @@
                 }
             }
         },
+        "/api/orders/day": {
+            "get": {
+                "tags": [
+                    "OrdersDayApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zone",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "method",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "perPage",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrdersResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/load-plans": {
             "post": {
                 "tags": [
@@ -3240,6 +3317,22 @@
                 },
                 "description": "Un echipament așezat pe hală (o bandă, o stație de încărcare): felul lui, locul și rotația.\nCelelalte câmpuri (lungimea benzii, scannerul) sunt ale desenului și rămân cum au venit."
             },
+            "FilterOption": {
+                "required": [
+                    "value",
+                    "title"
+                ],
+                "type": "object",
+                "properties": {
+                    "value": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                },
+                "description": "O alegere dintr-un filtru: cheia din adresă și numele."
+            },
             "FloorPoint": {
                 "required": [
                     "x",
@@ -3692,6 +3785,157 @@
                     }
                 },
                 "description": "O pagină din registrul zilei (\u0060date\u0060, yyyy-MM-dd): câte mișcări are ziua, câte s-au găsit, tipurile."
+            },
+            "OrderEntry": {
+                "required": [
+                    "number",
+                    "receivedAt",
+                    "client",
+                    "city",
+                    "county",
+                    "zone",
+                    "zoneName",
+                    "parcels",
+                    "volumeM3",
+                    "transport"
+                ],
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "string"
+                    },
+                    "receivedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "client": {
+                        "type": "string"
+                    },
+                    "city": {
+                        "type": "string"
+                    },
+                    "county": {
+                        "type": "string"
+                    },
+                    "zone": {
+                        "type": "string"
+                    },
+                    "zoneName": {
+                        "type": "string"
+                    },
+                    "parcels": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "volumeM3": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "transport": {
+                        "$ref": "#/components/schemas/OrderTransportEntry"
+                    }
+                },
+                "description": "O comandă: numărul, când a intrat (ora României), clientul și locul, zona, coletele, volumul și cum pleacă."
+            },
+            "OrdersResponse": {
+                "required": [
+                    "date",
+                    "orders",
+                    "found",
+                    "parcels",
+                    "volumeM3",
+                    "page",
+                    "perPage",
+                    "perPageChoices",
+                    "zones",
+                    "methods"
+                ],
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "orders": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OrderEntry"
+                        }
+                    },
+                    "found": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "parcels": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "volumeM3": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "page": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "perPage": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "perPageChoices": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    "zones": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FilterOption"
+                        }
+                    },
+                    "methods": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FilterOption"
+                        }
+                    }
+                },
+                "description": "O pagină din comenzile zilei (\u0060date\u0060, yyyy-MM-dd), cu totalurile tuturor celor filtrate (comenzi,\ncolete, m³) și ce se poate alege: câte pe pagină, zonele, transporturile."
+            },
+            "OrderTransportEntry": {
+                "required": [
+                    "key",
+                    "label",
+                    "color",
+                    "tomorrow",
+                    "reason"
+                ],
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "color": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "tomorrow": {
+                        "type": "boolean"
+                    },
+                    "reason": {
+                        "type": "string"
+                    }
+                },
+                "description": "Cum pleacă o comandă: cheia (\u0060flota\u0060, transportatorul, \u0060maine\u0060; null: nu se știe), numele,\nculoarea din temă (\u0060--app-flota\u0060, \u0060--app-carrier-2\u0060 …), dacă e pentru mâine și de ce."
             },
             "PickRequest": {
                 "required": [
@@ -4635,6 +4879,9 @@
         },
         {
             "name": "OrdersApi"
+        },
+        {
+            "name": "OrdersDayApi"
         },
         {
             "name": "LoadPlansApi"
