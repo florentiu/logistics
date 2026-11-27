@@ -627,6 +627,14 @@ pentru Comenzi).
     marfa ei, dacă o acoperă. Fără nimic ales, depozitul pe scurt (ocuparea, clasele de marfă, ce
     s-a găsit). După o blocare, camera și locația sau rândul ales rămân. Datele vin în pagină (`Warehouse/LocationsScene`); three.js se încarcă doar aici
     (`Assets/app/locations-3d.js`).
+  - **Cât se desenează** (`Assets/three/warehouse/stock/stock.js`): marfa e desenată pe rânduri de
+    raft, iar rândurile din afara cadrului nu se desenează; la fel plăcuțele cu text. Detaliul
+    mărfii e după cât s-ar vedea pe ecran, de la capătul rândului cel mai apropiat de cameră: cât
+    golul pentru furci al paletului are măcar 2 pixeli, paletul e în piese (scânduri, calupuri) și
+    cutiile au bandă; mai departe, paletul e un singur bloc, iar banda lipsește. Cutiile și
+    etichetele cu dunga clasei se văd de oriunde. Pragul ține de pixelii desenului și de unghiul
+    camerei (mărit în plimbare, detaliul vine de mai departe), deci e același pe telefon și pe un
+    monitor 4K.
   - **Zborul peste depozit, din tastatură** (`Assets/three/warehouse/navigation/fly.js`, doar în Locații 3D;
     în editor săgețile mută rafturile): W/S sau săgețile sus/jos merg înainte și înapoi (încotro
     privește camera), A/D sau săgețile stânga/dreapta în lături, Q/E rotesc, R/F (sau + și −)

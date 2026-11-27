@@ -8,11 +8,18 @@ import { PALLET, loadPieces } from "../../../warehouse/layout.js";
 // paleți pe raftul de paletizare și la sol, colete pe poliță, un pachet lung pe consolă), ca cutii
 // kraft cu bandă adezivă și etichete albe cu dunga în culoarea clasei de marfă; sub cutiile de pe
 // paleți, paletul EUR (scândurile de sus, traversele, calupurile și tălpile); pe locațiile
-// blocate, un volum roșu transparent, cu contur roșu. Totul e desenat cu instanțe (InstancedMesh):
-// câteva apeluri de desenare, oricâte locații ar fi; conturul cutiilor îl desenează placa video
-// (render/edges.js). Cu un filtru (căutarea), ce nu se potrivește devine aproape transparent. Cu
-// stratul „Texturi” (surfaces.js): carton ondulat, bandă lucioasă, etichete de expediere tipărite,
-// scânduri de molid și calupuri din așchii presate, fiecare piesă cu altă porțiune a texturii.
+// blocate, un volum roșu transparent, cu contur roșu. Totul e desenat cu instanțe (InstancedMesh),
+// câte un set pe rând de raft: câteva apeluri de desenare pe rând, oricâte locații ar avea, iar
+// rândurile din afara cadrului nu se desenează (three.js le decupează, fiecare după cutia lui).
+// Conturul cutiilor îl desenează placa video (render/edges.js). Cu un filtru (căutarea), ce nu se
+// potrivește devine aproape transparent. Cu stratul „Texturi” (surfaces.js): carton ondulat, bandă
+// lucioasă, etichete de expediere tipărite, scânduri de molid și calupuri din așchii presate,
+// fiecare piesă cu altă porțiune a texturii.
+//
+// Detaliul, pe fiecare rând, după cât s-ar vedea pe ecran (update, la fiecare cadru): cât golul
+// pentru furci al paletului are măcar DETAIL_PIXELS pixeli, de la capătul cel mai apropiat al
+// rândului, paletul e în piese și cutiile au bandă; mai departe, paletul e un singur bloc, fără bandă.
+// Cutiile și etichetele cu dunga clasei rămân de oriunde.
 
 const unit = new THREE.BoxGeometry(1, 1, 1);
 const unitEdges = new THREE.EdgesGeometry(unit, 15);
@@ -23,6 +30,16 @@ const _scale = new THREE.Matrix4();
 const _color = new THREE.Color();
 const _up = new THREE.Vector3(0, 1, 0);
 const _v = new THREE.Vector3();
+const _eye = new THREE.Vector3();
+
+/** Grosimea scândurilor paletului EUR (m). */
+const BOARD = 0.022;
+
+/** Golul pentru furci, cât calupul de înalt (m): cel mai mic lucru pe care îl arată doar paletul în piese. */
+const FORK_GAP = PALLET.h - 3 * BOARD;
+
+/** Sub atâția pixeli pe ecran, golul nu se mai deosebește de scânduri: paletul se desenează ca un bloc. */
+const DETAIL_PIXELS = 2;
 
 /** Matricea locației: mijlocul de pe grindă și rotația raftului. */
 function placeOf(slot, target) {
@@ -74,8 +91,6 @@ export function filled(pieces, fill) {
  * @returns {{ boards: number[][], blocks: number[][] }} câte [x, y, z, w, h, d] (y: mijlocul)
  */
 export function palletParts(x, z, { w, d }) {
-  const board = 0.022;
-  const block = PALLET.h - 3 * board;
   const deckW = Math.min(0.145, w * 0.18);
   const blockW = Math.min(0.145, w * 0.18);
   const blockD = Math.min(0.1, d * 0.12);
@@ -83,13 +98,13 @@ export function palletParts(x, z, { w, d }) {
   const along = [-1, 0, 1].map((k) => z + k * (d / 2 - blockD / 2));
   const boards = [
     // scândurile de sus, pe adâncime, cu marginile pe muchiile paletului
-    ...[0, 1, 2, 3, 4].map((k) => [x - w / 2 + deckW / 2 + (k * (w - deckW)) / 4, PALLET.h - board / 2, z, deckW, board, d]),
+    ...[0, 1, 2, 3, 4].map((k) => [x - w / 2 + deckW / 2 + (k * (w - deckW)) / 4, PALLET.h - BOARD / 2, z, deckW, BOARD, d]),
     // traversele, de-a latul, peste calupuri
-    ...along.map((bz) => [x, board + block + board / 2, bz, w, board, blockD]),
+    ...along.map((bz) => [x, BOARD + FORK_GAP + BOARD / 2, bz, w, BOARD, blockD]),
     // tălpile, pe adâncime, sub calupuri
-    ...across.map((bx) => [bx, board / 2, z, blockW, board, d]),
+    ...across.map((bx) => [bx, BOARD / 2, z, blockW, BOARD, d]),
   ];
-  const blocks = across.flatMap((bx) => along.map((bz) => [bx, board + block / 2, bz, blockW, block, blockD]));
+  const blocks = across.flatMap((bx) => along.map((bz) => [bx, BOARD + FORK_GAP / 2, bz, blockW, FORK_GAP, blockD]));
   return { boards, blocks };
 }
 
@@ -98,6 +113,29 @@ function instanced(material, count, { shadows = true } = {}) {
   mesh.castShadow = shadows && !material.transparent;
   mesh.receiveShadow = shadows;
   return mesh;
+}
+
+/**
+ * Marfa unui rând de raft: în group ce se vede de oriunde (cutiile, etichetele cu dunga), în near ce
+ * se vede doar de aproape (banda, paletul în piese), în far ce îl înlocuiește de departe (paletul ca
+ * un bloc). box cuprinde toată marfa rândului: de la el se măsoară cât de departe e camera.
+ */
+function rackStock() {
+  const group = new THREE.Group();
+  const near = new THREE.Group();
+  const far = new THREE.Group();
+  far.visible = false;
+  group.add(near, far);
+  return { group, near, far, box: new THREE.Box3() };
+}
+
+/** Instanțele sunt așezate: limitele lor (după care three.js decupează), în cutia rândului și în grup. */
+function finish(mesh, chunk, parent) {
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.computeBoundingSphere();
+  mesh.computeBoundingBox();
+  chunk.box.union(mesh.boundingBox);
+  parent.add(mesh);
 }
 
 /**
@@ -143,9 +181,10 @@ export function createStockLayer(surfaces = null) {
   };
   let parts = new THREE.Group();
   group.add(parts);
+  let chunks = []; // marfa pe rânduri (rackStock), cu detaliul ales în update
 
-  /** Cutiile unui set (normal sau estompat): corpul, banda, etichetele și dungile colorate. */
-  function cartons(items, look) {
+  /** Cutiile unui set (normal sau estompat) de pe un rând: corpul, banda, etichetele și dungile colorate. */
+  function cartons(items, look, chunk) {
     const pieces = items.flatMap(({ slot, color, fill }) => filled(loadPieces(slot), fill).map((piece) => ({ slot, color, piece })));
     if (pieces.length === 0) return;
     const body = instanced(look.body, pieces.length);
@@ -172,33 +211,34 @@ export function createStockLayer(surfaces = null) {
       });
     });
 
-    for (const mesh of [body, tape, labels, stripes]) {
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.computeBoundingSphere();
-      parts.add(mesh);
-    }
+    for (const mesh of [body, labels, stripes]) finish(mesh, chunk, chunk.group);
+    finish(tape, chunk, chunk.near);
     stripes.instanceColor.needsUpdate = true;
-    pallets(pieces.filter(({ piece }) => piece.pallet), look);
+    pallets(pieces.filter(({ piece }) => piece.pallet), look, chunk);
   }
 
-  /** Paleții de sub cutii: scândurile și calupurile, câte o instanță pe piesă. */
-  function pallets(pieces, look) {
+  /**
+   * Paleții de sub cutii: de aproape scândurile și calupurile, câte o instanță pe piesă; de departe,
+   * câte un bloc pe palet, în culoarea calupurilor (ele și golurile dintre ele sunt cea mai mare
+   * parte a feței paletului: scândurile sunt doar sus și jos).
+   */
+  function pallets(pieces, look, chunk) {
     if (pieces.length === 0) return;
     const shapes = pieces.map(({ slot, piece }) => ({ slot, piece, ...palletParts(piece.x, piece.z, piece.pallet) }));
     const boards = instanced(look.board, shapes.reduce((n, s) => n + s.boards.length, 0));
     const blocks = instanced(look.block, shapes.reduce((n, s) => n + s.blocks.length, 0));
+    const whole = instanced(look.block, shapes.length);
     let b = 0;
     let k = 0;
-    for (const { slot, boards: planks, blocks: feet } of shapes) {
+    shapes.forEach(({ slot, piece, boards: planks, blocks: feet }, i) => {
       placeOf(slot, _place);
       for (const [x, y, z, w, h, d] of planks) boards.setMatrixAt(b++, compose(_place, x, y, z, w, h, d));
       for (const [x, y, z, w, h, d] of feet) blocks.setMatrixAt(k++, compose(_place, x, y, z, w, h, d));
-    }
-    for (const mesh of [boards, blocks]) {
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.computeBoundingSphere();
-      parts.add(mesh);
-    }
+      whole.setMatrixAt(i, compose(_place, piece.x, PALLET.h / 2, piece.z, piece.pallet.w, PALLET.h, piece.pallet.d));
+    });
+    finish(boards, chunk, chunk.near);
+    finish(blocks, chunk, chunk.near);
+    finish(whole, chunk, chunk.far);
   }
 
   function blockedVolumes(slots) {
@@ -228,11 +268,36 @@ export function createStockLayer(surfaces = null) {
       release(parts);
       parts = new THREE.Group();
       group.add(parts);
-      const shown = filter ? occupied.filter(({ slot }) => filter.has(slot.code)) : occupied;
-      const faded = filter ? occupied.filter(({ slot }) => !filter.has(slot.code)) : [];
-      cartons(shown, looks.normal);
-      cartons(faded, looks.dim);
+      const rows = new Map(); // id-ul raftului → marfa lui, plină și estompată
+      for (const item of occupied) {
+        if (!rows.has(item.slot.rack)) rows.set(item.slot.rack, { shown: [], faded: [] });
+        const row = rows.get(item.slot.rack);
+        (!filter || filter.has(item.slot.code) ? row.shown : row.faded).push(item);
+      }
+      chunks = [...rows.values()].map(({ shown, faded }) => {
+        const chunk = rackStock();
+        cartons(shown, looks.normal, chunk);
+        cartons(faded, looks.dim, chunk);
+        parts.add(chunk.group);
+        return chunk;
+      });
       blockedVolumes(filter ? blocked.filter((slot) => filter.has(slot.code)) : blocked);
+    },
+    /**
+     * Detaliul fiecărui rând, din camera care desenează: paletul în piese cât golul lui pentru furci
+     * are pe ecran măcar DETAIL_PIXELS pixeli, de la capătul rândului cel mai apropiat de cameră.
+     * @param {THREE.PerspectiveCamera} camera
+     * @param {number} height înălțimea desenului, în pixeli (ai plăcii video, nu CSS)
+     */
+    update(camera, height) {
+      const fov = THREE.MathUtils.degToRad(camera.getEffectiveFOV());
+      const reach = (FORK_GAP * height) / (2 * Math.tan(fov / 2) * DETAIL_PIXELS);
+      camera.getWorldPosition(_eye);
+      for (const chunk of chunks) {
+        const near = chunk.box.distanceToPoint(_eye) <= reach;
+        chunk.near.visible = near;
+        chunk.far.visible = !near;
+      }
     },
     dispose() {
       release(group);

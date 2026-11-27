@@ -24,9 +24,13 @@ export function sceneText(text, { size, color = "#ffffff", font = "sans", maxWid
   Object.assign(label, { text, fontSize: size, color, font: FONTS[font], anchorX: "center", anchorY: "middle" });
   if (material) label.material = material;
   label.userData.live = true;
-  // literele se pregătesc la prima desenare, iar până atunci geometria e goală: decupat după
-  // cadru (frustum culling), textul n-ar fi desenat, deci nici pregătit, niciodată
+  // literele se pregătesc la prima desenare, iar până atunci textul n-are mărime: decupat după
+  // cadru (frustum culling), n-ar fi desenat, deci nici pregătit, niciodată. Așa că până sunt gata
+  // se desenează oriunde ar fi, apoi, cu mărimea literelor, doar în cadru, ca orice piesă.
   label.frustumCulled = false;
+  label.addEventListener("synccomplete", () => {
+    label.frustumCulled = true;
+  });
   if (maxWidth < Infinity) {
     label.addEventListener("synccomplete", () => {
       const [minX, , maxX] = label.textRenderInfo.blockBounds;

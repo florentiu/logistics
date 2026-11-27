@@ -117,6 +117,8 @@ export function createWarehouseView(container, { onSelect, onHover, keyboard = f
         if (fly?.update(dt)) rig.stop(); // tastele opresc o mutare în curs sau urmărirea
         rig?.update(dt);
       }
+      // marfa fiecărui rând, cu detaliul cât se vede pe ecran din locul camerei
+      stock.update(camera, renderer.domElement.height);
       pointers.update(dt, camera);
       chosenGoods.update(dt);
       if (walk && walk.active !== eyeLevel) atEyeLevel(walk.active);

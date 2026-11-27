@@ -318,7 +318,10 @@ test("marfa: carton pe cutiile pline și estompate, paleți din lemn și așchii
   stock.set(slots.map((slot) => ({ slot })), [], new Set([slots[0].code]));
 
   try {
-    const meshes = stock.group.children[0].children.filter((mesh) => mesh.isInstancedMesh);
+    const meshes = [];
+    stock.group.traverse((object) => {
+      if (object.isInstancedMesh) meshes.push(object);
+    });
     const by = (name) => meshes.filter((mesh) => surfaces.surfaceOf(mesh.material) === name);
     const cartons = by("cardboard");
     assert.equal(cartons.length, 2, "cutiile pline și cele estompate");
@@ -326,7 +329,7 @@ test("marfa: carton pe cutiile pline și estompate, paleți din lemn și așchii
     assert.ok(cartons[1].material.transparent);
     assert.ok(by("palletWood").every((mesh) => mesh.material.projection === "grain"), "fibra lemnului pe lungimea scândurii");
     assert.equal(by("palletWood").length, 2);
-    assert.equal(by("palletBlock").length, 2);
+    assert.equal(by("palletBlock").length, 4, "calupurile (de aproape) și paletul ca bloc (de departe), pline și estompate");
     assert.equal(by("label").length, 2);
     assert.equal(by("tape").length, 2);
   } finally {
