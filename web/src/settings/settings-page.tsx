@@ -1,8 +1,10 @@
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { useBlocker } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
-import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { Controller, FormProvider, useForm, useWatch, type FieldPath } from 'react-hook-form'
 import {
   deleteApiSettings,
   getGetApiSettingsQueryKey,
@@ -15,9 +17,19 @@ import { ApiError } from '../api/http.ts'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { count, formatDecimal } from '../ui/format.ts'
 import { TimeField } from '../ui/time-field.tsx'
-import { Field } from './field.tsx'
+import { Field, Section } from './field.tsx'
 import { Carriers } from './settings-carriers.tsx'
-import { amount, blankOptions, control, draftOf, type Draft, type DraftCarrier, type FieldErrors } from './settings-draft.ts'
+import {
+  amountOf,
+  controlProps,
+  draftOf,
+  errorAt,
+  errorPaths,
+  formPath,
+  settingsSchema,
+  type SettingsForm,
+  type SettingsValues,
+} from './settings-form.ts'
 
 const sections = [
   { id: 'program', title: 'Program și depozit' },
@@ -35,24 +47,23 @@ type RuleField = 'bigParcels' | 'bigM3' | 'maxRouteKm' | 'maxDetourKm' | 'maxDet
 const programFields: string[] = ['cutoff', 'planningEnd', 'depot', 'rotation']
 const ruleFields: string[] = ['bigParcels', 'bigM3', 'maxRouteKm', 'maxDetourKm', 'maxDetourBigKm', 'costPerKm'] satisfies RuleField[]
 
-/** Secțiunea în care stă câmpul unei erori (unul necunoscut nu are). */
-function sectionOf(field: string): SectionId | undefined {
-  if (programFields.includes(field)) return 'program'
-  if (field.startsWith('company.')) return 'firma'
-  if (ruleFields.includes(field)) return 'reguli'
-  if (field === 'carriers' || field.startsWith('carriers[')) return 'transportatori'
-  if (field.startsWith('smallByZone[')) return 'zone'
+/** Secțiunea în care stă câmpul de la o cale din formular (una necunoscută nu are). */
+function sectionOf(path: string): SectionId | undefined {
+  const [head] = path.split('.')
+  if (programFields.includes(head!)) return 'program'
+  if (head === 'company') return 'firma'
+  if (ruleFields.includes(head!)) return 'reguli'
+  if (head === 'carriers') return 'transportatori'
+  if (head === 'smallByZone') return 'zone'
   return undefined
 }
 
-const carrierFields = (field: string) => field === 'carriers' || field.startsWith('carriers[') || field.startsWith('smallByZone[')
-
-/** Erorile pe câmpuri ale unui răspuns 422 (`errors` din ProblemDetails: câmp → mesaje), câte un mesaj pe câmp. */
-function fieldErrors(error: unknown): FieldErrors {
+/** Erorile pe câmpuri ale unui răspuns 422 (`errors` din ProblemDetails: cheie → mesaje): calea din formular → primul mesaj. */
+function serverErrors(error: unknown): Record<string, string> {
   const problem = error instanceof ApiError ? error.problem : undefined
   const errors = typeof problem === 'object' && problem !== null && 'errors' in problem ? problem.errors : undefined
   if (typeof errors !== 'object' || errors === null) return {}
-  return Object.fromEntries(Object.entries(errors).map(([field, messages]) => [field, String(Array.isArray(messages) ? messages[0] : messages)]))
+  return Object.fromEntries(Object.entries(errors).map(([key, messages]) => [formPath(key), String(Array.isArray(messages) ? messages[0] : messages)]))
 }
 
 const vehicle = createColumnHelper<ListFeatures, VehicleResponse>()
@@ -81,52 +92,41 @@ const fleetColumns = vehicle.columns([
   }),
 ])
 
-function Section({ id, title, shown, action, children }: { id: SectionId; title: string; shown: boolean; action?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="app-card" id={`settings-${id}`} aria-labelledby={`heading-${id}`} hidden={!shown}>
-      <header className="app-card-head">
-        <h2 id={`heading-${id}`} tabIndex={-1}>
-          {title}
-        </h2>
-        {action}
-      </header>
-      {children}
-    </section>
-  )
-}
-
 /**
  * Setări: programul și depozitul, firma (expeditorul de pe foi), regulile planificării, transportatorii, cine duce
  * comenzile mici din fiecare zonă și vehiculele flotei, pe secțiuni. Le vede oricine e în cont; le schimbă doar
- * administratorul. Erorile de la salvare apar pe câmpuri, cu câte are fiecare secțiune.
+ * administratorul. Erorile apar pe câmpuri (ale formularului pe loc, ale serverului la salvare), cu câte are
+ * fiecare secțiune.
  */
 export function SettingsPage() {
   const { data } = useGetApiSettingsSuspense()
   const client = useQueryClient()
-  // documentul salvat, cel din formular și salvarea în curs: răspunsul le schimbă odată, ca focusul să găsească
-  // prima eroare cu câmpurile deja deschise, iar după salvare formularul să nu pară nici o clipă nesalvat
-  const [saved, setSaved] = useState(() => draftOf(data.settings))
-  const [draft, setDraft] = useState(saved)
-  const [pending, setPending] = useState(false)
+  const form = useForm<SettingsForm, unknown, SettingsValues>({
+    resolver: zodResolver(settingsSchema),
+    defaultValues: draftOf(data.settings),
+    shouldFocusError: false, // focusul îl pune showFirstError, după ce arată secțiunea erorii
+  })
+  const { control, register, handleSubmit, reset, setError, formState } = form
+  const { errors, isDirty } = formState
+  const [depot, rotationKey, carriers] = useWatch({ control, name: ['depot', 'rotation', 'carriers'] })
   const [shown, setShown] = useState<SectionId>('program')
-  const [failure, setFailure] = useState<{ message: string; fields: FieldErrors } | null>(null)
+  // salvarea în curs e a paginii: câmpurile se deschid înainte ca focusul să caute prima eroare a serverului
+  const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState('')
-  const added = useRef(0) // cheile de pagină ale transportatorilor noi („nou:1”), până la salvare
   const editor = useRef<HTMLDivElement>(null)
   const { canEdit } = data
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved)
-  const errors = failure?.fields ?? {}
-  const errorFields = Object.keys(errors)
+  const paths = errorPaths(errors)
   const errorsIn = new Map<SectionId, number>()
-  for (const field of errorFields) {
-    const section = sectionOf(field)
+  for (const path of paths) {
+    const section = sectionOf(path)
     if (section) errorsIn.set(section, (errorsIn.get(section) ?? 0) + 1)
   }
+  const problem = errors.root?.server?.message ?? (paths.length > 0 ? 'Verifică valorile marcate.' : undefined)
 
   useBlocker({
     shouldBlockFn: () => !window.confirm('Ai modificări nesalvate la setări. Pleci fără să le salvezi?'),
-    enableBeforeUnload: dirty,
-    disabled: !dirty,
+    enableBeforeUnload: isDirty,
+    disabled: !isDirty,
   })
 
   function show(section: SectionId) {
@@ -135,47 +135,12 @@ export function SettingsPage() {
   }
 
   /** Arată secțiunea primei erori și pune focusul pe câmpul ei (sau pe titlul secțiunii). */
-  function showFirstError(fields: FieldErrors) {
-    const field = Object.keys(fields).find((name) => sectionOf(name))
-    if (!field) return
-    const section = sectionOf(field)!
+  function showFirstError(paths: string[]) {
+    const path = paths.find((name) => sectionOf(name))
+    if (!path) return
+    const section = sectionOf(path)!
     flushSync(() => show(section))
-    ;(document.getElementById(`f-${field}`) ?? document.getElementById(`heading-${section}`))?.focus()
-  }
-
-  /** O schimbare din formular; erorile câmpurilor atinse (`touched`) dispar. */
-  function edit(next: Draft, touched: (field: string) => boolean) {
-    setDraft(next)
-    setNotice('')
-    if (!failure || !errorFields.some(touched)) return
-    const fields = Object.fromEntries(Object.entries(errors).filter(([field]) => !touched(field)))
-    setFailure(Object.keys(fields).length > 0 ? { ...failure, fields } : null)
-  }
-
-  const only = (name: string) => (field: string) => field === name
-  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => edit({ ...draft, [key]: value }, only(key))
-  const setCompany = (key: keyof Draft['company'], value: string) => edit({ ...draft, company: { ...draft.company, [key]: value } }, only(`company.${key}`))
-  const setZone = (zone: string, carrier: string) => edit({ ...draft, smallByZone: { ...draft.smallByZone, [zone]: carrier } }, only(`smallByZone[${zone}]`))
-  const setCarrier = (index: number, patch: Partial<DraftCarrier>, field: string) =>
-    edit({ ...draft, carriers: draft.carriers.map((carrier, i) => (i === index ? { ...carrier, ...patch } : carrier)) }, only(`carriers[${index}].${field}`))
-
-  // un transportator adăugat sau șters mută rândurile celorlalți: erorile lor și ale zonelor nu mai sunt la locul lor
-  function addCarrier() {
-    const used = new Set(draft.carriers.map((carrier) => carrier.color))
-    const color = Array.from({ length: data.carrier.colors }, (_, n) => n + 1).find((n) => !used.has(n)) ?? 1
-    const carrier: DraftCarrier = { id: `nou:${++added.current}`, name: '', perParcel: 0, integration: 'manual', color, options: blankOptions, apiKey: '' }
-    flushSync(() => edit({ ...draft, carriers: [...draft.carriers, carrier] }, carrierFields))
-    document.getElementById(`f-carriers[${draft.carriers.length}].name`)?.focus()
-  }
-
-  function removeCarrier(index: number) {
-    if (draft.carriers.length <= 1) return
-    const removed = draft.carriers[index]!.id
-    const carriers = draft.carriers.filter((_, i) => i !== index)
-    // zonele lui trec la primul transportator rămas
-    const smallByZone = Object.fromEntries(Object.entries(draft.smallByZone).map(([zone, id]) => [zone, id === removed ? carriers[0]!.id : id]))
-    flushSync(() => edit({ ...draft, carriers, smallByZone }, carrierFields))
-    document.getElementById('settings-carrier-add')?.focus()
+    ;(document.getElementById(`f-${path}`) ?? document.getElementById(`heading-${section}`))?.focus()
   }
 
   async function run(request: () => Promise<SettingsResponse>, done: string) {
@@ -184,26 +149,23 @@ export function SettingsPage() {
     try {
       result = await request()
     } catch (error) {
-      const fields = fieldErrors(error)
-      setPending(false)
-      setFailure({ message: error instanceof Error ? error.message : String(error), fields })
-      showFirstError(fields)
+      flushSync(() => setPending(false))
+      const fields = serverErrors(error)
+      for (const [path, message] of Object.entries(fields)) setError(path as FieldPath<SettingsForm>, { type: 'server', message })
+      setError('root.server', { type: 'server', message: error instanceof Error ? error.message : String(error) })
+      showFirstError(Object.keys(fields))
       return
     }
-    const next = draftOf(result.settings)
     setPending(false)
-    setSaved(next)
-    setDraft(next)
-    setFailure(null)
+    reset(draftOf(result.settings))
     setNotice(done)
     client.setQueryData(getGetApiSettingsQueryKey(), result)
     // setările schimbă planul (nu mai e confirmat), transportatorii și firma din bara de stare
     void client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== getGetApiSettingsQueryKey()[0] })
   }
 
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    if (canEdit && !pending && dirty) void run(() => putApiSettings(draft), 'Setările au fost salvate.')
+  async function save(values: SettingsValues) {
+    if (canEdit && !pending && isDirty) await run(() => putApiSettings(values), 'Setările au fost salvate.')
   }
 
   function restoreDefaults() {
@@ -212,43 +174,33 @@ export function SettingsPage() {
     }
   }
 
+  const field = (name: string) => ({ name, error: errorAt(errors, name) })
   const number = (key: RuleField, step = '1') => (
-    <input
-      type="number"
-      {...control(key, errors)}
-      min="0"
-      step={step}
-      required
-      value={draft[key] ?? ''}
-      onChange={(event) => set(key, amount(event.target.value))}
-    />
+    <input type="number" {...controlProps(key, errors)} min="0" step={step} required {...register(key, { setValueAs: amountOf })} />
   )
-  const company = (key: keyof Draft['company'], extra: { required?: boolean; inputMode?: 'numeric' } = {}) => (
-    <input type="text" {...control(`company.${key}`, errors)} {...extra} value={draft.company[key]} onChange={(event) => setCompany(key, event.target.value)} />
+  const company = (key: keyof SettingsForm['company'], extra: { required?: boolean; inputMode?: 'numeric' } = {}) => (
+    <input type="text" {...controlProps(`company.${key}`, errors)} {...extra} {...register(`company.${key}`)} />
   )
   const time = (key: 'cutoff' | 'planningEnd', label: string) => (
-    <TimeField
-      id={`f-${key}`}
-      label={label}
-      value={draft[key]}
-      invalid={Boolean(errors[key])}
-      describedBy={errors[key] ? `err-${key}` : undefined}
-      onChange={(value) => set(key, value)}
+    <Controller
+      control={control}
+      name={key}
+      render={({ field: { value, onChange }, fieldState: { error } }) => (
+        <TimeField id={`f-${key}`} label={label} value={value} invalid={Boolean(error)} describedBy={error ? `err-${key}` : undefined} onChange={onChange} />
+      )}
     />
   )
-  const rotation = data.rotations.find((rule) => rule.key === draft.rotation)
+  const rotation = data.rotations.find((rule) => rule.key === rotationKey)
 
   return (
-    <>
+    <FormProvider {...form}>
       <title>Setări · Logistics</title>
       {!canEdit && <div className="alert alert-info small">Setările le poate schimba doar un administrator.</div>}
-      <form className="settings-page" data-can-edit={canEdit ? 'true' : 'false'} noValidate onSubmit={submit}>
-        <div className="settings-errors alert alert-danger" hidden={!failure}>
-          <span role="alert">
-            {failure && `${failure.message}${errorFields.length > 1 ? ` ${count(errorFields.length, 'eroare', 'erori')}.` : ''}`}
-          </span>
+      <form className="settings-page" data-can-edit={canEdit ? 'true' : 'false'} noValidate onSubmit={(event) => void handleSubmit(save, (invalid) => showFirstError(errorPaths(invalid)))(event)}>
+        <div className="settings-errors alert alert-danger" hidden={!problem}>
+          <span role="alert">{problem && `${problem}${paths.length > 1 ? ` ${count(paths.length, 'eroare', 'erori')}.` : ''}`}</span>
           {errorsIn.size > 0 && (
-            <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => showFirstError(errors)}>
+            <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => showFirstError(paths)}>
               Vezi prima eroare
             </button>
           )}
@@ -277,31 +229,25 @@ export function SettingsPage() {
               <div className="settings-grid">
                 <Section id="program" title="Program și depozit" shown={shown === 'program'}>
                   <div className="app-card-body settings-fields">
-                    <Field
-                      name="cutoff"
-                      label="Ora limită pentru comenzi"
-                      error={errors.cutoff}
-                      help="Comenzile primite după această oră intră în planul de mâine."
-                    >
+                    <Field {...field('cutoff')} label="Ora limită pentru comenzi" help="Comenzile primite după această oră intră în planul de mâine.">
                       {time('cutoff', 'Ora limită pentru comenzi')}
                     </Field>
-                    <Field name="planningEnd" label="Planul se confirmă până la" error={errors.planningEnd}>
+                    <Field {...field('planningEnd')} label="Planul se confirmă până la">
                       {time('planningEnd', 'Planul se confirmă până la')}
                     </Field>
-                    <Field name="depot" label="Depozit (de unde pleacă mașinile)" error={errors.depot}>
-                      <select {...control('depot', errors, 'form-select')} value={draft.depot} onChange={(event) => set('depot', event.target.value)}>
+                    <Field {...field('depot')} label="Depozit (de unde pleacă mașinile)">
+                      <select {...controlProps('depot', errors, 'form-select')} {...register('depot')}>
                         {data.cities.map((city) => (
                           <option key={city}>{city}</option>
                         ))}
                       </select>
                     </Field>
                     <Field
-                      name="rotation"
+                      {...field('rotation')}
                       label="Rotația stocului"
-                      error={errors.rotation}
                       help={`Din ce lot și de pe ce raft se culege întâi, pentru produsele fără o regulă pe fișă (Depozit → Produse). ${rotation?.description ?? ''}`}
                     >
-                      <select {...control('rotation', errors, 'form-select')} value={draft.rotation} onChange={(event) => set('rotation', event.target.value)}>
+                      <select {...controlProps('rotation', errors, 'form-select')} {...register('rotation')}>
                         {data.rotations.map((rule) => (
                           <option key={rule.key} value={rule.key}>
                             {rule.title}
@@ -313,79 +259,52 @@ export function SettingsPage() {
                 </Section>
                 <Section id="firma" title="Firmă" shown={shown === 'firma'}>
                   <div className="app-card-body settings-fields">
-                    <Field name="company.name" label="Denumirea firmei" error={errors['company.name']}>
+                    <Field {...field('company.name')} label="Denumirea firmei">
                       {company('name', { required: true })}
                     </Field>
-                    <Field name="company.cui" label="CUI (fără RO)" error={errors['company.cui']} help="Apare la expeditor, pe foile coletelor.">
+                    <Field {...field('company.cui')} label="CUI (fără RO)" help="Apare la expeditor, pe foile coletelor.">
                       {company('cui', { inputMode: 'numeric' })}
                     </Field>
-                    <Field name="company.street" label="Strada depozitului" error={errors['company.street']} help={`Locul de plecare este ${draft.depot}.`}>
+                    <Field {...field('company.street')} label="Strada depozitului" help={`Locul de plecare este ${depot}.`}>
                       {company('street')}
                     </Field>
-                    <Field name="company.number" label="Număr" error={errors['company.number']}>
+                    <Field {...field('company.number')} label="Număr">
                       {company('number')}
                     </Field>
-                    <Field name="company.postalCode" label="Cod poștal" error={errors['company.postalCode']}>
+                    <Field {...field('company.postalCode')} label="Cod poștal">
                       {company('postalCode', { inputMode: 'numeric' })}
                     </Field>
                   </div>
                 </Section>
                 <Section id="reguli" title="Reguli de planificare" shown={shown === 'reguli'}>
                   <div className="app-card-body settings-fields">
-                    <Field name="bigParcels" label="Comandă mare de la (cutii)" error={errors.bigParcels} help="Comenzile cu palet sunt mereu mari.">
+                    <Field {...field('bigParcels')} label="Comandă mare de la (cutii)" help="Comenzile cu palet sunt mereu mari.">
                       {number('bigParcels')}
                     </Field>
-                    <Field name="bigM3" label="Comandă mare de la (m³)" error={errors.bigM3}>
+                    <Field {...field('bigM3')} label="Comandă mare de la (m³)">
                       {number('bigM3', '0.1')}
                     </Field>
-                    <Field
-                      name="maxRouteKm"
-                      label="Cursă maximă pe zi, dus-întors (km)"
-                      error={errors.maxRouteKm}
-                      help="Mutările manuale pot depăși limita, cu avertisment."
-                    >
+                    <Field {...field('maxRouteKm')} label="Cursă maximă pe zi, dus-întors (km)" help="Mutările manuale pot depăși limita, cu avertisment.">
                       {number('maxRouteKm')}
                     </Field>
-                    <Field name="maxDetourBigKm" label="Ocol maxim pentru o comandă mare (km)" error={errors.maxDetourBigKm}>
+                    <Field {...field('maxDetourBigKm')} label="Ocol maxim pentru o comandă mare (km)">
                       {number('maxDetourBigKm')}
                     </Field>
-                    <Field
-                      name="maxDetourKm"
-                      label="Ocol maxim pentru colete mici (km)"
-                      error={errors.maxDetourKm}
-                      help="Coletele mici aflate pe traseu pot pleca cu flota proprie."
-                    >
+                    <Field {...field('maxDetourKm')} label="Ocol maxim pentru colete mici (km)" help="Coletele mici aflate pe traseu pot pleca cu flota proprie.">
                       {number('maxDetourKm')}
                     </Field>
-                    <Field name="costPerKm" label="Cost pe km (lei)" error={errors.costPerKm}>
+                    <Field {...field('costPerKm')} label="Cost pe km (lei)">
                       {number('costPerKm', '0.1')}
                     </Field>
                   </div>
                 </Section>
-                <Section
-                  id="transportatori"
-                  title="Transportatori"
-                  shown={shown === 'transportatori'}
-                  action={
-                    canEdit && (
-                      <button type="button" className="btn btn-sm btn-outline-secondary ms-auto" id="settings-carrier-add" onClick={addCarrier}>
-                        Adaugă transportator
-                      </button>
-                    )
-                  }
-                >
-                  <Carriers carriers={draft.carriers} choices={data.carrier} canEdit={canEdit} errors={errors} onChange={setCarrier} onRemove={removeCarrier} />
-                </Section>
+                <Carriers shown={shown === 'transportatori'} choices={data.carrier} canEdit={canEdit} />
                 <Section id="zone" title="Transport pe zone" shown={shown === 'zone'}>
                   <div className="app-card-body settings-fields">
                     {Object.entries(data.zones).map(([zone, name]) => (
-                      <Field key={zone} name={`smallByZone[${zone}]`} label={name} error={errors[`smallByZone[${zone}]`]}>
-                        <select
-                          {...control(`smallByZone[${zone}]`, errors, 'form-select')}
-                          value={draft.smallByZone[zone]}
-                          onChange={(event) => setZone(zone, event.target.value)}
-                        >
-                          {draft.carriers.map((carrier) => (
+                      <Field key={zone} {...field(`smallByZone.${zone}`)} label={name}>
+                        <select {...controlProps(`smallByZone.${zone}`, errors, 'form-select')} {...register(`smallByZone.${zone}`)}>
+                          {carriers.map((carrier) => (
                             <option key={carrier.id} value={carrier.id}>
                               {carrier.name || 'Transportator fără nume'}
                             </option>
@@ -412,16 +331,16 @@ export function SettingsPage() {
         </div>
         {canEdit && (
           <footer className="settings-actions app-card">
-            <span role="status">{pending ? 'Se salvează…' : dirty ? 'Modificări nesalvate' : notice}</span>
+            <span role="status">{pending ? 'Se salvează…' : isDirty ? 'Modificări nesalvate' : notice}</span>
             <button type="button" className="btn btn-sm btn-outline-secondary" disabled={pending} onClick={restoreDefaults}>
               Valori implicite
             </button>
-            <button type="submit" className="btn btn-sm btn-primary" disabled={pending || !dirty}>
+            <button type="submit" className="btn btn-sm btn-primary" disabled={pending || !isDirty}>
               Salvează
             </button>
           </footer>
         )}
       </form>
-    </>
+    </FormProvider>
   )
 }

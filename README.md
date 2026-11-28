@@ -1171,6 +1171,11 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
 - **Tabelele listelor** (Istoric, Mișcări, Comenzi, Expedieri, Sosiri, Neconformități, Stoc, Produse,
   Depozitare, Culegere, Inventar, Încărcare): pagina își definește coloanele (TanStack Table), iar
   `web/src/ui/data-table.tsx` face din ele tabelul. Paginile și filtrele rămân pe server.
+- **Formularele** (Setări) folosesc React Hook Form, cu o schemă zod. Schema verifică pe loc regulile
+  fiecărui câmp, cu mesajele serverului (obligatoriu, număr pozitiv, ora, lungimea). Regulile care leagă
+  câmpuri între ele sau cer date de pe server le verifică doar serverul, la salvare. Erorile lui (422,
+  `errors` din ProblemDetails) ajung pe câmpuri cu `setError`, iar `carriers[0].name` devine
+  `carriers.0.name`. Serverul rămâne cel care decide.
 
 ### Ce e încă provizoriu
 
