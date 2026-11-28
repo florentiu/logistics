@@ -36,8 +36,25 @@ function toLogin(error: Error) {
   }
 }
 
+/** Scoate ecranul de încărcare din index.html (#boot): se stinge în 0,2 s, sau pleacă direct dacă omul a cerut mai puțină mișcare. */
+function hideBoot() {
+  const boot = document.getElementById('boot')
+  if (boot === null) return
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    boot.remove()
+    return
+  }
+  const remove = () => boot.remove()
+  boot.animate({ opacity: 0 }, { duration: 200, easing: 'ease-out', fill: 'forwards' }).finished.then(remove, remove)
+}
+
 try {
   configureApi((await loadConfig()).apiUrl)
+  // ecranul de încărcare stă până la prima pagină desenată: cu foaia ei de stil (__root.tsx) și cu datele ei
+  const stopWaiting = router.subscribe('onRendered', () => {
+    stopWaiting()
+    hideBoot()
+  })
   root.render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
@@ -48,4 +65,5 @@ try {
 } catch (error) {
   // o instalare fără configurație: spune ce lipsește, în loc de o pagină goală
   root.render(<p role="alert">{error instanceof Error ? error.message : String(error)}</p>)
+  hideBoot()
 }

@@ -6,9 +6,93 @@
     <link rel="stylesheet" href="/src/styles/theme.scss" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Logistics</title>
+    <style>
+      /* Ecranul de încărcare: stă peste aplicație până la prima pagină desenată (main.tsx îl scoate). E aici, nu în
+         foile aplicației, ca să apară înaintea lor. Culorile sunt ale temei (styles/_tokens.scss). Un ciclu de 4 s:
+         șase cutii cad în bena camionului (întâi rândul de jos, dinspre cabină), camionul se lasă puțin pe arcuri la
+         fiecare, apoi încărcătura dispare și începe alta. Apare după 0,2 s, ca o încărcare scurtă să nu clipească. */
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 0.75rem;
+        background: #f4f5fa;
+        color: #596278;
+        font: 500 0.8125rem/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
+        letter-spacing: 0.02em;
+        animation: boot-in 0.24s ease-out 0.2s both;
+      }
+      #boot svg {
+        width: min(17.5rem, 72vw);
+        height: auto;
+        overflow: hidden;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      #boot .ground { stroke: #b8c1d6; stroke-width: 1.2 }
+      #boot .ribs { stroke: #d9deea; stroke-width: 1 }
+      #boot .truck { stroke: #454d61; stroke-width: 1.2 }
+      #boot .rail { stroke: #454d61; stroke-width: 1; stroke-dasharray: 2 4 }
+      #boot .glass { fill: #ffffff }
+      #boot .wheel { fill: #f4f5fa }
+      #boot .box { stroke: #3f51b5; stroke-width: 1.1 }
+      #boot .carton { fill: #ffffff }
+      #boot .label { stroke-width: 0.8; opacity: 0.6 }
+      #boot .body { animation: boot-dip 4s linear infinite }
+      #boot .box { animation: 4s infinite }
+      #boot .box:nth-of-type(1) { animation-name: boot-drop-1 }
+      #boot .box:nth-of-type(2) { animation-name: boot-drop-2 }
+      #boot .box:nth-of-type(3) { animation-name: boot-drop-3 }
+      #boot .box:nth-of-type(4) { animation-name: boot-drop-4 }
+      #boot .box:nth-of-type(5) { animation-name: boot-drop-5 }
+      #boot .box:nth-of-type(6) { animation-name: boot-drop-6 }
+      @keyframes boot-in { from { opacity: 0 } }
+      /* cutia n: cade de la 0,3 + 0,42·(n−1) s, 0,36 s cu accelerație, sare 2,5 px și stă; dispare la 3,3–3,6 s */
+      @keyframes boot-drop-1 { 0%, 7.5% { transform: translateY(-110px); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.5) } 16.5% { transform: none; animation-timing-function: ease-out } 19% { transform: translateY(-2.5px); animation-timing-function: ease-in } 21.5%, 82.5% { transform: none; opacity: 1 } 90%, 100% { transform: none; opacity: 0 } }
+      @keyframes boot-drop-2 { 0%, 18% { transform: translateY(-110px); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.5) } 27% { transform: none; animation-timing-function: ease-out } 29.5% { transform: translateY(-2.5px); animation-timing-function: ease-in } 32%, 82.5% { transform: none; opacity: 1 } 90%, 100% { transform: none; opacity: 0 } }
+      @keyframes boot-drop-3 { 0%, 28.5% { transform: translateY(-110px); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.5) } 37.5% { transform: none; animation-timing-function: ease-out } 40% { transform: translateY(-2.5px); animation-timing-function: ease-in } 42.5%, 82.5% { transform: none; opacity: 1 } 90%, 100% { transform: none; opacity: 0 } }
+      @keyframes boot-drop-4 { 0%, 39% { transform: translateY(-110px); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.5) } 48% { transform: none; animation-timing-function: ease-out } 50.5% { transform: translateY(-2.5px); animation-timing-function: ease-in } 53%, 82.5% { transform: none; opacity: 1 } 90%, 100% { transform: none; opacity: 0 } }
+      @keyframes boot-drop-5 { 0%, 49.5% { transform: translateY(-110px); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.5) } 58.5% { transform: none; animation-timing-function: ease-out } 61% { transform: translateY(-2.5px); animation-timing-function: ease-in } 63.5%, 82.5% { transform: none; opacity: 1 } 90%, 100% { transform: none; opacity: 0 } }
+      @keyframes boot-drop-6 { 0%, 60% { transform: translateY(-110px); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.5) } 69% { transform: none; animation-timing-function: ease-out } 71.5% { transform: translateY(-2.5px); animation-timing-function: ease-in } 74%, 82.5% { transform: none; opacity: 1 } 90%, 100% { transform: none; opacity: 0 } }
+      /* camionul se lasă 0,8 px pe arcuri când aterizează o cutie */
+      @keyframes boot-dip {
+        0%, 16.5%, 19%, 27%, 29.5%, 37.5%, 40%, 48%, 50.5%, 58.5%, 61%, 69%, 71.5%, 100% { transform: none }
+        17.2%, 27.7%, 38.2%, 48.7%, 59.2%, 69.7% { transform: translateY(0.8px) }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot, #boot * { animation: none !important }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="boot" role="status">
+      <svg viewBox="0 0 240 132" aria-hidden="true">
+        <path class="ground" d="M8 118H232M18 123h6M64 123h10M118 123h4M160 123h9M210 123h5" />
+        <g class="body">
+          <path class="ribs" d="M55 42V98M86 42V98M117 42V98" />
+          <path class="rail" d="M24 40H148" />
+          <g class="load">
+            <g class="box"><rect class="carton" x="107" y="76.3" width="36" height="23" rx="1.5" /><path d="M125 76.3v7" /><rect class="label" x="132" y="91" width="7" height="5" rx="0.5" /></g>
+            <g class="box"><rect class="carton" x="68" y="76.3" width="36" height="23" rx="1.5" /><path d="M86 76.3v7" /><rect class="label" x="93" y="91" width="7" height="5" rx="0.5" /></g>
+            <g class="box"><rect class="carton" x="29" y="76.3" width="36" height="23" rx="1.5" /><path d="M47 76.3v7" /><rect class="label" x="54" y="91" width="7" height="5" rx="0.5" /></g>
+            <g class="box"><rect class="carton" x="107" y="52.6" width="36" height="23" rx="1.5" /><path d="M125 52.6v7" /><rect class="label" x="132" y="67.3" width="7" height="5" rx="0.5" /></g>
+            <g class="box"><rect class="carton" x="68" y="52.6" width="36" height="23" rx="1.5" /><path d="M86 52.6v7" /><rect class="label" x="93" y="67.3" width="7" height="5" rx="0.5" /></g>
+            <g class="box"><rect class="carton" x="29" y="52.6" width="36" height="23" rx="1.5" /><path d="M47 52.6v7" /><rect class="label" x="54" y="67.3" width="7" height="5" rx="0.5" /></g>
+          </g>
+          <path class="truck" d="M24 40V100H148V40M20 103H208" />
+          <path class="truck glass" d="M158 62H176L186 77H158Z" />
+          <path class="truck" d="M152 103V58Q152 56 154 56H177Q181 56 183 59L195 78Q196 79 198 79H203Q206 79 206 82V103M180 82V99M168 86h6M203 86v4" />
+        </g>
+        <g class="truck wheel"><circle cx="48" cy="110" r="8" /><circle cx="72" cy="110" r="8" /><circle cx="184" cy="110" r="8" /></g>
+        <g class="truck"><circle cx="48" cy="110" r="2.5" /><circle cx="72" cy="110" r="2.5" /><circle cx="184" cy="110" r="2.5" /></g>
+      </svg>
+      <span>Se încarcă…</span>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
