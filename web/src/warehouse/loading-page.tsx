@@ -1,12 +1,13 @@
-import { getRouteApi } from '@tanstack/react-router'
+import { Link, getRouteApi } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
 import type { FormEvent } from 'react'
-import { useGetApiLoadsSuspense, usePostApiLoadsLoad, type LoadEntry, type LoadOrderEntry } from '../api/generated.ts'
+import { useGetApiLoadsSuspense, type LoadEntry, type LoadOrderEntry } from '../api/generated.ts'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { DateField } from '../ui/date-field.tsx'
 import { count, dayOf, dayTimeOf, formatNumber } from '../ui/format.ts'
+import { Icon } from '../ui/icon.tsx'
 import { StatusChip } from '../ui/statuses.tsx'
-import { StepButton } from '../ui/step-button.tsx'
+import { LoadActivity } from './load-activity.tsx'
 
 const route = getRouteApi('/_app/warehouse/loading/')
 
@@ -71,35 +72,10 @@ const fleetColumns = column.columns([
 
 const carrierColumns = column.columns([orderColumn, ...restColumns])
 
-/** Starea unei încărcături: cât mai e de cules sau că e gata, lipsurile și, după încărcare, cine și când. */
-function LoadState({ load }: { load: LoadEntry }) {
-  return (
-    <div className="load-state">
-      <StatusChip title={load.statusTitle} tone={load.tone} />
-      {load.incompleteOrders > 0 && (
-        <span className="small text-danger">
-          {load.incompleteOrders === 1 ? 'O comandă cu lipsuri' : `${count(load.incompleteOrders, 'comandă', 'comenzi')} cu lipsuri`}
-        </span>
-      )}
-      {load.loaded && (
-        <span className="cell-muted">
-          la {dayTimeOf(load.loaded.at)}, {load.loaded.by}
-        </span>
-      )}
-    </div>
-  )
-}
-
 /** O încărcătură: mașina sau transportatorul, starea, „Încărcare 3D” (la mașini), „Confirmă încărcarea” și comenzile. */
 function LoadCard({ load, date, selected }: { load: LoadEntry; date: string; selected: boolean }) {
-  const confirm = usePostApiLoadsLoad()
   const who = load.fleet ? (load.driver ?? 'Mașina proprie') : 'Transportator'
   const orders = load.orders === 1 ? 'o comandă' : count(load.orders, 'comandă', 'comenzi')
-
-  async function run() {
-    const done = (await confirm.mutateAsync({ data: { date, load: load.key } })).load
-    return `${load.title}: încărcată, ${done.orders === 1 ? 'o comandă a ieșit' : `${count(done.orders, 'comandă', 'comenzi')} au ieșit`} din depozit.`
-  }
 
   return (
     <section className={selected ? 'app-card load-card is-selected' : 'app-card load-card'} aria-labelledby={`load-${load.key}`}>
@@ -110,19 +86,19 @@ function LoadCard({ load, date, selected }: { load: LoadEntry; date: string; sel
             {who} · {orders} · {load.parcels === 1 ? 'un colet' : count(load.parcels, 'colet', 'colete')}
           </span>
         </div>
-        <div className="load-activity">
-          <LoadState load={load} />
-          {!load.loaded && (
-            <StepButton
-              className={load.status === 'ready' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline-secondary'}
-              disabled={load.status !== 'ready'}
-              onRun={run}
-              aria-label={`Confirmă încărcarea pentru ${load.title}`}
+        <LoadActivity load={load} date={date}>
+          {load.vehicleId !== null && (
+            <Link
+              to="/warehouse/loading/$vehicle"
+              params={{ vehicle: load.vehicleId }}
+              search={{ date }}
+              className="btn btn-sm btn-outline-secondary load-action"
+              aria-label={`Încărcare 3D pentru ${load.title}`}
             >
-              Confirmă încărcarea
-            </StepButton>
+              <Icon name="truck-loading" /> Încărcare 3D
+            </Link>
           )}
-        </div>
+        </LoadActivity>
       </header>
       <DataTable
         tableClassName="table table-striped align-middle app-table load-table"

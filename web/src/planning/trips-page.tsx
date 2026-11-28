@@ -29,8 +29,8 @@ function hours(minutes: number) {
 }
 
 /**
- * Opririle cursei, în ordine, cu ce e de dus la fiecare; sus, mașina, timpul la volan, cât e de plină și, azi, foile
- * coletelor ei (se fac din planul de azi).
+ * Opririle cursei, în ordine, cu ce e de dus la fiecare; sus, mașina, timpul la volan, cât e de plină, azi foile
+ * coletelor ei (se fac din planul de azi) și, după confirmarea planului, încărcarea ei 3D.
  */
 function Details({ vehicle, color, plan, live }: { vehicle: TripEntry; color: string; plan: PlanResponse; live: boolean }) {
   const onTheWay = vehicle.orders.filter((order) => order.onTheWay).length
@@ -64,11 +64,19 @@ function Details({ vehicle, color, plan, live }: { vehicle: TripEntry; color: st
             <div className={`progress-bar${tone}`} style={{ width: `${percent}%` }} />
           </div>
         </div>
-        {live && (
+        {(live || plan.confirmedAt) && (
           <div className="trip-actions">
-            <Link to="/labels" search={{ trip: vehicle.id }} className="btn btn-sm btn-outline-secondary">
-              <Icon name="tag" /> Foi colete
-            </Link>
+            {live && (
+              <Link to="/labels" search={{ trip: vehicle.id }} className="btn btn-sm btn-outline-secondary">
+                <Icon name="tag" /> Foi colete
+              </Link>
+            )}
+            {/* încărcarea e a planului confirmat: înainte de confirmare nu e nimic de încărcat */}
+            {plan.confirmedAt && (
+              <Link to="/warehouse/loading/$vehicle" params={{ vehicle: vehicle.id }} search={{ date: plan.planDate }} className="btn btn-sm btn-outline-secondary">
+                <Icon name="truck-loading" /> Încărcare 3D
+              </Link>
+            )}
           </div>
         )}
       </div>

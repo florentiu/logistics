@@ -1,5 +1,5 @@
 // Așezarea mărfii în spațiul de încărcare (web/src/load-plans/packing.ts) și echilibrul ei (balance.ts):
-// containerul sau remorca din Simulări încărcare și, după portare, duba din Încărcare.
+// containerul sau remorca din Simulări încărcare și duba din încărcarea 3D a unei mașini (web/src/warehouse/load-3d.ts).
 // node --test (npm test).
 
 import { test } from "node:test";

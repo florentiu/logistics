@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useRef, useState, type DragEvent } from 'react'
 import type { PlanResponse, PlannedOrderEntry, TripEntry } from '../api/generated.ts'
 import { count, formatDecimal } from '../ui/format.ts'
@@ -103,7 +104,10 @@ function Card({ order, showReason, draggable, dragging, actions }: { order: Plan
 
 type Drag = { order: string | null; over: string | null; draggable: boolean }
 
-/** O mașină a flotei: numărul, unde merge, cât e de plină, opririle (cu km și cost) și comenzile, în ordinea opririlor. */
+/**
+ * O mașină a flotei: numărul, unde merge, încărcarea ei 3D (după confirmarea planului), cât e de plină, opririle (cu km
+ * și cost) și comenzile, în ordinea opririlor.
+ */
 function Vehicle({ vehicle, plan, drag, actions }: { vehicle: TripEntry; plan: PlanResponse; drag: Drag; actions: Actions }) {
   const zone = `vehicle:${vehicle.id}`
   const route = vehicle.orders.length
@@ -115,6 +119,11 @@ function Vehicle({ vehicle, plan, drag, actions }: { vehicle: TripEntry; plan: P
       <div className="board-vehicle-head">
         <strong>{vehicle.plate}</strong>
         <span className="board-vehicle-type">{vehicle.destination ? `→ ${vehicle.destination}` : vehicle.type}</span>
+        {plan.confirmedAt && (
+          <Link to="/warehouse/loading/$vehicle" params={{ vehicle: vehicle.id }} search={{ date: plan.planDate }}>
+            Încărcare 3D
+          </Link>
+        )}
       </div>
       <div className="board-vehicle-meters">
         <Bar label="Volum" ratio={vehicle.capacityM3 ? vehicle.m3 / vehicle.capacityM3 : 0} />

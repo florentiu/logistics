@@ -93,15 +93,14 @@ buildului React. Ce e comun tuturor paginilor e deja în aplicația React: stilu
 pictogramele, bara de sus, bara de status, „De rezolvat” și câmpul de dată.
 
 **În aplicația React:** login, Sosiri, Rampe, Recepția, Neconformități, Stoc, Produse, Depozitare,
-Culegere, Inventar, Încărcare (lista), Mișcări, Comenzi, Expedieri, Istoric, Setări, Containere, Planificare,
-Curse, Foi colete (cu foile de tipărit), Simulări încărcare (cu scena 3D) și panoul principal.
+Culegere, Inventar, Încărcare (lista și încărcarea 3D a unei mașini), Mișcări, Comenzi, Expedieri, Istoric, Setări,
+Containere, Planificare, Curse, Foi colete (cu foile de tipărit), Simulări încărcare (cu scena 3D) și panoul principal.
 
 **De portat**, cu API-ul de azi; ce citea pagina Razor din server vine în API odată cu pagina:
 
 | Pagina | API-ul de azi | De adăugat la portare |
 |---|---|---|
 | Locații (3D), Configurație | `/api/warehouse/layout` | scena 3D (stocul pe locații) |
-| Încărcarea unei mașini (3D) | `/api/loads/vehicles/{mașina}` (planul și scena) | — |
 | Etichetele de raft | — | etichetele de tipărit |
 
 Secțiunile de mai jos descriu fiecare funcție; pentru o pagină de portat, ce scrie despre ecranul ei e
@@ -971,10 +970,13 @@ Legătura dintre Depozit și Transport (logica în `Logistics.Domain.Loading`). 
   comanda afectată. „Confirmă încărcarea” devine disponibil după culegerea comenzilor cu
   produse din depozit. Marfa culeasă iese atunci din stoc, iar încărcarea intră în istoric.
   Totul sau nimic: dacă un pas nu se poate face, nicio comandă a mașinii nu iese din stoc.
-- **Încărcarea 3D** (`/warehouse/loading/{mașina}`, cu aceeași `?date=`; butonul „Încărcare 3D”
-  de pe fiecare mașină): în stânga mașinile planului, cu starea și volumul; în mijloc duba, cu
-  coletele așezate în browser (`legacy-ui/Assets/app/packing.js`); în dreapta opririle, în ordinea
-  încărcării sau a livrării, cu starea culegerii, și „Confirmă încărcarea”. Pagina se citește din
+- **Încărcarea 3D** (`/warehouse/loading/{mașina}`, în aplicația React: `web/src/warehouse/load-3d-page.tsx`, cu
+  aceeași `?date=`; butonul „Încărcare 3D” de pe fiecare mașină): în stânga mașinile planului, cu
+  starea și volumul (pe ecran îngust, alese din listă); în mijloc duba (`web/src/three/van.ts`,
+  `load-view.ts`), cu coletele așezate în browser (`web/src/load-plans/packing.ts`, ca la Simulări
+  încărcare) în ordinea încărcării, iar din fiecare comandă întâi cele mari, în culoarea opririi lor;
+  în dreapta opririle, în ordinea încărcării sau a livrării, cu starea culegerii, și „Confirmă
+  încărcarea”. O oprire aleasă își scoate coletele în evidență. Pagina se citește din
   `GET /api/loads/vehicles/{mașina}?date=`: numărul mașinii, încărcăturile planului (ca în
   `/api/loads`, cu volumul ocupat) și duba de desenat (spațiul de încărcare, firma, coletele
   comenzilor în ordinea încărcării), dintr-o singură citire. Fără încărcătură în plan sau fără
@@ -982,7 +984,7 @@ Legătura dintre Depozit și Transport (logica în `Logistics.Domain.Loading`). 
   în plan e 404. Planul e confirmat, deci coletele care nu încap în așezarea
   calculată doar se arată sub dubă: se lămuresc la rampă, nu se mai mută din Planificare.
 - Din Curse și Planificare, „Încărcare 3D” apare după confirmarea planului. Căutarea unui număr
-  auto duce în Curse (`/trips?v=`), cu mașina aleasă. Vechea adresă `/vehicles` duce aici.
+  auto duce în Curse (`/trips?v=`), cu mașina aleasă.
 
 ## Panoul principal
 
@@ -1146,7 +1148,7 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
 - **JSON există doar la margini.** Documentele tipizate (`SettingsDocument`, `Package`, `OrderLine`,
   răspunsurile Innoship și OSRM) folosesc System.Text.Json. Forma din API a vehiculului și a
   planului zilnic este definită în web, în `Planning/VehicleResponse` și `Planning/DayPlanResponse`,
-  iar cea a încărcării 3D în `Loading/LoadResponse`.
+  iar cea a încărcării 3D în `Loading/LoadSceneResponse`.
 - **Planul, odată făcut, doar se citește.** Tot ce ajunge din `DayPlan` e imuabil (`record` cu
   `init`, liste copiate), iar `PlanIsReadOnlyTest` verifică asta. Doar `Assignment` și `Route`
   se schimbă, în `Planner`, cât se face planul, apoi devin `PlannedOrder` și `Trip`.
