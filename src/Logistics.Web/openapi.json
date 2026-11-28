@@ -2887,6 +2887,44 @@
             }
         },
         "/api/load-plans": {
+            "get": {
+                "tags": [
+                    "LoadPlansApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoadPlansResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoadPlansResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoadPlansResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
             "post": {
                 "tags": [
                     "LoadPlansApi"
@@ -2933,12 +2971,107 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoadPlanResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoadPlanResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoadPlanResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
         },
         "/api/load-plans/{id}": {
+            "get": {
+                "tags": [
+                    "LoadPlansApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoadPlanResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoadPlanResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoadPlanResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
             "put": {
                 "tags": [
                     "LoadPlansApi"
@@ -2976,7 +3109,84 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoadPlanResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoadPlanResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoadPlanResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -2996,8 +3206,57 @@
                     }
                 ],
                 "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/load-plans/spaces": {
+            "get": {
+                "tags": [
+                    "LoadPlansApi"
+                ],
+                "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CargoSpacesResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CargoSpacesResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CargoSpacesResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -3018,7 +3277,24 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoadPlanProductsResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoadPlanProductsResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoadPlanProductsResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -5669,6 +5945,21 @@
                 ],
                 "description": "Cum se judecă echilibrul mărfii: containerul se ridică cu macaraua, iar Codul CTU îi dă o limită\npentru centrul de greutate; camionul are limitele în diagrama lui de încărcare."
             },
+            "CargoSpacesResponse": {
+                "required": [
+                    "spaces"
+                ],
+                "type": "object",
+                "properties": {
+                    "spaces": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CargoSpace"
+                        }
+                    }
+                },
+                "description": "Spațiile standard (CargoSpaces), cu valorile lor de pornire."
+            },
             "CarrierChoices": {
                 "required": [
                     "integrations",
@@ -7697,6 +7988,113 @@
                     }
                 },
                 "description": "O simulare de încărcare: spațiul (copiat din CargoSpaces la început, cu măsurile\ncontainerului sau ale remorcii primite, dacă sunt altele), marfa de încărcat și unde stă fiecare\nbucată din ea. Ce nu are poziție a rămas afară. Regulile sunt în LoadPlanRules."
+            },
+            "LoadPlanEntry": {
+                "required": [
+                    "id",
+                    "name",
+                    "space",
+                    "units",
+                    "placed",
+                    "placedVolumeRatio",
+                    "placedWeight",
+                    "savedAt",
+                    "savedBy"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "space": {
+                        "$ref": "#/components/schemas/CargoSpace"
+                    },
+                    "units": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "placed": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "placedVolumeRatio": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "placedWeight": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "savedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "savedBy": {
+                        "type": "string"
+                    }
+                },
+                "description": "O simulare din listă: spațiul, câte bucăți are marfa și câte sunt puse, cât din volum și ce greutate ocupă\ncele puse, când și cine a salvat-o ultima dată."
+            },
+            "LoadPlanProductsResponse": {
+                "required": [
+                    "products"
+                ],
+                "type": "object",
+                "properties": {
+                    "products": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProductSheetResponse"
+                        }
+                    }
+                },
+                "description": "Produsele găsite, cu paletul plin din fișă."
+            },
+            "LoadPlanResponse": {
+                "required": [
+                    "plan"
+                ],
+                "type": "object",
+                "properties": {
+                    "plan": {
+                        "$ref": "#/components/schemas/LoadPlan"
+                    }
+                },
+                "description": "O simulare: documentul ei (spațiul, marfa, pozițiile), cu versiunea peste care se salvează."
+            },
+            "LoadPlansResponse": {
+                "required": [
+                    "plans",
+                    "page",
+                    "perPage",
+                    "total"
+                ],
+                "type": "object",
+                "properties": {
+                    "plans": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LoadPlanEntry"
+                        }
+                    },
+                    "page": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "perPage": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "Simulările, cele salvate mai recent întâi, pe pagini."
             },
             "LoadRequest": {
                 "required": [

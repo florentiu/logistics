@@ -67,6 +67,58 @@ public sealed class LoadPlansTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TheListShowsHowFullEachPlanIsAndAPlanIsReadBack()
+    {
+        using var browser = app.Browser();
+        await browser.LoginAsync("dispecer@example.com");
+        var older = (await browser.JsonAsync(HttpMethod.Post, "/api/load-plans", new JsonObject { ["name"] = "Export", ["space"] = "curtainsider" })).Body!["plan"]!.AsObject();
+        var plan = (await browser.JsonAsync(HttpMethod.Post, "/api/load-plans", new JsonObject { ["name"] = "Import ianuarie", ["space"] = "20dv" })).Body!["plan"]!.AsObject();
+        var id = Number(plan["id"]);
+        plan["goods"] = new JsonArray(new JsonObject
+        {
+            ["id"] = "m1", ["kind"] = "pallet", ["name"] = "Palet EUR", ["length"] = 1_200, ["width"] = 800, ["height"] = 1_000,
+            ["weight"] = 450.5, ["stackable"] = false, ["quantity"] = 3, ["product"] = "SKU-1",
+        });
+        plan["placements"] = new JsonArray(new JsonObject { ["goods"] = "m1", ["x"] = 0, ["y"] = 0, ["z"] = 0, ["turned"] = true });
+        Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Put, $"/api/load-plans/{id}", new JsonObject { ["plan"] = plan.DeepClone() })).Status);
+
+        // lista: cea salvată mai recent întâi, cu cât din marfă e pusă, volumul și greutatea
+        var list = (await browser.JsonAsync(HttpMethod.Get, "/api/load-plans")).Body!;
+        Assert.Equal((1, 50, 2), (Number(list["page"]), Number(list["perPage"]), Number(list["total"])));
+        var first = list["plans"]![0]!;
+        Assert.Equal(
+            (id, "Import ianuarie", "20dv", "20' DV", 3, 1, 450.5m, "Ana Test"),
+            (Number(first["id"]), Text(first["name"]), Text(first["space"]!["key"]), Text(first["space"]!["name"]), Number(first["units"]), Number(first["placed"]), first["placedWeight"]!.GetValue<decimal>(), Text(first["savedBy"])));
+        Assert.Equal(1_200d * 800 * 1_000 / (5_867d * 2_330 * 2_350), first["placedVolumeRatio"]!.GetValue<double>(), 6);
+        Assert.Equal((Number(older["id"]), 0, 0), (Number(list["plans"]![1]!["id"]), Number(list["plans"]![1]!["units"]), Number(list["plans"]![1]!["placed"])));
+
+        // o simulare, cum s-a salvat: marfa (cu produsul din fișe) și pozițiile
+        var read = (await browser.JsonAsync(HttpMethod.Get, $"/api/load-plans/{id}")).Body!["plan"]!;
+        Assert.Equal(
+            (2, "SKU-1", true, 2_286),
+            (Number(read["version"]), Text(read["goods"]![0]!["product"]), read["placements"]![0]!["turned"]!.GetValue<bool>(), Number(read["space"]!["door"]!["width"])));
+
+        var missing = await browser.JsonAsync(HttpMethod.Get, "/api/load-plans/999999");
+        Assert.Equal((HttpStatusCode.NotFound, "Simularea nu mai există: poate a șters-o cineva."), (missing.Status, Text(missing.Body!["detail"])));
+    }
+
+    [Fact]
+    public async Task TheStandardSpacesComeWithTheirStartingValues()
+    {
+        using var browser = app.Browser();
+        await browser.LoginAsync("dispecer@example.com");
+
+        var spaces = (await browser.JsonAsync(HttpMethod.Get, "/api/load-plans/spaces")).Body!["spaces"]!.AsArray();
+        Assert.Equal(
+            ["20dv", "40dv", "40hc", "45hc", "20rf", "40rh", "curtainsider", "mega", "reefer-trailer"],
+            spaces.Select(space => Text(space!["key"])));
+        var curtain = spaces.Single(space => Text(space!["key"]) == "curtainsider")!;
+        Assert.Equal(("truck", "curtain", 24_700), (Text(curtain["kind"]), Text(curtain["body"]), Number(curtain["payload"])));
+        Assert.Null(curtain["door"]); // marfa intră și pe lateral
+        Assert.Null(spaces.Single(space => Text(space!["key"]) == "20rf")!["payload"]); // tara reefer-ului nu e în surse
+    }
+
+    [Fact]
     public async Task ANewPlanNeedsANameAndAStandardSpace()
     {
         using var browser = app.Browser();

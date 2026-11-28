@@ -100,7 +100,7 @@ Curse, Foi colete (cu foile de tipărit) și panoul principal.
 
 | Pagina | API-ul de azi | De adăugat la portare |
 |---|---|---|
-| Simulări încărcare | `/api/load-plans` (crearea, salvarea, ștergerea, produsele) | lista și citirea unei simulări |
+| Simulări încărcare | `/api/load-plans` (lista, citirea, spațiile standard, crearea, salvarea, ștergerea, produsele) | — |
 | Locații (3D), Configurație | `/api/warehouse/layout` | scena 3D (stocul pe locații) |
 | Încărcarea unei mașini (3D) | `/api/loads` | scena mașinii |
 | Etichetele de raft | — | etichetele de tipărit |
@@ -586,9 +586,11 @@ spațiu și marfa de încărcat; se salvează singură la fiecare schimbare.
   semiremorca cu tractorul; marfa ca stocul din depozit (cutii kraft pe paleți EUR), în nuanța
   mărfii ei; materialele, lumina și umbra de contact ale depozitului. Peretele dinspre cameră și
   acoperișul se ascund („Închis” le arată).
-- **API:** `POST /api/load-plans` (`{ name, space }`), `PUT /api/load-plans/{id}` (`{ plan }`, cu
-  versiunea văzută: 409 dacă s-a salvat între timp), `DELETE /api/load-plans/{id}`,
-  `GET /api/load-plans/products?q=`.
+- **API:** `GET /api/load-plans?page=` (cele salvate mai recent întâi, cu câte bucăți sunt puse, volumul
+  și greutatea lor), `GET /api/load-plans/{id}`, `GET /api/load-plans/spaces` (spațiile standard, cu
+  valorile de pornire), `POST /api/load-plans` (`{ name, space }`), `PUT /api/load-plans/{id}`
+  (`{ plan }`, cu versiunea văzută: 409 dacă s-a salvat între timp; 422 cu toate problemele în
+  `problems`), `DELETE /api/load-plans/{id}`, `GET /api/load-plans/products?q=`.
 
 ## Depozit
 
