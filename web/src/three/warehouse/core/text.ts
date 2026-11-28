@@ -1,0 +1,89 @@
+import * as THREE from 'three'
+import { Text } from 'troika-three-text'
+import { FLOOR, owned, type Kit } from './kit.ts'
+import { hexColor } from './palette.ts'
+import { redraw } from '../../redraw.ts'
+
+// Textul din scenă (plăcuțele rândurilor, ale rampelor, ale zonelor, etichetele de pe grinzi,
+// opririle simulării), desenat pe placa video din forma literelor (SDF, troika-three-text): clar de
+// aproape, de departe și din unghi. Fonturile sunt ale aplicației (IBM Plex, cu diacriticele,
+// licența în fonts/OFL.txt) și vin de la ea, nu de pe alte servere. Literele se pregătesc în
+// fundal la prima desenare: până atunci, textul nu se vede.
+
+const FONTS: Record<'sans' | 'mono', string> = {
+  sans: new URL('../fonts/IBMPlexSans-Bold.woff', import.meta.url).href,
+  mono: new URL('../fonts/IBMPlexMono-Bold.woff', import.meta.url).href,
+}
+
+/**
+ * Un text centrat pe (0, 0), cu fața spre +z, cu literele înalte de `size` m (em). Dacă iese mai
+ * lat de `maxWidth` m, se micșorează cât să încapă. `material`, dacă e dat: materialul de bază
+ * (de exemplu cu polygonOffset, ca să rămână deasupra a ce e pe podea). Se eliberează cu grupul lui
+ * (release) și nu se unește cu piesele statice (bake).
+ */
+export function sceneText(
+  text: string,
+  { size, color = '#ffffff', font = 'sans', maxWidth = Infinity, material }: { size: number; color?: string; font?: 'sans' | 'mono'; maxWidth?: number; material?: THREE.Material },
+) {
+  const label = new Text()
+  Object.assign(label, { text, fontSize: size, color, font: FONTS[font], anchorX: 'center', anchorY: 'middle' })
+  if (material) label.material = material
+  label.userData.live = true
+  // literele se pregătesc la prima desenare, iar până atunci textul n-are mărime: decupat după
+  // cadru (frustum culling), n-ar fi desenat, deci nici pregătit, niciodată. Așa că până sunt gata
+  // se desenează oriunde ar fi, apoi, cu mărimea literelor, doar în cadru, ca orice piesă. Gata,
+  // literele se văd abia la următorul desen: textul își anunță scena (desenarea la cerere).
+  label.frustumCulled = false
+  label.addEventListener('synccomplete', () => {
+    label.frustumCulled = true
+    redraw(label)
+  })
+  if (maxWidth < Infinity) {
+    label.addEventListener('synccomplete', () => {
+      // gata: literele au mărime
+      const [minX, , maxX] = label.textRenderInfo!.blockBounds
+      label.scale.setScalar(Math.min(1, maxWidth / Math.max(1e-6, maxX - minX)))
+    })
+  }
+  return owned(label)
+}
+
+/**
+ * O plăcuță în relief (a rândului, a rampei, a scannerului): o cutie în culoarea fundalului, cu
+ * textul pe cele două fețe dinspre ±x. Conturul cutiei îl desenează placa video.
+ * @param {[number, number, number]} size m: grosimea (x), înălțimea (y) și lățimea (z)
+ */
+export function signBox(kit: Kit, text: string, [thick, height, width]: [number, number, number], { background, color }: { background: number | string; color: string }) {
+  const sign = new THREE.Group()
+  sign.userData.live = true
+  sign.add(new THREE.Mesh(kit.box(thick, height, width), kit.flat(hexColor(background))))
+  for (const side of [1, -1]) {
+    const label = sceneText(text, { size: height * 0.48, color, maxWidth: width * 0.86 })
+    label.position.x = side * (thick / 2 + 0.002)
+    label.rotation.y = (side * Math.PI) / 2
+    sign.add(label)
+  }
+  return sign
+}
+
+/**
+ * O plăcuță cu text întinsă pe podea (m), lată cât îi trebuie textului, dar nu mai mult de maxWidth.
+ * Fundalul e cel mai de sus strat de pe jos (FLOOR.plate), iar textul se desenează după el.
+ */
+export function floorLabel(
+  kit: Kit,
+  text: string,
+  { x, z, height = 0.9, maxWidth = Infinity, background, color }: { x: number; z: number; height?: number; maxWidth?: number; background: number | string; color: string },
+) {
+  const width = Math.min(maxWidth, Math.max(height * 2.5, text.length * height * 0.42 + height * 0.6))
+  const label = new THREE.Group()
+  label.userData.live = true
+  label.position.set(x, 0.012, z)
+  const plate = new THREE.Mesh(kit.floorPlane(width, height), kit.floorPaint(hexColor(background)))
+  plate.renderOrder = FLOOR.plate
+  const words = sceneText(text, { size: height * 0.48, color, maxWidth: width - height * 0.3, material: kit.floorText() })
+  words.rotation.x = -Math.PI / 2
+  words.position.y = 0.002
+  label.add(plate, words)
+  return label
+}
