@@ -1,7 +1,9 @@
-import type { ReactNode, Ref } from 'react'
+import { createColumnHelper } from '@tanstack/react-table'
+import { useMemo, type ReactNode, type Ref } from 'react'
 import type { DashboardLayout, DashboardResponse, DashboardWidgetKind } from '../../api/generated.ts'
 import { AddressLink } from '../../shell/address-link.tsx'
 import { AttentionRows, AttentionSummary } from '../../shell/attention-list.tsx'
+import { DataTable, type ListFeatures } from '../../ui/data-table.tsx'
 import { count, formatDecimal } from '../../ui/format.ts'
 import { Icon } from '../../ui/icon.tsx'
 import type { DashboardData, DashboardPlan } from './dashboard-data.ts'
@@ -9,6 +11,7 @@ import type { DashboardData, DashboardPlan } from './dashboard-data.ts'
 const integer = (value: number) => formatDecimal(value, 0)
 const volume = (value: number) => `${formatDecimal(value, 1)} m³`
 const desktop = 'num d-none d-sm-table-cell'
+const idOf = (row: { id: string }) => row.id
 
 function transportMethods(settings: DashboardPlan['settings']) {
   return [
@@ -18,48 +21,87 @@ function transportMethods(settings: DashboardPlan['settings']) {
   ]
 }
 
-function Methods({ plan }: { plan: DashboardPlan }) {
+type TransportMethod = ReturnType<typeof transportMethods>[number]
+type MethodRow = TransportMethod & DashboardPlan['totals'][string]
+type Zone = DashboardPlan['byZone'][number]
+
+const methodColumn = createColumnHelper<ListFeatures, MethodRow>()
+const zoneColumn = createColumnHelper<ListFeatures, Zone>()
+
+const methodColumns = methodColumn.columns([
+  methodColumn.accessor('title', {
+    header: 'Metodă',
+    cell: ({ row: { original: method } }) => (
+      <>
+        <span className="d-inline-flex align-items-center gap-2">
+          <span className={`method-dot lane-${method.lane}`} /> {method.title}
+        </span>
+        <span className="dash-table-detail d-sm-none">
+          {count(method.parcels, 'colet', 'colete')} · {volume(method.m3)}
+        </span>
+      </>
+    ),
+  }),
+  methodColumn.accessor('count', { header: 'Comenzi', meta: { className: 'num' }, cell: (info) => integer(info.getValue()) }),
+  methodColumn.accessor('parcels', { header: 'Colete', meta: { className: desktop }, cell: (info) => integer(info.getValue()) }),
+  methodColumn.accessor('m3', { header: 'Volum', meta: { className: desktop }, cell: (info) => volume(info.getValue()) }),
+  methodColumn.accessor('cost', {
+    header: 'Cost estimat',
+    meta: { className: 'num', cellClassName: 'num dash-cost' },
+    cell: ({ row: { original: method } }) => (method.id === 'neplanificat' ? '—' : `~${integer(method.cost)} lei`),
+  }),
+])
+
+// câte comenzi are zona pe o metodă; lipsa cheii înseamnă niciuna
+const ordersIn = (zone: Zone, method: string) => Number(zone[method] ?? 0)
+
+/** Coloanele zonelor: numele, totalul, apoi câte una pe metodă, deci pe fiecare transportator din setări. */
+function zoneColumns(methods: TransportMethod[]) {
+  return zoneColumn.columns([
+    zoneColumn.accessor('name', {
+      header: 'Zonă',
+      cell: ({ row: { original: zone } }) => (
+        <>
+          {zone.name}
+          {zone.total > 0 && (
+            <div className="dash-zone-methods d-sm-none">
+              {methods
+                .filter(({ id }) => ordersIn(zone, id))
+                .map(({ id, title, lane }) => (
+                  <span key={id}>
+                    <span className={`method-dot lane-${lane}`} /> {title} <strong>{integer(ordersIn(zone, id))}</strong>
+                  </span>
+                ))}
+            </div>
+          )}
+        </>
+      ),
+    }),
+    zoneColumn.accessor('total', {
+      header: 'Total',
+      meta: { className: 'num', cellClassName: 'num fw-semibold' },
+      cell: (info) => (info.getValue() ? integer(info.getValue()) : '—'),
+    }),
+    ...methods.map(({ id, title, short, lane }) =>
+      zoneColumn.accessor((zone) => ordersIn(zone, id), {
+        id,
+        header: () => (
+          <span className="d-inline-flex align-items-center gap-1" title={title}>
+            <span className={`method-dot lane-${lane}`} /> {short}
+          </span>
+        ),
+        meta: { className: desktop, cellClassName: (zone) => (ordersIn(zone, id) ? desktop : `${desktop} cell-muted`) },
+        cell: (info) => (info.getValue() ? integer(info.getValue()) : '—'),
+      }),
+    ),
+  ])
+}
+
+// Tabelele sunt chiar corpul cardului: își au singure derularea și numele pentru cititoarele de ecran.
+function Methods({ plan, label }: { plan: DashboardPlan; label: string }) {
+  const rows = transportMethods(plan.settings).map((method) => ({ ...method, ...plan.totals[method.id] }))
   return (
-    <table className="table app-table">
-      <thead>
-        <tr>
-          <th scope="col">Metodă</th>
-          <th scope="col" className="num">
-            Comenzi
-          </th>
-          <th scope="col" className={desktop}>
-            Colete
-          </th>
-          <th scope="col" className={desktop}>
-            Volum
-          </th>
-          <th scope="col" className="num">
-            Cost estimat
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {transportMethods(plan.settings).map(({ id, title, lane }) => {
-          const totals = plan.totals[id]
-          return (
-            <tr key={id}>
-              <td>
-                <span className="d-inline-flex align-items-center gap-2">
-                  <span className={`method-dot lane-${lane}`} /> {title}
-                </span>
-                <span className="dash-table-detail d-sm-none">
-                  {count(totals.parcels, 'colet', 'colete')} · {volume(totals.m3)}
-                </span>
-              </td>
-              <td className="num">{integer(totals.count)}</td>
-              <td className={desktop}>{integer(totals.parcels)}</td>
-              <td className={desktop}>{volume(totals.m3)}</td>
-              <td className="num dash-cost">{id === 'neplanificat' ? '—' : `~${integer(totals.cost)} lei`}</td>
-            </tr>
-          )
-        })}
-      </tbody>
-    </table>
+    <DataTable regionClassName="dash-card-body" tableClassName="table app-table" columns={methodColumns} data={rows} rowId={idOf} label={label} empty="" />
   )
 }
 
@@ -92,52 +134,10 @@ function Fleet({ vehicles }: { vehicles: DashboardPlan['vehicles'] }) {
   })
 }
 
-function Zones({ plan }: { plan: DashboardPlan }) {
-  const methods = transportMethods(plan.settings)
+function Zones({ plan, label }: { plan: DashboardPlan; label: string }) {
+  const columns = useMemo(() => zoneColumns(transportMethods(plan.settings)), [plan.settings])
   return (
-    <table className="table app-table">
-      <thead>
-        <tr>
-          <th scope="col">Zonă</th>
-          <th scope="col" className="num">
-            Total
-          </th>
-          {methods.map(({ id, title, short, lane }) => (
-            <th key={id} scope="col" className={desktop} title={title}>
-              <span className="d-inline-flex align-items-center gap-1">
-                <span className={`method-dot lane-${lane}`} /> {short}
-              </span>
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {plan.byZone.map((zone) => (
-          <tr key={zone.id}>
-            <td>
-              {zone.name}
-              {zone.total > 0 && (
-                <div className="dash-zone-methods d-sm-none">
-                  {methods
-                    .filter(({ id }) => zone[id])
-                    .map(({ id, title, lane }) => (
-                      <span key={id}>
-                        <span className={`method-dot lane-${lane}`} /> {title} <strong>{integer(Number(zone[id]))}</strong>
-                      </span>
-                    ))}
-                </div>
-              )}
-            </td>
-            <td className="num fw-semibold">{zone.total ? integer(zone.total) : '—'}</td>
-            {methods.map(({ id }) => (
-              <td key={id} className={zone[id] ? desktop : `${desktop} cell-muted`}>
-                {zone[id] ? integer(Number(zone[id])) : '—'}
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <DataTable regionClassName="dash-card-body" tableClassName="table app-table" columns={columns} data={plan.byZone} rowId={idOf} label={label} empty="" />
   )
 }
 
@@ -221,37 +221,29 @@ function WidgetCard({ kind, data, action }: { kind: DashboardWidgetKind; data: D
   const methods = kind.id === 'methods'
   const busy = !data.plan && !data.planFailed
   const titleId = `dash-${kind.id}-title`
+  const label = methods ? 'Tabel metode de transport' : 'Tabel zone'
+  const failed = <p className="dash-empty">Planul nu s-a putut încărca.</p>
   return (
     <section className="app-card dash-card" aria-labelledby={titleId}>
       <header className="app-card-head">
         <h2 id={titleId}>{kind.title}</h2>
         {action}
       </header>
-      <div
-        className={fleet ? 'dash-card-body app-card-body' : 'dash-card-body table-scroll'}
-        role={fleet ? undefined : 'region'}
-        aria-label={fleet ? undefined : methods ? 'Tabel metode de transport' : 'Tabel zone'}
-        aria-busy={busy || undefined}
-        tabIndex={fleet ? undefined : 0}
-      >
-        {data.plan ? (
-          fleet ? (
-            <Fleet vehicles={data.plan.vehicles} />
-          ) : methods ? (
-            <Methods plan={data.plan} />
-          ) : (
-            <Zones plan={data.plan} />
-          )
-        ) : busy ? (
-          fleet ? (
-            <RowSkeleton attention={false} />
-          ) : (
-            <TableSkeleton methods={methods} />
-          )
+      {fleet ? (
+        <div className="dash-card-body app-card-body" aria-busy={busy || undefined}>
+          {data.plan ? <Fleet vehicles={data.plan.vehicles} /> : busy ? <RowSkeleton attention={false} /> : failed}
+        </div>
+      ) : data.plan ? (
+        methods ? (
+          <Methods plan={data.plan} label={label} />
         ) : (
-          <p className="dash-empty">Planul nu s-a putut încărca.</p>
-        )}
-      </div>
+          <Zones plan={data.plan} label={label} />
+        )
+      ) : (
+        <div className="dash-card-body" role="region" aria-label={label} aria-busy={busy || undefined} tabIndex={0}>
+          {busy ? <TableSkeleton methods={methods} /> : failed}
+        </div>
+      )}
     </section>
   )
 }
