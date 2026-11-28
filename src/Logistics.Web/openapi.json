@@ -3952,9 +3952,37 @@
                 "tags": [
                     "ContainersApi"
                 ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 1
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContainersResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContainersResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContainersResponse"
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -4004,7 +4032,24 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContainerResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContainerResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContainerResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -4016,7 +4061,24 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContainersMapResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContainersMapResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContainersMapResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -4038,7 +4100,24 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContainerResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContainerResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContainerResponse"
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -4058,7 +4137,24 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContainerResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContainerResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContainerResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -4080,7 +4176,24 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContainerResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContainerResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContainerResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -4092,7 +4205,24 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SourcesResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SourcesResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SourcesResponse"
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -4122,7 +4252,24 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SourcesResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SourcesResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SourcesResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -5127,6 +5274,269 @@
                     }
                 },
                 "description": "Firma care folosește platforma, din Setări: apare pe foi (expeditorul) și în meniu."
+            },
+            "ContainerEntry": {
+                "required": [
+                    "number",
+                    "active",
+                    "line",
+                    "statusTitle",
+                    "tone",
+                    "text",
+                    "vessel",
+                    "origin",
+                    "destination",
+                    "eta",
+                    "ata",
+                    "etaPassed",
+                    "checkedAt",
+                    "sourceName",
+                    "problem",
+                    "problemTone"
+                ],
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "string"
+                    },
+                    "active": {
+                        "type": "boolean"
+                    },
+                    "line": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/ShippingLine"
+                            }
+                        ]
+                    },
+                    "statusTitle": {
+                        "type": "string"
+                    },
+                    "tone": {
+                        "type": "string"
+                    },
+                    "text": {
+                        "type": "string"
+                    },
+                    "vessel": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/Vessel"
+                            }
+                        ]
+                    },
+                    "origin": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/PortEntry"
+                            }
+                        ]
+                    },
+                    "destination": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/PortEntry"
+                            }
+                        ]
+                    },
+                    "eta": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "ata": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "etaPassed": {
+                        "type": "boolean"
+                    },
+                    "checkedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "sourceName": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "problem": {
+                        "type": "string"
+                    },
+                    "problemTone": {
+                        "type": "string"
+                    }
+                },
+                "description": "Un container: codul, dacă e urmărit, linia, starea (numele și culoarea status-chip), unde e (o frază), nava,\ndrumul, sosirea (estimată sau reală și dacă ETA-ul a trecut fără ca nava să fi ajuns), când s-a întrebat sursa\nși care, iar dacă datele nu vin, de ce (\u0060ProblemTone\u0060: „danger” de rezolvat, „warning” o așteptare)."
+            },
+            "ContainerEventEntry": {
+                "required": [
+                    "at",
+                    "title",
+                    "actual",
+                    "vessel",
+                    "voyage"
+                ],
+                "type": "object",
+                "properties": {
+                    "at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "actual": {
+                        "type": "boolean"
+                    },
+                    "vessel": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/Vessel"
+                            }
+                        ]
+                    },
+                    "voyage": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                },
+                "description": "Ce s-a întâmplat într-un port: când, ce (pentru oameni), dacă s-a întâmplat sau e estimat, nava și voiajul."
+            },
+            "ContainerResponse": {
+                "required": [
+                    "container",
+                    "stops"
+                ],
+                "type": "object",
+                "properties": {
+                    "container": {
+                        "$ref": "#/components/schemas/ContainerEntry"
+                    },
+                    "stops": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ContainerStopEntry"
+                        }
+                    }
+                },
+                "description": "Un container, cu drumul pe porturi."
+            },
+            "ContainersMapResponse": {
+                "required": [
+                    "routes",
+                    "containers",
+                    "ports"
+                ],
+                "type": "object",
+                "properties": {
+                    "routes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MapRoute"
+                        }
+                    },
+                    "containers": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MapContainer"
+                        }
+                    },
+                    "ports": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MapPort"
+                        }
+                    }
+                },
+                "description": "Harta containerelor urmărite care n-au ieșit din port: drumurile lor pe mare (parcurs și rămas), unde e\nfiecare acum și porturile drumurilor."
+            },
+            "ContainersResponse": {
+                "required": [
+                    "containers",
+                    "active",
+                    "page",
+                    "perPage",
+                    "total"
+                ],
+                "type": "object",
+                "properties": {
+                    "containers": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ContainerEntry"
+                        }
+                    },
+                    "active": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "page": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "perPage": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "O pagină din containere (cele urmărite întâi, apoi după ETA) și câte sunt urmărite, din toate."
+            },
+            "ContainerStopEntry": {
+                "required": [
+                    "port",
+                    "events"
+                ],
+                "type": "object",
+                "properties": {
+                    "port": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/PortEntry"
+                            }
+                        ]
+                    },
+                    "events": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ContainerEventEntry"
+                        }
+                    }
+                },
+                "description": "Un port de pe drum (null: evenimente fără port) și evenimentele de acolo, în ordine."
             },
             "CorrectionRequest": {
                 "required": [
@@ -6711,6 +7121,136 @@
                 },
                 "description": "Pagina de login: firma, eroarea intrării de dinainte (sau null) și dacă omul e deja în cont."
             },
+            "MapContainer": {
+                "required": [
+                    "number",
+                    "statusTitle",
+                    "tone",
+                    "text",
+                    "vessel",
+                    "origin",
+                    "destination",
+                    "eta",
+                    "etaPassed",
+                    "atSea",
+                    "position"
+                ],
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "string"
+                    },
+                    "statusTitle": {
+                        "type": "string"
+                    },
+                    "tone": {
+                        "type": "string"
+                    },
+                    "text": {
+                        "type": "string"
+                    },
+                    "vessel": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "origin": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "destination": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "eta": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "etaPassed": {
+                        "type": "boolean"
+                    },
+                    "atSea": {
+                        "type": "boolean"
+                    },
+                    "position": {
+                        "$ref": "#/components/schemas/MapPoint"
+                    }
+                },
+                "description": "Unde e un container acum, cu ce arată fereastra lui; \u0060AtSea\u0060: locul e estimat pe drum."
+            },
+            "MapPoint": {
+                "required": [
+                    "lat",
+                    "lng"
+                ],
+                "type": "object",
+                "properties": {
+                    "lat": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "lng": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "description": "Un punct pe hartă."
+            },
+            "MapPort": {
+                "required": [
+                    "code",
+                    "name",
+                    "destination",
+                    "location"
+                ],
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "destination": {
+                        "type": "boolean"
+                    },
+                    "location": {
+                        "$ref": "#/components/schemas/MapPoint"
+                    }
+                },
+                "description": "Un port de pe drumurile containerelor; \u0060Destination\u0060: e destinația cel puțin unuia."
+            },
+            "MapRoute": {
+                "required": [
+                    "number",
+                    "kind",
+                    "line"
+                ],
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/SeaRouteKind"
+                    },
+                    "line": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MapPoint"
+                        }
+                    }
+                },
+                "description": "Drumul pe mare al unui container, punct cu punct."
+            },
             "MeResponse": {
                 "required": [
                     "name",
@@ -7292,6 +7832,22 @@
                     }
                 },
                 "description": "Unde stă o bucată din marfa string Placement.Goods (mm); bool Placement.Turned: rotită cu 90° pe podea."
+            },
+            "PortEntry": {
+                "required": [
+                    "code",
+                    "name"
+                ],
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "description": "Un port: codul UN/LOCODE („ROCND”; gol dacă sursa nu-l dă) și numele."
             },
             "PrepareResponse": {
                 "required": [
@@ -8168,6 +8724,13 @@
                 },
                 "description": "Ce a găsit căutarea, pe surse."
             },
+            "SeaRouteKind": {
+                "enum": [
+                    "traveled",
+                    "remaining"
+                ],
+                "description": "Bucata de drum pe mare a unui container: cea parcursă sau cea rămasă până la destinație."
+            },
             "SettingsDocument": {
                 "type": "object",
                 "properties": {
@@ -8663,6 +9226,22 @@
                 },
                 "description": "O stare în care poate trece de mână: cheia, ce scrie în meniu și titlul pasului."
             },
+            "ShippingLine": {
+                "required": [
+                    "code",
+                    "name"
+                ],
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "description": "Linia maritimă (armatorul): codul SCAC („MAEU”) și numele."
+            },
             "SourceChoiceRequest": {
                 "required": [
                     "source",
@@ -8684,6 +9263,47 @@
                         "format": "int32"
                     }
                 }
+            },
+            "SourceEntry": {
+                "required": [
+                    "source",
+                    "name",
+                    "position",
+                    "monthlyLimit",
+                    "hasKey",
+                    "takenThisMonth"
+                ],
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "position": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "monthlyLimit": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "hasKey": {
+                        "type": "boolean"
+                    },
+                    "takenThisMonth": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "O sursă: cheia, numele, locul în ordine (null: nefolosită), limita lunară (null: fără), dacă are cheie API\n(niciodată cheia) și câte containere noi a luat luna asta."
             },
             "SourcesRequest": {
                 "required": [
@@ -8712,6 +9332,25 @@
                     }
                 },
                 "description": "Sursele folosite, în ordine, și cheile API noi (sursă → cheie; o cheie lipsă rămâne cum era)."
+            },
+            "SourcesResponse": {
+                "required": [
+                    "sources",
+                    "canEdit"
+                ],
+                "type": "object",
+                "properties": {
+                    "sources": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SourceEntry"
+                        }
+                    },
+                    "canEdit": {
+                        "type": "boolean"
+                    }
+                },
+                "description": "Sursele și dacă cine cere le poate schimba (administratorul)."
             },
             "StartCountRequest": {
                 "required": [
@@ -9047,6 +9686,25 @@
                         ]
                     }
                 }
+            },
+            "Vessel": {
+                "required": [
+                    "name",
+                    "imo"
+                ],
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "imo": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                },
+                "description": "O navă: numele și numărul IMO (7 cifre), dacă îl dă sursa."
             },
             "WarehouseLayout": {
                 "required": [

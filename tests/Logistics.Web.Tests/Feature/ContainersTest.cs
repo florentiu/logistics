@@ -32,11 +32,13 @@ public sealed class ContainersTest(TestDatabase database) : IAsyncLifetime
     {
         using var browser = app.Browser();
         await browser.LoginAsync("dispecer@example.com");
+        Assert.False((await browser.JsonAsync(HttpMethod.Get, "/api/containers/sources")).Body!["canEdit"]!.GetValue<bool>()); // pagina îi arată sursele oprite
         Assert.Equal(HttpStatusCode.Forbidden, (await SaveSourcesAsync(browser, ("traqo", 4, "cheie-traqo"))).Status);
 
         await browser.LoginAsync("admin@example.com");
         var saved = await SaveSourcesAsync(browser, ("traqo", 4, "cheie-traqo"));
         Assert.Equal(HttpStatusCode.OK, saved.Status);
+        Assert.True(saved.Body!["canEdit"]!.GetValue<bool>());
         JsonAssert.Equal("""[{"source": "traqo", "name": "Traqo", "position": 1, "monthlyLimit": 4, "hasKey": true, "takenThisMonth": 0}]""", saved.Body!["sources"]);
         Assert.DoesNotContain("cheie-traqo", saved.Text, StringComparison.Ordinal);
         Assert.DoesNotContain("cheie-traqo", (await browser.JsonAsync(HttpMethod.Get, "/api/containers/sources")).Text, StringComparison.Ordinal);
@@ -63,11 +65,16 @@ public sealed class ContainersTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, added.Status);
         var container = added.Body!["container"]!;
         Assert.Equal(
-            ("MRSU6859427", "traqo", "atSea", "Pe mare cu CONTSHIP ART, plecat din Piraeus", "2026-12-02T08:00:00+02:00", 10),
-            (Text(container["number"]), Text(container["source"]), Text(container["status"]), Text(container["text"]), Text(container["eta"]), container["events"]!.AsArray().Count));
+            ("MRSU6859427", "Traqo", "Pe mare", "accent", "Pe mare cu CONTSHIP ART, plecat din Piraeus", "2026-12-02T08:00:00+02:00"),
+            (Text(container["number"]), Text(container["sourceName"]), Text(container["statusTitle"]), Text(container["tone"]), Text(container["text"]), Text(container["eta"])));
+        // drumul pe porturi: fiecare port cu evenimentele lui, toate cele 10 de la sursă
+        var stops = added.Body!["stops"]!.AsArray();
+        Assert.Equal(["Mundra", "Piraeus", "Constanta"], stops.Select(stop => Text(stop!["port"]!["name"])));
+        Assert.Equal(10, stops.Sum(stop => stop!["events"]!.AsArray().Count));
         Assert.Equal("Bearer cheie-traqo", traqo.Requests.Single().Headers["Authorization"]);
 
-        Assert.Single((await browser.JsonAsync(HttpMethod.Get, "/api/containers")).Body!["containers"]!.AsArray());
+        var list = (await browser.JsonAsync(HttpMethod.Get, "/api/containers")).Body!;
+        Assert.Equal((1, 1, 1, 50), (list["containers"]!.AsArray().Count, list["active"]!.GetValue<int>(), list["page"]!.GetValue<int>(), list["perPage"]!.GetValue<int>()));
         Assert.Equal("MRSU6859427", Text((await browser.JsonAsync(HttpMethod.Get, "/api/containers/MRSU6859427")).Body!["container"]!["number"]));
 
         // același cod din nou: nu se mai întreabă; „Întreabă acum”: da
@@ -93,27 +100,27 @@ public sealed class ContainersTest(TestDatabase database) : IAsyncLifetime
         await browser.LoginAsync("dispecer@example.com");
         await browser.JsonAsync(HttpMethod.Post, "/api/containers", new JsonObject { ["number"] = "MRSU6859427" });
 
-        var features = (await browser.JsonAsync(HttpMethod.Get, "/api/containers/map")).Body!["features"]!.AsArray();
-        var kinds = features.Select(f => Text(f!["properties"]!["kind"])).ToList();
-        Assert.Equal(["traveled", "remaining", "container", "port", "port", "port"], kinds);
+        var map = (await browser.JsonAsync(HttpMethod.Get, "/api/containers/map")).Body!;
+        Assert.Equal(["traveled", "remaining"], map["routes"]!.AsArray().Select(route => Text(route!["kind"])));
 
         // plecat din Piraeus pe 17.11 la 11:00, așteptat la Constanța pe 02.12: acum (18.11, 17:00) e în Marea Egee
         // (drumul iese întâi spre sud, din golful Saronic, apoi urcă spre Dardanele)
-        var container = features[2]!;
-        Assert.Equal(("MRSU6859427", "Pe mare", "CONTSHIP ART", true), (Text(container["properties"]!["number"]), Text(container["properties"]!["statusTitle"]), Text(container["properties"]!["vessel"]), container["properties"]!["atSea"]!.GetValue<bool>()));
-        var (lng, lat) = Coordinates(container["geometry"]!["coordinates"]!);
+        var container = map["containers"]!.AsArray().Single()!;
+        Assert.Equal(("MRSU6859427", "Pe mare", "CONTSHIP ART", true), (Text(container["number"]), Text(container["statusTitle"]), Text(container["vessel"]), container["atSea"]!.GetValue<bool>()));
+        var (lat, lng) = Point(container["position"]!);
         Assert.InRange(lat, 36.5, 40.5);
         Assert.InRange(lng, 23, 27);
-        var traveled = features[0]!["geometry"]!["coordinates"]!.AsArray();
-        var remaining = features[1]!["geometry"]!["coordinates"]!.AsArray();
-        Assert.Equal(((69.727, 22.839), (lng, lat)), (Coordinates(traveled[0]!), Coordinates(traveled[^1]!))); // din Mundra până acum
-        Assert.Equal(((lng, lat), (28.65, 44.17)), (Coordinates(remaining[0]!), Coordinates(remaining[^1]!))); // de acum până la Constanța
+        var traveled = map["routes"]![0]!["line"]!.AsArray();
+        var remaining = map["routes"]![1]!["line"]!.AsArray();
+        Assert.Equal(((22.839, 69.727), (lat, lng)), (Point(traveled[0]!), Point(traveled[^1]!))); // din Mundra până acum
+        Assert.Equal(((lat, lng), (44.17, 28.65)), (Point(remaining[0]!), Point(remaining[^1]!))); // de acum până la Constanța
         Assert.Equal(
             [("INMUN", false), ("GRPIR", false), ("ROCND", true)],
-            features.Skip(3).Select(f => (Text(f!["properties"]!["code"]), f!["properties"]!["destination"]!.GetValue<bool>())));
+            map["ports"]!.AsArray().Select(port => (Text(port!["code"]), port!["destination"]!.GetValue<bool>())));
 
         await browser.JsonAsync(HttpMethod.Delete, "/api/containers/MRSU6859427");
-        Assert.Empty((await browser.JsonAsync(HttpMethod.Get, "/api/containers/map")).Body!["features"]!.AsArray()); // cel oprit nu mai e pe hartă
+        var stopped = (await browser.JsonAsync(HttpMethod.Get, "/api/containers/map")).Body!;
+        Assert.Equal((0, 0, 0), (stopped["routes"]!.AsArray().Count, stopped["containers"]!.AsArray().Count, stopped["ports"]!.AsArray().Count)); // cel oprit nu mai e pe hartă
     }
 
     [Fact]
@@ -127,7 +134,7 @@ public sealed class ContainersTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await browser.JsonAsync(HttpMethod.Get, "/api/containers/CSQU3054383")).Status);
 
         var waiting = (await browser.JsonAsync(HttpMethod.Post, "/api/containers", new JsonObject { ["number"] = "CSQU3054383" })).Body!["container"]!;
-        Assert.Equal(("noAccess", "Nicio sursă aleasă: Containere → Surse."), (Text(waiting["lastResult"]), Text(waiting["problem"])));
+        Assert.Equal(("danger", "Nicio sursă aleasă: Containere → Surse."), (Text(waiting["problemTone"]), Text(waiting["problem"])));
         Assert.Empty(traqo.Requests);
     }
 
@@ -140,5 +147,5 @@ public sealed class ContainersTest(TestDatabase database) : IAsyncLifetime
 
     private static string? Text(JsonNode? node) => node?.GetValue<string>();
 
-    private static (double Lng, double Lat) Coordinates(JsonNode point) => (point[0]!.GetValue<double>(), point[1]!.GetValue<double>());
+    private static (double Lat, double Lng) Point(JsonNode point) => (point["lat"]!.GetValue<double>(), point["lng"]!.GetValue<double>());
 }

@@ -23,6 +23,8 @@ type Props<TData extends RowData> = {
   data: TData[]
   /** Cheia rândului; fără ea, poziția lui în listă (pentru rândurile fără un cod al lor). */
   rowId?: (row: TData) => string
+  /** Clasa unui rând (de pildă, unul oprit, mai șters). */
+  rowClassName?: (row: TData) => string | undefined
   /** Numele tabelului, pentru cititoarele de ecran. */
   label: string
   /** Ce scrie când nu e niciun rând. */
@@ -37,6 +39,7 @@ export function DataTable<TData extends RowData>({
   columns,
   data,
   rowId,
+  rowClassName,
   label,
   empty,
   emptyClassName = 'list-empty text-center cell-muted py-4',
@@ -66,7 +69,7 @@ export function DataTable<TData extends RowData>({
             </tr>
           )}
           {table.getRowModel().rows.map((row) => (
-            <tr key={row.id} role="row">
+            <tr key={row.id} role="row" className={rowClassName?.(row.original)}>
               {row.getAllCells().map((cell) => {
                 const meta = cell.column.columnDef.meta
                 const className = typeof meta?.cellClassName === 'function' ? meta.cellClassName(row.original) : (meta?.cellClassName ?? meta?.className)

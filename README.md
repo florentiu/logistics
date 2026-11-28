@@ -93,7 +93,8 @@ buildului React. Ce e comun tuturor paginilor e deja în aplicația React: stilu
 pictogramele, bara de sus, bara de status, „De rezolvat” și câmpul de dată.
 
 **În aplicația React:** login, Sosiri, Rampe, Recepția, Neconformități, Stoc, Produse, Depozitare,
-Culegere, Inventar, Încărcare (lista), Mișcări, Comenzi, Expedieri, Istoric, Setări și panoul principal.
+Culegere, Inventar, Încărcare (lista), Mișcări, Comenzi, Expedieri, Istoric, Setări, Containere și panoul
+principal.
 
 **De portat**, cu API-ul de azi; ce citea pagina Razor din server vine în API odată cu pagina:
 
@@ -101,7 +102,6 @@ Culegere, Inventar, Încărcare (lista), Mișcări, Comenzi, Expedieri, Istoric,
 |---|---|---|
 | Planificare, Curse | `/api/plan` (și mutările, confirmarea), `/api/routes` | — |
 | Foi colete | `/api/parcels` | foile de tipărit |
-| Containere | `/api/containers` (lista, fișa, harta, sursele) | — |
 | Simulări încărcare | `/api/load-plans` (crearea, salvarea, ștergerea, produsele) | lista și citirea unei simulări |
 | Locații (3D), Configurație | `/api/warehouse/layout` | scena 3D (stocul pe locații) |
 | Încărcarea unei mașini (3D) | `/api/loads` | scena mașinii |
@@ -487,7 +487,8 @@ destinație.
 - **Urmărirea** (`ContainerTracking`) rulează la fiecare oră și întreabă doar containerele urmărite,
   neajunse, pentru care sursa nu a cerut să aștepte (de pildă Traqo nu are date noi mai des de
   12 ore). „Întreabă acum”, din pagina containerului, nu așteaptă.
-- **Paginile:** Containere (`/containers`: lista și adăugarea unui cod), pagina unui container
+- **Paginile:** Containere (`/containers`: lista, pe pagini, și adăugarea unui cod, verificat pe loc: forma
+  și cifra de control), pagina unui container
   (`/containers/{cod}`: unde e, drumul pe porturi, evenimentele efective și cele estimate) și Surse
   (`/containers/sources`: sursele folosite, ordinea, limita lunară, cheile). Sursele și cheile le
   schimbă doar administratorul; cheile stau în secretele firmei și nu se trimit înapoi.
@@ -508,11 +509,13 @@ destinație.
     npm `@ssroute/data-eurostat`; se citește o dată, la prima hartă (~0,2 s), un drum nou durează
     câteva milisecunde, iar drumurile calculate se păstrează cât merge aplicația. E un drum pentru
     desen, nu pentru navigație.
-  - Leaflet se încarcă doar pe pagina hărții. Harta de bază (OpenStreetMap) e în
-    `legacy-ui/Assets/app/base-map.js`, singurul modul care importă Leaflet (îl folosește și harta curselor).
-- **API:** `GET /api/containers`, `GET /api/containers/{cod}`, `POST /api/containers` (`{ number }`),
-  `POST /api/containers/{cod}/refresh`, `DELETE /api/containers/{cod}`, `GET /api/containers/map`
-  (GeoJSON), `GET` și `PUT /api/containers/sources`.
+  - Leaflet se încarcă doar pe pagina hărții. Harta de bază (OpenStreetMap) e în `web/src/ui/base-map.ts`,
+    singurul modul din aplicație care importă Leaflet; desenul containerelor e în
+    `web/src/containers/containers-map.ts`. Harta curselor, încă neportată, are în `legacy-ui` harta ei de bază.
+- **API:** `GET /api/containers?page=` (pe pagini, cu câte sunt urmărite), `GET /api/containers/{cod}` (cu
+  drumul pe porturi), `POST /api/containers` (`{ number }`), `POST /api/containers/{cod}/refresh`,
+  `DELETE /api/containers/{cod}`, `GET /api/containers/map` (drumurile, containerele și porturile, cu
+  punctele `{ lat, lng }`), `GET` și `PUT /api/containers/sources` (cu `canEdit`).
 - **Traqo** (`Containers/Traqo/`, API v1): `GET container/{cod}` cu cheia ca `Authorization: Bearer`;
   Traqo găsește singur linia. Un cod nou ia un loc din cota contului, iar reîntrebarea unuia deja în
   cont e gratuită. Cheia se face din contul Traqo, pagina Developer, cu „Developer mode” pornit.
