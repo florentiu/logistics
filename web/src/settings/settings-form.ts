@@ -1,4 +1,4 @@
-import { get, type FieldError, type FieldErrors } from 'react-hook-form'
+import type { FieldErrors } from 'react-hook-form'
 import { z } from 'zod'
 import type { SettingsDocument } from '../api/generated.ts'
 
@@ -82,14 +82,8 @@ export function draftOf(settings: SettingsDocument): SettingsForm {
   return { ...settings, carriers: settings.carriers!.map((carrier) => ({ ...carrier, options: carrier.options ?? blankOptions, apiKey: '' })) } as SettingsForm
 }
 
-/** Un câmp numeric gol e null, nu 0. */
-export const amountOf = (value: unknown) => (value === '' || value === null ? null : Number(value))
-
 /** Calea din formular a unei chei de eroare a API-ului: „carriers[0].name” → „carriers.0.name”. */
 export const formPath = (key: string) => key.replace(/\[([^\]]*)\]/g, '.$1')
-
-/** Mesajul erorii unui câmp. */
-export const errorAt = (errors: FieldErrors<SettingsForm>, path: string) => (get(errors, path) as FieldError | undefined)?.message
 
 /** Căile câmpurilor cu erori, în ordinea lor (fără eroarea formularului, `root`). */
 export function errorPaths(errors: FieldErrors<SettingsForm>): string[] {
@@ -104,15 +98,4 @@ export function errorPaths(errors: FieldErrors<SettingsForm>): string[] {
   }
   walk(errors, '')
   return paths
-}
-
-/** Atributele controlului unui câmp: id-ul și, cu eroare, marcajul ei și legătura cu mesajul. */
-export function controlProps(path: string, errors: FieldErrors<SettingsForm>, className = 'form-control') {
-  const error = errorAt(errors, path)
-  return {
-    id: `f-${path}`,
-    className: error ? `${className} is-invalid` : className,
-    'aria-invalid': error ? true : undefined,
-    'aria-describedby': error ? `err-${path}` : undefined,
-  }
 }

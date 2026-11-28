@@ -1,70 +1,172 @@
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useBlocker, useNavigate } from '@tanstack/react-router'
-import { useRef, useState, type FormEvent } from 'react'
-import { usePostApiArrivalsIdReceive, type ArrivalLineEntry, type ArrivalResponse, type BatchRequest } from '../api/generated.ts'
+import { useRef } from 'react'
+import { FormProvider, useFieldArray, useForm, useFormContext, useFormState, useWatch, type FieldErrors } from 'react-hook-form'
+import { usePostApiArrivalsIdReceive, type ArrivalLineEntry, type ArrivalResponse } from '../api/generated.ts'
+import { amountOf, controlProps, errorAt } from '../ui/form.ts'
 import { count, formatNumber } from '../ui/format.ts'
 import { toast } from '../ui/toast.ts'
+import { batchesOf, blankLot, receiveSchema, type ReceiveFields, type ReceiveValues } from './receive-schema.ts'
 
-/** Un lot al marfii bune, cum se scrie: numărul, data expirării și cantitatea (doar când sunt mai multe loturi). */
-type Lot = { key: number; batch: string; expires: string; quantity: string }
-
-/** Ce s-a scris pentru un produs: cât a venit, cât e deteriorat și loturile. */
-type Input = { received: string; damaged: string; lots: Lot[] }
-
-const amount = (value: string) => Number(value || 0)
+type LineFields = ReceiveFields['lines'][number]
 
 /** Diferența unui produs, ca pe server (ArrivalLine.Issue): „lipsă 4 BUC, deteriorat 1 BUC”; goală: niciuna. */
-function differenceOf(line: ArrivalLineEntry, input: Input): string[] {
-  const received = amount(input.received)
-  const damaged = amount(input.damaged)
+function differenceOf(line: ArrivalLineEntry, { received, damaged }: LineFields): string[] {
+  const got = received ?? 0
   const quantity = (value: number) => `${formatNumber(value)} ${line.unit}`
   return [
-    ...(received < line.expected ? [`lipsă ${quantity(line.expected - received)}`] : []),
-    ...(received > line.expected ? [`în plus ${quantity(received - line.expected)}`] : []),
-    ...(damaged > 0 ? [`deteriorat ${quantity(damaged)}`] : []),
+    ...(got < line.expected ? [`lipsă ${quantity(line.expected - got)}`] : []),
+    ...(got > line.expected ? [`în plus ${quantity(got - line.expected)}`] : []),
+    ...((damaged ?? 0) > 0 ? [`deteriorat ${quantity(damaged!)}`] : []),
   ]
 }
 
-/** Loturile de trimis: cele cu număr sau dată; la unul singur, fără cantitate (e toată marfa bună). */
-function batchesOf(lots: Lot[]): BatchRequest[] {
-  const written = lots
-    .filter((lot) => lot.batch.trim() || lot.expires)
-    .map((lot) => ({ number: lot.batch.trim().toUpperCase(), expires: lot.expires || null, quantity: lot.quantity === '' ? null : Number(lot.quantity) }))
-  return written.length === 1 ? [{ ...written[0]!, quantity: null }] : written
+/** Mesajul erorii unui câmp, sub el (id-ul îl leagă de câmp: controlProps). */
+function Message({ path, errors }: { path: string; errors: FieldErrors<ReceiveFields> }) {
+  const message = errorAt(errors, path)
+  return message ? (
+    <small className="invalid-feedback" id={`err-${path}`}>
+      {message}
+    </small>
+  ) : null
+}
+
+/** Un produs: cât a venit, cât e deteriorat, diferența și loturile marfii bune. */
+function ReceiveLine({ line, index, difference, rowRef }: { line: ArrivalLineEntry; index: number; difference: string[]; rowRef: (element: HTMLLIElement | null) => void }) {
+  const { control, register } = useFormContext<ReceiveFields>()
+  const { errors } = useFormState({ control, name: `lines.${index}` })
+  const { fields, append, remove } = useFieldArray({ control, name: `lines.${index}.lots` })
+  const path = (key: string) => `lines.${index}.${key}`
+
+  return (
+    <li ref={rowRef} tabIndex={-1} className="quantity-line receive-line">
+      <div className="quantity-product">
+        <strong>{line.name}</strong>
+        <span className="quantity-meta">
+          <span className="mono">{line.code}</span> · Anunțat {formatNumber(line.expected)} {line.unit}
+        </span>
+      </div>
+      <div className="quantity-fields">
+        <label className="quantity-field">
+          <span>Primit</span>
+          <input
+            {...controlProps(path('received'), errors)}
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step="any"
+            aria-label={`Primit: ${line.name}`}
+            required
+            {...register(`lines.${index}.received`, { setValueAs: amountOf })}
+          />
+          <Message path={path('received')} errors={errors} />
+        </label>
+        <label className="quantity-field">
+          <span>Deteriorat</span>
+          <input
+            {...controlProps(path('damaged'), errors)}
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step="any"
+            aria-label={`Deteriorat: ${line.name}`}
+            {...register(`lines.${index}.damaged`, { setValueAs: amountOf })}
+          />
+          <Message path={path('damaged')} errors={errors} />
+        </label>
+      </div>
+      <span className={difference.length ? 'receive-difference text-danger' : 'receive-difference cell-muted'}>
+        {difference.length ? difference.join(', ') : '—'}
+      </span>
+      {/* lotul și data expirării, dacă marfa le are; „+ Alt lot” împarte marfa bună pe loturi */}
+      <div className="receive-lots">
+        {fields.map((lot, lotIndex) => {
+          const lotPath = (key: string) => path(`lots.${lotIndex}.${key}`)
+          return (
+            <div key={lot.id} className="receive-lot">
+              <label className="quantity-field receive-lot-number">
+                <span>Lot</span>
+                <input
+                  type="text"
+                  {...controlProps(lotPath('batch'), errors, 'form-control mono')}
+                  maxLength={40}
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  aria-label={`Lotul: ${line.name}`}
+                  {...register(`lines.${index}.lots.${lotIndex}.batch`)}
+                />
+                <Message path={lotPath('batch')} errors={errors} />
+              </label>
+              <label className="quantity-field">
+                <span>Expiră</span>
+                <input
+                  {...controlProps(lotPath('expires'), errors)}
+                  type="date"
+                  aria-label={`Data expirării: ${line.name}`}
+                  {...register(`lines.${index}.lots.${lotIndex}.expires`)}
+                />
+                <Message path={lotPath('expires')} errors={errors} />
+              </label>
+              {fields.length > 1 && (
+                <label className="quantity-field">
+                  <span>Cantitate</span>
+                  <input
+                    {...controlProps(lotPath('quantity'), errors)}
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step="any"
+                    aria-label={`Cantitatea lotului: ${line.name}`}
+                    {...register(`lines.${index}.lots.${lotIndex}.quantity`, { setValueAs: amountOf })}
+                  />
+                  <Message path={lotPath('quantity')} errors={errors} />
+                </label>
+              )}
+              {lotIndex > 0 && (
+                <button type="button" className="btn btn-sm btn-outline-secondary icon-btn" onClick={() => remove(lotIndex)} aria-label="Scoate lotul">
+                  ×
+                </button>
+              )}
+            </div>
+          )
+        })}
+        <button
+          type="button"
+          className="btn btn-sm btn-link receive-add-lot"
+          onClick={() => append(blankLot, { focusName: `lines.${index}.lots.${fields.length}.batch` })}
+        >
+          + Alt lot
+        </button>
+      </div>
+    </li>
+  )
 }
 
 /**
  * Recepția, cât se descarcă: pentru fiecare produs cât a venit și cât e deteriorat (implicit, cât s-a
- * anunțat), cu diferența pe loc, și loturile marfii bune. Cât sunt diferențe neconfirmate, plecarea de pe
- * pagină întreabă întâi.
+ * anunțat), cu diferența pe loc, și loturile marfii bune. Greșelile unui câmp apar sub el; ce leagă câmpurile
+ * între ele refuză serverul, la confirmare. Cât sunt diferențe neconfirmate, plecarea de pe pagină întreabă întâi.
  */
 export function ReceiveForm({ arrival }: { arrival: ArrivalResponse }) {
   const navigate = useNavigate()
-  const receive = usePostApiArrivalsIdReceive()
-  const [inputs, setInputs] = useState<Record<string, Input>>(() =>
-    Object.fromEntries(
-      arrival.lines.map((line) => [line.code, { received: String(line.expected), damaged: '0', lots: [{ key: 0, batch: '', expires: '', quantity: '' }] }]),
-    ),
-  )
-  const lastLot = useRef(0)
+  const { mutateAsync: receive } = usePostApiArrivalsIdReceive()
+  const form = useForm<ReceiveFields, unknown, ReceiveValues>({
+    resolver: zodResolver(receiveSchema),
+    defaultValues: { lines: arrival.lines.map((line) => ({ received: line.expected, damaged: 0, lots: [blankLot] })) },
+  })
+  const { control, handleSubmit, formState } = form
+  const lines = useWatch({ control, name: 'lines' })
   const saved = useRef(false)
   const rows = useRef(new Map<string, HTMLLIElement>())
   const shown = useRef(-1) // diferența arătată ultima dată de „Vezi diferențele”
-  const issues = arrival.lines.filter((line) => differenceOf(line, inputs[line.code]!).length > 0)
+  const differences = arrival.lines.map((line, index) => differenceOf(line, lines[index]!))
+  const issues = arrival.lines.filter((_, index) => differences[index]!.length > 0)
 
   useBlocker({
     shouldBlockFn: () => !saved.current && !window.confirm('Recepția nu e confirmată. Pleci fără să o confirmi?'),
     enableBeforeUnload: issues.length > 0,
     disabled: issues.length === 0,
   })
-
-  const change = (code: string, next: Partial<Input>) => setInputs((previous) => ({ ...previous, [code]: { ...previous[code]!, ...next } }))
-  const changeLot = (code: string, key: number, next: Partial<Lot>) =>
-    setInputs((previous) => ({
-      ...previous,
-      [code]: { ...previous[code]!, lots: previous[code]!.lots.map((lot) => (lot.key === key ? { ...lot, ...next } : lot)) },
-    }))
-  const addLot = (code: string) => change(code, { lots: [...inputs[code]!.lots, { key: ++lastLot.current, batch: '', expires: '', quantity: '' }] })
-  const removeLot = (code: string, key: number) => change(code, { lots: inputs[code]!.lots.filter((lot) => lot.key !== key) })
 
   function showNextIssue() {
     if (issues.length === 0) return
@@ -74,16 +176,15 @@ export function ReceiveForm({ arrival }: { arrival: ArrivalResponse }) {
     row?.scrollIntoView({ block: 'nearest' })
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const lines = Object.fromEntries(
-      arrival.lines.map((line) => {
-        const input = inputs[line.code]!
-        return [line.code, { received: amount(input.received), damaged: amount(input.damaged), batches: batchesOf(input.lots) }]
+  async function submit(values: ReceiveValues) {
+    const counts = Object.fromEntries(
+      arrival.lines.map((line, index) => {
+        const { received, damaged, lots } = values.lines[index]!
+        return [line.code, { received, damaged: damaged ?? 0, batches: batchesOf(lots) }]
       }),
     )
     try {
-      const done = (await receive.mutateAsync({ id: arrival.id, data: { lines } })).arrival
+      const done = (await receive({ id: arrival.id, data: { lines: counts } })).arrival
       saved.current = true
       toast(done.issues ? `${done.number} recepționată, cu ${done.issues} ${done.issues === 1 ? 'diferență' : 'diferențe'}.` : `${done.number} recepționată.`)
       void navigate({ to: '/inbound', search: { date: arrival.date } })
@@ -93,137 +194,36 @@ export function ReceiveForm({ arrival }: { arrival: ArrivalResponse }) {
   }
 
   return (
-    <form className="app-card receive-entry" onSubmit={submit} noValidate>
-      <ul className="quantity-lines" aria-label="Produse de recepționat">
-        {arrival.lines.map((line) => {
-          const input = inputs[line.code]!
-          const difference = differenceOf(line, input)
-          return (
-            <li
+    <FormProvider {...form}>
+      <form className="app-card receive-entry" onSubmit={(event) => void handleSubmit(submit)(event)} noValidate>
+        <ul className="quantity-lines" aria-label="Produse de recepționat">
+          {arrival.lines.map((line, index) => (
+            <ReceiveLine
               key={line.code}
-              ref={(element) => {
+              line={line}
+              index={index}
+              difference={differences[index]!}
+              rowRef={(element) => {
                 if (element) rows.current.set(line.code, element)
-                return () => {
-                  rows.current.delete(line.code)
-                }
+                else rows.current.delete(line.code)
               }}
-              tabIndex={-1}
-              className="quantity-line receive-line"
-            >
-              <div className="quantity-product">
-                <strong>{line.name}</strong>
-                <span className="quantity-meta">
-                  <span className="mono">{line.code}</span> · Anunțat {formatNumber(line.expected)} {line.unit}
-                </span>
-              </div>
-              <div className="quantity-fields">
-                <label className="quantity-field">
-                  <span>Primit</span>
-                  <input
-                    className="form-control"
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    step="any"
-                    value={input.received}
-                    onChange={(event) => change(line.code, { received: event.target.value })}
-                    aria-label={`Primit: ${line.name}`}
-                    required
-                  />
-                </label>
-                <label className="quantity-field">
-                  <span>Deteriorat</span>
-                  <input
-                    className="form-control"
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    step="any"
-                    value={input.damaged}
-                    onChange={(event) => change(line.code, { damaged: event.target.value })}
-                    aria-label={`Deteriorat: ${line.name}`}
-                  />
-                </label>
-              </div>
-              <span className={difference.length ? 'receive-difference text-danger' : 'receive-difference cell-muted'}>
-                {difference.length ? difference.join(', ') : '—'}
-              </span>
-              {/* lotul și data expirării, dacă marfa le are; „+ Alt lot” împarte marfa bună pe loturi */}
-              <div className="receive-lots">
-                {input.lots.map((lot, index) => (
-                  <div key={lot.key} className="receive-lot">
-                    <label className="quantity-field receive-lot-number">
-                      <span>Lot</span>
-                      <input
-                        type="text"
-                        className="form-control mono"
-                        maxLength={40}
-                        autoCapitalize="characters"
-                        spellCheck={false}
-                        value={lot.batch}
-                        onChange={(event) => changeLot(line.code, lot.key, { batch: event.target.value })}
-                        aria-label={`Lotul: ${line.name}`}
-                        autoFocus={lot.key > 0}
-                      />
-                    </label>
-                    <label className="quantity-field">
-                      <span>Expiră</span>
-                      <input
-                        className="form-control"
-                        type="date"
-                        value={lot.expires}
-                        onChange={(event) => changeLot(line.code, lot.key, { expires: event.target.value })}
-                        aria-label={`Data expirării: ${line.name}`}
-                      />
-                    </label>
-                    {input.lots.length > 1 && (
-                      <label className="quantity-field">
-                        <span>Cantitate</span>
-                        <input
-                          className="form-control"
-                          type="number"
-                          inputMode="decimal"
-                          min={0}
-                          step="any"
-                          value={lot.quantity}
-                          onChange={(event) => changeLot(line.code, lot.key, { quantity: event.target.value })}
-                          aria-label={`Cantitatea lotului: ${line.name}`}
-                        />
-                      </label>
-                    )}
-                    {index > 0 && (
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-secondary icon-btn"
-                        onClick={() => removeLot(line.code, lot.key)}
-                        aria-label="Scoate lotul"
-                      >
-                        ×
-                      </button>
-                    )}
-                  </div>
-                ))}
-                <button type="button" className="btn btn-sm btn-link receive-add-lot" onClick={() => addLot(line.code)}>
-                  + Alt lot
-                </button>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-      <div className="receive-actions quantity-actions">
-        <div className="receive-action-summary">
-          <span role="status">{issues.length ? count(issues.length, 'produs cu diferențe', 'produse cu diferențe') : 'Totul a venit cum s-a anunțat.'}</span>
-          {issues.length > 0 && (
-            <button type="button" className="btn btn-sm btn-outline-secondary" onClick={showNextIssue}>
-              Vezi diferențele
-            </button>
-          )}
+            />
+          ))}
+        </ul>
+        <div className="receive-actions quantity-actions">
+          <div className="receive-action-summary">
+            <span role="status">{issues.length ? count(issues.length, 'produs cu diferențe', 'produse cu diferențe') : 'Totul a venit cum s-a anunțat.'}</span>
+            {issues.length > 0 && (
+              <button type="button" className="btn btn-sm btn-outline-secondary" onClick={showNextIssue}>
+                Vezi diferențele
+              </button>
+            )}
+          </div>
+          <button type="submit" className="btn btn-sm btn-primary" disabled={formState.isSubmitting}>
+            {formState.isSubmitting ? 'Se trimite…' : 'Confirmă recepția'}
+          </button>
         </div>
-        <button type="submit" className="btn btn-sm btn-primary" disabled={receive.isPending}>
-          {receive.isPending ? 'Se trimite…' : 'Confirmă recepția'}
-        </button>
-      </div>
-    </form>
+      </form>
+    </FormProvider>
   )
 }

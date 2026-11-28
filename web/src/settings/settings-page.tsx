@@ -6,30 +6,21 @@ import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Controller, FormProvider, useForm, useWatch, type FieldPath } from 'react-hook-form'
 import {
-  deleteApiSettings,
   getGetApiSettingsQueryKey,
-  putApiSettings,
+  useDeleteApiSettings,
   useGetApiSettingsSuspense,
+  usePutApiSettings,
   type SettingsResponse,
   type VehicleResponse,
 } from '../api/generated.ts'
 import { ApiError } from '../api/http.ts'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
+import { amountOf, controlProps, errorAt } from '../ui/form.ts'
 import { count, formatDecimal } from '../ui/format.ts'
 import { TimeField } from '../ui/time-field.tsx'
 import { Field, Section } from './field.tsx'
 import { Carriers } from './settings-carriers.tsx'
-import {
-  amountOf,
-  controlProps,
-  draftOf,
-  errorAt,
-  errorPaths,
-  formPath,
-  settingsSchema,
-  type SettingsForm,
-  type SettingsValues,
-} from './settings-form.ts'
+import { draftOf, errorPaths, formPath, settingsSchema, type SettingsForm, type SettingsValues } from './settings-form.ts'
 
 const sections = [
   { id: 'program', title: 'Program și depozit' },
@@ -101,6 +92,9 @@ const fleetColumns = vehicle.columns([
 export function SettingsPage() {
   const { data } = useGetApiSettingsSuspense()
   const client = useQueryClient()
+  // prin mutații: la 401 duc la login, iar după ele datele aplicației se citesc din nou (main.tsx)
+  const { mutateAsync: put } = usePutApiSettings()
+  const { mutateAsync: remove } = useDeleteApiSettings()
   const form = useForm<SettingsForm, unknown, SettingsValues>({
     resolver: zodResolver(settingsSchema),
     defaultValues: draftOf(data.settings),
@@ -160,17 +154,15 @@ export function SettingsPage() {
     reset(draftOf(result.settings))
     setNotice(done)
     client.setQueryData(getGetApiSettingsQueryKey(), result)
-    // setările schimbă planul (nu mai e confirmat), transportatorii și firma din bara de stare
-    void client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== getGetApiSettingsQueryKey()[0] })
   }
 
   async function save(values: SettingsValues) {
-    if (canEdit && !pending && isDirty) await run(() => putApiSettings(values), 'Setările au fost salvate.')
+    if (canEdit && !pending && isDirty) await run(() => put({ data: values }), 'Setările au fost salvate.')
   }
 
   function restoreDefaults() {
     if (canEdit && !pending && window.confirm('Revii la valorile implicite pentru setările firmei?')) {
-      void run(() => deleteApiSettings(), 'Valorile implicite au fost restaurate.')
+      void run(() => remove(), 'Valorile implicite au fost restaurate.')
     }
   }
 

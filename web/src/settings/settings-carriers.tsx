@@ -2,7 +2,8 @@ import { useRef } from 'react'
 import { useFieldArray, useFormContext, useFormState, useWatch } from 'react-hook-form'
 import { useGetApiShipmentsWebhooks, type CarrierChoices } from '../api/generated.ts'
 import { Field, Section } from './field.tsx'
-import { amountOf, blankOptions, controlProps, errorAt, type SettingsForm } from './settings-form.ts'
+import { amountOf, controlProps, errorAt } from '../ui/form.ts'
+import { blankOptions, type SettingsForm } from './settings-form.ts'
 
 const innoship = 'innoship'
 
