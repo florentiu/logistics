@@ -101,7 +101,6 @@ Simulări încărcare (cu scena 3D) și panoul principal.
 
 | Pagina | API-ul de azi | De adăugat la portare |
 |---|---|---|
-| Locații 3D: simularea culegerii, contorul de cadre, ecranul complet | `/api/picks` | — |
 | Configurație | `/api/warehouse/layout` | tipurile răspunsurilor |
 
 Secțiunile de mai jos descriu fiecare funcție; pentru o pagină de portat, ce scrie despre ecranul ei e
@@ -724,24 +723,24 @@ pentru Comenzi).
     cules pentru simulare vin din `GET /api/picks`. Căutarea lasă pline doar locațiile găsite și pune deasupra fiecărei
     coloane de raft cu ce s-a găsit o **săgeată roșie** care, când apare, urcă și coboară o dată,
     încet, cu umbra ei pe raft, apoi stă (de departe e mai mare, dar nu trece de acoperiș; mișcarea
-    o face placa video, `pointers.js`); cu o
+    o face placa video, `stock/pointers.ts`); cu o
     singură locație găsită, camera merge la ea. Unghiuri (ansamblu, plan, rafturi, rampe) și straturi (hala, etichetele, ocuparea
     pe rânduri, activitatea: culegerile din ultimele 30 de zile pe rânduri, cu cele mai folosite
     rânduri în panou). Sub mouse, o locație goală își arată conturul (unde ar sta marfa), iar una
     cu marfă își colorează marfa (cutiile cu paleții lor) în albastru deschis; locația aleasă are
     marfa într-un albastru care pulsează de două ori, apoi stă, fără linii în jur (goală, doar conturul ei;
-    `highlight.js`). Un clic pe o locație o alege doar pe ea: alături, unde e, clasa rândului, ce e
+    `stock/highlight.ts`). Un clic pe o locație o alege doar pe ea: alături, unde e, clasa rândului, ce e
     în ea și blocarea sau deblocarea, din aceeași fereastră ca harta. Un clic pe plăcuța de sus a
     unui rând alege tot rândul: e adus în față, cu celelalte rafturi și marfa lor aproape
-    transparente (`ghosts.js`; în plimbare, nu), iar alături sunt felul raftului, coloanele și
+    transparente (`stock/ghosts.ts`; în plimbare, nu), iar alături sunt felul raftului, coloanele și
     nivelurile, clasa și ocuparea lui. O locație goală din fața plăcuței nu-i fură clicul: doar
     marfa ei, dacă o acoperă. Fără nimic ales, depozitul pe scurt (ocuparea, clasele de marfă, ce
     s-a găsit). După o blocare sau o mutare datele se citesc din nou, iar camera, straturile, locația sau
     rândul ales și plimbarea rămân. Pagina e `web/src/warehouse/locations-3d-page.tsx`; desenul îl deține
     `warehouse-scene.tsx` (scena: `web/src/three/warehouse/view.ts`), iar stocul de desenat, cifrele, clasele
-    și activitatea le calculează `locations-3d.ts`. Simularea culegerii, contorul de cadre și ecranul complet
-    sunt încă doar în pagina Razor (`legacy-ui/Assets/app/locations-3d.js`).
-  - **Cât se desenează** (`legacy-ui/Assets/three/warehouse/stock/stock.js`): marfa e desenată pe rânduri de
+    și activitatea le calculează `locations-3d.ts`. Desenul (three.js și scena) se încarcă doar în vederea 3D,
+    nu și pentru hartă.
+  - **Cât se desenează** (`web/src/three/warehouse/stock/stock.ts`): marfa e desenată pe rânduri de
     raft, iar rândurile din afara cadrului nu se desenează; la fel plăcuțele cu text. Detaliul
     mărfii e după cât s-ar vedea pe ecran, de la capătul rândului cel mai apropiat de cameră: cât
     golul pentru furci al paletului are măcar 2 pixeli, paletul e în piese (scânduri, calupuri) și
@@ -751,27 +750,27 @@ pentru Comenzi).
     monitor 4K. Umbra mărfii e a cutiei și a paletului ca un bloc, nu a scândurilor și calupurilor:
     din 2 piese pe palet în loc de 21. Cu cutia deasupra, prin palet nu trece lumină; doar la gura
     golurilor pentru furci ar intra câțiva centimetri, iar acolo umbra e plină. Blocul doar face
-    umbră, nu se desenează (stratul `SHADOW_ONLY` din `core/kit.js`, pe care îl vede doar camera
+    umbră, nu se desenează (stratul `SHADOW_ONLY` din `core/kit.ts`, pe care îl vede doar camera
     umbrei soarelui).
-  - **Se desenează doar ce se schimbă** (`legacy-ui/Assets/three/viewport.js`, cu `onDemand`): cât nu se
+  - **Se desenează doar ce se schimbă** (`web/src/three/viewport.ts`, cu `onDemand`): cât nu se
     mișcă nimic, scena nu se desenează deloc, iar pe ecran rămâne ultimul cadru (placa video stă:
     mai puțină baterie și căldură, iar restul paginii răspunde mai repede). Un cadru se desenează
-    când s-a mișcat camera sau s-a schimbat mărimea desenului (`three/camera-watch.js`), când scena
+    când s-a mișcat camera sau s-a schimbat mărimea desenului (`three/camera-watch.ts`), când scena
     a făcut o schimbare (o locație aleasă, mouse-ul pe altă locație, căutarea, un strat, stocul,
-    configurația) și când o piesă s-a schimbat singură și și-a anunțat scena (`three/redraw.js`):
+    configurația) și când o piesă s-a schimbat singură și și-a anunțat scena (`three/redraw.ts`):
     o textură încărcată, literele unei plăcuțe gata, săgețile și pulsul cât se mișcă, simularea
     culegerii cât merge, echipamentele (camionul, banda, stivuitorul) mișcate de pagină. O piesă
     nouă care se schimbă singură trebuie să-și anunțe scena la fel (`redraw(piesă)`).
-  - **Cât de repede se desenează** (`?perf=1` în adresa paginii, și pe pagina de probă a scenei;
-    `legacy-ui/Assets/app/perf-panel.js`): în colțul desenului, o dată pe secundă, cadrele pe secundă, cât
+  - **Cât de repede se desenează** (`?perf=1` în adresa paginii; contorul e în `warehouse-scene.tsx`, iar pe pagina
+    de probă a scenei, `legacy-ui/Assets/app/perf-panel.js`): în colțul desenului, o dată pe secundă, cadrele pe secundă, cât
     durează un cadru și cât din el lucrează procesorul, triunghiurile și apelurile de desenare ale
     unui cadru (cu umbrele și contururile) și câți pixeli se desenează, la ce calitate. Cu procesorul
     puțin ocupat și totuși cadre puține, placa video nu ține pasul. În repaus scrie că nu se
     desenează nimic; cadrele pe secundă se măsoară cât se desenează încontinuu (camera rotită câteva
-    secunde). Măsurarea o face bucla de desen (`legacy-ui/Assets/three/viewport.js`, cu `measure`; ferestrele
-    de câte o secundă: `three/frame-stats.js`). Pe pagina de probă, `?still=1` oprește banda, ca
+    secunde). Măsurarea o face bucla de desen (`web/src/three/viewport.ts`, cu `measure`; ferestrele
+    de câte o secundă: `three/frame-stats.ts`). Pe pagina de probă, `?still=1` oprește banda, ca
     scena să intre în repaus.
-  - **Zborul peste depozit, din tastatură** (`legacy-ui/Assets/three/warehouse/navigation/fly.js`, doar în Locații 3D;
+  - **Zborul peste depozit, din tastatură** (`web/src/three/warehouse/navigation/fly.ts`, doar în Locații 3D;
     în editor săgețile mută rafturile): W/S sau săgețile sus/jos merg înainte și înapoi (încotro
     privește camera), A/D sau săgețile stânga/dreapta în lături, Q/E rotesc, R/F (sau + și −)
     apropie și depărtează, Shift grăbește. Camera rămâne la aceeași înălțime și același unghi,
@@ -782,7 +781,7 @@ pentru Comenzi).
     se vede (hala, etichetele, ocuparea, activitatea), în dreapta iconițele: info (cum se folosește desenul și plimbarea, într-un
     panou care se închide la un clic în afară sau la Esc), plimbarea (omul care merge) și ecranul
     complet.
-  - **Plimbare** (iconița cu omul care merge; `legacy-ui/Assets/three/warehouse/navigation/walk.js`): prin depozit, la
+  - **Plimbare** (iconița cu omul care merge; `web/src/three/warehouse/navigation/walk.ts`): prin depozit, la
     ochii unui om de 1,7 m. W/S sau săgețile sus/jos merg, A/D pășesc în lături, săgețile
     stânga/dreapta (sau Q/E) întorc, Shift aleargă, trasul cu mouse-ul (sau cu degetul) privește în
     jur, Esc iese (tastele sunt și în panoul de info). Rotița, ca în Street View: înainte mărește
@@ -790,29 +789,30 @@ pentru Comenzi).
     deasupra locului unde e omul, în vederea obișnuită (nu unde era camera înainte de plimbare). Nu se trece prin rafturi, stâlpi, echipamente sau pereți. Cu o locație aleasă,
     plimbarea pornește în culoar, în fața ei; clicul alege locația sau rândul și în plimbare. Pe
     tabletă, mersul are butoane pe ecran. După o blocare, plimbarea continuă de unde era. Cu stratul
-    „Hala” pornit, în plimbare hala e închisă (`hall/shell.js`): pereți din panouri pe soclu de
+    „Hala” pornit, în plimbare hala e închisă (`hall/shell.ts`): pereți din panouri pe soclu de
     beton, cu golurile ușilor de la rampe, acoperișul peste ferme și lămpi atârnate cam la 6 m una
     de alta (nu deasupra rafturilor prea înalte), cu lumina lor, albă, de sus. Cu
     etichetele pornite, în plimbare ele sunt la nivelul omului: codul fiecărei locații din jur (cam
     9 m) pe grinda ei, fix pe fața raftului, ca etichetele adevărate (nu se întorc după om;
-    `walk-labels.js`), iar plăcuțele rândurilor coborâte la ochi.
-  - **Ecran complet** (iconița din dreapta barei): desenul și panoul pe tot ecranul,
-    fără barele aplicației (mesajele și ferestrele rămân, iar după o blocare pagina vine din nou
-    tot pe ecran complet). Esc iese.
+    `walk-labels.ts`), iar plăcuțele rândurilor coborâte la ochi.
+  - **Ecran complet** (iconița din dreapta barei, unde browserul îl permite): desenul și panoul pe tot ecranul,
+    fără barele aplicației (mesajele și ferestrele rămân). Esc iese.
   - **Simularea culegerii** (`?pick=` id-ul listei; „Traseu” în Culegere sau „Simulează
     culegerea” în panoul depozitului): pe unde merge stivuitorul pentru o listă de cules, cât și
     cât durează. Pleacă din zona de expediere (altfel de pregătire, altfel de la prima rampă),
     trece pe la fiecare locație o dată și se întoarce. Drumurile ocolesc rafturile, stâlpii și
     echipamentele: hala e o grilă de cel puțin 25 cm, cu obstacolele lățite cu jumătate din
-    stivuitor, iar distanțele vin din Dijkstra din fiecare oprire (`legacy-ui/Assets/warehouse/route.js`).
+    stivuitor, iar distanțele vin din Dijkstra din fiecare oprire (`web/src/warehouse/pick-route.ts`).
     „Traseul scurt” (cel mai apropiat următor, îmbunătățit cu 2-opt, pornind și din ordinea
     listei, deci niciodată mai lung) se compară cu „Ordinea listei”: metri și timp economisiți.
     Timpul estimat: 1,6 m/s mersul, 0,35 m/s furcile, 15 s pe produs luat, 4 s întorsul la
-    fiecare raft (`FORKLIFT`). În desen (`pick-sim.js`): banda traseului cu săgeți, opririle
+    fiecare raft (`FORKLIFT`). În desen (`three/warehouse/pick-sim.ts`): banda traseului cu săgeți, opririle
     numerotate și stivuitorul care merge, se întoarce spre raft, ridică furcile la nivelul
     locației și ia marfa. Se pornește, se oprește, se grăbește (×1, ×5, ×20), se sare la o
     oprire; camera poate urmări stivuitorul de sus. Ce n-are stoc, nu e pe plan sau unde
-    stivuitorul nu ajunge apare separat.
+    stivuitorul nu ajunge apare separat. Listele vin din `GET /api/picks` (cele deschise), iar „Pune traseul
+    scurt pe listă” trimite ordinea rândurilor (`POST /api/picks/{id}/route`). Panoul e
+    `web/src/warehouse/pick-simulation.tsx`; simularea merge mai departe și cât panoul arată o locație.
 - **Etichete de locație** (`/warehouse/locations/labels`, în aplicația React: `web/src/warehouse/location-labels-page.tsx`;
   „Etichete” lângă căutarea din Locații, la fiecare rând, la locația aleasă în 3D și la rândul ales în
   Configurație, într-un tab nou; „Printează” tipărește doar paginile): codul mare, rândul, coloana și
@@ -921,42 +921,41 @@ pentru Comenzi).
   pentru că pozițiile cantităților sunt ale ei. Depozitarea ține pe loc și raftul pe care pune
   marfa, iar publicarea configurației locațiile pe care le scoate: o locație nu dispare cu marfă
   pusă pe ea între timp.
-- **Scena 3D a depozitului** (`legacy-ui/Assets/three/warehouse/`; nucleul ei, `core/` și `render/`, cu
-  texturile, e deja în aplicația React, în `web/src/three/warehouse/`, unde îl folosește scena Simulărilor):
-  desenul configurației, în stil CAD —
-  hala, zonele, rafturile, rampele, echipamentele și stocul. Paginile folosesc doar `view.js`
-  (scena) și `pick-sim.js` (simularea culegerii); piesele sunt pe grupuri: `core/` (geometriile și
+- **Scena 3D a depozitului** (`web/src/three/warehouse/`; editorul Configurației, încă neportat, folosește
+  copia ei din `legacy-ui/Assets/three/warehouse/`): desenul configurației, în stil CAD —
+  hala, zonele, rafturile, rampele, echipamentele și stocul. Paginile folosesc doar `view.ts`
+  (scena) și `pick-sim.ts` (simularea culegerii); piesele sunt pe grupuri: `core/` (geometriile și
   materialele refolosite, culorile, suprafețele reale cu texturile lor), `hall/` (hala, podeaua cu zonele,
-  rampele), `racks/` (câte un modul pe fel de raft: `pallet.js`, `shelf.js`, `floor.js`,
-  `cantilever.js`), `equipment/` (registrul din `registry.js`: banda cu scanner, stația de
+  rampele), `racks/` (câte un modul pe fel de raft: `pallet.ts`, `shelf.ts`, `floor.ts`,
+  `cantilever.ts`), `equipment/` (registrul din `registry.ts`: banda cu scanner, stația de
   încărcare, AGV-ul; camionul de la rampă îl pune pagina, cu `showTruck`), `stock/` (stocul și
   scoaterea lui în evidență) și `navigation/` (camera, zborul, plimbarea). Configurația pe care o
-  desenează e în `legacy-ui/Assets/warehouse/`, fără three.js (documentul, regulile, schimbările din editor,
-  traseul de culegere): o folosesc și editorul și testele. Stocul pe
+  desenează e în `web/src/warehouse/layout.ts`, fără three.js, ca traseul de culegere (`pick-route.ts`); regulile
+  și schimbările din editor sunt încă în `legacy-ui/Assets/warehouse/`. Le folosesc și testele. Stocul pe
   locații (pe fiecare locație ocupată, ce încape după felul raftului, cu dunga în culoarea clasei de marfă; cele blocate,
-  roșii). Pe paletizare și la sol, marfa stă pe paleți EUR (`PALLET` din `layout.js`: 0,8 × 1,2 m,
+  roșii). Pe paletizare și la sol, marfa stă pe paleți EUR (`PALLET` din `layout.ts`: 0,8 × 1,2 m,
   cu scândurile, traversele, calupurile și tălpile), câte unul la 0,9 m din lățimea coloanei, ca
   la capacitatea locației. Piesele statice sunt unite, iar stocul e desenat cu instanțe: câteva apeluri de desenare
   pe raft, oricâte locații ar fi. Un clic alege locația sau, pe plăcuța de sus a unui rând, rândul
   (`onSelect`; `select` o scoate în evidență, `selectRack` aduce rândul în față). După scenă vin efectele pe
-  tot ecranul (`render/effects.js`): ocluzia ambientală, din adâncimea scenei deja desenate, și
-  contururile CAD (`render/edges.js`), calculate pe placa video din normalele și adâncimea a ce e
+  tot ecranul (`render/effects.ts`): ocluzia ambientală, din adâncimea scenei deja desenate, și
+  contururile CAD (`render/edges.ts`), calculate pe placa video din normalele și adâncimea a ce e
   opac (cât de tare e conturul o spune materialul, `userData.edges`: hala are linii mai șterse), apoi
-  tone mapping-ul, pe toată imaginea; fundalul are în `palette.js` culoarea care iese pe ecran exact
+  tone mapping-ul, pe toată imaginea; fundalul are în `palette.ts` culoarea care iese pe ecran exact
   `#f1f5f9` (o verifică testele). Fără ceață: depozitul se vede întreg de oricât de departe. Ce
   e pe jos (terenul, placa, zonele, urmele de roți, marcajele, plăcuțele) se desenează în straturi,
-  de jos în sus (`FLOOR` din `core/kit.js`), nu după milimetrii dintre ele: de departe, placa video
+  de jos în sus (`FLOOR` din `core/kit.ts`), nu după milimetrii dintre ele: de departe, placa video
   nu-i mai deosebește, iar două marcaje suprapuse s-ar „bate” pixel cu pixel. Tot pe placa video:
-  caroiajul terenului (`hall/floor.js`, doar în editor, unde se așază lucrurile; din coordonatele
+  caroiajul terenului (`hall/floor.ts`, doar în editor, unde se așază lucrurile; din coordonatele
   lumii, estompat în depărtare și spre margine) și plutirea săgeților căutării; harta de căldură e un
   singur obiect, cu culoarea fiecărui raft. Textul (plăcuțele rândurilor, ale rampelor și zonelor,
-  etichetele de pe grinzi, opririle simulării) e desenat din forma literelor (`core/text.js`, cu
+  etichetele de pe grinzi, opririle simulării) e desenat din forma literelor (`core/text.ts`, cu
   troika-three-text), clar de aproape și din unghi, cu fonturile IBM Plex ale aplicației
   (`three/warehouse/fonts/`, licența OFL): nimic de pe alte servere. Pe tablete și telefoane
-  (ecranul tactil e dispozitivul principal) desenul e la calitate redusă (`render/quality.js`): un
+  (ecranul tactil e dispozitivul principal) desenul e la calitate redusă (`render/quality.ts`): un
   pixel pe pixel CSS, fără ocluzia ambientală și cu umbre mai mici; contururile rămân. Stratul
   „Texturi” (`setLayers({ textures: true })`) face desenul realist: fiecare piesă e din suprafața ei
-  (`core/surfaces.js`: beton sigilat, vopsea în câmp electrostatic, panouri sandwich, tablă cutată,
+  (`core/surfaces.ts`: beton sigilat, vopsea în câmp electrostatic, panouri sandwich, tablă cutată,
   beton prefabricat, aluminiu, carton ondulat, etichete de expediere tipărite, lemn de palet și
   așchii presate, tablă striată, cauciuc, plastic), din fotografii CC0 de pe
   ambientCG și Poly Haven (`web/src/three/warehouse/textures/`, sursa fiecăreia e în catalog), calibrate la
@@ -964,11 +963,11 @@ pentru Comenzi).
   Hărțile se refac din surse cu `python3 scripts/textures/build.py` (numpy și Pillow, din
   `scripts/textures/requirements.txt`; `--check` le reface în altă parte și le compară cu cele din
   repo).
-  Textura se așază în metri, pe placa video (`core/surface-material.js`), și pe piesele unite și pe
+  Textura se așază în metri, pe placa video (`core/surface-material.ts`), și pe piesele unite și pe
   instanțe; fiecare cutie și fiecare palet ia altă porțiune a ei. Cu stratul pornit, contururile CAD
   se opresc, iar reflexiile și lumina difuză vin dintr-un mediu generat de three.js
-  (`render/environment.js`), fără fișiere descărcate. Pagina de probă:
-  `npm run dev`, apoi `http://localhost:5173/dev/depozit-3d.html` (nu intră în build; din adresă:
+  (`render/environment.ts`), fără fișiere descărcate. Pagina de probă (`legacy-ui/Assets/dev/depozit-3d.html`,
+  pe copia scenei din legacy-ui; se portează odată cu Configurația; din adresă:
   `?view=dock`, `&heat=1`, `&textures=1`, `&grid=1` (caroiajul editorului), `&q=C-`, `&click=x,y`; `?types=1`: un depozit mic cu toate felurile de raft;
   `?walk=C-03-2`: plimbarea, în fața locației; `&seed=7`: același stoc la fiecare încărcare, pentru
   capturi de comparat; `&quality=low`: calitatea tabletelor).
@@ -1308,7 +1307,7 @@ npm --prefix web run lint && npm --prefix web run build   # aplicația React: li
 - `tests/js`: ce face interfața fără browser (Node, `node --test`): locațiile din configurație,
   regulile ei (aceleași mesaje ca în server, pe aceleași cazuri ca testele C#, plus depozitul demo
   din `tests/Support/fixtures/warehouse-layout.json`) și schimbările din editor; așezarea mărfii, editorul
-  simulărilor și scena lor 3D; schemele formularelor și filtrele din adresă ale aplicației React. Modulele din
+  simulărilor și scena lor 3D; Locațiile în 3D și traseul de culegere; schemele formularelor și filtrele din adresă ale aplicației React. Modulele din
   `web/` se importă direct (`.ts`), cu three.js din `web/node_modules`, ca să fie același cu al lor.
 - Testele .NET folosesc date fixe: 3 dube și comenzile din 12–18.11.2026, în
   `tests/Support/fixtures/`, cu ceasul oprit la 18.11.2026, 17:00. Sunt doar pentru teste,

@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Link } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
 import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -123,6 +124,14 @@ function OpenActions({ pick, open }: { pick: OpenPickEntry; open: (pick: OpenPic
           Caută în stoc
         </StepButton>
       )}
+      <Link
+        to="/warehouse/locations"
+        search={{ view: '3d', pick: pick.id }}
+        className="btn btn-sm btn-outline-secondary"
+        title="Pe unde merge stivuitorul: traseul simulat în 3D"
+      >
+        Traseu
+      </Link>
       <button type="button" className="btn btn-sm btn-primary" onClick={() => open(pick)}>
         <span className="d-none d-sm-inline">Culeasă</span>
         <span className="d-sm-none">Deschide lista</span>

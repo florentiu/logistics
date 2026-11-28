@@ -715,7 +715,7 @@
   pointer-events: none;
 }
 
-// contorul de cadre (?perf=1, app/locations-3d.js): sus în stânga, peste desen, fără să oprească
+// contorul de cadre (?perf=1, warehouse/warehouse-scene.tsx): sus în stânga, peste desen, fără să oprească
 // clicurile pe el
 .locations-perf {
   position: absolute;
@@ -885,7 +885,7 @@
   gap: 0.375rem;
 }
 
-// ---------- simularea culegerii (app/pick-simulation.js) ----------
+// ---------- simularea culegerii (warehouse/pick-simulation.tsx) ----------
 .pick-sim-plans {
   display: flex;
 

@@ -767,6 +767,10 @@ export function createWarehouseView(
     get drawing() {
       return viewport.drawing
     },
+    /** Mărimea desenului, în pixelii plăcii video (nu CSS). */
+    get pixels() {
+      return { width: renderer.domElement.width, height: renderer.domElement.height }
+    },
     setLayout,
     setStock,
     setFilter,

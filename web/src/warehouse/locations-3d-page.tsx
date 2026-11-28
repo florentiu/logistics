@@ -1,6 +1,14 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
-import { useGetApiWarehouseSceneSuspense, type LocationProduct, type SceneLocation, type StorageClass, type WarehouseSceneResponse } from '../api/generated.ts'
+import {
+  useGetApiPicksSuspense,
+  useGetApiWarehouseSceneSuspense,
+  type LocationProduct,
+  type OpenPickEntry,
+  type SceneLocation,
+  type StorageClass,
+  type WarehouseSceneResponse,
+} from '../api/generated.ts'
 import { TitleActions } from '../shell/title-actions.tsx'
 import type { Hit, StockState } from '../three/warehouse/view.ts'
 import { count, formatNumber } from '../ui/format.ts'
@@ -9,6 +17,7 @@ import { layoutSlots, normalizeLayout, type LayoutRack, type Slot } from './layo
 import { LocationDialog, RackDetails, RelocateDialog } from './location-dialogs.tsx'
 import { activityHeat, busiestRows, classLegend, figures, offPlan, pickActivity, sceneStock } from './locations-3d.ts'
 import { LocationsViewSwitch } from './locations-page.tsx'
+import { PickChooser, PickSimulation } from './pick-simulation.tsx'
 import { rackTypeOf } from './rack-types.ts'
 import { WarehouseScene } from './warehouse-scene.tsx'
 
@@ -63,11 +72,16 @@ type SummaryProps = {
   byCode: Map<string, Slot>
   classes: StorageClass[]
   rows: Map<string, number>
+  picks: OpenPickEntry[]
   onChoose: (code: string) => void
+  onPick: (id: number) => void
 }
 
-/** Depozitul pe scurt: ce s-a găsit, cifrele, clasele de marfă, rândurile cele mai folosite și configurația desenată. */
-function Summary({ scene, stock, slots, byCode, classes, rows, onChoose }: SummaryProps) {
+/**
+ * Depozitul pe scurt: ce s-a găsit, cifrele, clasele de marfă, rândurile cele mai folosite, configurația desenată și
+ * alegerea unei liste de cules de simulat.
+ */
+function Summary({ scene, stock, slots, byCode, classes, rows, picks, onChoose, onPick }: SummaryProps) {
   const { legend, unclassified } = classLegend(scene.locations, classes)
   const busiest = busiestRows(rows)
   const missing = offPlan(stock, byCode, scene.outside)
@@ -132,19 +146,35 @@ function Summary({ scene, stock, slots, byCode, classes, rows, onChoose }: Summa
       </p>
       {missing.length > 0 && (
         <p className="locations-note text-danger">
-          {missing.length === 1 ? 'O locație nu e' : count(missing.length, 'locație nu e', 'locații nu sunt')} pe plan: {missing.slice(0, 8).join(', ')}
+          {missing.length === 1 ? 'O locație nu e' : count(missing.length, 'locație nu e', 'locații nu sunt')} pe plan:{' '}
+          {missing.slice(0, 8).join(', ')}
           {missing.length > 8 ? ' …' : ''}
         </p>
       )}
+      <section className="locations-found">
+        <h3>Simulează culegerea</h3>
+        <p className="locations-note">Traseul stivuitorului pentru o listă de cules: pe unde merge, în ce ordine și cât durează.</p>
+        <PickChooser picks={picks} onPick={onPick} />
+      </section>
       <p className="locations-hint">Alege o locație în desen: un clic pe ea; tot rândul, din plăcuța lui de sus.</p>
     </>
   )
 }
 
-type RackPanelProps = { rack: LayoutRack; codes: string[]; stock: StockState; classes: Map<string, StorageClass>; picks: number; days: number; onBack: () => void }
+type RackPanelProps = {
+  rack: LayoutRack
+  codes: string[]
+  stock: StockState
+  classes: Map<string, StorageClass>
+  picks: number
+  days: number
+  /** „Înapoi la depozit” sau, în simulare, „Înapoi la traseu”. */
+  back: string
+  onBack: () => void
+}
 
 /** Rândul ales: felul raftului, coloanele și nivelurile, clasa lui, ocuparea și culegerile. */
-function RackPanel({ rack, codes, stock, classes, picks, days, onBack }: RackPanelProps) {
+function RackPanel({ rack, codes, stock, classes, picks, days, back, onBack }: RackPanelProps) {
   const own = rack.storageClass ? classes.get(rack.storageClass) : undefined
   const floor = rack.type === 'floor' // la stivuirea la sol, o coloană e un loc
   return (
@@ -162,7 +192,7 @@ function RackPanel({ rack, codes, stock, classes, picks, days, onBack }: RackPan
       )}
       <div className="locations-actions">
         <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onBack}>
-          Înapoi la depozit
+          {back}
         </button>
       </div>
     </>
@@ -176,11 +206,13 @@ type LocationPanelProps = {
   classes: Map<string, StorageClass>
   onOpen: () => void
   onRelocate: (product: LocationProduct) => void
+  /** „Înapoi la depozit” sau, în simulare, „Înapoi la traseu”. */
+  back: string
   onBack: () => void
 }
 
 /** Locația aleasă: unde e, clasa rândului (și a mărfii, dacă e alta), ce e în ea, blocarea și eticheta. */
-function LocationPanel({ slot, rack, located, classes, onOpen, onRelocate, onBack }: LocationPanelProps) {
+function LocationPanel({ slot, rack, located, classes, onOpen, onRelocate, back, onBack }: LocationPanelProps) {
   const own = slot.storageClass ? classes.get(slot.storageClass) : undefined
   const goods = located?.class ? classes.get(located.class) : undefined
   const cell = located?.cell
@@ -204,11 +236,16 @@ function LocationPanel({ slot, rack, located, classes, onOpen, onRelocate, onBac
             {cell.blocked !== null ? 'Deblochează raftul' : 'Blochează raftul'}
           </button>
         )}
-        <Link to="/warehouse/locations/labels" search={{ codes: slot.code, format: 'roll' }} target="_blank" className="btn btn-sm btn-outline-secondary">
+        <Link
+          to="/warehouse/locations/labels"
+          search={{ codes: slot.code, format: 'roll' }}
+          target="_blank"
+          className="btn btn-sm btn-outline-secondary"
+        >
           Etichetă
         </Link>
         <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onBack}>
-          Înapoi la depozit
+          {back}
         </button>
       </div>
     </>
@@ -218,14 +255,20 @@ function LocationPanel({ slot, rack, located, classes, onOpen, onRelocate, onBac
 /**
  * Locațiile în 3D (?view=3d): depozitul desenat după configurația lui, cu stocul pe locații și ce s-a căutat scos în
  * evidență. Alături: locația aleasă (unde e, ce e în ea, blocarea, „Mută”), rândul ales din plăcuța lui de sus (în
- * față, cu celelalte rafturi aproape transparente) sau, fără nimic ales, depozitul pe scurt. După o blocare sau o
- * mutare datele se citesc din nou, iar desenul rămâne cum era (camera, straturile, alegerea, plimbarea).
+ * față, cu celelalte rafturi aproape transparente) sau, fără nimic ales, depozitul pe scurt; cu ?pick=, simularea
+ * culegerii unei liste ține locul depozitului. ?perf=1: contorul de cadre. După o blocare sau o mutare datele se
+ * citesc din nou, iar desenul rămâne cum era (camera, straturile, alegerea, plimbarea, simularea).
  */
 export function Locations3dPage() {
   const search = route.useSearch()
-  const { data: scene } = useGetApiWarehouseSceneSuspense({ q: search.q }) // încărcată deja de rută
+  const { data: scene } = useGetApiWarehouseSceneSuspense({ q: search.q }) // încărcate deja de rută
+  const { data: picks } = useGetApiPicksSuspense()
   const navigate = route.useNavigate()
   const searching = scene.query.length > 0
+  // lista de simulat, dintre cele deschise (una culeasă între timp nu mai e)
+  const simulating = search.pick !== undefined
+  const pick = simulating ? picks.open.find((each) => each.id === search.pick) : undefined
+  const simulate = (id: number | undefined) => void navigate({ search: (previous) => ({ ...previous, pick: id }) })
 
   const layout = useMemo(() => normalizeLayout(scene.layout), [scene.layout])
   const { slots, byCode } = useMemo(() => layoutSlots(layout), [layout])
@@ -233,7 +276,14 @@ export function Locations3dPage() {
   const located = useMemo(() => new Map(scene.locations.map((each) => [each.cell.code, each])), [scene.locations])
   const stock = useMemo(() => sceneStock(scene.locations, layout.storageClasses), [scene.locations, layout])
   const activity = useMemo(() => pickActivity(scene.activity, byCode), [scene.activity, byCode])
-  const heat = useMemo(() => activityHeat(activity.racks, layout.racks.map((rack) => rack.id)), [activity, layout])
+  const heat = useMemo(
+    () =>
+      activityHeat(
+        activity.racks,
+        layout.racks.map((rack) => rack.id),
+      ),
+    [activity, layout],
+  )
 
   const [chosen, setChosen] = useState<{ code: string | null; rack: string | null }>({ code: null, rack: null })
   const [focus, setFocus] = useState<{ code: string } | null>(null)
@@ -268,7 +318,7 @@ export function Locations3dPage() {
   function find(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const q = String(new FormData(event.currentTarget).get('q') ?? '').trim() || undefined
-    void navigate({ search: { q, view: '3d' } })
+    void navigate({ search: (previous) => ({ ...previous, q }) })
   }
 
   const slot = selected ? byCode.get(selected) : undefined
@@ -283,14 +333,21 @@ export function Locations3dPage() {
             <label htmlFor="rack-query" className="visually-hidden">
               Căutare
             </label>
-            <input type="search" id="rack-query" name="q" defaultValue={scene.query} className="form-control form-control-sm" placeholder="Codul raftului sau produsul" />
+            <input
+              type="search"
+              id="rack-query"
+              name="q"
+              defaultValue={scene.query}
+              className="form-control form-control-sm"
+              placeholder="Codul raftului sau produsul"
+            />
           </div>
           <div className="locations-search-actions">
             <button type="submit" className="btn btn-sm btn-primary">
               Caută
             </button>
             {searching && (
-              <Link to="/warehouse/locations" search={{ view: '3d' }} className="btn btn-sm btn-outline-secondary">
+              <Link to="/warehouse/locations" search={(previous) => ({ ...previous, q: undefined })} className="btn btn-sm btn-outline-secondary">
                 Resetează căutarea
               </Link>
             )}
@@ -309,73 +366,128 @@ export function Locations3dPage() {
           rack={rack?.id ?? null}
           focus={focus}
           onSelect={(hit: Hit | null) => (hit?.type === 'rack' ? chooseRack(hit.id) : choose(hit?.type === 'location' ? hit.code : null))}
-        />
-        {/* în dreapta: etichetele, inventarul și harta sau 3D-ul, deasupra panoului */}
-        <div className="locations-side">
-          <div className="locations-tools">
-            <span className="small text-body-secondary">
-              {searching
-                ? found(scene.matches?.length ?? 0)
-                : stock.blocked.length === 1
-                  ? 'O locație blocată'
-                  : count(stock.blocked.length, 'locație blocată', 'locații blocate')}
-            </span>
-            <Link
-              to="/warehouse/locations/labels"
-              search={{ q: searching ? scene.query : undefined }}
-              target="_blank"
-              className="btn btn-sm btn-outline-secondary"
-              title={`${searching ? 'Etichetele locațiilor găsite' : 'Etichetele tuturor locațiilor'}, cu codul QR`}
-            >
-              Etichete
-            </Link>
-            <Link to="/warehouse/locations/counts" className="btn btn-sm btn-outline-secondary" title="Numărarea rafturilor: cele în lucru și unul nou">
-              Inventar
-            </Link>
-            <LocationsViewSwitch q={searching ? scene.query : undefined} />
-          </div>
-          <aside className="app-card locations-inspector" aria-labelledby="locations-inspector-title" ref={inspector}>
-            <header className="app-card-head">
-              <h2 id="locations-inspector-title">{slot ? `Raftul ${slot.code}` : rack ? `Rândul ${rack.row}` : 'Depozitul'}</h2>
-            </header>
-            <div className="locations-inspector-body" aria-live="polite">
-              {slot ? (
-                <LocationPanel
-                  slot={slot}
-                  rack={layout.racks.find((each) => each.id === slot.rack)}
-                  located={located.get(slot.code)}
-                  classes={classes}
-                  onOpen={() => setOpen({ kind: 'location', code: slot.code })}
-                  onRelocate={(product) => setOpen({ kind: 'relocate', from: slot.code, product })}
-                  onBack={() => choose(null)}
-                />
-              ) : rack ? (
-                <RackPanel
-                  rack={rack}
-                  codes={slots.filter((each) => each.rack === rack.id).map((each) => each.code)}
-                  stock={stock}
-                  classes={classes}
-                  picks={activity.racks.get(rack.id) ?? 0}
-                  days={scene.activityDays}
-                  onBack={() => choose(null)}
-                />
-              ) : (
-                <Summary
-                  scene={scene}
-                  stock={stock}
-                  slots={slots}
-                  byCode={byCode}
-                  classes={layout.storageClasses}
-                  rows={activity.rows}
-                  onChoose={(code) => choose(code, { focus: true })}
-                />
-              )}
+          measure={search.perf === 1}
+        >
+          {(view) => (
+            // în dreapta: etichetele, inventarul și harta sau 3D-ul, deasupra panoului
+            <div className="locations-side">
+              <div className="locations-tools">
+                <span className="small text-body-secondary">
+                  {searching
+                    ? found(scene.matches?.length ?? 0)
+                    : stock.blocked.length === 1
+                      ? 'O locație blocată'
+                      : count(stock.blocked.length, 'locație blocată', 'locații blocate')}
+                </span>
+                <Link
+                  to="/warehouse/locations/labels"
+                  search={{ q: searching ? scene.query : undefined }}
+                  target="_blank"
+                  className="btn btn-sm btn-outline-secondary"
+                  title={`${searching ? 'Etichetele locațiilor găsite' : 'Etichetele tuturor locațiilor'}, cu codul QR`}
+                >
+                  Etichete
+                </Link>
+                <Link
+                  to="/warehouse/locations/counts"
+                  className="btn btn-sm btn-outline-secondary"
+                  title="Numărarea rafturilor: cele în lucru și unul nou"
+                >
+                  Inventar
+                </Link>
+                <LocationsViewSwitch q={searching ? scene.query : undefined} />
+              </div>
+              <aside className="app-card locations-inspector" aria-labelledby="locations-inspector-title" ref={inspector}>
+                <header className="app-card-head">
+                  <h2 id="locations-inspector-title">
+                    {slot
+                      ? `Raftul ${slot.code}`
+                      : rack
+                        ? `Rândul ${rack.row}`
+                        : pick
+                          ? `Culegerea ${pick.order}`
+                          : simulating
+                            ? 'Simularea culegerii'
+                            : 'Depozitul'}
+                  </h2>
+                </header>
+                <div className="locations-inspector-body" aria-live="polite">
+                  {slot ? (
+                    <LocationPanel
+                      slot={slot}
+                      rack={layout.racks.find((each) => each.id === slot.rack)}
+                      located={located.get(slot.code)}
+                      classes={classes}
+                      onOpen={() => setOpen({ kind: 'location', code: slot.code })}
+                      onRelocate={(product) => setOpen({ kind: 'relocate', from: slot.code, product })}
+                      back={simulating ? 'Înapoi la traseu' : 'Înapoi la depozit'}
+                      onBack={() => choose(null)}
+                    />
+                  ) : rack ? (
+                    <RackPanel
+                      rack={rack}
+                      codes={slots.filter((each) => each.rack === rack.id).map((each) => each.code)}
+                      stock={stock}
+                      classes={classes}
+                      picks={activity.racks.get(rack.id) ?? 0}
+                      days={scene.activityDays}
+                      back={simulating ? 'Înapoi la traseu' : 'Înapoi la depozit'}
+                      onBack={() => choose(null)}
+                    />
+                  ) : !simulating ? (
+                    <Summary
+                      scene={scene}
+                      stock={stock}
+                      slots={slots}
+                      byCode={byCode}
+                      classes={layout.storageClasses}
+                      rows={activity.rows}
+                      picks={picks.open}
+                      onChoose={(code) => choose(code, { focus: true })}
+                      onPick={simulate}
+                    />
+                  ) : (
+                    !pick && (
+                      <>
+                        <p className="locations-note">Lista de cules nu mai e deschisă: s-a cules între timp.</p>
+                        <PickChooser picks={picks.open} onPick={simulate} />
+                        <div className="locations-actions">
+                          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => simulate(undefined)}>
+                            Închide simularea
+                          </button>
+                        </div>
+                      </>
+                    )
+                  )}
+                  {/* simularea merge mai departe și cât panoul arată o locație sau un rând */}
+                  {pick && (
+                    <PickSimulation
+                      key={pick.id}
+                      view={view}
+                      layout={layout}
+                      slots={slots}
+                      pick={pick}
+                      picks={picks.open}
+                      hidden={Boolean(slot || rack)}
+                      onPick={simulate}
+                      onClose={() => simulate(undefined)}
+                    />
+                  )}
+                </div>
+              </aside>
             </div>
-          </aside>
-        </div>
+          )}
+        </WarehouseScene>
       </div>
 
-      {cell && <LocationDialog key={cell.code} cell={cell} onRelocate={(product) => setOpen({ kind: 'relocate', from: cell.code, product })} onClose={() => setOpen(null)} />}
+      {cell && (
+        <LocationDialog
+          key={cell.code}
+          cell={cell}
+          onRelocate={(product) => setOpen({ kind: 'relocate', from: cell.code, product })}
+          onClose={() => setOpen(null)}
+        />
+      )}
       {open?.kind === 'relocate' && <RelocateDialog from={open.from} product={open.product} onClose={() => setOpen(null)} />}
     </div>
   )
