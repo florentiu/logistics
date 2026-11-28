@@ -11,6 +11,7 @@ namespace Logistics.Web.Tests.Feature;
 /// Configurația depozitului, prin HTTP, pe baza de test: o citește oricine, o schimbă doar
 /// administratorul; ciorna are revizie (409 peste una veche); publicarea face locațiile, le scoate
 /// doar pe cele goale și rămâne în istoric; un rând doar pentru o clasă de marfă nu primește altă marfă.
+/// Și depozitul în 3D (<c>/api/warehouse/scene</c>): configurația, cu stocul, clasele și căutarea pe ea.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class WarehouseLayoutTest(TestDatabase database) : IAsyncLifetime
@@ -211,7 +212,72 @@ public sealed class WarehouseLayoutTest(TestDatabase database) : IAsyncLifetime
         // pe rândul exclusiv nu se mai pune altă marfă
         var refused = await browser.JsonAsync(HttpMethod.Post, "/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 1, ["location"] = "B-01-1" });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.Status);
+
+        // în 3D, rândurile cele mai folosite: culegerile din ultimele 30 de zile, pe locații
+        await PutAsync("SKU-2", "Prosoape", 5, "A-01-1");
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IWarehouseRepository>().RecordAsync(
+                new StockMove(app.Clock.GetLocalNow(), MoveKind.Pick, "SKU-2", "Prosoape", "BUC", 2, "A-01-1", null, "CMD-1", "Ana Test"));
+        }
+        var scene = await browser.GetJsonAsync("/api/warehouse/scene");
+        Assert.Equal(("""{"A-01-1":1}""", 30), (scene["activity"]!.ToJsonString(), scene["activityDays"]!.GetValue<int>()));
     }
+
+    [Fact]
+    public async Task TheSceneDrawsTheWarehouseWithItsStockAndSearch()
+    {
+        await PutAsync("SKU-1", "Tricouri din bumbac", 20, "A-01-1");
+        await browser.LoginAsync("dispecer@example.com");
+        await browser.JsonAsync(HttpMethod.Post, "/api/locations/B-04-2/block", new JsonObject { ["reason"] = "Raft deteriorat" });
+
+        var scene = await browser.GetJsonAsync("/api/warehouse/scene");
+        Assert.Null(scene["version"]); // configurația de pornire, din locațiile de acum
+        Assert.Equal(["A", "B"], Rows(scene["layout"]!));
+        Assert.Equal(4, scene["layout"]!["docks"]!.AsArray().Count);
+
+        // fiecare raft, cu ce arată și harta despre el (recepția nu e raft)
+        Assert.Equal(["A-01-1", "B-04-2"], scene["locations"]!.AsArray().Select(l => l!["cell"]!["code"]!.GetValue<string>()));
+        var used = SceneLocation(scene, "A-01-1");
+        Assert.Equal(("Ocupată", "SKU-1", 20m, null), (used["cell"]!["state"]!.GetValue<string>(), used["cell"]!["preview"]!.GetValue<string>(), used["cell"]!["products"]![0]!["quantity"]!.GetValue<decimal>(), used["class"]));
+        Assert.Equal(("Blocată", "Raft deteriorat"), (SceneLocation(scene, "B-04-2")["cell"]!["state"]!.GetValue<string>(), SceneLocation(scene, "B-04-2")["cell"]!["blocked"]!.GetValue<string>()));
+        Assert.Equal(("[]", 0, 0, null, ""), (scene["outside"]!.ToJsonString(), scene["areas"]!["receiving"]!.GetValue<int>(), scene["areas"]!["dispatch"]!.GetValue<int>(), scene["matches"], scene["query"]!.GetValue<string>()));
+
+        // căutarea: codurile găsite (ca pe hartă); fără nimic găsit, o listă goală
+        var found = await browser.GetJsonAsync("/api/warehouse/scene?q=sku-1");
+        Assert.Equal(("""["A-01-1"]""", "sku-1"), (found["matches"]!.ToJsonString(), found["query"]!.GetValue<string>()));
+        Assert.Equal("[]", (await browser.GetJsonAsync("/api/warehouse/scene?q=nimic"))["matches"]!.ToJsonString());
+    }
+
+    [Fact]
+    public async Task In3dTheGoodsShowTheirClassAndEmptyRacksTheClassOfTheirRow()
+    {
+        await browser.LoginAsync("admin@example.com");
+        var layout = Layout();
+        layout["storageClasses"] = new JsonArray(
+            new JsonObject { ["id"] = "farma", ["name"] = "Farma", ["color"] = "#0d9488", ["prefixes"] = new JsonArray("PH-") },
+            new JsonObject { ["id"] = "retail", ["name"] = "Retail", ["color"] = "#92400e", ["mode"] = "exclusive" });
+        layout["racks"]![0]!["storageClass"] = "retail";
+        layout["racks"]![1]!["storageClass"] = "retail";
+        await SaveAsync(layout, 0);
+        await browser.JsonAsync(HttpMethod.Post, "/api/warehouse/layout/publish", new JsonObject { ["revision"] = 1 });
+        await PutAsync("PH-104", "Vitamina C", 3, "A-02-1");
+        await browser.JsonAsync(HttpMethod.Post, "/api/locations/B-04-2/block", new JsonObject { ["reason"] = "Inventar" });
+        // o locație de raft care nu e pe configurația publicată
+        await app.Services.GetRequiredService<IWarehouseRepository>().SaveLocationAsync(Location.Rack("Z", 1, 1));
+
+        var scene = await browser.GetJsonAsync("/api/warehouse/scene");
+        Assert.Equal(1, scene["version"]!.GetValue<int>());
+        Assert.Equal("farma", SceneLocation(scene, "A-02-1")["class"]!.GetValue<string>()); // marfa, nu rândul
+        Assert.Equal("retail", SceneLocation(scene, "B-04-2")["class"]!.GetValue<string>()); // goală: clasa rândului
+        Assert.Equal("retail", SceneLocation(scene, "B-01-1")["class"]!.GetValue<string>());
+        Assert.Equal("exclusive", scene["layout"]!["storageClasses"]![1]!["mode"]!.GetValue<string>());
+        Assert.Equal("""["Z-01-1"]""", scene["outside"]!.ToJsonString());
+        Assert.Null(SceneLocation(scene, "Z-01-1")["class"]);
+    }
+
+    private static JsonNode SceneLocation(JsonNode scene, string code) =>
+        scene["locations"]!.AsArray().Single(location => location!["cell"]!["code"]!.GetValue<string>() == code)!;
 
     private async Task PutAsync(string product, string name, decimal quantity, string location)
     {

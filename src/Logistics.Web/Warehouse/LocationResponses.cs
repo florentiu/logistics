@@ -1,5 +1,6 @@
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
+using Logistics.Domain.Warehouse.Layout;
 
 namespace Logistics.Web.Warehouse;
 
@@ -75,6 +76,32 @@ public sealed record LocationLot(string Title, decimal Quantity, string State)
         Quantities.Normalized(lot.Quantity),
         Lots.IsExpired(lot.Expires, today) ? "expired" : Lots.IsSoon(lot.Expires, today) ? "soon" : "");
 }
+
+/// <summary>
+/// Depozitul în 3D: ce s-a căutat; configurația desenată (cea publicată sau, fără ea, cea de pornire, din locațiile
+/// de acum) și versiunea ei (null: cea de pornire); fiecare raft, cu ce e în el și clasa lui; rafturile care nu sunt
+/// pe configurație; câte produse sunt în recepție și la expediere; codurile găsite de căutare (null: fără căutare);
+/// de câte ori s-a cules din fiecare locație în ultimele <c>ActivityDays</c> zile.
+/// </summary>
+public sealed record WarehouseSceneResponse(
+    string Query,
+    WarehouseLayout Layout,
+    int? Version,
+    IReadOnlyList<SceneLocation> Locations,
+    IReadOnlyList<string> Outside,
+    SceneAreas Areas,
+    IReadOnlyList<string>? Matches,
+    IReadOnlyDictionary<string, int> Activity,
+    int ActivityDays);
+
+/// <summary>
+/// Un raft în 3D: ce arată harta despre el și clasa de marfă după care se colorează (a mărfii, după regulile claselor;
+/// fără marfă de vreo clasă, a rândului sau a nivelului; null: niciuna).
+/// </summary>
+public sealed record SceneLocation(LocationCell Cell, string? Class);
+
+/// <summary>Câte produse sunt în zona de recepție și în cea de expediere.</summary>
+public sealed record SceneAreas(int Receiving, int Dispatch);
 
 /// <summary>Etichetele locațiilor de tipărit, în ordinea codurilor (rafturile, apoi zonele).</summary>
 public sealed record LocationLabelsResponse(IReadOnlyList<LocationLabelEntry> Labels);

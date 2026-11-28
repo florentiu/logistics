@@ -234,6 +234,44 @@
                 }
             }
         },
+        "/api/warehouse/scene": {
+            "get": {
+                "tags": [
+                    "LocationsApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WarehouseSceneResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/warehouse/labels": {
             "get": {
                 "tags": [
@@ -11238,6 +11276,43 @@
                 },
                 "description": "Simularea de salvat, cu versiunea pe care a văzut-o pagina."
             },
+            "SceneAreas": {
+                "required": [
+                    "receiving",
+                    "dispatch"
+                ],
+                "type": "object",
+                "properties": {
+                    "receiving": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "dispatch": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "Câte produse sunt în zona de recepție și în cea de expediere."
+            },
+            "SceneLocation": {
+                "required": [
+                    "cell",
+                    "class"
+                ],
+                "type": "object",
+                "properties": {
+                    "cell": {
+                        "$ref": "#/components/schemas/LocationCell"
+                    },
+                    "class": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                },
+                "description": "Un raft în 3D: ce arată harta despre el și clasa de marfă după care se colorează (a mărfii, după regulile claselor;\nfără marfă de vreo clasă, a rândului sau a nivelului; null: niciuna)."
+            },
             "SearchGroup": {
                 "required": [
                     "title",
@@ -12536,6 +12611,71 @@
                     }
                 },
                 "description": "Configurația depozitului: hala, rafturile (rândurile de locații), zonele de pe podea, rampele,\nechipamentele și clasele de marfă. Din ea se desenează depozitul (\u0060Assets/three/warehouse\u0060,\naceeași formă JSON) și din ea ies locațiile de raft (LayoutLocations)."
+            },
+            "WarehouseSceneResponse": {
+                "required": [
+                    "query",
+                    "layout",
+                    "version",
+                    "locations",
+                    "outside",
+                    "areas",
+                    "matches",
+                    "activity",
+                    "activityDays"
+                ],
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string"
+                    },
+                    "layout": {
+                        "$ref": "#/components/schemas/WarehouseLayout"
+                    },
+                    "version": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "locations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SceneLocation"
+                        }
+                    },
+                    "outside": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "areas": {
+                        "$ref": "#/components/schemas/SceneAreas"
+                    },
+                    "matches": {
+                        "type": [
+                            "null",
+                            "array"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "activity": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    "activityDays": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "Depozitul în 3D: ce s-a căutat; configurația desenată (cea publicată sau, fără ea, cea de pornire, din locațiile\nde acum) și versiunea ei (null: cea de pornire); fiecare raft, cu ce e în el și clasa lui; rafturile care nu sunt\npe configurație; câte produse sunt în recepție și la expediere; codurile găsite de căutare (null: fără căutare);\nde câte ori s-a cules din fiecare locație în ultimele \u0060ActivityDays\u0060 zile."
             },
             "WebhooksResponse": {
                 "required": [

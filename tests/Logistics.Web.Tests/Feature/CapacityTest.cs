@@ -118,6 +118,9 @@ public sealed class CapacityTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(("Pe A-01-1 e mai mult decât încape", "Ar fi 4 paleți din 2: mută o parte pe alt raft."), (over["title"]!.GetValue<string>(), over["detail"]!.GetValue<string>()));
         var beyond = await LocationsMap.CellAsync(browser, "A-01-1");
         Assert.Equal(("Peste capacitate", "danger", 200, true), (beyond["state"]!.GetValue<string>(), beyond["tone"]!.GetValue<string>(), beyond["fill"]!["percent"]!.GetValue<int>(), beyond["fill"]!["over"]!.GetValue<bool>()));
+        // și în 3D (stratul „Ocupare”): de două ori cât încape
+        var scene = (await browser.GetJsonAsync("/api/warehouse/scene"))["locations"]!.AsArray();
+        Assert.Equal(2.0, scene.Single(l => l!["cell"]!["code"]!.GetValue<string>() == "A-01-1")!["cell"]!["fill"]!["ratio"]!.GetValue<double>());
     }
 
     private async Task PutAsync(string product, decimal quantity, string location)

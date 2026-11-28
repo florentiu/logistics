@@ -101,7 +101,8 @@ Simulări încărcare (cu scena 3D) și panoul principal.
 
 | Pagina | API-ul de azi | De adăugat la portare |
 |---|---|---|
-| Locații (3D), Configurație | `/api/warehouse/layout` | scena 3D (stocul pe locații) |
+| Locații (3D) | `/api/warehouse/scene`, `/api/picks` (simularea culegerii) | — |
+| Configurație | `/api/warehouse/layout` | tipurile răspunsurilor |
 
 Până vine 3D-ul, adresele Locații cu `?view=3d` (din „De rezolvat”) deschid harta, cu aceeași căutare.
 
@@ -718,7 +719,11 @@ pentru Comenzi).
   la căutare, și locațiile găsite (căutarea e `LocationSearch`, aceeași pentru etichete).
   - **3D** (`?view=3d`, butonul „3D” de lângă căutare): depozitul desenat după configurația
     publicată (fără ea, cea de pornire), cu stocul pe locații (dunga în culoarea clasei mărfii) și
-    locațiile blocate în roșu. Căutarea lasă pline doar locațiile găsite și pune deasupra fiecărei
+    locațiile blocate în roșu. Datele vin din `GET /api/warehouse/scene?q=`: configurația (documentul
+    `WarehouseLayout`) și versiunea ei, fiecare raft cu ce arată harta despre el și clasa după care se
+    colorează (a mărfii, altfel a rândului), rafturile care nu sunt pe configurație, câte produse sunt
+    în recepție și la expediere, ce găsește căutarea și culegerile din ultimele 30 de zile. Listele de
+    cules pentru simulare vin din `GET /api/picks`. Căutarea lasă pline doar locațiile găsite și pune deasupra fiecărei
     coloane de raft cu ce s-a găsit o **săgeată roșie** care, când apare, urcă și coboară o dată,
     încet, cu umbra ei pe raft, apoi stă (de departe e mai mare, dar nu trece de acoperiș; mișcarea
     o face placa video, `pointers.js`); cu o
