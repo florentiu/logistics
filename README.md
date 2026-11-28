@@ -275,13 +275,14 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   completează titlul, câmpurile și acțiunea de salvare.
 - Stoc, Produse, Containere, Depozitare,
   Simulări încărcare folosesc panoul din `web/src/styles/_list.scss`. Filtrele sunt
-  deasupra tabelului, iar sumarul și paginarea stau în `legacy-ui/Views/Shared/_ListFooter.cshtml`.
+  deasupra tabelului, iar sumarul și paginarea (`web/src/ui/pager.tsx`) stau în subsolul listei
+  (`list-footer`).
 - **Paginarea** (`Shell/Pager.cs`): listele au câte 50 de rânduri pe pagină
   (`Pager.DefaultPerPage`). Pagina e în adresă (`?page=`), iar
   legăturile spre celelalte pagini păstrează filtrele; un filtru nou începe de la prima pagină.
   Pe o listă cu mai multe pagini, sumarul începe cu rândurile paginii („51–100 · …”). Comenzile,
   expedierile și istoricul se citesc din bază câte o pagină; celelalte liste se citesc întregi
-  (pentru totaluri și căutarea fără diacritice), iar `Pager.OnPage` păstrează rândurile paginii.
+  (pentru totaluri și căutarea fără diacritice), iar controllerul păstrează rândurile paginii.
   Culegerea și Încărcarea nu au pagini, pentru că arată ce e de lucru acum; Inventarul arată
   numărătorile în lucru și ultimele 10 închise.
 - În Recepție, Depozitare și Culegere, câmpurile de cantitate stau lângă produs. Bara de
