@@ -1073,8 +1073,8 @@ Ce intră în `main` ajunge singur în producție:
      imaginea din `Dockerfile`, iar containerul nou rulează `migrate` și pornește. Versiunea veche se oprește
      doar după ce cea nouă răspunde la `/health/live`; dacă nu pornește (migrate pică, aplicația crapă,
      lipsește o setare, certificatul sau furnizorul de identitate), rămâne cea veche;
-   - aplicația React: exact build-ul verificat în CI, în proiectul Pages `logistics` (ramura de producție
-     `main`), cu `wrangler pages deploy` (secretele `CLOUDFLARE_API_TOKEN`, cu drept de editare pe Pages, și
+   - aplicația React: construită din același commit (`npm ci`, cu lockfile-ul), în proiectul Pages `logistics`
+     (ramura de producție `main`), cu `wrangler pages deploy` (secretele `CLOUDFLARE_API_TOKEN`, cu drept de editare pe Pages, și
      `CLOUDFLARE_ACCOUNT_ID`). Fără `404.html`, Pages răspunde cu `index.html` la orice adresă fără fișier,
      iar rutele le face aplicația.
 
