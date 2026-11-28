@@ -111,6 +111,14 @@ public sealed class WarehouseLayoutTest(TestDatabase database) : IAsyncLifetime
         Assert.True(published.Status == HttpStatusCode.OK, published.Text);
         Assert.Equal((3 * 3) + (4 * 2), published.Body!["version"]!["locations"]!.GetValue<int>());
 
+        // pe hartă, felul fiecărui rând; pe etichete, la stivuirea la sol coloana e „locul”
+        var rows = (await browser.GetJsonAsync("/api/warehouse/locations"))["rows"]!.AsArray();
+        Assert.Equal(
+            [("A", "shelf", "Polițe", 3, 3), ("B", "floor", "Stivuire la sol", 4, 2)],
+            rows.Select(r => (r!["name"]!.GetValue<string>(), r["type"]!.GetValue<string>(), r["typeTitle"]!.GetValue<string>(), r["columns"]!.GetValue<int>(), r["levels"]!.AsArray().Count)));
+        Assert.Equal("locul", (await browser.GetJsonAsync("/api/warehouse/labels?rows=B"))["labels"]![0]!["place"]!["columnWord"]!.GetValue<string>());
+        Assert.Equal("coloana", (await browser.GetJsonAsync("/api/warehouse/labels?rows=A"))["labels"]![0]!["place"]!["columnWord"]!.GetValue<string>());
+
         // un fel necunoscut nu intră nici în ciornă
         racks[1]!["type"] = "drive-in";
         var refused = await SaveAsync(layout, 1);

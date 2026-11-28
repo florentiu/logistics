@@ -100,8 +100,9 @@ Containere, Planificare, Curse, Foi colete (cu foile de tipărit), Simulări în
 
 | Pagina | API-ul de azi | De adăugat la portare |
 |---|---|---|
+| Locații (harta) | `/api/warehouse/locations` | — |
 | Locații (3D), Configurație | `/api/warehouse/layout` | scena 3D (stocul pe locații) |
-| Etichetele de raft | — | etichetele de tipărit |
+| Etichetele de raft | `/api/warehouse/labels`, `/api/warehouse/labels/rows` | — |
 
 Secțiunile de mai jos descriu fiecare funcție; pentru o pagină de portat, ce scrie despre ecranul ei e
 ce urmează să facă aplicația React.
@@ -707,7 +708,11 @@ pentru Comenzi).
   rămâne pe raft. Mutarea e o mișcare în registru („Mutare între rafturi”) și intră în istoric.
 - **Locații** (`/warehouse/locations`): harta rafturilor pe rânduri și niveluri. Căutarea după
   codul raftului, codul produsului sau denumire afișează locațiile găsite. Deschide un raft pentru
-  stoc, motivul blocării și acțiunea de blocare sau deblocare.
+  stoc, motivul blocării și acțiunea de blocare sau deblocare. Harta vine din
+  `GET /api/warehouse/locations?q=`: fiecare rând cu felul lui din configurația publicată, nivelurile
+  de sus în jos și, pe fiecare, locația din fiecare coloană, cu starea și culoarea ei (liberă,
+  ocupată, plină, peste capacitate, blocată), ocuparea, produsele cu loturile lor și marfa expirată;
+  la căutare, și locațiile găsite (căutarea e `LocationSearch`, aceeași pentru etichete).
   - **3D** (`?view=3d`, butonul „3D” de lângă căutare): depozitul desenat după configurația
     publicată (fără ea, cea de pornire), cu stocul pe locații (dunga în culoarea clasei mărfii) și
     locațiile blocate în roșu. Căutarea lasă pline doar locațiile găsite și pune deasupra fiecărei
@@ -807,7 +812,9 @@ pentru Comenzi).
   expedierea), `?rows=A,B`, `?codes=A-01-1,A-01-2` sau `?q=` (ca în Locații). Formatele: `a4` (24 pe
   o foaie A4, 70 × 37 mm, pentru grinzi; implicit), `roll` (100 × 50 mm, câte una, pentru imprimanta
   de etichete) și `rows` (plăcuțele rândurilor, A4 culcat, pentru capătul raftului). Logica:
-  `Logistics.Domain.Warehouse.LocationLabels`.
+  `Logistics.Domain.Warehouse.LocationLabels`; etichetele vin din `GET /api/warehouse/labels` (cu
+  aceleași `codes`, `rows`, `q`; o căutare fără rezultat e 404), plăcuțele din
+  `GET /api/warehouse/labels/rows?rows=`, iar formatul îl alege pagina.
 - **Inventar** (`/warehouse/locations/counts` și foaia unuia, `/warehouse/locations/counts/{id}`, în aplicația
   React, din `GET /api/counts` și `GET /api/counts/{id}`; „Inventar” lângă căutarea din Locații; logica în
   `Logistics.Domain.Warehouse.Counts`): numărarea rafturilor.

@@ -80,6 +80,13 @@ public sealed class LotsTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(("exp. 10.11.2026 · expirat", "danger"), (expiry["text"]!.GetValue<string>(), expiry["tone"]!.GetValue<string>()));
         Assert.Equal("2026-12-01", (await browser.GetJsonAsync("/api/stock/putaway"))["items"]!.AsArray().Single(i => i!["productCode"]!.GetValue<string>() == "PH-1")!["expires"]!.GetValue<string>());
 
+        // pe hartă: marfa expirată și loturile raftului (expirat, expiră curând)
+        var rack = await LocationsMap.CellAsync(browser, "A-01-1");
+        Assert.True(rack["expired"]!.GetValue<bool>());
+        Assert.Equal(
+            [("exp. 10.11.2026", 34m, "expired"), ("lot L-1 · exp. 01.12.2026", 16m, "soon")],
+            rack["products"]!.AsArray().Single(p => p!["code"]!.GetValue<string>() == "PH-1")!["lots"]!.AsArray().Select(l => (l!["title"]!.GetValue<string>(), l["quantity"]!.GetValue<decimal>(), l["state"]!.GetValue<string>())));
+
         var moves = await browser.GetJsonAsync("/api/warehouse/moves?date=2026-11-18&q=L-1");
         Assert.Equal(["lot L-1 · exp. 01.12.2026", "lot L-1 · exp. 01.12.2026"], moves["moves"]!.AsArray().Select(m => m!["lot"]!.GetValue<string>()));
         Assert.Equal((2, 5), (moves["found"]!.GetValue<int>(), moves["total"]!.GetValue<int>())); // intrarea și depozitarea lotului L-1

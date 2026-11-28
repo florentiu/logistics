@@ -14,8 +14,8 @@ namespace Logistics.Web.Tests.Feature;
 /// Depozitul, prin HTTP: marfa recepționată la
 /// Sosiri intră în zona de recepție, se depozitează pe un raft (cel sugerat), iar mișcările
 /// rămân în registru; locațiile blocate nu primesc marfă; marfa uitată în recepție apare la
-/// „De rezolvat”. Fără modulul Depozit, recepția nu face stoc. Și listele Stoc, Depozitare și
-/// Mișcări; Culegerea e în <see cref="PickingTest"/>.
+/// „De rezolvat”. Și listele Stoc, Depozitare și Mișcări, harta locațiilor și etichetele lor;
+/// Culegerea e în <see cref="PickingTest"/>.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
@@ -95,6 +95,67 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         var moves = await browser.GetJsonAsync("/api/warehouse/moves?date=2026-11-18&kind=relocate");
         Assert.Equal(["Mutare între rafturi"], Moves(moves, "kindTitle"));
         Assert.Equal(["A-01-1 → B-04-2"], Moves(moves, "route"));
+
+        // pe hartă, „Mută” pleacă de la ce a rămas pe raft, ca număr
+        var rest = (await LocationsMap.CellAsync(browser, "A-01-1"))["products"]![0]!;
+        Assert.Equal(("SKU-1", 6m, "BUC"), (rest["code"]!.GetValue<string>(), rest["quantity"]!.GetValue<decimal>(), rest["unit"]!.GetValue<string>()));
+    }
+
+    [Fact]
+    public async Task TheLocationsMapShowsEachRowByLevelAndWhatIsOnTheRacks()
+    {
+        await ReceiveAsync("AVZ-1", ("SKU-1", 10, 0));
+        await PutAsync("SKU-1", 10, "B-04-2");
+
+        // rândul A: o coloană, cu nivelurile de sus în jos; rândul B: coloana 4, doar cu nivelul 2; fără recepție
+        var map = await browser.GetJsonAsync("/api/warehouse/locations");
+        Assert.Equal(
+            [("A", 1, "2,1"), ("B", 1, "2")],
+            map["rows"]!.AsArray().Select(r => (r!["name"]!.GetValue<string>(), r["columns"]!.GetValue<int>(), string.Join(',', r["levels"]!.AsArray().Select(l => l!["level"]!.GetValue<int>())))));
+        Assert.Null(map["rows"]![0]!["type"]); // fără configurație publicată, felul raftului nu se știe
+        Assert.Equal(("Liberă", "", null), LocationsMap.State(LocationsMap.Cell(map, "A-01-1")));
+        var used = LocationsMap.Cell(map, "B-04-2");
+        Assert.Equal(("Ocupată", "accent", null), LocationsMap.State(used));
+        Assert.Equal(("SKU-1", "Tricouri din bumbac", 10m), (used["preview"]!.GetValue<string>(), used["products"]![0]!["name"]!.GetValue<string>(), used["products"]![0]!["quantity"]!.GetValue<decimal>()));
+        Assert.Equal((0, ""), (map["blocked"]!.GetValue<int>(), map["query"]!.GetValue<string>()));
+        Assert.Empty(map["results"]!.AsArray());
+
+        // căutarea: după codul raftului sau după produs (codul, numele), fără să conteze literele mari
+        Assert.Equal(["A-01-1", "A-01-2"], await FoundAsync("a-01"));
+        Assert.Equal(["B-04-2"], await FoundAsync("sku-1"));
+        Assert.Equal(["B-04-2"], await FoundAsync("BUMBAC"));
+        Assert.Empty(await FoundAsync("nimic"));
+        var found = await browser.GetJsonAsync("/api/warehouse/locations?q=%20bumbac%20");
+        Assert.Equal(("bumbac", "SKU-1"), (found["query"]!.GetValue<string>(), found["results"]![0]!["preview"]!.GetValue<string>()));
+    }
+
+    [Fact]
+    public async Task LocationLabelsPrintWithTheirCodeInTheQr()
+    {
+        await ReceiveAsync("AVZ-1", ("SKU-1", 10, 0));
+        await PutAsync("SKU-1", 10, "B-04-2");
+
+        // toate: rafturile, în ordinea codurilor, apoi recepția (o zonă, fără rând)
+        var all = (await browser.GetJsonAsync("/api/warehouse/labels"))["labels"]!.AsArray();
+        Assert.Equal(["A-01-1", "A-01-2", "B-04-2", "RECEPTIE"], all.Select(l => l!["code"]!.GetValue<string>()));
+        var place = all[2]!["place"]!;
+        Assert.Equal(("B", 4, 2, "coloana"), (place["row"]!.GetValue<string>(), place["column"]!.GetValue<int>(), place["level"]!.GetValue<int>(), place["columnWord"]!.GetValue<string>()));
+        Assert.StartsWith("<svg", all[2]!["qr"]!.GetValue<string>(), StringComparison.Ordinal);
+        Assert.Equal("Recepție", all[3]!["title"]!.GetValue<string>());
+        Assert.Null(all[3]!["place"]);
+
+        Assert.Equal(["A-01-1", "A-01-2"], await LabelsAsync("rows=A"));
+        Assert.Equal(["A-01-2", "B-04-2"], await LabelsAsync("codes=a-01-2,B-04-2"));
+        Assert.Equal(["B-04-2"], await LabelsAsync("q=sku-1")); // raftul cu produsul căutat
+        var none = await browser.JsonAsync(HttpMethod.Get, "/api/warehouse/labels?q=nimic");
+        Assert.Equal((HttpStatusCode.NotFound, "Nicio locație pentru „nimic”."), (none.Status, none.Body!["detail"]!.GetValue<string>()));
+
+        // plăcuțele rândurilor: coloanele, nivelurile și câte locații
+        var signs = (await browser.GetJsonAsync("/api/warehouse/labels/rows"))["signs"]!.AsArray();
+        Assert.Equal(
+            [("A", 1, 1, 2, 2), ("B", 4, 4, 1, 1)],
+            signs.Select(s => (s!["row"]!.GetValue<string>(), s["firstColumn"]!.GetValue<int>(), s["lastColumn"]!.GetValue<int>(), s["levels"]!.GetValue<int>(), s["locations"]!.GetValue<int>())));
+        Assert.Equal(["B"], (await browser.GetJsonAsync("/api/warehouse/labels/rows?rows=b"))["signs"]!.AsArray().Select(s => s!["row"]!.GetValue<string>()));
     }
 
     [Fact]
@@ -106,6 +167,9 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal(
             """{"location":{"code":"B-04-2","blocked":"Raft deteriorat"}}""",
             (await browser.JsonAsync(HttpMethod.Post, "/api/locations/B-04-2/block", new JsonObject { ["reason"] = "Raft deteriorat" })).Text);
+        var map = await browser.GetJsonAsync("/api/warehouse/locations");
+        Assert.Equal(("Blocată", "danger", "Raft deteriorat"), LocationsMap.State(LocationsMap.Cell(map, "B-04-2")));
+        Assert.Equal(1, map["blocked"]!.GetValue<int>());
         Assert.Equal(
             "Locația B-04-2 e blocată: Raft deteriorat.",
             await RefusedAsync("/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 10, ["location"] = "B-04-2" }));
@@ -245,6 +309,14 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         [.. product["racks"]!.AsArray().Select(r => (r!["code"]!.GetValue<string>(), r["quantity"]!.GetValue<decimal>()))];
 
     private static List<string> Moves(JsonNode page, string field) => [.. page["moves"]!.AsArray().Select(m => m![field]!.ToString())];
+
+    /// <summary>Locațiile găsite pe hartă la căutarea dată.</summary>
+    private async Task<List<string>> FoundAsync(string query) =>
+        [.. (await browser.GetJsonAsync($"/api/warehouse/locations?q={Uri.EscapeDataString(query)}"))["results"]!.AsArray().Select(c => c!["code"]!.GetValue<string>())];
+
+    /// <summary>Codurile etichetelor alese de query (<c>rows=A</c>, <c>codes=…</c>, <c>q=…</c>).</summary>
+    private async Task<List<string>> LabelsAsync(string query) =>
+        [.. (await browser.GetJsonAsync($"/api/warehouse/labels?{query}"))["labels"]!.AsArray().Select(l => l!["code"]!.GetValue<string>())];
 
     private async Task PutAsync(string product, double quantity, string location)
     {

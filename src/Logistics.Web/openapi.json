@@ -196,6 +196,144 @@
                 }
             }
         },
+        "/api/warehouse/locations": {
+            "get": {
+                "tags": [
+                    "LocationsApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LocationsResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/warehouse/labels": {
+            "get": {
+                "tags": [
+                    "LocationsApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "codes",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "rows",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LocationLabelsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/warehouse/labels/rows": {
+            "get": {
+                "tags": [
+                    "LocationsApi"
+                ],
+                "parameters": [
+                    {
+                        "name": "rows",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RowSignsResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/warehouse/moves": {
             "get": {
                 "tags": [
@@ -7698,6 +7836,32 @@
                 },
                 "description": "Un câmp al foii: cheia, nivelul, numele, ce scrie acum și ce ar scrie automat."
             },
+            "LabelPlace": {
+                "required": [
+                    "row",
+                    "column",
+                    "level",
+                    "columnWord"
+                ],
+                "type": "object",
+                "properties": {
+                    "row": {
+                        "type": "string"
+                    },
+                    "column": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "level": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "columnWord": {
+                        "type": "string"
+                    }
+                },
+                "description": "Unde e un raft: rândul, coloana, nivelul și cum se spune coloanei („coloana”; la stivuirea la sol, „locul”)."
+            },
             "LaneTotals": {
                 "required": [
                     "count",
@@ -8267,6 +8431,62 @@
                 },
                 "description": "Încărcăturile unei zile (\u0060Date\u0060, yyyy-MM-dd; null: niciun plan confirmat încă) și când s-a confirmat planul\nei (null: neconfirmat)."
             },
+            "LocationCell": {
+                "required": [
+                    "code",
+                    "state",
+                    "tone",
+                    "blocked",
+                    "fill",
+                    "products",
+                    "preview",
+                    "expired"
+                ],
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "state": {
+                        "type": "string"
+                    },
+                    "tone": {
+                        "type": "string"
+                    },
+                    "blocked": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "fill": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/LocationFillEntry"
+                            }
+                        ]
+                    },
+                    "products": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LocationProduct"
+                        }
+                    },
+                    "preview": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "expired": {
+                        "type": "boolean"
+                    }
+                },
+                "description": "O locație de pe hartă: codul, starea (liberă, ocupată, plină, peste capacitate, blocată) și culoarea ei, motivul\nblocării (null: neblocată), ocuparea (null: goală sau fără loc pe configurație), produsele cu loturile lor,\nprodusul de arătat pe card (la căutare, cel găsit; null: goală) și dacă are marfă expirată."
+            },
             "LocationChange": {
                 "required": [
                     "code",
@@ -8297,6 +8517,193 @@
                     }
                 },
                 "description": "Locația, după blocare sau deblocare."
+            },
+            "LocationFillEntry": {
+                "required": [
+                    "text",
+                    "ratio",
+                    "percent",
+                    "full",
+                    "over"
+                ],
+                "type": "object",
+                "properties": {
+                    "text": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "ratio": {
+                        "type": [
+                            "null",
+                            "number"
+                        ],
+                        "format": "double"
+                    },
+                    "percent": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "full": {
+                        "type": "boolean"
+                    },
+                    "over": {
+                        "type": "boolean"
+                    }
+                },
+                "description": "Cât e ocupată o locație, după fișele produselor: pentru om („75% ocupat · 2 paleți din 2 · …”), ca raport (1 = plină;\nnull: nu se știe), în procente și dacă e plină sau peste ce ia."
+            },
+            "LocationLabelEntry": {
+                "required": [
+                    "code",
+                    "title",
+                    "place",
+                    "qr",
+                    "className",
+                    "classColor",
+                    "exclusive"
+                ],
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "place": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/LabelPlace"
+                            }
+                        ]
+                    },
+                    "qr": {
+                        "type": "string"
+                    },
+                    "className": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "classColor": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "exclusive": {
+                        "type": "boolean"
+                    }
+                },
+                "description": "Eticheta unei locații: codul (doar el e în QR), cum se spune pentru om („Recepție”), unde e (null la zone: recepția,\nexpedierea), codul QR ca SVG și clasa de marfă a rândului (null: orice marfă), cu culoarea ei și dacă o primește\ndoar pe ea."
+            },
+            "LocationLabelsResponse": {
+                "required": [
+                    "labels"
+                ],
+                "type": "object",
+                "properties": {
+                    "labels": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LocationLabelEntry"
+                        }
+                    }
+                },
+                "description": "Etichetele locațiilor de tipărit, în ordinea codurilor (rafturile, apoi zonele)."
+            },
+            "LocationLot": {
+                "required": [
+                    "title",
+                    "quantity",
+                    "state"
+                ],
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "state": {
+                        "type": "string"
+                    }
+                },
+                "description": "Un lot din locație: cum se scrie („lot L-1 · exp. 12.03.2027”), cât e și starea („expired”, „soon” sau gol)."
+            },
+            "LocationProduct": {
+                "required": [
+                    "code",
+                    "name",
+                    "quantity",
+                    "unit",
+                    "lots"
+                ],
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "unit": {
+                        "type": "string"
+                    },
+                    "lots": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LocationLot"
+                        }
+                    }
+                },
+                "description": "Un produs dintr-o locație: codul, numele, cât e (de aici pleacă „Mută”), unitatea și loturile."
+            },
+            "LocationsResponse": {
+                "required": [
+                    "query",
+                    "blocked",
+                    "rows",
+                    "results"
+                ],
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string"
+                    },
+                    "blocked": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "rows": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RackRowEntry"
+                        }
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LocationCell"
+                        }
+                    }
+                },
+                "description": "Harta locațiilor: ce s-a căutat, câte locații sunt blocate (oricare, nu doar rafturile), rafturile pe rânduri și,\nla căutare, rafturile găsite."
             },
             "LoginResponse": {
                 "required": [
@@ -10428,6 +10835,64 @@
                 },
                 "description": "Un nivel: înălțimea grinzii de la podea (mm) și, dacă sunt altele decât ale rândului, clasa de\nmarfă și sarcina pe o locație (kg)."
             },
+            "RackLevelEntry": {
+                "required": [
+                    "level",
+                    "cells"
+                ],
+                "type": "object",
+                "properties": {
+                    "level": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "cells": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LocationCell"
+                        }
+                    }
+                },
+                "description": "Un nivel al rândului: locația din fiecare coloană (null: coloana n-are nivelul acesta)."
+            },
+            "RackRowEntry": {
+                "required": [
+                    "name",
+                    "type",
+                    "typeTitle",
+                    "columns",
+                    "levels"
+                ],
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "typeTitle": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "columns": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "levels": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RackLevelEntry"
+                        }
+                    }
+                },
+                "description": "Un rând de rafturi: numele, felul lui din configurația publicată (cheia și cum se spune; null: fără configurație),\ncâte coloane are și nivelurile, de sus în jos."
+            },
             "ReceiveRequest": {
                 "required": [
                     "lines"
@@ -10684,6 +11149,67 @@
                     }
                 },
                 "description": "Ordinea traseului: pozițiile rândurilor din lista văzută, versiunea ei și lungimea traseului (m)."
+            },
+            "RowSignEntry": {
+                "required": [
+                    "row",
+                    "firstColumn",
+                    "lastColumn",
+                    "levels",
+                    "locations",
+                    "className",
+                    "classColor"
+                ],
+                "type": "object",
+                "properties": {
+                    "row": {
+                        "type": "string"
+                    },
+                    "firstColumn": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lastColumn": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "levels": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "locations": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "className": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "classColor": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                },
+                "description": "Plăcuța unui rând: rândul, prima și ultima coloană, câte niveluri și câte locații are și clasa de marfă."
+            },
+            "RowSignsResponse": {
+                "required": [
+                    "signs"
+                ],
+                "type": "object",
+                "properties": {
+                    "signs": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RowSignEntry"
+                        }
+                    }
+                },
+                "description": "Plăcuțele rândurilor, de pus la capătul lor, în ordinea rândurilor."
             },
             "SaveLoadPlanRequest": {
                 "required": [
@@ -12098,6 +12624,9 @@
     "tags": [
         {
             "name": "LayoutApi"
+        },
+        {
+            "name": "LocationsApi"
         },
         {
             "name": "MovesApi"

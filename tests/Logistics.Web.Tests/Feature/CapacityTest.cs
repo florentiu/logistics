@@ -102,6 +102,12 @@ public sealed class CapacityTest(TestDatabase database) : IAsyncLifetime
         Assert.Equal("Nu încape pe A-01-2: ar fi 700 din 600 kg. Mai încap 60 BUC.", await RefusedAsync("/api/stock/putaway", new JsonObject { ["product"] = "SKU-1", ["quantity"] = 70, ["location"] = "A-01-2" }));
         await PutAsync("SKU-1", 80, "A-01-1");
 
+        // pe hartă: plină, cu fiecare măsură
+        var full = await LocationsMap.CellAsync(browser, "A-01-1");
+        Assert.Equal(("Plină", "warning", null), LocationsMap.State(full));
+        Assert.Equal(
+            (100, true, false, "100% ocupat · 2 paleți din 2 · 0,72 din 2,29 m³ · 800 din 1.000 kg"),
+            (full["fill"]!["percent"]!.GetValue<int>(), full["fill"]!["full"]!.GetValue<bool>(), full["fill"]!["over"]!.GetValue<bool>(), full["fill"]!["text"]!.GetValue<string>()));
         Assert.False((await AttentionAsync()).ContainsKey("warehouse.capacity"));
 
         // fișa se schimbă: 20 pe palet, deci 4 paleți pe un loc de 2
@@ -110,6 +116,8 @@ public sealed class CapacityTest(TestDatabase database) : IAsyncLifetime
         var attention = await AttentionAsync();
         var over = attention["warehouse.capacity"]!;
         Assert.Equal(("Pe A-01-1 e mai mult decât încape", "Ar fi 4 paleți din 2: mută o parte pe alt raft."), (over["title"]!.GetValue<string>(), over["detail"]!.GetValue<string>()));
+        var beyond = await LocationsMap.CellAsync(browser, "A-01-1");
+        Assert.Equal(("Peste capacitate", "danger", 200, true), (beyond["state"]!.GetValue<string>(), beyond["tone"]!.GetValue<string>(), beyond["fill"]!["percent"]!.GetValue<int>(), beyond["fill"]!["over"]!.GetValue<bool>()));
     }
 
     private async Task PutAsync(string product, decimal quantity, string location)
