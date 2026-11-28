@@ -1,0 +1,8 @@
+# Contextul imaginii aplicației React (web/Dockerfile), din rădăcina repo-ului: doar web/ și contractul API-ului.
+# .env* stă afară ca build-ul să nu depindă de mașina pe care se face (Dokploy pune unul lângă Dockerfile).
+*
+!web
+!src/Logistics.Web/openapi.json
+web/node_modules
+web/dist
+web/.env*

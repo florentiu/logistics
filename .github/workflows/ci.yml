@@ -3,8 +3,8 @@
 #  - API-ul (.NET): compilarea cu analizoarele (avertismentele sunt erori) și toate testele,
 #    pe PostgreSQL 17
 #  - aplicația React (web/): testele JS (tests/js), lint-ul, tipurile și build-ul
-# Dacă au trecut amândouă: producția (jobul deploy, la sfârșit): API-ul în Dokploy și aplicația React, construită
-# din același commit (cu lockfile-ul), în Cloudflare Pages.
+# Dacă au trecut amândouă: producția (jobul deploy, la sfârșit): API-ul și aplicația React, fiecare cu aplicația ei
+# din Dokploy.
 name: CI
 
 on:
@@ -84,11 +84,11 @@ jobs:
           npm --prefix web run lint
           npm --prefix web run build
 
-  # Producția, după ce trec testele, compilarea .NET și verificările aplicației React: Dokploy face imaginea API-ului,
-  # al cărei container rulează migrate și îl înlocuiește pe cel vechi după ce răspunde la /health/live; aplicația
-  # React (fișiere statice) merge în Cloudflare Pages.
+  # Producția, după ce trec testele, compilarea .NET și verificările aplicației React: Dokploy face pe server imaginea
+  # API-ului (Dockerfile; containerul rulează migrate) și pe a aplicației React (web/Dockerfile, nginx), din ultimul
+  # main. Fiecare versiune nouă o înlocuiește pe cea veche abia după ce răspunde la healthcheck.
   deploy:
-    name: Producția (API în Dokploy, aplicația React în Cloudflare Pages)
+    name: Producția (API-ul și aplicația React, în Dokploy)
     needs: [dotnet, frontend]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -105,44 +105,21 @@ jobs:
             echo "newer=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: API (Dokploy)
+      - name: Dokploy (API-ul, apoi aplicația React)
         if: steps.latest.outputs.newer != 'true'
         env:
           DOKPLOY_DEPLOY_URL: ${{ secrets.DOKPLOY_DEPLOY_URL }}
+          DOKPLOY_WEB_DEPLOY_URL: ${{ secrets.DOKPLOY_WEB_DEPLOY_URL }}
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          # webhook-ul API-ului din Dokploy, cu un push GitHub (branch-ul, commitul, mesajul)
+          # webhook-ul fiecărei aplicații din Dokploy, cu un push GitHub (branch-ul, commitul, mesajul)
           jq -n --arg sha "$GITHUB_SHA" --arg message "$MESSAGE" \
             '{ref: "refs/heads/main", head_commit: {id: $sha, message: $message}}' > event.json
-          status=$(curl -sS -o response.json -w '%{http_code}' -X POST "$DOKPLOY_DEPLOY_URL" \
-            -H 'Content-Type: application/json' -H 'X-GitHub-Event: push' --data-binary @event.json)
-          cat response.json; echo
-          test "$status" = 200
-
-      # aplicația React, construită din același commit (npm ci, cu lockfile-ul), ca în jobul frontend: publicarea nu
-      # depinde de spațiul de artefacte al contului, pe care îl împart toate proiectele lui
-      - uses: actions/checkout@v7
-        if: steps.latest.outputs.newer != 'true'
-
-      - uses: actions/setup-node@v7
-        if: steps.latest.outputs.newer != 'true'
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-
-      - name: Build-ul aplicației React
-        if: steps.latest.outputs.newer != 'true'
-        run: |
-          npm --prefix web ci --ignore-scripts
-          npm --prefix web run build
-
-      # proiectul Pages „logistics”, cu ramura de producție main; fără 404.html, Pages răspunde cu index.html
-      # la orice adresă fără fișier, iar rutele le face aplicația
-      - name: Aplicația React (Cloudflare Pages)
-        if: steps.latest.outputs.newer != 'true'
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy web/dist --project-name=logistics --branch=main --commit-hash=${{ github.sha }}
+          deploy() {
+            status=$(curl -sS -o response.json -w '%{http_code}' -X POST "$2" \
+              -H 'Content-Type: application/json' -H 'X-GitHub-Event: push' --data-binary @event.json)
+            echo "$1: $status $(cat response.json)"
+            test "$status" = 200
+          }
+          deploy API "$DOKPLOY_DEPLOY_URL"
+          deploy "aplicația React" "$DOKPLOY_WEB_DEPLOY_URL"
