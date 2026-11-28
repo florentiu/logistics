@@ -1,6 +1,15 @@
 import { get, type FieldError, type FieldErrors, type FieldValues } from 'react-hook-form'
+import { ApiError } from '../api/http.ts'
 
 // Ce au în comun formularele (React Hook Form, cu schemă zod).
+
+/** Erorile pe câmpuri ale unui refuz al serverului (422, `errors` din ProblemDetails: cheie → mesaje): cheia → primul mesaj. */
+export function fieldErrorsOf(error: unknown): Record<string, string> {
+  const problem = error instanceof ApiError ? error.problem : undefined
+  const errors = typeof problem === 'object' && problem !== null && 'errors' in problem ? problem.errors : undefined
+  if (typeof errors !== 'object' || errors === null) return {}
+  return Object.fromEntries(Object.entries(errors).map(([key, messages]) => [key, String(Array.isArray(messages) ? messages[0] : messages)]))
+}
 
 /** Valoarea unui câmp numeric: unul gol e null, nu 0. */
 export const amountOf = (value: unknown) => (value === '' || value === null ? null : Number(value))

@@ -1,5 +1,5 @@
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
+import { Link, getRouteApi } from '@tanstack/react-router'
 import { Suspense, lazy, useState, type CSSProperties, type FormEvent } from 'react'
 import { getGetApiPlanQueryKey, usePostApiPlanMoves, type PlanResponse, type TripEntry } from '../api/generated.ts'
 import { TitleActions } from '../shell/title-actions.tsx'
@@ -28,8 +28,11 @@ function hours(minutes: number) {
   return whole ? `${whole} h ${String(rest).padStart(2, '0')} min` : `${rest} min`
 }
 
-/** Opririle cursei, în ordine, cu ce e de dus la fiecare; sus, mașina, timpul la volan și cât e de plină. */
-function Details({ vehicle, color, plan }: { vehicle: TripEntry; color: string; plan: PlanResponse }) {
+/**
+ * Opririle cursei, în ordine, cu ce e de dus la fiecare; sus, mașina, timpul la volan, cât e de plină și, azi, foile
+ * coletelor ei (se fac din planul de azi).
+ */
+function Details({ vehicle, color, plan, live }: { vehicle: TripEntry; color: string; plan: PlanResponse; live: boolean }) {
   const onTheWay = vehicle.orders.filter((order) => order.onTheWay).length
   const ratio = vehicle.capacityM3 ? vehicle.m3 / vehicle.capacityM3 : 0
   const percent = Math.max(0, Math.min(100, ratio * 100))
@@ -61,6 +64,13 @@ function Details({ vehicle, color, plan }: { vehicle: TripEntry; color: string; 
             <div className={`progress-bar${tone}`} style={{ width: `${percent}%` }} />
           </div>
         </div>
+        {live && (
+          <div className="trip-actions">
+            <Link to="/labels" search={{ trip: vehicle.id }} className="btn btn-sm btn-outline-secondary">
+              <Icon name="tag" /> Foi colete
+            </Link>
+          </div>
+        )}
       </div>
       <ol className="trip-stops" aria-label="Opriri în ordinea traseului" tabIndex={0} style={{ '--trip-color': color } as CSSProperties}>
         {vehicle.orders.map((order) => (
@@ -217,7 +227,7 @@ export function TripsPage() {
               )}
             </div>
           </section>
-          {plan && index >= 0 && <Details vehicle={plan.vehicles[index]!} color={routeColor(index)} plan={plan} />}
+          {plan && index >= 0 && <Details vehicle={plan.vehicles[index]!} color={routeColor(index)} plan={plan} live={live} />}
         </div>
 
         <section className="trips-map-panel app-card" id="trips-map-panel" aria-label="Harta curselor" hidden={!mapShown}>

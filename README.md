@@ -94,13 +94,12 @@ pictogramele, bara de sus, bara de status, „De rezolvat” și câmpul de dat�
 
 **În aplicația React:** login, Sosiri, Rampe, Recepția, Neconformități, Stoc, Produse, Depozitare,
 Culegere, Inventar, Încărcare (lista), Mișcări, Comenzi, Expedieri, Istoric, Setări, Containere, Planificare,
-Curse și panoul principal.
+Curse, Foi colete (cu foile de tipărit) și panoul principal.
 
 **De portat**, cu API-ul de azi; ce citea pagina Razor din server vine în API odată cu pagina:
 
 | Pagina | API-ul de azi | De adăugat la portare |
 |---|---|---|
-| Foi colete | `/api/parcels` (lista, câmpurile, foile comenzii, cursei și coletului, previzualizarea) | — |
 | Simulări încărcare | `/api/load-plans` (crearea, salvarea, ștergerea, produsele) | lista și citirea unei simulări |
 | Locații (3D), Configurație | `/api/warehouse/layout` | scena 3D (stocul pe locații) |
 | Încărcarea unei mașini (3D) | `/api/loads` | scena mașinii |
@@ -393,6 +392,32 @@ status rămân pe azi. „Foi colete” apare doar pentru azi, pentru că foile 
 planul primit de la server se vede pe loc. Harta curselor (`web/src/planning/routes-map.ts`, pe
 harta de bază) e aceeași în Planificare și în Curse, unde cursa mașinii alese (`?v=`) se vede, iar
 celelalte se estompează.
+
+## Foi colete
+
+Pagina **Foi colete** (`/labels`, în aplicația React: `web/src/labels/`, cu datele din `/api/parcels`)
+are în stânga coletele din planul de azi, pe transport: cursele dubelor, apoi fiecare transportator și
+neplanificatele. Se caută după comandă, client, localitate sau codul coletului. Un colet cu corecturi
+salvate are un semn. În dreapta e foaia coletului ales:
+
+- **corecturile:** destinatarul și transportul se aplică întregii comenzi, conținutul și observațiile
+  doar coletului. Un câmp diferit de datele automate e marcat, iar „↺” îl readuce la ele. Câmpurile se
+  verifică pe loc, cu regulile serverului (`LabelField`). „Revino la datele automate” șterge corecturile
+  coletului și ale comenzii;
+- **previzualizarea:** foaia cu ce e scris acum, nesalvat (`POST /api/parcels/{nr}/{n}/preview`, după o
+  pauză în tastare). „Printează A6” tipărește foaia din previzualizare. „Toate foile comenzii” și
+  „Deschide foaia” deschid foile salvate.
+
+Coletul ales și ziua livrării de pe foi (implicit mâine) stau în adresă (`?parcel=CMD-1-01&date=…`).
+Din Curse, „Foi colete” deschide pagina la primul colet al cursei (`?trip=`). Săgețile duc la coletul
+vecin. Plecarea cu corecturi nesalvate, spre alt colet sau altă zi, cere confirmare.
+
+**Foile de tipărit** sunt pagini ale aplicației: `/labels/order/{nr}` (comanda), `/labels/trip/{duba}`
+(cursa, în ordinea opririlor) și `/labels/parcel/{nr}/{n}` (un colet; aici duce codul QR de pe foaie).
+Primesc `?date=` și `?format=a4` (patru foi A6 pe o pagină A4; implicit A6, una pe pagină). Foaia
+(`parcel-sheet.tsx`) se desenează din `ParcelSheet`. La tipărire, `PrintSheets` pune foile într-un nod
+direct în `body`, iar stilul de print ascunde restul ferestrei. Mărimea paginii vine din paginile CSS
+cu nume (`@page a6`, `@page a4`, în `_parcel-sheets.scss`).
 
 ## Bara de status
 

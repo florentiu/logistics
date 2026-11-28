@@ -13,9 +13,8 @@ import {
   type SettingsResponse,
   type VehicleResponse,
 } from '../api/generated.ts'
-import { ApiError } from '../api/http.ts'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
-import { amountOf, controlProps, errorAt } from '../ui/form.ts'
+import { amountOf, controlProps, errorAt, fieldErrorsOf } from '../ui/form.ts'
 import { count, formatDecimal } from '../ui/format.ts'
 import { TimeField } from '../ui/time-field.tsx'
 import { Field, Section } from './field.tsx'
@@ -49,13 +48,8 @@ function sectionOf(path: string): SectionId | undefined {
   return undefined
 }
 
-/** Erorile pe câmpuri ale unui răspuns 422 (`errors` din ProblemDetails: cheie → mesaje): calea din formular → primul mesaj. */
-function serverErrors(error: unknown): Record<string, string> {
-  const problem = error instanceof ApiError ? error.problem : undefined
-  const errors = typeof problem === 'object' && problem !== null && 'errors' in problem ? problem.errors : undefined
-  if (typeof errors !== 'object' || errors === null) return {}
-  return Object.fromEntries(Object.entries(errors).map(([key, messages]) => [formPath(key), String(Array.isArray(messages) ? messages[0] : messages)]))
-}
+/** Erorile pe câmpuri ale unui refuz al serverului: calea din formular → primul mesaj. */
+const serverErrors = (error: unknown) => Object.fromEntries(Object.entries(fieldErrorsOf(error)).map(([key, message]) => [formPath(key), message]))
 
 const vehicle = createColumnHelper<ListFeatures, VehicleResponse>()
 const meters = (centimeters: number) => formatDecimal(centimeters / 100, 2)

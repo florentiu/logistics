@@ -37,6 +37,13 @@ export function today() {
   return `${year}-${month}-${day}`
 }
 
+/** Ziua de mâine în România, „yyyy-MM-dd”. */
+export function tomorrow() {
+  const date = new Date(`${today()}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + 1)
+  return date.toISOString().slice(0, 10)
+}
+
 /** Ziua și ora unui moment, pe ora României: „18.11 17:00”, sau cu anul, „18.11.2026 17:00”. */
 export function dayTimeOf(moment: string, year = false) {
   const day = new Intl.DateTimeFormat('ro-RO', { timeZone: 'Europe/Bucharest', day: '2-digit', month: '2-digit', ...(year ? { year: 'numeric' } : {}) })

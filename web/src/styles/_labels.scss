@@ -205,7 +205,7 @@
     place-items: center;
   }
 
-  [data-action="prev"] .icon {
+  .is-previous .icon {
     transform: rotate(180deg);
   }
 }
@@ -273,14 +273,6 @@
 .lf-row {
   display: flex;
   gap: 0.25rem;
-
-  > date-field {
-    flex: 1 1 auto;
-  }
-
-  &:has(.is-invalid) + .invalid-feedback {
-    display: block;
-  }
 }
 
 .lf-reset {
@@ -309,7 +301,7 @@
   flex-shrink: 0;
 }
 
-.labels-actions [data-action="print"] {
+.labels-print {
   margin-inline-start: auto;
 }
 
@@ -318,26 +310,23 @@
   color: $ink-2;
 }
 
+// foaia, mărită sau micșorată cât încape (parcel-editor.tsx măsoară locul, fără margine)
 .labels-stage {
   flex: 1;
   min-height: 0;
   display: grid;
   place-items: center;
+  padding: 0.75rem;
   overflow: hidden;
   background: $surface-2;
   text-align: center;
 }
 
-.labels-frame-wrap {
+.labels-frame {
   overflow: hidden;
-  background: $surface;
   outline: $border-width solid $line-strong;
 
-  iframe {
-    display: block;
-    width: 105mm;
-    height: 148mm;
-    border: 0;
+  > div {
     transform-origin: 0 0;
   }
 }

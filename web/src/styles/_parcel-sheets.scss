@@ -1,0 +1,302 @@
+@use "config" as *;
+
+// Foile din tiplă (labels/parcel-sheet.tsx): A6, în milimetri, alb-negru pentru imprimantă, deci cu culorile
+// hârtiei, nu ale temei. Pe ecran apar în paginile foilor și în previzualizare; la tipărire, doar copia lor din
+// body (.print-sheets), pe pagini cu numele formatului.
+
+// A6 se dă în milimetri: cuvântul „A6” nu e recunoscut de toate browserele
+@page a6 {
+  size: 105mm 148mm;
+  margin: 0;
+}
+
+@page a4 {
+  size: 210mm 297mm;
+  margin: 0;
+}
+
+.parcel-sheet {
+  --sheet-ink: #111;
+  --sheet-muted: #555;
+  --sheet-line: #c9c9c9;
+  display: flex;
+  flex-direction: column;
+  gap: 2.4mm;
+  width: 105mm;
+  height: 148mm;
+  padding: 5mm;
+  overflow: hidden;
+  background: #fff;
+  color: var(--sheet-ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 8.5pt;
+  line-height: 1.25;
+  text-align: start;
+}
+
+.sheet-caption {
+  font-size: 6.5pt;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sheet-muted);
+}
+
+.sheet-muted {
+  color: var(--sheet-muted);
+}
+
+.sheet-box {
+  padding: 2mm 2.5mm;
+  border: 0.3mm solid var(--sheet-ink);
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3mm;
+}
+
+.sheet-brand {
+  font-size: 13pt;
+  letter-spacing: 0.04em;
+}
+
+.sheet-count {
+  padding: 1mm 3mm;
+  border: 0.5mm solid var(--sheet-ink);
+  text-align: center;
+
+  strong {
+    display: block;
+    font-size: 15pt;
+    line-height: 1.1;
+  }
+}
+
+.sheet-name {
+  margin: 0.6mm 0 0.8mm;
+  font-size: 13pt;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.sheet-city {
+  font-size: 11pt;
+  font-weight: 700;
+}
+
+.sheet-middle {
+  display: grid;
+  grid-template-columns: 30mm 1fr;
+  gap: 3mm;
+  align-items: center;
+}
+
+.sheet-qr svg {
+  display: block;
+  width: 30mm;
+  height: 30mm;
+}
+
+.sheet-ids > div + .sheet-caption {
+  margin-top: 1.2mm;
+}
+
+.sheet-code {
+  font-size: 11pt;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.sheet-what {
+  font-weight: 600;
+}
+
+.sheet-transport {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1mm 3mm;
+  align-items: start;
+
+  .sheet-what {
+    font-size: 10pt;
+    font-weight: 700;
+  }
+}
+
+// numărul opririi, alb pe negru: și când imprimanta n-ar tipări fundalurile
+.sheet-stop {
+  grid-row: span 3;
+  display: grid;
+  place-items: center;
+  width: 14mm;
+  height: 14mm;
+  background: var(--sheet-ink);
+  color: #fff;
+  text-align: center;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+
+  strong {
+    font-size: 15pt;
+    line-height: 1;
+  }
+
+  span {
+    font-size: 5.5pt;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+}
+
+.sheet-write {
+  display: flex;
+  align-items: flex-end;
+  gap: 2mm;
+  margin-top: 1mm;
+}
+
+.sheet-field {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  height: 6mm;
+  border-bottom: 0.3mm solid var(--sheet-ink);
+  font-size: 10pt;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.sheet-notes {
+  margin-top: 1mm;
+  padding: 1mm 2mm;
+  border-left: 0.8mm solid var(--sheet-ink);
+  font-weight: 600;
+}
+
+.sheet-foot {
+  display: grid;
+  gap: 1.6mm;
+  margin-top: auto;
+  font-size: 7pt;
+}
+
+.sheet-sign {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 0.8fr;
+  gap: 2mm;
+
+  div {
+    height: 7mm;
+    padding-top: 0.3mm;
+    border-bottom: 0.3mm solid var(--sheet-ink);
+    font-size: 6pt;
+    color: var(--sheet-muted);
+  }
+}
+
+// ---------- paginile: o foaie A6 sau patru pe un A4 ----------
+
+.sheet-page {
+  background: #fff;
+
+  &.is-a6 {
+    page: a6;
+  }
+
+  &.is-a4 {
+    page: a4;
+    display: grid;
+    grid-template-columns: 105mm 105mm;
+    grid-template-rows: 148.5mm 148.5mm;
+    width: 210mm;
+    height: 297mm;
+
+    .parcel-sheet {
+      border-right: 1px dashed var(--sheet-line);
+      border-bottom: 1px dashed var(--sheet-line);
+    }
+  }
+}
+
+// ---------- paginile foilor, pe ecran (labels/sheets-page.tsx) ----------
+
+.sheets-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.sheets-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+
+  h2 {
+    margin: 0;
+    font-size: $font-size-lg;
+  }
+
+  > span {
+    color: $ink-2;
+  }
+
+  .btn {
+    margin-inline-start: auto;
+  }
+}
+
+.sheets-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sheets-pages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  overflow-x: auto;
+  background: $surface-2;
+  border: $border-width solid $line;
+  border-radius: $radius;
+
+  .sheet-page {
+    flex-shrink: 0;
+    outline: $border-width solid $ink-3;
+  }
+}
+
+// ---------- tipărirea ----------
+
+.print-sheets {
+  display: none;
+}
+
+@media print {
+  body:has(> .print-sheets) {
+    background: #fff;
+
+    > :not(.print-sheets) {
+      display: none;
+    }
+  }
+
+  .print-sheets {
+    display: block;
+
+    .sheet-page {
+      break-after: page;
+    }
+
+    .sheet-page:last-child {
+      break-after: auto;
+    }
+  }
+}
