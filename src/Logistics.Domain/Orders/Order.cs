@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using Logistics.Domain.Geo;
 using Logistics.Domain.Shared;
 
@@ -126,28 +124,4 @@ public sealed record Order
 
         return prefix + ReceivedAt.ToString("HH:mm", CultureInfo.InvariantCulture);
     }
-
-    /// <summary>Forma din JSON-ul planului.</summary>
-    public JsonObject ToJson(DateTimeOffset now) => new()
-    {
-        ["id"] = Number,
-        ["receivedAt"] = RomanianClock.At(ReceivedAt),
-        ["time"] = ReceivedLabel(now),
-        ["client"] = Client,
-        ["clientCui"] = ClientCui,
-        ["street"] = Street,
-        ["streetNo"] = StreetNo,
-        ["postalCode"] = PostalCode,
-        ["lines"] = JsonSerializer.SerializeToNode(Lines, DocumentJson.Options),
-        ["city"] = City,
-        ["county"] = County,
-        ["zone"] = Zone,
-        ["lat"] = Point.Lat,
-        ["lng"] = Point.Lng,
-        ["packages"] = new JsonArray([.. Packages.Select(p => (JsonNode?)p.ToJson())]),
-        ["kg"] = Kg,
-        ["m3"] = M3,
-        ["parcels"] = Parcels,
-        ["hasPallet"] = HasPallet,
-    };
 }

@@ -2535,9 +2535,56 @@
                 "tags": [
                     "Plan"
                 ],
+                "parameters": [
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlanResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlanResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlanResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2589,7 +2636,24 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlanResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlanResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlanResponse"
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -2599,7 +2663,24 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlanResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlanResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlanResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2611,7 +2692,24 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlanResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlanResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlanResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2632,7 +2730,24 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RoadRouteResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RoadRouteResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RoadRouteResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -6698,6 +6813,39 @@
                 },
                 "description": "O pagină din avizele cu diferențe nelămurite: \u0060Found\u0060 găsite din \u0060Total\u0060."
             },
+            "LaneTotals": {
+                "required": [
+                    "count",
+                    "kg",
+                    "m3",
+                    "parcels",
+                    "cost"
+                ],
+                "type": "object",
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "kg": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "m3": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "parcels": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "cost": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "description": "Totalurile unei coloane: câte comenzi, kg, m³, colete și costul."
+            },
             "LineCountRequest": {
                 "required": [
                     "received",
@@ -7521,6 +7669,64 @@
                 },
                 "description": "O comandă: numărul, când a intrat (ora României), clientul și locul, zona, coletele, volumul și cum pleacă."
             },
+            "OrderLine": {
+                "type": "object",
+                "properties": {
+                    "sku": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "description": "Codul produsului din depozit; fără el, linia nu se culege (servicii, comenzi fără nomenclator)."
+                    },
+                    "cn": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "description": "Codul vamal (NC)."
+                    },
+                    "name": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "qty": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "unit": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "netKg": {
+                        "type": [
+                            "null",
+                            "number"
+                        ],
+                        "format": "double"
+                    },
+                    "grossKg": {
+                        "type": [
+                            "null",
+                            "number"
+                        ],
+                        "format": "double"
+                    },
+                    "valueLei": {
+                        "type": [
+                            "null",
+                            "number"
+                        ],
+                        "description": "Valoarea fără TVA, în lei.",
+                        "format": "double"
+                    }
+                },
+                "description": "O linie de marfă din comandă, cum vine din ERP. Aplicația folosește codul produsului (pentru\nculegere), numele, cantitatea și greutatea și valoarea (pragul UIT de pe foi); celelalte\ncâmpuri trimise de ERP rămân întocmai (Dictionary\u0026lt;string, JsonElement\u0026gt;? OrderLine.Other)."
+            },
             "OrdersResponse": {
                 "required": [
                     "date",
@@ -7620,6 +7826,34 @@
                     }
                 },
                 "description": "Cum pleacă o comandă: cheia (\u0060flota\u0060, transportatorul, \u0060maine\u0060; null: nu se știe), numele,\nculoarea din temă (\u0060--app-flota\u0060, \u0060--app-carrier-2\u0060 …), dacă e pentru mâine și de ce."
+            },
+            "PackageEntry": {
+                "required": [
+                    "l",
+                    "w",
+                    "h",
+                    "kg"
+                ],
+                "type": "object",
+                "properties": {
+                    "l": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "w": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "h": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "kg": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "description": "Un colet: laturile (cm) și greutatea (kg)."
             },
             "PickChange": {
                 "required": [
@@ -7832,6 +8066,462 @@
                     }
                 },
                 "description": "Unde stă o bucată din marfa string Placement.Goods (mm); bool Placement.Turned: rotită cu 90° pe podea."
+            },
+            "PlanCarrier": {
+                "required": [
+                    "id",
+                    "name",
+                    "color"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "color": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "Un transportator din Setări: cheia (coloana lui), numele și culoarea din temă."
+            },
+            "PlanDepot": {
+                "required": [
+                    "name",
+                    "lat",
+                    "lng"
+                ],
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "lat": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "lng": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "description": "Depozitul, de unde pleacă mașinile."
+            },
+            "PlannedOrderEntry": {
+                "required": [
+                    "id",
+                    "receivedAt",
+                    "time",
+                    "client",
+                    "clientCui",
+                    "street",
+                    "streetNo",
+                    "postalCode",
+                    "lines",
+                    "city",
+                    "county",
+                    "zone",
+                    "lat",
+                    "lng",
+                    "packages",
+                    "kg",
+                    "m3",
+                    "parcels",
+                    "hasPallet",
+                    "km",
+                    "big",
+                    "manual",
+                    "vehicleId",
+                    "pinnedVehicle",
+                    "stop",
+                    "onTheWay",
+                    "detour",
+                    "cost",
+                    "method",
+                    "reason"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "receivedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "time": {
+                        "type": "string"
+                    },
+                    "client": {
+                        "type": "string"
+                    },
+                    "clientCui": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "street": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "streetNo": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "postalCode": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OrderLine"
+                        }
+                    },
+                    "city": {
+                        "type": "string"
+                    },
+                    "county": {
+                        "type": "string"
+                    },
+                    "zone": {
+                        "type": "string"
+                    },
+                    "lat": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "lng": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "packages": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PackageEntry"
+                        }
+                    },
+                    "kg": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "m3": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "parcels": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "hasPallet": {
+                        "type": "boolean"
+                    },
+                    "km": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "big": {
+                        "type": "boolean"
+                    },
+                    "manual": {
+                        "type": "boolean"
+                    },
+                    "vehicleId": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "pinnedVehicle": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "stop": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "onTheWay": {
+                        "type": "boolean"
+                    },
+                    "detour": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "cost": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "method": {
+                        "type": "string"
+                    },
+                    "reason": {
+                        "type": "string"
+                    }
+                },
+                "description": "O comandă din plan: câmpurile comenzii (ca PlanOrderEntry), apoi ce a hotărât planificarea: distanța\nde la depozit, dacă e mare, dacă a mutat-o dispecerul, mașina (și cea aleasă de dispecer), oprirea, dacă e luată\npentru că e pe drum (și ocolul), costul la transportator, coloana (\u0060Method\u0060: „neplanificat”, „flota” sau\ncheia transportatorului) și de ce."
+            },
+            "PlanOrderEntry": {
+                "required": [
+                    "id",
+                    "receivedAt",
+                    "time",
+                    "client",
+                    "clientCui",
+                    "street",
+                    "streetNo",
+                    "postalCode",
+                    "lines",
+                    "city",
+                    "county",
+                    "zone",
+                    "lat",
+                    "lng",
+                    "packages",
+                    "kg",
+                    "m3",
+                    "parcels",
+                    "hasPallet"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "receivedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "time": {
+                        "type": "string"
+                    },
+                    "client": {
+                        "type": "string"
+                    },
+                    "clientCui": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "street": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "streetNo": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "postalCode": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OrderLine"
+                        }
+                    },
+                    "city": {
+                        "type": "string"
+                    },
+                    "county": {
+                        "type": "string"
+                    },
+                    "zone": {
+                        "type": "string"
+                    },
+                    "lat": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "lng": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "packages": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PackageEntry"
+                        }
+                    },
+                    "kg": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "m3": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "parcels": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "hasPallet": {
+                        "type": "boolean"
+                    }
+                },
+                "description": "O comandă (a planului de mâine, aici): numărul, când a intrat (ora României și cum se scrie: „16:04”, „ieri 16:04”), clientul, adresa, liniile\ndin ERP, zona, unde se livrează și coletele (greutatea, volumul, câte, dacă are palet)."
+            },
+            "PlanResponse": {
+                "required": [
+                    "planDate",
+                    "window",
+                    "settings",
+                    "fleet",
+                    "zones",
+                    "confirmedAt",
+                    "movesCount",
+                    "depot",
+                    "orders",
+                    "vehicles",
+                    "totals",
+                    "byZone",
+                    "distances",
+                    "tomorrow"
+                ],
+                "type": "object",
+                "properties": {
+                    "planDate": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "window": {
+                        "$ref": "#/components/schemas/PlanWindow"
+                    },
+                    "settings": {
+                        "$ref": "#/components/schemas/PlanSettingsResponse"
+                    },
+                    "fleet": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/VehicleResponse"
+                        }
+                    },
+                    "zones": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "confirmedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "movesCount": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "depot": {
+                        "$ref": "#/components/schemas/PlanDepot"
+                    },
+                    "orders": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PlannedOrderEntry"
+                        }
+                    },
+                    "vehicles": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TripEntry"
+                        }
+                    },
+                    "totals": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/LaneTotals"
+                        }
+                    },
+                    "byZone": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ZoneTotals"
+                        }
+                    },
+                    "distances": {
+                        "type": "string"
+                    },
+                    "tomorrow": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PlanOrderEntry"
+                        }
+                    }
+                },
+                "description": "Planul unei zile: ziua și intervalul comenzilor, ce trebuie din Setări, flota, zonele, când s-a confirmat (null:\nîncă nu), câte mutări a făcut dispecerul, depozitul, comenzile și cursele, totalurile pe coloane și pe zone, dacă\ndistanțele sunt de pe drumuri („reale”) sau estimate și comenzile intrate după ora limită (ale planului de mâine)."
+            },
+            "PlanSettingsResponse": {
+                "required": [
+                    "cutoff",
+                    "planningEnd",
+                    "maxRouteKm",
+                    "carriers"
+                ],
+                "type": "object",
+                "properties": {
+                    "cutoff": {
+                        "type": "string"
+                    },
+                    "planningEnd": {
+                        "type": "string"
+                    },
+                    "maxRouteKm": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "carriers": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PlanCarrier"
+                        }
+                    }
+                },
+                "description": "Din Setări, ce citesc paginile planului: ora limită, sfârșitul planificării, cursa maximă și transportatorii."
+            },
+            "PlanWindow": {
+                "required": [
+                    "from",
+                    "to"
+                ],
+                "type": "object",
+                "properties": {
+                    "from": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "to": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "description": "Ziua de comenzi a planului: de la ora limită de ieri până la cea de azi."
             },
             "PortEntry": {
                 "required": [
@@ -8587,6 +9277,35 @@
                     }
                 },
                 "description": "Revizia ciornei pe care a văzut-o pagina."
+            },
+            "RoadRouteResponse": {
+                "required": [
+                    "coords",
+                    "km",
+                    "minutes"
+                ],
+                "type": "object",
+                "properties": {
+                    "coords": {
+                        "type": "array",
+                        "items": {
+                            "type": "array",
+                            "items": {
+                                "type": "number",
+                                "format": "double"
+                            }
+                        }
+                    },
+                    "km": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "minutes": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "description": "Drumul real printre puncte: punctele lui ([lat, lng], cum le desenează harta), km și minutele de mers."
             },
             "RotationOption": {
                 "required": [
@@ -9657,6 +10376,84 @@
                 },
                 "description": "Câte expedieri și-au schimbat starea."
             },
+            "TripEntry": {
+                "required": [
+                    "id",
+                    "plate",
+                    "type",
+                    "cargo",
+                    "driver",
+                    "orders",
+                    "destination",
+                    "m3",
+                    "capacityM3",
+                    "km",
+                    "minutes",
+                    "cost",
+                    "overM3",
+                    "overKm"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "plate": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "cargo": {
+                        "$ref": "#/components/schemas/CargoResponse"
+                    },
+                    "driver": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "orders": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PlannedOrderEntry"
+                        }
+                    },
+                    "destination": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "m3": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "capacityM3": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "km": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "minutes": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "cost": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "overM3": {
+                        "type": "boolean"
+                    },
+                    "overKm": {
+                        "type": "boolean"
+                    }
+                },
+                "description": "O cursă a flotei: mașina, opririle în ordine, unde merge (localitatea ultimei opriri), volumul și cât încape, km și\nminutele dus-întors, costul și dacă e supraîncărcată sau prea lungă."
+            },
             "VehicleResponse": {
                 "required": [
                     "id",
@@ -9820,6 +10617,35 @@
                     }
                 },
                 "description": "O zonă marcată pe podea."
+            },
+            "ZoneTotals": {
+                "required": [
+                    "id",
+                    "name",
+                    "total",
+                    "lanes"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lanes": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                },
+                "description": "O zonă: câte comenzi are și câte în fiecare coloană (cheia coloanei → câte)."
             }
         }
     },

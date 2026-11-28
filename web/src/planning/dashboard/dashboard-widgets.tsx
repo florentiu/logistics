@@ -1,19 +1,19 @@
 import { createColumnHelper } from '@tanstack/react-table'
 import { useMemo, type ReactNode, type Ref } from 'react'
-import type { DashboardLayout, DashboardResponse, DashboardWidgetKind } from '../../api/generated.ts'
+import type { DashboardLayout, DashboardResponse, DashboardWidgetKind, PlanResponse } from '../../api/generated.ts'
 import { AddressLink } from '../../shell/address-link.tsx'
 import { AttentionRows, AttentionSummary } from '../../shell/attention-list.tsx'
 import { DataTable, type ListFeatures } from '../../ui/data-table.tsx'
 import { count, formatDecimal } from '../../ui/format.ts'
 import { Icon } from '../../ui/icon.tsx'
-import type { DashboardData, DashboardPlan } from './dashboard-data.ts'
+import type { DashboardData } from './dashboard-data.ts'
 
 const integer = (value: number) => formatDecimal(value, 0)
 const volume = (value: number) => `${formatDecimal(value, 1)} m³`
 const desktop = 'num d-none d-sm-table-cell'
 const idOf = (row: { id: string }) => row.id
 
-function transportMethods(settings: DashboardPlan['settings']) {
+function transportMethods(settings: PlanResponse['settings']) {
   return [
     { id: 'flota', title: 'Flota proprie', short: 'Flotă', lane: 'flota' },
     ...settings.carriers.map(({ id, name, color }) => ({ id, title: name, short: name, lane: `carrier-${color}` })),
@@ -22,8 +22,8 @@ function transportMethods(settings: DashboardPlan['settings']) {
 }
 
 type TransportMethod = ReturnType<typeof transportMethods>[number]
-type MethodRow = TransportMethod & DashboardPlan['totals'][string]
-type Zone = DashboardPlan['byZone'][number]
+type MethodRow = TransportMethod & PlanResponse['totals'][string]
+type Zone = PlanResponse['byZone'][number]
 
 const methodColumn = createColumnHelper<ListFeatures, MethodRow>()
 const zoneColumn = createColumnHelper<ListFeatures, Zone>()
@@ -53,7 +53,7 @@ const methodColumns = methodColumn.columns([
 ])
 
 // câte comenzi are zona pe o metodă; lipsa cheii înseamnă niciuna
-const ordersIn = (zone: Zone, method: string) => Number(zone[method] ?? 0)
+const ordersIn = (zone: Zone, method: string) => zone.lanes[method] ?? 0
 
 /** Coloanele zonelor: numele, totalul, apoi câte una pe metodă, deci pe fiecare transportator din setări. */
 function zoneColumns(methods: TransportMethod[]) {
@@ -98,14 +98,14 @@ function zoneColumns(methods: TransportMethod[]) {
 }
 
 // Tabelele sunt chiar corpul cardului: își au singure derularea și numele pentru cititoarele de ecran.
-function Methods({ plan, label }: { plan: DashboardPlan; label: string }) {
+function Methods({ plan, label }: { plan: PlanResponse; label: string }) {
   const rows = transportMethods(plan.settings).map((method) => ({ ...method, ...plan.totals[method.id] }))
   return (
     <DataTable regionClassName="dash-card-body" tableClassName="table app-table" columns={methodColumns} data={rows} rowId={idOf} label={label} empty="" />
   )
 }
 
-function Fleet({ vehicles }: { vehicles: DashboardPlan['vehicles'] }) {
+function Fleet({ vehicles }: { vehicles: PlanResponse['vehicles'] }) {
   if (!vehicles.length) return <p className="dash-empty">Flota nu are vehicule.</p>
   return vehicles.map((vehicle) => {
     const ratio = vehicle.capacityM3 ? vehicle.m3 / vehicle.capacityM3 : 0
@@ -134,7 +134,7 @@ function Fleet({ vehicles }: { vehicles: DashboardPlan['vehicles'] }) {
   })
 }
 
-function Zones({ plan, label }: { plan: DashboardPlan; label: string }) {
+function Zones({ plan, label }: { plan: PlanResponse; label: string }) {
   const columns = useMemo(() => zoneColumns(transportMethods(plan.settings)), [plan.settings])
   return (
     <DataTable regionClassName="dash-card-body" tableClassName="table app-table" columns={columns} data={plan.byZone} rowId={idOf} label={label} empty="" />

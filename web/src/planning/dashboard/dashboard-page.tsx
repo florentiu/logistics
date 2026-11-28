@@ -1,16 +1,15 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
   getGetApiDashboardQueryKey,
   useGetApiAttention,
   useGetApiDashboard,
+  useGetApiPlan,
   usePutApiDashboard,
   type DashboardLayout,
   type DashboardResponse,
 } from '../../api/generated.ts'
-import { http } from '../../api/http.ts'
 import { toast } from '../../ui/toast.ts'
-import type { DashboardPlan } from './dashboard-data.ts'
 import type { DashboardEditor } from './dashboard-editor.tsx'
 import { DashboardMetrics } from './dashboard-metrics.tsx'
 import { DashboardWidgets } from './dashboard-widgets.tsx'
@@ -23,11 +22,7 @@ export function DashboardPage({ layout }: { layout: DashboardResponse }) {
   const [opening, setOpening] = useState(false)
   const arrangeButton = useRef<HTMLButtonElement>(null)
   const restoreFocus = useRef(false)
-  const plan = useQuery({
-    queryKey: ['/api/plan'],
-    queryFn: ({ signal }) => http<DashboardPlan>('/api/plan', { method: 'GET', signal }),
-    refetchInterval: 30_000,
-  })
+  const plan = useGetApiPlan(undefined, { query: { refetchInterval: 30_000 } })
   const attention = useGetApiAttention({ query: { refetchInterval: 60_000 } })
   const data = {
     plan: plan.data,

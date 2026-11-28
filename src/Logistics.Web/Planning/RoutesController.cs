@@ -8,11 +8,12 @@ namespace Logistics.Web.Planning;
 
 /// <summary><c>GET /api/routes?p=lng,lat;lng,lat;...</c>: drumul real printre puncte (serverul de rutare), pentru hartă.</summary>
 [ApiController]
-public sealed partial class RoutesController(IRoadNetwork roads) : Controller
+public sealed partial class RoutesController(IRoadNetwork roads) : ControllerBase
 {
     private const int MaxPoints = 100;
 
     [HttpGet("api/routes")]
+    [ProducesResponseType<RoadRouteResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> IndexAsync([FromQuery] string? p, CancellationToken cancellationToken)
     {
         var raw = p ?? "";
@@ -29,7 +30,7 @@ public sealed partial class RoutesController(IRoadNetwork roads) : Controller
         }).ToList();
 
         return await roads.RouteAsync(points, cancellationToken) is { } route
-            ? Json(route.ToJson())
+            ? Ok(new RoadRouteResponse([.. route.Coords.Select(point => new[] { point.Lat, point.Lng })], route.Km, route.Minutes))
             : Problem(detail: "Serverul de rutare nu răspunde.", statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 
@@ -37,3 +38,6 @@ public sealed partial class RoutesController(IRoadNetwork roads) : Controller
     [GeneratedRegex(@"^-?\d{1,3}(?:\.\d+)?,-?\d{1,3}(?:\.\d+)?(?:;-?\d{1,3}(?:\.\d+)?,-?\d{1,3}(?:\.\d+)?)+$")]
     private static partial Regex Points();
 }
+
+/// <summary>Drumul real printre puncte: punctele lui ([lat, lng], cum le desenează harta), km și minutele de mers.</summary>
+public sealed record RoadRouteResponse(IReadOnlyList<double[]> Coords, double Km, double Minutes);

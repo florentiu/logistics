@@ -3,7 +3,7 @@ import { AddressLink } from '../../shell/address-link.tsx'
 import { count, formatDecimal, timeOf } from '../../ui/format.ts'
 import { Icon } from '../../ui/icon.tsx'
 import { dayPhase, duration, type PlanningHours } from '../day-phase.ts'
-import type { DashboardPlan } from './dashboard-data.ts'
+import type { PlanResponse } from '../../api/generated.ts'
 
 function PhaseMetric({ hours }: { hours: PlanningHours }) {
   const [now, setNow] = useState(() => new Date())
@@ -24,7 +24,7 @@ function PhaseMetric({ hours }: { hours: PlanningHours }) {
   )
 }
 
-function Metrics({ plan }: { plan: DashboardPlan }) {
+function Metrics({ plan }: { plan: PlanResponse }) {
   const parcels = plan.orders.reduce((sum, order) => sum + order.parcels, 0)
   const volume = plan.orders.reduce((sum, order) => sum + order.m3, 0)
   const open = plan.totals.neplanificat.count
@@ -64,7 +64,7 @@ export function DashboardMetrics({
   arrangeButton,
   onArrange,
 }: {
-  plan?: DashboardPlan
+  plan?: PlanResponse
   failed: boolean
   arranging: boolean
   opening: boolean

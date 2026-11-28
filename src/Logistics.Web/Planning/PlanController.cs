@@ -1,7 +1,6 @@
 using System.Globalization;
 using Logistics.Domain.Planning;
 using Logistics.Domain.Shared;
-using Logistics.Web.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
@@ -17,22 +16,25 @@ namespace Logistics.Web.Planning;
 /// </code>
 /// </summary>
 [ApiController]
-public sealed class PlanController(PlanService planning, TimeProvider clock) : Controller
+public sealed class PlanController(PlanService planning, TimeProvider clock) : ControllerBase
 {
     [HttpGet("api/plan")]
-    public async Task<IActionResult> IndexAsync(CancellationToken cancellationToken)
+    [ProducesResponseType<PlanResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> IndexAsync([FromQuery] DateOnly? date, CancellationToken cancellationToken)
     {
-        if (Request.AskedDay is not { } day || day == DateOnly.FromDateTime(clock.GetLocalNow().DateTime))
+        if (date is not { } day || day == DateOnly.FromDateTime(clock.GetLocalNow().DateTime))
         {
-            return Json(DayPlanResponse.From(await planning.PlanAsync(cancellationToken)));
+            return Ok(PlanResponse.From(await planning.PlanAsync(cancellationToken)));
         }
 
         return await planning.ConfirmedAsync(day, cancellationToken) is { } confirmed
-            ? Json(DayPlanResponse.From(confirmed))
+            ? Ok(PlanResponse.From(confirmed))
             : Problem(detail: $"Planul din {day.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)} nu e confirmat.", statusCode: StatusCodes.Status404NotFound);
     }
 
     [HttpPost("api/plan/moves")]
+    [ProducesResponseType<PlanResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> MoveAsync([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] MoveRequest? request, CancellationToken cancellationToken)
     {
         var orders = request?.Orders ?? [];
@@ -43,23 +45,24 @@ public sealed class PlanController(PlanService planning, TimeProvider clock) : C
         // IsTargetAsync a verificat deja: fără destinație înseamnă „înapoi la propunerea automată”
         await planning.MoveAsync(orders, string.IsNullOrEmpty(request?.Target) ? null : MoveTarget.Parse(request.Target), cancellationToken);
 
-        return Json(DayPlanResponse.From(await planning.PlanAsync(cancellationToken)));
+        return Ok(PlanResponse.From(await planning.PlanAsync(cancellationToken)));
     }
 
     [HttpDelete("api/plan/moves")]
-    public async Task<IActionResult> ClearMovesAsync(CancellationToken cancellationToken)
+    public async Task<PlanResponse> ClearMovesAsync(CancellationToken cancellationToken)
     {
         await planning.ClearMovesAsync(cancellationToken);
 
-        return Json(DayPlanResponse.From(await planning.PlanAsync(cancellationToken)));
+        return PlanResponse.From(await planning.PlanAsync(cancellationToken));
     }
 
     [HttpPost("api/plan/confirm")]
+    [ProducesResponseType<PlanResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ConfirmAsync(CancellationToken cancellationToken)
     {
         try
         {
-            return Json(DayPlanResponse.From(await planning.ConfirmAsync(cancellationToken)));
+            return Ok(PlanResponse.From(await planning.ConfirmAsync(cancellationToken)));
         }
         catch (DomainException exception)
         {

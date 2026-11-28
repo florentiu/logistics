@@ -33,8 +33,6 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
 {
     private static readonly DateOnly Day = new(2026, 11, 18);
 
-    private static readonly DateTimeOffset Now = RomanianClock.At(TestData.Now);
-
     public async ValueTask InitializeAsync() => await database.ResetAsync();
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
@@ -47,7 +45,7 @@ public sealed class DbRoundTripTest(TestDatabase database) : IAsyncLifetime
 
         var window = await orders.BetweenAsync(new DateTime(2026, 11, 17, 16, 0, 0), new DateTime(2026, 11, 18, 16, 0, 0));
         Assert.Equal(InMemoryDomain.WindowNumbers(), window.Select(o => o.Number));
-        Assert.Equal(window[0].ToJson(Now).ToJsonString(), (await orders.FindAsync(window[0].Number))?.ToJson(Now).ToJsonString());
+        Assert.Equal(JsonSerializer.Serialize(window[0], DocumentJson.Options), JsonSerializer.Serialize(await orders.FindAsync(window[0].Number), DocumentJson.Options));
         Assert.Null(await orders.FindAsync("CMD-99999"));
         var many = await orders.FindManyAsync([window[1].Number, window[0].Number, window[1].Number, "CMD-99999"]);
         Assert.Equal([window[0].Number, window[1].Number], many.Keys.Order()); // fiecare o dată, fără cele care nu există

@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Logistics.Domain.Orders;
 using Logistics.Domain.Settings.Transport;
 
@@ -44,23 +43,4 @@ public sealed record PlannedOrder(
 
     public OrderTransport Transport() =>
         Carrier is not null ? OrderTransport.ByCarrier(Carrier, Reason) : OrderTransport.By(Method, Reason);
-
-    /// <summary>Forma din JSON-ul planului: comanda, plus ce a hotărât planificarea.</summary>
-    public JsonObject ToJson(DateTimeOffset now)
-    {
-        var json = Order.ToJson(now);
-        json["km"] = Km;
-        json["big"] = Big;
-        json["manual"] = Manual;
-        json["vehicleId"] = VehicleId;
-        json["pinnedVehicle"] = PinnedVehicle;
-        json["stop"] = Stop;
-        json["onTheWay"] = OnTheWay;
-        json["detour"] = Detour;
-        json["cost"] = Cost;
-        json["method"] = Lane;
-        json["reason"] = Reason;
-
-        return json;
-    }
 }
