@@ -20,7 +20,7 @@ const GROUND_VERTEX = /* glsl */ `
 `
 
 const GROUND_FRAGMENT = /* glsl */ `
-  uniform vec3 ground; // culoarea terenului (liniară: palette.js), sau, cu GRID, fundalul
+  uniform vec3 ground; // culoarea terenului (liniară: palette.ts), sau, cu GRID, fundalul
   uniform float cell; // m: latura unei celule a caroiajului
   uniform vec3 minor;
   uniform vec3 major; // la fiecare 10 celule

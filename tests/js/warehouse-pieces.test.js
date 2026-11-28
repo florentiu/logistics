@@ -1,24 +1,23 @@
-// Piesele depozitului (surse de portat, legacy-ui/Assets/three/warehouse): din ce suprafață e făcută fiecare (hala,
-// rampa, rafturile, echipamentele, stocul) și fantomele materialelor. Trec lângă nucleul lor
-// (web/src/three/warehouse/core, surfaces.test.js) odată cu portarea scenei depozitului.
+// Piesele depozitului (web/src/three/warehouse): din ce suprafață e făcută fiecare (hala, rampa, rafturile,
+// echipamentele, stocul) și fantomele materialelor. Nucleul lor (core) e în surfaces.test.js.
 // node --test (npm test).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as THREE from "three";
-import { SurfaceMaterial } from "../../legacy-ui/Assets/three/warehouse/core/surface-material.js";
-import { createSurfaces } from "../../legacy-ui/Assets/three/warehouse/core/surfaces.js";
-import { createKit, release } from "../../legacy-ui/Assets/three/warehouse/core/kit.js";
-import { createStockLayer } from "../../legacy-ui/Assets/three/warehouse/stock/stock.js";
-import { createGhosts } from "../../legacy-ui/Assets/three/warehouse/stock/ghosts.js";
-import { createHallShell } from "../../legacy-ui/Assets/three/warehouse/hall/shell.js";
-import { createHallFloor, createHallStructure } from "../../legacy-ui/Assets/three/warehouse/hall/hall.js";
-import { createGround } from "../../legacy-ui/Assets/three/warehouse/hall/floor.js";
-import { createDock } from "../../legacy-ui/Assets/three/warehouse/hall/dock.js";
-import { createRack } from "../../legacy-ui/Assets/three/warehouse/racks/rack.js";
-import { createTruck } from "../../legacy-ui/Assets/three/warehouse/equipment/truck.js";
-import { equipmentFactory } from "../../legacy-ui/Assets/three/warehouse/equipment/registry.js";
-import { layoutSlots, normalizeLayout } from "../../legacy-ui/Assets/warehouse/layout.js";
+import * as THREE from "../../web/node_modules/three/build/three.module.js"; // același three.js ca modulele din web/
+import { SurfaceMaterial } from "../../web/src/three/warehouse/core/surface-material.ts";
+import { createSurfaces } from "../../web/src/three/warehouse/core/surfaces.ts";
+import { createKit, release } from "../../web/src/three/warehouse/core/kit.ts";
+import { createStockLayer } from "../../web/src/three/warehouse/stock/stock.ts";
+import { createGhosts } from "../../web/src/three/warehouse/stock/ghosts.ts";
+import { createHallShell } from "../../web/src/three/warehouse/hall/shell.ts";
+import { createHallFloor, createHallStructure } from "../../web/src/three/warehouse/hall/hall.ts";
+import { createGround } from "../../web/src/three/warehouse/hall/floor.ts";
+import { createDock } from "../../web/src/three/warehouse/hall/dock.ts";
+import { createRack } from "../../web/src/three/warehouse/racks/rack.ts";
+import { createTruck } from "../../web/src/three/warehouse/equipment/truck.ts";
+import { equipmentFactory } from "../../web/src/three/warehouse/equipment/registry.ts";
+import { layoutSlots, normalizeLayout } from "../../web/src/warehouse/layout.ts";
 
 const hall = (extra = {}) => normalizeLayout({
   version: 1, building: { length: 30_000, width: 20_000, height: 8_000 }, racks: [], zones: [], docks: [], equipment: [], storageClasses: [], ...extra,
@@ -86,7 +85,7 @@ test("marfa: carton pe cutiile pline și estompate, paleți din lemn și așchii
   const stock = createStockLayer(surfaces);
   const layout = hall({ racks: [rack("A", "pallet")] });
   const slots = layoutSlots(layout).slots.slice(0, 2);
-  stock.set(slots.map((slot) => ({ slot })), [], new Set([slots[0].code]));
+  stock.set(slots.map((slot) => ({ slot, color: 0x2563eb, fill: null })), [], new Set([slots[0].code]));
 
   try {
     const meshes = [];

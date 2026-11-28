@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import type { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import type { Bounds } from '../../../warehouse/layout.ts'
 
 // Zborul peste depozit din tastatură, în vederea obișnuită (nu în plimbare): W/S sau săgețile
 // sus/jos merg înainte și înapoi (încotro privește camera, pe orizontală), A/D sau săgețile
@@ -7,7 +9,9 @@ import * as THREE from 'three'
 // aceeași înălțime (unghiul nu se schimbă), mai repede când camera e departe, cu pornire și oprire
 // line, și nu ies din hală (cu o margine). Ca la un joc de strategie: mouse-ul rămâne pentru rotit.
 
-const KEYS = {
+type FlyAction = 'forward' | 'back' | 'left' | 'right' | 'turnLeft' | 'turnRight' | 'in' | 'out' | 'fast'
+
+const KEYS: Partial<Record<string, FlyAction>> = {
   KeyW: 'forward',
   ArrowUp: 'forward',
   KeyS: 'back',
@@ -39,23 +43,32 @@ const EASE = 9 // cât de repede ajunge la viteza cerută (1/s)
  * Viteza (m/s) după cât de departe e camera de punctul privit: cam jumătate din ce se vede pe ecran
  * pe secundă (de sus, mai repede; de aproape, încet, ca să nimerești un raft).
  */
-export function flySpeed(distance) {
+export function flySpeed(distance: number) {
   return THREE.MathUtils.clamp(distance * 0.45, 2.5, 40)
 }
 
-const typing = (target) => Boolean(target?.isContentEditable) || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName ?? '')
+/** Tasta e pentru un câmp de scris, nu pentru scenă. */
+const typing = (target: EventTarget | null) => {
+  const element = target as Partial<HTMLElement> | null
+  return Boolean(element?.isContentEditable) || /^(INPUT|TEXTAREA|SELECT)$/.test(element?.tagName ?? '')
+}
 
 /**
- * @param {{ camera: THREE.PerspectiveCamera, controls: object, keys?: EventTarget, enabled?: () => boolean }} options
- *        keys: unde se ascultă tastele (fereastra; în teste, altceva); enabled: acum se poate zbura
- *        (nu în plimbare)
+ * keys: unde se ascultă tastele (fereastra; în teste, altceva); enabled: acum se poate zbura (nu în plimbare).
  */
-export function createFly({ camera, controls, keys = globalThis.window, enabled = () => true }) {
-  const held = new Set()
+export type FlyOptions = {
+  camera: THREE.PerspectiveCamera
+  controls: OrbitControls
+  keys?: Pick<Window, 'addEventListener' | 'removeEventListener'>
+  enabled?: () => boolean
+}
+
+export function createFly({ camera, controls, keys = globalThis.window, enabled = () => true }: FlyOptions) {
+  const held = new Set<FlyAction>()
   const velocity = new THREE.Vector3() // m/s, pe orizontală
   let spin = 0 // rad/s
   let zoom = 0 // pe secundă
-  let bounds = null // { minX, minZ, maxX, maxZ } (m): unde poate fi punctul privit
+  let bounds: Bounds | null = null // unde poate fi punctul privit (m)
   const up = new THREE.Vector3(0, 1, 0)
   const forward = new THREE.Vector3()
   const right = new THREE.Vector3()
@@ -63,7 +76,7 @@ export function createFly({ camera, controls, keys = globalThis.window, enabled 
   const offset = new THREE.Vector3()
   const step = new THREE.Vector3()
 
-  function onKeyDown(event) {
+  function onKeyDown(event: KeyboardEvent) {
     if (!enabled() || typing(event.target) || event.ctrlKey || event.metaKey || event.altKey) return
     const action = KEYS[event.code]
     if (!action) return
@@ -71,7 +84,7 @@ export function createFly({ camera, controls, keys = globalThis.window, enabled 
     held.add(action)
   }
 
-  function onKeyUp(event) {
+  function onKeyUp(event: KeyboardEvent) {
     const action = KEYS[event.code]
     if (action) held.delete(action)
   }
@@ -81,7 +94,7 @@ export function createFly({ camera, controls, keys = globalThis.window, enabled 
   keys.addEventListener('keyup', onKeyUp)
   keys.addEventListener('blur', clear)
 
-  const axis = (plus, minus) => (held.has(plus) ? 1 : 0) - (held.has(minus) ? 1 : 0)
+  const axis = (plus: FlyAction, minus: FlyAction) => (held.has(plus) ? 1 : 0) - (held.has(minus) ? 1 : 0)
 
   /** Încotro e „înainte” pe podea: unde privește camera; de drept în sus, susul ecranului. */
   function ahead() {
@@ -95,11 +108,11 @@ export function createFly({ camera, controls, keys = globalThis.window, enabled 
 
   return {
     /** Unde poate ajunge punctul privit (m); null = oriunde. */
-    setBounds(box) {
+    setBounds(box: Bounds | null) {
       bounds = box
     },
     /** La fiecare cadru: mută camera după tastele ținute. Întoarce true dacă s-a mișcat. */
-    update(dt) {
+    update(dt: number) {
       if (!enabled()) {
         held.clear()
         velocity.set(0, 0, 0)
@@ -137,7 +150,7 @@ export function createFly({ camera, controls, keys = globalThis.window, enabled 
       offset.subVectors(camera.position, target)
       if (spin) offset.applyAxisAngle(up, spin * dt)
       if (zoom)
-        offset.setLength(THREE.MathUtils.clamp(offset.length() * Math.exp(zoom * dt), controls.minDistance ?? 0, controls.maxDistance ?? Infinity))
+        offset.setLength(THREE.MathUtils.clamp(offset.length() * Math.exp(zoom * dt), controls.minDistance, controls.maxDistance))
       camera.position.copy(target).add(offset)
       camera.lookAt(target)
       return true

@@ -1,12 +1,12 @@
 import * as THREE from 'three'
-import { loadPieces } from '../../../warehouse/layout.ts'
+import { loadPieces, type Slot } from '../../../warehouse/layout.ts'
 import { filled } from './stock.ts'
 import { redraw } from '../../redraw.ts'
 
 // Marfa unei locații scoasă în evidență: un strat colorat, puțin mai mare decât cutiile (cu paleții
 // lor), și (dacă se cere) conturul lor. La hover, un albastru deschis, cu contur; la locația aleasă,
 // doar un albastru care pulsează de PULSES ori când e aleasă, apoi stă (scena nu se mai desenează
-// pentru el). Pe o locație goală nu e marfă: acolo rămâne conturul locației (view.js).
+// pentru el). Pe o locație goală nu e marfă: acolo rămâne conturul locației (view.ts).
 
 const unit = new THREE.BoxGeometry(1, 1, 1)
 const unitEdges = new THREE.EdgesGeometry(unit, 15)
@@ -20,10 +20,10 @@ const _up = new THREE.Vector3(0, 1, 0)
 const _v = new THREE.Vector3()
 
 /**
- * Cutiile dintr-o locație, cum se văd în stoc (după ocupare, cu paleții lor): [{ x, y, z, w, h, d }]
- * în sistemul locației (m; y = mijlocul cutiei, de la grindă în sus).
+ * Cutiile dintr-o locație, cum se văd în stoc (după ocupare, cu paleții lor), în sistemul locației (m; y = mijlocul
+ * cutiei, de la grindă în sus).
  */
-export function goodsBoxes(slot, fill = null) {
+export function goodsBoxes(slot: Pick<Slot, 'type' | 'width' | 'depth' | 'clearance'>, fill: number | null = null) {
   return filled(loadPieces(slot), fill).map((piece) => {
     const top = piece.y + piece.h
     return { x: piece.x, y: top / 2, z: piece.z, w: Math.max(piece.w, piece.pallet?.w ?? 0), h: top, d: Math.max(piece.d, piece.pallet?.d ?? 0) }
@@ -39,10 +39,10 @@ const _hit = new THREE.Vector3()
  * Unde lovește raza (în lume) marfa locației, cum se vede în stoc (după ocupare), în m de la
  * originea razei; null dacă n-o atinge. Locația e doar rotită și mutată, deci distanța e aceeași.
  */
-export function goodsOnRay(slot, fill, ray) {
+export function goodsOnRay(slot: Slot, fill: number | null, ray: THREE.Ray) {
   _inverse.makeRotationAxis(_up, slot.angle).setPosition(slot.x, slot.y, slot.z).invert()
   _ray.copy(ray).applyMatrix4(_inverse)
-  let nearest = null
+  let nearest: number | null = null
   for (const { x, y, z, w, h, d } of goodsBoxes(slot, fill)) {
     _box.min.set(x - w / 2, y - h / 2, z - d / 2)
     _box.max.set(x + w / 2, y + h / 2, z + d / 2)
@@ -54,22 +54,23 @@ export function goodsOnRay(slot, fill, ray) {
 }
 
 /**
- * @param {{ color: number, opacity?: number, pulse?: number, edges?: boolean, xray?: boolean }} style
- *        culoarea, cât de acoperitor e stratul, cât pulsează (0: deloc), dacă are contur și dacă
- *        acesta se vede prin rafturi
+ * Culoarea, cât de acoperitor e stratul, cât pulsează (0: deloc), dacă are contur și dacă acesta se vede prin
+ * rafturi (xray).
  */
-export function createGoodsHighlight({ color, opacity = 0.3, pulse = 0, edges = true, xray = false }) {
+export type HighlightStyle = { color: number; opacity?: number; pulse?: number; edges?: boolean; xray?: boolean }
+
+export function createGoodsHighlight({ color, opacity = 0.3, pulse = 0, edges = true, xray = false }: HighlightStyle) {
   const group = new THREE.Group()
   group.visible = false
   const shellMaterial = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false })
   const lineMaterial = new THREE.LineBasicMaterial({ color, depthTest: !xray })
-  let shell = null
-  let lines = null
+  let shell: THREE.InstancedMesh | null = null
+  let lines: THREE.LineSegments | null = null
   let time = 0
   // cât de acoperitor e stratul la momentul dat al pulsului (fără puls: cât a fost cerut)
-  const glowAt = (t) => opacity + pulse * (0.5 + 0.5 * Math.sin((t / PULSE) * Math.PI * 2))
+  const glowAt = (t: number) => opacity + pulse * (0.5 + 0.5 * Math.sin((t / PULSE) * Math.PI * 2))
   shellMaterial.opacity = glowAt(0)
-  let shown = null // codul locației și ocuparea, ca să nu se refacă la fiecare mișcare a mouse-ului
+  let shown: string | null = null // codul locației și ocuparea, ca să nu se refacă la fiecare mișcare a mouse-ului
 
   function clear() {
     shell?.removeFromParent()
@@ -83,7 +84,7 @@ export function createGoodsHighlight({ color, opacity = 0.3, pulse = 0, edges = 
   return {
     group,
     /** Marfa locației (cu ocuparea ei: 1 = plină; null: plină). */
-    show(slot, fill = null) {
+    show(slot: Slot, fill: number | null = null) {
       const key = `${slot.code}:${fill}`
       if (!group.visible || shown !== key) {
         time = 0 // aleasă acum: pulsează de la început
@@ -102,11 +103,12 @@ export function createGoodsHighlight({ color, opacity = 0.3, pulse = 0, edges = 
           .clone(),
       )
 
-      shell = new THREE.InstancedMesh(unit, shellMaterial, boxes.length)
-      matrices.forEach((m, i) => shell.setMatrixAt(i, m))
-      shell.renderOrder = 9
-      shell.computeBoundingSphere()
-      group.add(shell)
+      const layer = new THREE.InstancedMesh(unit, shellMaterial, boxes.length)
+      matrices.forEach((m, i) => layer.setMatrixAt(i, m))
+      layer.renderOrder = 9
+      layer.computeBoundingSphere()
+      group.add(layer)
+      shell = layer
       if (!edges) return
 
       const source = unitEdges.attributes.position
@@ -133,7 +135,7 @@ export function createGoodsHighlight({ color, opacity = 0.3, pulse = 0, edges = 
       return group.visible
     },
     /** Pulsul (la fiecare cadru), cât ține; se oprește unde a pornit. */
-    update(dt) {
+    update(dt: number) {
       if (!pulse || !group.visible || time >= PULSES * PULSE) return
       time = Math.min(PULSES * PULSE, time + dt)
       shellMaterial.opacity = glowAt(time)

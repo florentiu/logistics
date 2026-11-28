@@ -12,10 +12,6 @@ const LINE = 0.06
 const FRONT = 0.12
 const Y = 0.011
 
-/**
- * @param {ReturnType<import("../core/kit.js").createKit>} kit
- * @param {import("../../../warehouse/layout.js").Rack} rack
- */
 export function createFloorRack(kit: Kit, rack: LayoutRack) {
   const L = rackLength(rack) * MM
   const D = rack.depth * MM

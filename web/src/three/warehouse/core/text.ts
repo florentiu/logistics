@@ -15,6 +15,15 @@ const FONTS: Record<'sans' | 'mono', string> = {
   mono: new URL('../fonts/IBMPlexMono-Bold.woff', import.meta.url).href,
 }
 
+/** Un text din scenă (sceneText). */
+export type SceneText = Text
+
+/**
+ * E un text din scenă? Se estompează prin opacitatea literelor (fillOpacity), nu printr-un alt material: materialul
+ * lui e făcut de bibliotecă din cel de bază și nu se clonează.
+ */
+export const isSceneText = (object: THREE.Object3D): object is SceneText => object instanceof Text
+
 /**
  * Un text centrat pe (0, 0), cu fața spre +z, cu literele înalte de `size` m (em). Dacă iese mai
  * lat de `maxWidth` m, se micșorează cât să încapă. `material`, dacă e dat: materialul de bază
@@ -50,8 +59,8 @@ export function sceneText(
 
 /**
  * O plăcuță în relief (a rândului, a rampei, a scannerului): o cutie în culoarea fundalului, cu
- * textul pe cele două fețe dinspre ±x. Conturul cutiei îl desenează placa video.
- * @param {[number, number, number]} size m: grosimea (x), înălțimea (y) și lățimea (z)
+ * textul pe cele două fețe dinspre ±x. Conturul cutiei îl desenează placa video. Mărimea (m): grosimea (x),
+ * înălțimea (y) și lățimea (z).
  */
 export function signBox(kit: Kit, text: string, [thick, height, width]: [number, number, number], { background, color }: { background: number | string; color: string }) {
   const sign = new THREE.Group()

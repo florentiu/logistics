@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { SOFT_EDGES, bake } from '../core/kit.ts'
+import { SOFT_EDGES, bake, type Kit, type MeshOptions } from '../core/kit.ts'
 import { COLORS } from '../core/palette.ts'
 import { redraw } from '../../redraw.ts'
 
@@ -8,20 +8,21 @@ import { redraw } from '../../redraw.ts'
 // setFork(y) ridică furcile (m de la podea), setBattery(%) colorează LED-ul, setBeacon(culoare)
 // girofarul. Ce ține în furci se pune în carry.
 
-/**
- * @param {ReturnType<import("../core/kit.js").createKit>} kit
- * @param {{ code?: string, load?: { y: number } }} [options] codul (AGV-01) și înălțimea încărcăturii (m)
- */
-export function createAgv(kit, { code = '', load = { y: 0.82 } } = {}) {
+const setColor = (material: THREE.MeshStandardMaterial, hex: number) => {
+  material.color.setHex(hex)
+  material.emissive.setHex(hex)
+}
+
+/** code: codul de pe el (AGV-01); load.y: înălțimea încărcăturii (m). */
+export function createAgv(kit: Kit, { code = '', load = { y: 0.82 } }: { code?: string; load?: { y: number } } = {}) {
   const group = new THREE.Group()
-  const entity = { type: 'agv', code }
+  const entity: { type: 'agv'; id?: string; code: string } = { type: 'agv', code }
   group.userData = { entity }
   const body = new THREE.Group()
-  const piece = (w, h, d, look, options) => kit.mesh(kit.box(w, h, d), look, options)
-  const at = (parent, mesh, x, y, z = 0) => {
+  const piece = (w: number, h: number, d: number, look: number | THREE.Material, options?: MeshOptions) => kit.mesh(kit.box(w, h, d), look, options)
+  const at = (parent: THREE.Object3D, mesh: THREE.Object3D, x: number, y: number, z = 0) => {
     mesh.position.set(x, y, z)
     parent.add(mesh)
-    return mesh
   }
 
   at(body, piece(1.18, 0.34, 0.92, COLORS.agvBody, { surface: 'plastic' }), -0.08, 0.28)
@@ -68,26 +69,21 @@ export function createAgv(kit, { code = '', load = { y: 0.82 } } = {}) {
 
   group.add(bake(body))
 
-  function setColor(material, hex) {
-    material.color.setHex(hex)
-    material.emissive.setHex(hex)
-  }
-
   return {
     group,
     entity,
     carry,
     /** Înălțimea furcilor (m). */
-    setFork(y) {
+    setFork(y: number) {
       carriage.position.y = y
       inner.position.y = Math.max(0, y - 1.95)
       redraw(group)
     },
-    setBattery(percent) {
+    setBattery(percent: number) {
       setColor(battery, percent <= 22 ? COLORS.red : percent <= 45 ? COLORS.amber : COLORS.green)
       redraw(group)
     },
-    setBeacon(hex) {
+    setBeacon(hex: number) {
       setColor(beacon, hex)
       redraw(group)
     },
@@ -96,9 +92,9 @@ export function createAgv(kit, { code = '', load = { y: 0.82 } } = {}) {
 
 // O stație de încărcare pentru AGV: stâlpul cu panoul verde, LED-ul (verde = liberă, galben =
 // încarcă) și placa de contact de pe podea, în fața ei (spre -x).
-export function createCharger(kit) {
+export function createCharger(kit: Kit) {
   const group = new THREE.Group()
-  const entity = { type: 'charger' }
+  const entity: { type: 'charger'; id?: string } = { type: 'charger' }
   group.userData = { entity }
   const body = new THREE.Group()
 
@@ -118,10 +114,8 @@ export function createCharger(kit) {
   return {
     group,
     entity,
-    setCharging(on) {
-      const hex = on ? COLORS.amber : COLORS.green
-      led.color.setHex(hex)
-      led.emissive.setHex(hex)
+    setCharging(on: boolean) {
+      setColor(led, on ? COLORS.amber : COLORS.green)
       redraw(group)
     },
   }

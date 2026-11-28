@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { MM, walkObstacles } from '../../../warehouse/layout.ts'
+import type { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { MM, walkObstacles, type Bounds, type Layout } from '../../../warehouse/layout.ts'
 
 // Plimbarea prin depozit, la ochii unui om de 1,7 m: W/S sau săgețile sus/jos merg înainte și
 // înapoi, A/D pășesc în lături, săgețile stânga/dreapta (sau Q/E) întorc, Shift aleargă; trasul cu
@@ -24,7 +25,10 @@ const EXIT_PULL = 140 // cât se mai trage înapoi de la vederea întreagă ca s
 const EXIT_TIME = 1.1 // s: ridicarea până deasupra
 const AERIAL = { ahead: 2.5, back: 12, up: 12 } // m: unde ajunge camera, față de om
 
-const KEYS = {
+/** Ce face omul: tastele și butoanele de pe ecran (press). */
+export type WalkAction = 'forward' | 'back' | 'left' | 'right' | 'turnLeft' | 'turnRight' | 'run'
+
+const KEYS: Partial<Record<string, WalkAction>> = {
   KeyW: 'forward',
   ArrowUp: 'forward',
   KeyS: 'back',
@@ -39,35 +43,56 @@ const KEYS = {
   ShiftRight: 'run',
 }
 
+/** Un punct pe podea (m). */
+type Spot = { x: number; z: number }
+
+/** Unde e omul (m) și încotro privește (radiani). */
+export type WalkState = { x: number; z: number; yaw: number; pitch: number }
+
 /**
- * @param {{ camera: THREE.PerspectiveCamera, controls: object, element: EventTarget, onExit?: () => void, keys?: EventTarget }} options
- *        keys: unde se ascultă tastele (fereastra; în teste, altceva)
+ * element: desenul scenei (trasul cu mouse-ul, rotița); onExit: plimbarea s-a încheiat singură (Esc, rotița);
+ * keys: unde se ascultă tastele (fereastra; în teste, altceva).
  */
-export function createWalk({ camera, controls, element, onExit, keys = globalThis.window }) {
+export type WalkOptions = {
+  camera: THREE.PerspectiveCamera
+  controls: OrbitControls
+  element: HTMLElement
+  onExit?: () => void
+  keys?: Pick<Window, 'addEventListener' | 'removeEventListener'>
+}
+
+/** Tasta e pentru un câmp de scris, nu pentru scenă. */
+const typing = (target: EventTarget | null) => {
+  const element = target as Partial<HTMLElement> | null
+  return Boolean(element?.isContentEditable) || /^(INPUT|TEXTAREA|SELECT)$/.test(element?.tagName ?? '')
+}
+
+export function createWalk({ camera, controls, element, onExit, keys = globalThis.window }: WalkOptions) {
   let active = false
-  let obstacles = []
+  let obstacles: Bounds[] = []
   let hall = { L: 0, W: 0 }
   let yaw = 0
   let pitch = 0
-  const held = new Set()
+  const held = new Set<WalkAction>()
   const position = new THREE.Vector3()
   const look = new THREE.Vector3()
   const saved = { position: new THREE.Vector3(), target: new THREE.Vector3(), fov: camera.fov }
-  let drag = null
+  let drag: { x: number; y: number } | null = null
   let fovGoal = FOV
   let pull = 0 // cât s-a tras înapoi de la vederea întreagă
   let pullAt = 0
-  let leaving = null // ieșirea spre ansamblu, în curs: { t, from, look, fov, to, target }
+  // ieșirea spre ansamblu, în curs: cât a trecut (0…1), de unde pleacă camera și unde privea, unde ajunge și ce privește
+  let leaving: { t: number; from: THREE.Vector3; look: THREE.Vector3; fov: number; to: THREE.Vector3; target: THREE.Vector3 } | null = null
   const now = () => globalThis.performance?.now() ?? Date.now()
 
   /** Punctul (m) e liber: în hală și nu peste ceva. */
-  function free(x, z) {
+  function free(x: number, z: number) {
     if (x < RADIUS || z < RADIUS || x > hall.L - RADIUS || z > hall.W - RADIUS) return false
     return !obstacles.some((o) => x > o.minX - RADIUS && x < o.maxX + RADIUS && z > o.minZ - RADIUS && z < o.maxZ + RADIUS)
   }
 
   /** Cel mai apropiat loc liber de (x, z), căutat pe cercuri tot mai mari. */
-  function nearestFree(x, z) {
+  function nearestFree(x: number, z: number): Spot {
     if (free(x, z)) return { x, z }
     for (let r = 0.25; r < 40; r += 0.25) {
       const steps = Math.max(8, Math.round((2 * Math.PI * r) / 0.25))
@@ -87,9 +112,7 @@ export function createWalk({ camera, controls, element, onExit, keys = globalThi
     camera.lookAt(look)
   }
 
-  const typing = (target) => Boolean(target?.isContentEditable) || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName ?? '')
-
-  function onKeyDown(event) {
+  function onKeyDown(event: KeyboardEvent) {
     if (typing(event.target) || event.ctrlKey || event.metaKey || event.altKey) return
     if (event.code === 'Escape') {
       event.preventDefault()
@@ -103,19 +126,19 @@ export function createWalk({ camera, controls, element, onExit, keys = globalThi
     held.add(action)
   }
 
-  function onKeyUp(event) {
+  function onKeyUp(event: KeyboardEvent) {
     const action = KEYS[event.code]
     if (action) held.delete(action)
   }
 
   const clear = () => held.clear()
 
-  function onPointerDown(event) {
+  function onPointerDown(event: PointerEvent) {
     if (event.button !== 0) return
     drag = { x: event.clientX, y: event.clientY }
   }
 
-  function onPointerMove(event) {
+  function onPointerMove(event: PointerEvent) {
     if (!drag || !event.buttons) {
       drag = null
       return
@@ -132,7 +155,7 @@ export function createWalk({ camera, controls, element, onExit, keys = globalThi
   }
 
   /** Rotița: mărește, micșorează, iar de la vederea întreagă, încă înapoi, iese spre ansamblu. */
-  function onWheel(event) {
+  function onWheel(event: WheelEvent) {
     if (!active || leaving) return
     event.preventDefault()
     const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 100 : 1)
@@ -172,7 +195,11 @@ export function createWalk({ camera, controls, element, onExit, keys = globalThi
     drag = null
   }
 
-  function start(layout, { at = null, facing = null, state = null } = {}) {
+  /**
+   * Pornește plimbarea: din punctul dat (at), cu fața spre facing, sau, cu state, de unde era omul înainte; fără
+   * ele, din punctul privit acum.
+   */
+  function start(layout: Layout, { at = null, facing = null, state = null }: { at?: Spot | null; facing?: Spot | null; state?: WalkState | null } = {}) {
     leaving = null
     pull = 0
     fovGoal = FOV
@@ -220,7 +247,7 @@ export function createWalk({ camera, controls, element, onExit, keys = globalThi
    * Oprește plimbarea. Implicit camera se întoarce unde era înainte; cu `target`, rămâne unde e
    * (după ieșirea spre ansamblu) și privește punctul dat.
    */
-  function stop({ target = null } = {}) {
+  function stop({ target = null }: { target?: THREE.Vector3 | null } = {}) {
     if (!active) return
     active = false
     held.clear()
@@ -247,7 +274,7 @@ export function createWalk({ camera, controls, element, onExit, keys = globalThi
   }
 
   /** Mută omul după tastele ținute; alunecă pe lângă ce nu se poate traversa. */
-  function update(dt) {
+  function update(dt: number) {
     if (!active || dt <= 0) return
     if (leaving) {
       // urcă întâi (înălțimea mai repede), apoi se trage înapoi; unghiul de vedere, înapoi la cel de ansamblu
@@ -289,7 +316,7 @@ export function createWalk({ camera, controls, element, onExit, keys = globalThi
     stop,
     update,
     /** Butoanele de pe ecran (tabletă): o acțiune ținută sau lăsată. */
-    press(action, on) {
+    press(action: WalkAction, on: boolean) {
       if (on) held.add(action)
       else held.delete(action)
     },
@@ -301,9 +328,9 @@ export function createWalk({ camera, controls, element, onExit, keys = globalThi
       return Boolean(leaving)
     },
     /** Unde e omul (m) și încotro privește, ca plimbarea să continue după ce pagina se ia din nou. */
-    get state() {
+    get state(): WalkState | null {
       return active ? { x: position.x, z: position.z, yaw, pitch } : null
     },
-    dispose: stop,
+    dispose: () => stop(),
   }
 }

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { bake } from '../core/kit.ts'
+import { bake, type Kit, type MeshOptions } from '../core/kit.ts'
 import { COLORS } from '../core/palette.ts'
 import { redraw } from '../../redraw.ts'
 import { createCab } from './cab.ts'
@@ -19,23 +19,22 @@ const DOOR_WIDTH = 1.38
 const DOOR_OPEN = (245 * Math.PI) / 180
 const WHEEL_R = 0.52
 
-/**
- * @param {ReturnType<import("../core/kit.js").createKit>} kit
- * @param {{ gantry?: boolean, gripper?: { x: number, z: number } }} [options]
- */
-export function createTruck(kit, { gantry = false, gripper = { x: 0.96, z: 0.78 } } = {}) {
+/** gantry: podul rulant; gripper: mărimea prinderii lui (m). */
+export type TruckOptions = { gantry?: boolean; gripper?: { x: number; z: number } }
+
+export function createTruck(kit: Kit, { gantry = false, gripper = { x: 0.96, z: 0.78 } }: TruckOptions = {}) {
   const group = new THREE.Group()
   const body = new THREE.Group() // ce nu se mișcă: unit la final
-  const entity = { type: 'truck' }
+  // id: al echipamentului din document; dock: rampa la care e tras (view.ts, showTruck)
+  const entity: { type: 'truck'; id?: string; dock?: string } = { type: 'truck' }
   group.userData = { entity }
 
-  const add = (parent, mesh, x, y, z = 0) => {
+  const add = (parent: THREE.Object3D, mesh: THREE.Object3D, x: number, y: number, z = 0) => {
     mesh.position.set(x, y, z)
     parent.add(mesh)
-    return mesh
   }
-  const piece = (w, h, d, look, options) => kit.mesh(kit.box(w, h, d), look, options)
-  const panel = { surface: 'plastic' } // pereții remorcii: panouri compozite albe
+  const piece = (w: number, h: number, d: number, look: number | THREE.Material, options?: MeshOptions) => kit.mesh(kit.box(w, h, d), look, options)
+  const panel: MeshOptions = { surface: 'plastic' } // pereții remorcii: panouri compozite albe
 
   // șasiul și spatele
   add(body, piece(8.5, 0.28, 2.2, COLORS.steelDark, { surface: 'paint' }), 4.35, 0.88)
@@ -61,7 +60,7 @@ export function createTruck(kit, { gantry = false, gripper = { x: 0.96, z: 0.78 
   add(group, solid, 3.04, 2.6, 1.39)
 
   // ușile din spate, pe balamale
-  const door = (side) => {
+  const door = (side: number) => {
     const pivot = new THREE.Group()
     pivot.userData.live = true
     pivot.position.set(0, 2.58, side * 1.39)
@@ -82,7 +81,7 @@ export function createTruck(kit, { gantry = false, gripper = { x: 0.96, z: 0.78 
   body.add(cab)
 
   // roțile: trei axe, câte două pe fiecare parte
-  const wheels = []
+  const wheels: THREE.Group[] = []
   for (const x of [1.35, 2.65, 7.65]) {
     for (const z of [-1.24, 1.24]) {
       const wheel = new THREE.Group()
@@ -102,7 +101,7 @@ export function createTruck(kit, { gantry = false, gripper = { x: 0.96, z: 0.78 
   group.add(cargo)
 
   // podul rulant: șinele, puntea pe x, căruciorul pe z, brațul și prinderea
-  let crane = null
+  let crane: { bridge: THREE.Group; trolley: THREE.Group; mast: THREE.Mesh; grip: THREE.Group; carry: THREE.Group } | null = null
   if (gantry) {
     for (const z of [-1.22, 1.22]) add(body, piece(5.55, 0.08, 0.08, COLORS.steelDark, { surface: 'paint' }), 3.05, 3.92, z)
     const bridge = new THREE.Group()
@@ -142,26 +141,26 @@ export function createTruck(kit, { gantry = false, gripper = { x: 0.96, z: 0.78 
     entity,
     floor: TRUCK_FLOOR,
     /** 0 = închise, 1 = deschise de tot (lipite de pereții remorcii). */
-    setDoors(open) {
+    setDoors(open: number) {
       doors.left.rotation.y = -open * DOOR_OPEN
       doors.right.rotation.y = open * DOOR_OPEN
       redraw(group)
     },
-    setCutaway(on) {
+    setCutaway(on: boolean) {
       cutaway.visible = on
       solid.visible = !on
       redraw(group)
     },
     /** Rotește roțile cât a mers camionul (m). */
-    roll(dx) {
+    roll(dx: number) {
       for (const wheel of wheels) wheel.rotation.z -= dx / WHEEL_R
       redraw(group)
     },
     /**
-     * Podul rulant: x și z ale prinderii (m, în sistemul camionului), extend 0…1 cât coboară brațul.
-     * carry = grupul în care se pune cutia ținută (centrul ei, sub prindere).
+     * Podul rulant: x și z ale prinderii (m, în sistemul camionului), extend 0…1 cât coboară brațul;
+     * held: cât e de la prindere până la mijlocul cutiei ținute (m).
      */
-    setGantry({ x, z, extend }, held = 0.41) {
+    setGantry({ x, z, extend }: { x: number; z: number; extend: number }, held = 0.41) {
       if (!crane) return
       crane.bridge.position.x = x
       crane.trolley.position.z = z
@@ -172,8 +171,11 @@ export function createTruck(kit, { gantry = false, gripper = { x: 0.96, z: 0.78 
       crane.carry.position.y = -(0.08 + held)
       redraw(group)
     },
+    /** Grupul în care se pune cutia ținută de podul rulant (centrul ei, sub prindere); null fără pod. */
     get carry() {
       return crane?.carry ?? null
     },
   }
 }
+
+export type Truck = ReturnType<typeof createTruck>

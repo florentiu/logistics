@@ -1,19 +1,19 @@
 // Desenarea la cerere a scenelor 3D: un cadru se desenează și când ceva din scenă s-a schimbat și și-a anunțat
-// scena (Assets/three/redraw.js): literele gata, animațiile, simularea, echipamentele (surse de portat; camera e
-// în camera-watch.test.js). Săgețile căutării și pulsul locației alese se mișcă puțin când apar, apoi rămân pe loc.
+// scena (web/src/three/redraw.ts): literele gata, animațiile, simularea, echipamentele (camera e în
+// camera-watch.test.js). Săgețile căutării și pulsul locației alese se mișcă puțin când apar, apoi rămân pe loc.
 // node --test (npm test).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as THREE from "three";
-import { REDRAW, redraw } from "../../legacy-ui/Assets/three/redraw.js";
-import { createPointers } from "../../legacy-ui/Assets/three/warehouse/stock/pointers.js";
-import { createGoodsHighlight } from "../../legacy-ui/Assets/three/warehouse/stock/highlight.js";
-import { sceneText } from "../../legacy-ui/Assets/three/warehouse/core/text.js";
-import { createKit } from "../../legacy-ui/Assets/three/warehouse/core/kit.js";
-import { createTruck } from "../../legacy-ui/Assets/three/warehouse/equipment/truck.js";
-import { equipmentFactory } from "../../legacy-ui/Assets/three/warehouse/equipment/registry.js";
-import { layoutSlots, normalizeLayout } from "../../legacy-ui/Assets/warehouse/layout.js";
+import * as THREE from "../../web/node_modules/three/build/three.module.js"; // același three.js ca modulele din web/
+import { REDRAW, redraw } from "../../web/src/three/redraw.ts";
+import { createPointers } from "../../web/src/three/warehouse/stock/pointers.ts";
+import { createGoodsHighlight } from "../../web/src/three/warehouse/stock/highlight.ts";
+import { sceneText } from "../../web/src/three/warehouse/core/text.ts";
+import { createKit } from "../../web/src/three/warehouse/core/kit.ts";
+import { createTruck } from "../../web/src/three/warehouse/equipment/truck.ts";
+import { equipmentFactory } from "../../web/src/three/warehouse/equipment/registry.ts";
+import { layoutSlots, normalizeLayout } from "../../web/src/warehouse/layout.ts";
 
 /** O scenă care numără de câte ori i s-a cerut un cadru nou. */
 function watchedScene() {

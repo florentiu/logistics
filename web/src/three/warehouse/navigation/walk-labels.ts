@@ -1,12 +1,13 @@
 import * as THREE from 'three'
 import { release } from '../core/kit.ts'
 import { sceneText } from '../core/text.ts'
+import type { Slot } from '../../../warehouse/layout.ts'
 
 // Etichetele de plimbare: codul fiecărei locații din jurul omului (până la RADIUS metri), lipit pe
 // grinda ei, pe fața raftului, cu fața spre culoar, cum sunt etichetele adevărate de pe grinzi
 // (fixe: nu se întorc după om; din spatele raftului nu se văd). Se fac doar pentru locațiile
 // apropiate și se refolosesc: oricât de mare e depozitul, pe ecran sunt cel mult MAX, iar ce nu
-// mai e aproape se eliberează. Rama e aceeași pentru toate; codul e text pe placa video (text.js).
+// mai e aproape se eliberează. Rama e aceeași pentru toate; codul e text pe placa video (core/text.ts).
 
 const RADIUS = 9 // m
 const MAX = 90
@@ -20,11 +21,13 @@ function frameTexture() {
   canvas.width = 256
   canvas.height = 90
   const ctx = canvas.getContext('2d')
-  ctx.fillStyle = '#ffffff'
-  ctx.fillRect(0, 0, 256, 90)
-  ctx.strokeStyle = '#0f172a'
-  ctx.lineWidth = 6
-  ctx.strokeRect(3, 3, 250, 84)
+  if (ctx) {
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, 256, 90)
+    ctx.strokeStyle = '#0f172a'
+    ctx.lineWidth = 6
+    ctx.strokeRect(3, 3, 250, 84)
+  }
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
   texture.anisotropy = 4
@@ -36,7 +39,7 @@ function frameTexture() {
  * stivuirea la sol nu sunt grinzi: etichetele paleților unul peste altul stau jos, una peste alta,
  * lângă linia locului (altfel ar pluti în aer deasupra unui loc gol).
  */
-export function labelPoint(slot) {
+export function labelPoint(slot: Pick<Slot, 'x' | 'y' | 'z' | 'angle' | 'depth' | 'type' | 'level'>) {
   const out = slot.depth / 2 + 0.01 // fața raftului e spre -z în sistemul lui; chiar în fața grinzii
   return {
     x: slot.x - Math.sin(slot.angle) * out,
@@ -46,8 +49,8 @@ export function labelPoint(slot) {
 }
 
 /** Locațiile cele mai apropiate de (x, z), cel mult `max`, până la `radius` metri. */
-export function nearbySlots(slots, x, z, { radius = RADIUS, max = MAX } = {}) {
-  const near = []
+export function nearbySlots(slots: Slot[], x: number, z: number, { radius = RADIUS, max = MAX }: { radius?: number; max?: number } = {}) {
+  const near: { slot: Slot; d: number }[] = []
   for (const slot of slots) {
     const p = labelPoint(slot)
     const d = Math.hypot(p.x - x, p.z - z)
@@ -62,12 +65,13 @@ export function nearbySlots(slots, x, z, { radius = RADIUS, max = MAX } = {}) {
 export function createWalkLabels() {
   const group = new THREE.Group()
   group.name = 'walk-labels'
-  const made = new Map() // cod → plăcuța
+  const made = new Map<string, THREE.Group>() // cod → plăcuța
   const plate = new THREE.PlaneGeometry(WIDTH, HEIGHT) // aceeași pentru toate
-  const frame = new THREE.MeshBasicMaterial({ map: frameTexture() })
-  let last = null
+  const texture = frameTexture()
+  const frame = new THREE.MeshBasicMaterial({ map: texture })
+  let last: { x: number; z: number } | null = null
 
-  function label(slot) {
+  function label(slot: Slot) {
     let tag = made.get(slot.code)
     if (!tag) {
       tag = new THREE.Group()
@@ -84,11 +88,17 @@ export function createWalkLabels() {
     return tag
   }
 
-  function forget(code) {
+  function forget(code: string) {
     const tag = made.get(code)
     if (!tag) return
     release(tag)
     made.delete(code)
+  }
+
+  /** Fără etichete (plimbarea s-a oprit, altă configurație). */
+  function clear() {
+    for (const code of [...made.keys()]) forget(code)
+    last = null
   }
 
   return {
@@ -97,7 +107,7 @@ export function createWalkLabels() {
      * Arată etichetele din jurul omului (x, z în m); se recalculează doar când omul s-a mutat
      * destul. `visible`: stratul etichetelor e pornit.
      */
-    update(slots, x, z, visible = true) {
+    update(slots: Slot[], x: number, z: number, visible = true) {
       group.visible = visible
       if (!visible) return
       if (last && Math.hypot(last.x - x, last.z - z) < 0.4) return
@@ -111,18 +121,14 @@ export function createWalkLabels() {
         for (const code of [...made.keys()].filter((code) => !shown.has(code)).slice(0, made.size - KEEP)) forget(code)
       }
     },
-    /** Fără etichete (plimbarea s-a oprit, altă configurație). */
-    clear() {
-      for (const code of [...made.keys()]) forget(code)
-      last = null
-    },
+    clear,
     get count() {
       return made.size
     },
     dispose() {
-      this.clear()
+      clear()
       plate.dispose()
-      frame.map.dispose()
+      texture.dispose()
       frame.dispose()
       group.removeFromParent()
     },

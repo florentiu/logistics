@@ -11,10 +11,6 @@ import { finishRack, frameXs, rowSign } from './parts.ts'
 const UPRIGHT = 0.09
 const INSET = 0.05 // stâlpii și grinzile, de la marginea adâncimii
 
-/**
- * @param {ReturnType<import("../core/kit.js").createKit>} kit
- * @param {import("../../../warehouse/layout.js").Rack} rack
- */
 export function createPalletRack(kit: Kit, rack: LayoutRack) {
   const L = rackLength(rack) * MM
   const D = rack.depth * MM

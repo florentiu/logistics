@@ -46,8 +46,24 @@ export type LayoutZone = { id: string; kind: string; name: string | null; x: num
 /** O rampă de încărcare, într-un perete: numărul, peretele (N, S, E, W), unde e mijlocul ușii pe perete și lățimea ei (mm). */
 export type LayoutDock = { id: string; number: number; wall: string; offset: number; width: number; name: string | null; floorLabel: string | null }
 
-/** Un echipament așezat pe hală, întreg: locul (mm) și rotația (grade). Opțiunile desenului rămân cum au venit. */
-export type LayoutEquipment = Equipment & { name: string | null; x: number; z: number; rotation: number }
+/**
+ * Opțiunile desenului unui echipament, din document (mm). Serverul le păstrează cum au venit (Equipment.Options),
+ * fără să le descrie în contract, deci forma lor e aici; le citesc desenul (three/warehouse/equipment/registry.ts) și
+ * planul (boundsOf). Banda: lungimea, lățimea și înălțimea suprafeței, portalurile cu senzori și scannerul RFID
+ * (unde sunt, de la începutul benzii; false: fără scanner), podul telescopic de la capăt. Camionul: podul rulant.
+ */
+export type EquipmentOptions = {
+  length?: number
+  width?: number
+  height?: number
+  sensors?: number[]
+  rfid?: { at?: number; name?: string } | false
+  bridge?: boolean
+  gantry?: boolean
+}
+
+/** Un echipament așezat pe hală, întreg: locul (mm), rotația (grade) și opțiunile desenului, cum au venit. */
+export type LayoutEquipment = Equipment & EquipmentOptions & { name: string | null; x: number; z: number; rotation: number }
 
 /** Un document întreg (normalizeLayout): ce lipsește a primit valoarea implicită. */
 export type Layout = {
@@ -306,15 +322,12 @@ export function buildingColumns(building: Layout['building']): Area[] {
   return columns
 }
 
-/** Opțiunile benzii transportoare din document (mm), pe care le citesc desenul și planul. */
-type ConveyorOptions = { length?: number; width?: number }
-
 /** Dreptunghiul unui element pe plan (mm), pentru fixare și selecție. */
 export function boundsOf(layout: Pick<Layout, 'building'>, kind: 'rack', item: LayoutRack): Area
 export function boundsOf(layout: Pick<Layout, 'building'>, kind: 'zone', item: LayoutZone): Area
 export function boundsOf(layout: Pick<Layout, 'building'>, kind: 'dock', item: LayoutDock): Area
-export function boundsOf(layout: Pick<Layout, 'building'>, kind: 'equipment', item: LayoutEquipment & ConveyorOptions): Area
-export function boundsOf(layout: Pick<Layout, 'building'>, kind: string, item: LayoutRack | LayoutZone | LayoutDock | (LayoutEquipment & ConveyorOptions)): Area {
+export function boundsOf(layout: Pick<Layout, 'building'>, kind: 'equipment', item: LayoutEquipment): Area
+export function boundsOf(layout: Pick<Layout, 'building'>, kind: string, item: LayoutRack | LayoutZone | LayoutDock | LayoutEquipment): Area {
   if (kind === 'rack') return rackFootprint(item as LayoutRack)
   if (kind === 'zone') {
     const zone = item as LayoutZone
@@ -332,7 +345,7 @@ export function boundsOf(layout: Pick<Layout, 'building'>, kind: string, item: L
           ? { x: -600, z: dock.offset - half, length: 600, width: dock.width }
           : { x: L, z: dock.offset - half, length: 600, width: dock.width }
   }
-  const equipment = item as LayoutEquipment & ConveyorOptions
+  const equipment = item as LayoutEquipment
   if (equipment.kind !== 'conveyor') return { x: equipment.x - 600, z: equipment.z - 600, length: 1200, width: 1200 }
   // banda pleacă din (x, z) spre +x-ul ei, rotit ca rotation.y din three.js
   const size = equipment.length ?? 10000

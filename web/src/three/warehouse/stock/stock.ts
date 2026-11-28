@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { SHADOW_ONLY, release } from '../core/kit.ts'
 import { COLORS } from '../core/palette.ts'
 import { surfaceMaterial, type SurfaceName, type Surfaces } from '../core/surfaces.ts'
-import { PALLET, loadPieces } from '../../../warehouse/layout.ts'
+import { PALLET, loadPieces, type Piece, type Slot } from '../../../warehouse/layout.ts'
 
 // Stocul de pe rafturi: pe fiecare locație ocupată, ce încape în ea după felul raftului (loadPieces:
 // paleți pe raftul de paletizare și la sol, colete pe poliță, un pachet lung pe consolă), ca cutii
@@ -48,19 +48,19 @@ const FORK_GAP = PALLET.h - 3 * BOARD
 const DETAIL_PIXELS = 2
 
 /** Matricea locației: mijlocul de pe grindă și rotația raftului. */
-function placeOf(slot, target) {
+function placeOf(slot: Pick<Slot, 'angle' | 'x' | 'y' | 'z'>, target: THREE.Matrix4) {
   return target.makeRotationAxis(_up, slot.angle).setPosition(slot.x, slot.y, slot.z)
 }
 
 /** Matricea unei piese: așezarea, mutarea în sistemul locației și mărimea. */
-function compose(place, x, y, z, w, h, d) {
+function compose(place: THREE.Matrix4, x: number, y: number, z: number, w: number, h: number, d: number) {
   _piece.makeTranslation(x, y, z)
   _scale.makeScale(w, h, d)
   return _matrix.multiplyMatrices(place, _piece).multiply(_scale)
 }
 
 /** Conturul roșu al volumelor blocate, într-o singură linie (sunt puține: pozițiile se calculează aici). */
-function edgesFor(matrices, material) {
+function edgesFor(matrices: THREE.Matrix4[], material: THREE.LineBasicMaterial) {
   const source = unitEdges.attributes.position
   const positions = new Float32Array(matrices.length * source.count * 3)
   let offset = 0
@@ -82,7 +82,7 @@ function edgesFor(matrices, material) {
  * Cât din locație se vede plin, după ocupare (1 = plină; null: nu se știe, se vede plină): din
  * mai multe piese (colete, paleți la sol), atâtea câte sunt ocupate; dintr-una, mai joasă.
  */
-export function filled(pieces, fill) {
+export function filled(pieces: Piece[], fill: number | null): Piece[] {
   if (fill == null) return pieces
   const ratio = Math.min(1, Math.max(0, fill))
   if (pieces.length > 1) return pieces.slice(0, Math.max(1, Math.ceil(pieces.length * ratio - 1e-9)))
@@ -119,7 +119,7 @@ export function palletParts(x: number, z: number, { w, d }: { w: number; d: numb
 /** Fără umbre: nici nu face, nici nu primește (banda, etichetele, volumele blocate). */
 const UNSHADED = { castShadow: false, receiveShadow: false }
 
-function instanced(material, count, { castShadow = true, receiveShadow = true } = {}) {
+function instanced(material: THREE.Material, count: number, { castShadow = true, receiveShadow = true }: { castShadow?: boolean; receiveShadow?: boolean } = {}) {
   const mesh = new THREE.InstancedMesh(unit, material, count)
   mesh.castShadow = castShadow && !material.transparent
   mesh.receiveShadow = receiveShadow
@@ -140,12 +140,14 @@ function rackStock() {
   return { group, near, far, box: new THREE.Box3() }
 }
 
+type Chunk = ReturnType<typeof rackStock>
+
 /** Instanțele sunt așezate: limitele lor (după care three.js decupează), în cutia rândului și în grup. */
-function finish(mesh, chunk, parent) {
+function finish(mesh: THREE.InstancedMesh, chunk: Chunk, parent: THREE.Group) {
   mesh.instanceMatrix.needsUpdate = true
   mesh.computeBoundingSphere()
   mesh.computeBoundingBox()
-  chunk.box.union(mesh.boundingBox)
+  chunk.box.union(mesh.boundingBox!) // tocmai calculată
   parent.add(mesh)
 }
 
@@ -179,11 +181,19 @@ export function cartonLook(dim: boolean, surfaces: Surfaces | null) {
   }
 }
 
-/**
- * @param {ReturnType<import("../core/surfaces.js").createSurfaces> | null} [surfaces] texturile
- *        scenei (stratul „Texturi”); fără ele, cutiile rămân desenul CAD
- */
-export function createStockLayer(surfaces = null) {
+type CartonLook = ReturnType<typeof cartonLook>
+
+/** O locație ocupată: culoarea clasei de marfă și ocuparea (1 = plină; null: nu se știe, se vede plină). */
+export type StockItem = { slot: Slot; color: number; fill: number | null }
+
+/** O cutie din stoc, în locația ei. */
+type Placed = { slot: Slot; color: number; piece: Piece }
+
+/** O cutie pe palet. */
+type OnPallet = Placed & { piece: Required<Pick<Piece, 'pallet'>> & Piece }
+
+/** surfaces: texturile scenei (stratul „Texturi”); fără ele, cutiile rămân desenul CAD. */
+export function createStockLayer(surfaces: Surfaces | null = null) {
   const group = new THREE.Group()
   const looks = { normal: cartonLook(false, surfaces), dim: cartonLook(true, surfaces) }
   const blockedLook = {
@@ -195,11 +205,11 @@ export function createStockLayer(surfaces = null) {
   const silhouette = new THREE.MeshBasicMaterial({ shadowSide: THREE.FrontSide })
   let parts = new THREE.Group()
   group.add(parts)
-  let chunks = [] // marfa pe rânduri (rackStock), cu detaliul ales în update
+  let chunks: Chunk[] = [] // marfa pe rânduri (rackStock), cu detaliul ales în update
 
   /** Cutiile unui set (normal sau estompat) de pe un rând: corpul, banda, etichetele și dungile colorate. */
-  function cartons(items, look, chunk) {
-    const pieces = items.flatMap(({ slot, color, fill }) => filled(loadPieces(slot), fill).map((piece) => ({ slot, color, piece })))
+  function cartons(items: StockItem[], look: CartonLook, chunk: Chunk) {
+    const pieces = items.flatMap(({ slot, color, fill }) => filled(loadPieces(slot), fill).map((piece): Placed => ({ slot, color, piece })))
     if (pieces.length === 0) return
     const body = instanced(look.body, pieces.length)
     const tape = instanced(look.tape, pieces.length, UNSHADED)
@@ -217,7 +227,7 @@ export function createStockLayer(surfaces = null) {
       const stripeH = (labelH * 3) / 11
       const top = y + h - Math.min(0.18, h * 0.22)
       const lx = x + w / 2 - Math.min(0.14, w * 0.15) - labelW / 2
-      _color.setHex(color ?? COLORS.unassigned)
+      _color.setHex(color)
       ;[1, -1].forEach((side, j) => {
         labels.setMatrixAt(i * 2 + j, compose(_place, lx, top - labelH / 2, z + side * (d / 2 + 0.006), labelW, labelH, 0.012))
         stripes.setMatrixAt(i * 2 + j, compose(_place, lx, top - stripeH / 2, z + side * (d / 2 + 0.008), labelW, stripeH, 0.016))
@@ -227,9 +237,9 @@ export function createStockLayer(surfaces = null) {
 
     for (const mesh of [body, labels, stripes]) finish(mesh, chunk, chunk.group)
     finish(tape, chunk, chunk.near)
-    stripes.instanceColor.needsUpdate = true
+    if (stripes.instanceColor) stripes.instanceColor.needsUpdate = true
     pallets(
-      pieces.filter(({ piece }) => piece.pallet),
+      pieces.filter((placed): placed is OnPallet => placed.piece.pallet !== undefined),
       look,
       chunk,
     )
@@ -241,7 +251,7 @@ export function createStockLayer(surfaces = null) {
    * parte a feței paletului: scândurile sunt doar sus și jos). Umbra o face, de oriunde, un bloc
    * cât paletul, care nu se desenează (marfa estompată nu face umbră).
    */
-  function pallets(pieces, look, chunk) {
+  function pallets(pieces: OnPallet[], look: CartonLook, chunk: Chunk) {
     if (pieces.length === 0) return
     const shapes = pieces.map(({ slot, piece }) => ({ slot, piece, ...palletParts(piece.x, piece.z, piece.pallet) }))
     const boards = instanced(
@@ -273,10 +283,10 @@ export function createStockLayer(surfaces = null) {
     if (shadow) finish(shadow, chunk, chunk.group)
   }
 
-  function blockedVolumes(slots) {
+  function blockedVolumes(slots: Slot[]) {
     if (slots.length === 0) return
     const volumes = instanced(blockedLook.volume, slots.length, UNSHADED)
-    const outlines = []
+    const outlines: THREE.Matrix4[] = []
     slots.forEach((slot, i) => {
       placeOf(slot, _place)
       const h = Math.max(0.2, slot.clearance - 0.12)
@@ -292,18 +302,17 @@ export function createStockLayer(surfaces = null) {
     group,
     cartonMaterial: looks.normal.body,
     /**
-     * @param {{ slot: object, color?: number, fill?: number | null }[]} occupied locațiile cu marfă, culoarea clasei ei și ocuparea (1 = plină)
-     * @param {object[]} blocked locațiile blocate
-     * @param {Set<string> | null} [filter] codurile care rămân pline; celelalte se estompează
+     * Locațiile cu marfă (occupied) și cele blocate; filter: codurile care rămân pline, celelalte se estompează (null:
+     * toate pline).
      */
-    set(occupied, blocked, filter = null) {
+    set(occupied: StockItem[], blocked: Slot[], filter: Set<string> | null = null) {
       release(parts)
       parts = new THREE.Group()
       group.add(parts)
-      const rows = new Map() // id-ul raftului → marfa lui, plină și estompată
+      const rows = new Map<string, { shown: StockItem[]; faded: StockItem[] }>() // id-ul raftului → marfa lui, plină și estompată
       for (const item of occupied) {
-        if (!rows.has(item.slot.rack)) rows.set(item.slot.rack, { shown: [], faded: [] })
-        const row = rows.get(item.slot.rack)
+        let row = rows.get(item.slot.rack)
+        if (!row) rows.set(item.slot.rack, (row = { shown: [], faded: [] }))
         ;(!filter || filter.has(item.slot.code) ? row.shown : row.faded).push(item)
       }
       chunks = [...rows.values()].map(({ shown, faded }) => {
@@ -317,11 +326,10 @@ export function createStockLayer(surfaces = null) {
     },
     /**
      * Detaliul fiecărui rând, din camera care desenează: paletul în piese cât golul lui pentru furci
-     * are pe ecran măcar DETAIL_PIXELS pixeli, de la capătul rândului cel mai apropiat de cameră.
-     * @param {THREE.PerspectiveCamera} camera
-     * @param {number} height înălțimea desenului, în pixeli (ai plăcii video, nu CSS)
+     * are pe ecran măcar DETAIL_PIXELS pixeli, de la capătul rândului cel mai apropiat de cameră. height: înălțimea
+     * desenului, în pixeli (ai plăcii video, nu CSS).
      */
-    update(camera, height) {
+    update(camera: THREE.PerspectiveCamera, height: number) {
       const fov = THREE.MathUtils.degToRad(camera.getEffectiveFOV())
       const reach = (FORK_GAP * height) / (2 * Math.tan(fov / 2) * DETAIL_PIXELS)
       camera.getWorldPosition(_eye)

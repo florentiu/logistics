@@ -21,6 +21,9 @@ export function firstEnd(rack: LayoutRack) {
   return first ? Math.sign(first.center) || -1 : -1
 }
 
+/** Ce alege un clic pe plăcuța rândului: tot rândul (id-ul raftului și codul rândului). */
+export type RackEntity = { type: 'rack'; id: string; row: string }
+
 /**
  * Plăcuța rândului, la capătul cu coloana 01, la înălțimea y (m), cu `gap` (m) față de capăt; se
  * poate ascunde (stratul etichetelor), deci nu se unește cu structura. E ținta clicului care alege
@@ -34,7 +37,7 @@ export function rowSign(kit: Kit, rack: LayoutRack, y: number, { gap = 0.06, wid
   const sign = signBox(kit, rack.row, [0.06, 0.44, width ?? Math.max(0.3, D - 0.16)], { background: '#0f172a', color: '#ffffff' })
   sign.position.set(firstEnd(rack) * (L / 2 + gap), y, z)
   labels.add(sign)
-  labels.userData.entity = { type: 'rack', id: rack.id, row: rack.row } // un clic pe ea alege rândul
+  labels.userData.entity = { type: 'rack', id: rack.id, row: rack.row } satisfies RackEntity // un clic pe ea alege rândul
   return labels
 }
 

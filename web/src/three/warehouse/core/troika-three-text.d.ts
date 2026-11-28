@@ -15,6 +15,8 @@ declare module 'troika-three-text' {
     font: string | null
     anchorX: number | string
     anchorY: number | string
+    /** Opacitatea literelor (0…1), fără să schimbe materialul. */
+    fillOpacity: number
     /** Marginile textului așezat [minX, minY, maxX, maxY]; null până sunt gata literele. */
     readonly textRenderInfo: { blockBounds: [number, number, number, number] } | null
     sync(callback?: () => void): void

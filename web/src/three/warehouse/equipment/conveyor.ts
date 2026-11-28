@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { SOFT_EDGES, bake } from '../core/kit.ts'
+import { SOFT_EDGES, bake, type Kit } from '../core/kit.ts'
 import { floorLabel, signBox } from '../core/text.ts'
 import { COLORS } from '../core/palette.ts'
 import { redraw } from '../../redraw.ts'
@@ -10,18 +10,24 @@ import { redraw } from '../../redraw.ts'
 // x = 0 la x = length, cu suprafața benzii la height.
 
 /** n valori egal depărtate între a și b. */
-const spread = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? (a + b) / 2 : a + ((b - a) * i) / (n - 1)))
+const spread = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => (n === 1 ? (a + b) / 2 : a + ((b - a) * i) / (n - 1)))
 
 /**
- * @param {ReturnType<import("../core/kit.js").createKit>} kit
- * @param {{
- *   length?: number, width?: number, height?: number,
- *   sensors?: number[], rfid?: { at: number, name?: string } | null,
- *   bridge?: boolean, label?: string,
- * }} [options] măsurile în m; sensors și rfid.at = unde sunt portalurile, de la începutul benzii
+ * Măsurile în m; sensors și rfid.at: unde sunt portalurile, de la începutul benzii (rfid null: fără scanner); bridge:
+ * podul telescopic; label: numele scris pe podea, lângă bandă.
  */
+export type ConveyorOptions = {
+  length?: number
+  width?: number
+  height?: number
+  sensors?: number[]
+  rfid?: { at: number; name?: string } | null
+  bridge?: boolean
+  label?: string
+}
+
 export function createConveyor(
-  kit,
+  kit: Kit,
   {
     length = 11.75,
     width = 1.18,
@@ -30,14 +36,14 @@ export function createConveyor(
     rfid = { at: length / 2, name: 'RFID-01' },
     bridge = true,
     label = '',
-  } = {},
+  }: ConveyorOptions = {},
 ) {
   const group = new THREE.Group()
-  const entity = { type: 'conveyor' }
+  const entity: { type: 'conveyor'; id?: string } = { type: 'conveyor' }
   group.userData = { entity }
   const body = new THREE.Group()
   const center = length / 2
-  const at = (parent, mesh, x, y, z = 0) => {
+  const at = <T extends THREE.Object3D>(parent: THREE.Object3D, mesh: T, x: number, y: number, z = 0) => {
     mesh.position.set(x, y, z)
     parent.add(mesh)
     return mesh
@@ -47,7 +53,7 @@ export function createConveyor(
   at(body, kit.mesh(kit.box(length - 0.1, 0.03, width - 0.16), COLORS.beltSurface, { edges: 0, surface: 'rubber' }), center, height - 0.015)
 
   // lamelele care se mișcă (advance)
-  const slats = []
+  const slats: THREE.Mesh[] = []
   const slatMaterial = kit.material(COLORS.beltSlat, { roughness: 0.8, surface: 'rubber' })
   const slatCount = Math.max(4, Math.round(length * 2.55))
   for (let i = 0; i < slatCount; i++) {
@@ -57,7 +63,7 @@ export function createConveyor(
     slats.push(slat)
   }
 
-  const rollers = []
+  const rollers: THREE.Mesh[] = []
   for (const x of spread(0.1, length - 0.05, Math.max(2, Math.ceil(length / 3) + 1))) {
     const roller = kit.mesh(kit.cylinder(0.11, 0.11, width - 0.12, 12, 'z'), COLORS.steelDark, { surface: 'aluminium' })
     roller.userData.live = true
@@ -89,7 +95,7 @@ export function createConveyor(
   })
 
   // scannerul RFID, cu perdeaua laser care se aprinde la fiecare citire
-  let scanner = null
+  let scanner: { beacon: THREE.MeshStandardMaterial; laser: THREE.MeshBasicMaterial } | null = null
   if (rfid) {
     for (const z of [-width / 2 - 0.1, width / 2 + 0.1])
       at(body, kit.mesh(kit.box(0.22, 1.85, 0.16), COLORS.cabBlue, { surface: 'paint' }), rfid.at, height + 0.8, z)
@@ -109,26 +115,27 @@ export function createConveyor(
   }
 
   // podul telescopic de la capăt, spre camion
-  let telescope = null
-  const bridgeSlats = []
+  let telescope: THREE.Group | null = null
+  const bridgeSlats: THREE.Mesh[] = []
   if (bridge) {
-    telescope = new THREE.Group()
-    telescope.userData.live = true
+    const tele = new THREE.Group()
+    tele.userData.live = true
     const span = 1.65
-    at(telescope, kit.mesh(kit.box(span, 0.12, width - 0.14), COLORS.accentOrange, { surface: 'paint' }), 0, height - 0.07)
-    at(telescope, kit.mesh(kit.box(span - 0.08, 0.025, width - 0.24), COLORS.beltSurface, { edges: 0, surface: 'rubber' }), 0, height - 0.005)
+    at(tele, kit.mesh(kit.box(span, 0.12, width - 0.14), COLORS.accentOrange, { surface: 'paint' }), 0, height - 0.07)
+    at(tele, kit.mesh(kit.box(span - 0.08, 0.025, width - 0.24), COLORS.beltSurface, { edges: 0, surface: 'rubber' }), 0, height - 0.005)
     for (let i = 0; i < 5; i++) {
       bridgeSlats.push(
         at(
-          telescope,
+          tele,
           kit.mesh(kit.box(0.07, 0.015, width - 0.26), COLORS.beltSlat, { edges: SOFT_EDGES, castShadow: false, surface: 'rubber' }),
           -0.72 + i * 0.36,
           height + 0.002,
         ),
       )
     }
-    at(telescope, kit.mesh(kit.box(0.05, 0.16, width - 0.24), COLORS.accentYellow, { surface: 'paint' }), span / 2 - 0.04, height + 0.08)
-    group.add(telescope)
+    at(tele, kit.mesh(kit.box(0.05, 0.16, width - 0.24), COLORS.accentYellow, { surface: 'paint' }), span / 2 - 0.04, height + 0.08)
+    group.add(tele)
+    telescope = tele
   }
 
   if (label) {
@@ -139,18 +146,26 @@ export function createConveyor(
 
   group.add(bake(body))
 
-  const setLight = (material, hex) => {
+  const setLight = (material: THREE.MeshStandardMaterial, hex: number) => {
     material.color.setHex(hex)
     material.emissive.setHex(hex)
   }
 
-  const api = {
+  /** Podul telescopic: 0 = retras, 1 = întins în camion. */
+  function setBridge(progress: number) {
+    if (!telescope) return
+    telescope.position.x = length - 0.65 + progress * 1.5
+    redraw(group)
+  }
+  setBridge(1)
+
+  return {
     group,
     entity,
     length,
     height,
     /** Mută banda (lamelele, rolele, și podul dacă e întins) cu distanța dată (m). */
-    advance(distance, { bridgeMoving = false } = {}) {
+    advance(distance: number, { bridgeMoving = false }: { bridgeMoving?: boolean } = {}) {
       for (const slat of slats) {
         slat.position.x += distance
         if (slat.position.x > length - 0.05) slat.position.x -= length - 0.2
@@ -165,26 +180,20 @@ export function createConveyor(
       redraw(group)
     },
     /** Girofarul unui portal: true = verde (liber), false = galben (așteaptă). */
-    setSensor(index, free) {
-      if (!lights[index]) return
-      setLight(lights[index], free ? COLORS.green : COLORS.amber)
+    setSensor(index: number, free: boolean) {
+      const light = lights[index]
+      if (!light) return
+      setLight(light, free ? COLORS.green : COLORS.amber)
       redraw(group)
     },
     /** Perdeaua RFID: aprinsă (roșu) la o citire, apoi înapoi albastră. */
-    setScanning(on) {
+    setScanning(on: boolean) {
       if (!scanner) return
       scanner.laser.color.setHex(on ? 0xef4444 : 0x0ea5e9)
       scanner.laser.opacity = on ? 0.55 : 0.12
       setLight(scanner.beacon, on ? 0xef4444 : COLORS.cyan)
       redraw(group)
     },
-    /** Podul telescopic: 0 = retras, 1 = întins în camion. */
-    setBridge(progress) {
-      if (!telescope) return
-      telescope.position.x = length - 0.65 + progress * 1.5
-      redraw(group)
-    },
+    setBridge,
   }
-  api.setBridge(1)
-  return api
 }

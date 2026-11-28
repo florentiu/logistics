@@ -5,7 +5,7 @@
 export const COLORS = {
   background: 0xf1f5f9, // cerul
   ground: 0xdde3ea, // terenul din jurul halei: puțin mai închis decât cerul
-  line: 0x1e293b, // contururile (render/edges.js)
+  line: 0x1e293b, // contururile (render/edges.ts)
   wire: 0x64748b, // cablurile lămpilor
 
   floor: 0xedf2f7,
