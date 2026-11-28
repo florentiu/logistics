@@ -1,10 +1,11 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import type { WarehouseLayout } from '../api/generated.ts'
 import type { FrameSummary } from '../three/frame-stats.ts'
+import { frameStatsOf, frameText } from '../three/warehouse/frame-text.ts'
 import type { CameraPresets } from '../three/warehouse/navigation/camera.ts'
 import type { WalkAction } from '../three/warehouse/navigation/walk.ts'
 import { createWarehouseView, type Hit, type StockState, type WarehouseView } from '../three/warehouse/view.ts'
-import { count, formatDecimal, formatNumber } from '../ui/format.ts'
+import { count } from '../ui/format.ts'
 import { Icon } from '../ui/icon.tsx'
 import { toast } from '../ui/toast.ts'
 
@@ -110,20 +111,6 @@ function HelpText() {
   )
 }
 
-/** Ce scrie contorul: cadrele pe secundă, cât durează unul și cât lucrează procesorul, ce se desenează și câți pixeli. */
-function frameText(stats: FrameSummary | null | 'idle', view: WarehouseView) {
-  if (stats === 'idle') return 'În repaus: nu se desenează nimic.'
-  if (!stats) return 'Se măsoară: rotește camera câteva secunde…'
-  const { width, height } = view.pixels
-  return [
-    // sub 10 cadre pe secundă, cu o zecimală: „0,3”, nu „0”
-    `${formatDecimal(stats.fps, stats.fps < 10 ? 1 : 0)} cadre/s · ${formatDecimal(stats.frameMs, 1)} ms pe cadru`,
-    `procesorul: ${formatDecimal(stats.cpuMs, 1)} ms pe cadru`,
-    `${formatNumber(stats.triangles)} triunghiuri · ${formatNumber(stats.calls)} apeluri`,
-    `${formatNumber(width)} × ${formatNumber(height)} px · calitate ${view.quality === 'low' ? 'redusă' : 'înaltă'}`,
-  ].join('\n')
-}
-
 /**
  * Contorul de cadre (?perf=1), sus în stânga, peste desen, schimbat cel mult o dată pe secundă. Scena se desenează
  * doar când se schimbă ceva: în repaus spune asta, iar cadrele pe secundă se măsoară cât se desenează încontinuu.
@@ -134,7 +121,7 @@ function FrameCounter({ view }: { view: WarehouseView }) {
   useEffect(() => {
     let shown: FrameSummary | null | 'idle' = null
     return view.onTick(() => {
-      const stats = view.drawing ? view.stats : 'idle'
+      const stats = frameStatsOf(view)
       if (stats === shown) return
       shown = stats
       setText(frameText(stats, view))

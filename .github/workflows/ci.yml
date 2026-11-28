@@ -72,15 +72,15 @@ jobs:
             package-lock.json
             web/package-lock.json
 
+      # testele importă modulele aplicației React, cu dependențele ei (three.js, zod) din web/node_modules
       - name: Teste (tests/js, node --test)
         run: |
-          npm ci --ignore-scripts
+          npm --prefix web ci --ignore-scripts
           npm test
 
       # build-ul face întâi clientul API-ului (orval, din openapi.json) și rutele, apoi verifică tipurile
       - name: Aplicația React (web/) - lint, tipuri și build
         run: |
-          npm --prefix web ci --ignore-scripts
           npm --prefix web run lint
           npm --prefix web run build
 

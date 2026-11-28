@@ -82,18 +82,10 @@ implicit, către `http://localhost:5000`.
 ## Interfața
 
 Interfața e aplicația React din `web/` (Vite, TanStack Router și React Query, clientul API-ului făcut
-de orval din `src/Logistics.Web/openapi.json`). Rutele interfeței apar în aplicație pe măsură ce
-paginile sunt portate.
-
-În `legacy-ui/` au rămas sursele vechi ale Configurației (`Views/`, `PageSources/`, `Assets/`) și pagina de probă
-a scenei 3D (`Assets/dev/`), pe copia veche a scenei. Directorul se află în afara proiectului ASP.NET și a buildului
-React, iar testele JS nu-l mai folosesc. Ce e comun tuturor paginilor e deja în aplicația React: stilurile (`web/src/styles`),
-pictogramele, bara de sus, bara de status, „De rezolvat” și câmpul de dată.
-
-**În aplicația React:** login, Sosiri, Rampe, Recepția, Neconformități, Stoc, Produse, Depozitare,
-Culegere, Inventar, Încărcare (lista și încărcarea 3D a unei mașini), Locații (harta, cu etichetele de tipărit, și 3D-ul),
-Mișcări, Configurație, Comenzi, Expedieri, Istoric, Setări, Containere, Planificare, Curse, Foi colete (cu foile
-de tipărit), Simulări încărcare (cu scena 3D) și panoul principal. Toate paginile sunt portate.
+de orval din `src/Logistics.Web/openapi.json`): login, Sosiri, Rampe, Recepția, Neconformități, Stoc, Produse,
+Depozitare, Culegere, Inventar, Încărcare (lista și încărcarea 3D a unei mașini), Locații (harta, cu etichetele de
+tipărit, și 3D-ul), Mișcări, Configurație, Comenzi, Expedieri, Istoric, Setări, Containere, Planificare, Curse, Foi
+colete (cu foile de tipărit), Simulări încărcare (cu scena 3D) și panoul principal.
 
 ## Ora
 
@@ -259,8 +251,8 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   Din aceleași valori se compilează Bootstrap și stylesheet-ul `theme.scss`, încărcat de
   aplicație și de pagina de print. Bootstrap și harta folosesc variabilele `--app-*` prin
   `web/src/styles/_skin.scss`, iar JavaScript și scena 3D le citesc cu `token()`.
-- Formularul comun de dialog este `legacy-ui/Views/Shared/_ActionModal.cshtml`. Paginile din Depozit îi
-  completează titlul, câmpurile și acțiunea de salvare.
+- Fereastra unui pas e `ActionDialog` (`web/src/ui/action-dialog.tsx`): titlul, câmpurile (React Hook Form, cu
+  schema zod a ferestrei), butonul care lucrează cât pleacă pasul și eroarea serverului.
 - Stoc, Produse, Containere, Depozitare,
   Simulări încărcare folosesc panoul din `web/src/styles/_list.scss`. Filtrele sunt
   deasupra tabelului, iar sumarul și paginarea (`web/src/ui/pager.tsx`) stau în subsolul listei
@@ -750,8 +742,8 @@ pentru Comenzi).
     o textură încărcată, literele unei plăcuțe gata, săgețile și pulsul cât se mișcă, simularea
     culegerii cât merge, echipamentele (camionul, banda, stivuitorul) mișcate de pagină. O piesă
     nouă care se schimbă singură trebuie să-și anunțe scena la fel (`redraw(piesă)`).
-  - **Cât de repede se desenează** (`?perf=1` în adresa paginii; contorul e în `warehouse-scene.tsx`, iar pe pagina
-    de probă a scenei, `legacy-ui/Assets/app/perf-panel.js`): în colțul desenului, o dată pe secundă, cadrele pe secundă, cât
+  - **Cât de repede se desenează** (`?perf=1` în adresa paginii, și pe pagina de probă a scenei; textul contorului e
+    în `web/src/three/warehouse/frame-text.ts`): în colțul desenului, o dată pe secundă, cadrele pe secundă, cât
     durează un cadru și cât din el lucrează procesorul, triunghiurile și apelurile de desenare ale
     unui cadru (cu umbrele și contururile) și câți pixeli se desenează, la ce calitate. Cu procesorul
     puțin ocupat și totuși cadre puține, placa video nu ține pasul. În repaus scrie că nu se
@@ -915,8 +907,7 @@ pentru Comenzi).
   pentru că pozițiile cantităților sunt ale ei. Depozitarea ține pe loc și raftul pe care pune
   marfa, iar publicarea configurației locațiile pe care le scoate: o locație nu dispare cu marfă
   pusă pe ea între timp.
-- **Scena 3D a depozitului** (`web/src/three/warehouse/`; editorul Configurației, încă neportat, folosește
-  copia ei din `legacy-ui/Assets/three/warehouse/`): desenul configurației, în stil CAD —
+- **Scena 3D a depozitului** (`web/src/three/warehouse/`): desenul configurației, în stil CAD —
   hala, zonele, rafturile, rampele, echipamentele și stocul. Paginile folosesc doar `view.ts`
   (scena) și `pick-sim.ts` (simularea culegerii); piesele sunt pe grupuri: `core/` (geometriile și
   materialele refolosite, culorile, suprafețele reale cu texturile lor), `hall/` (hala, podeaua cu zonele,
@@ -924,8 +915,8 @@ pentru Comenzi).
   `cantilever.ts`), `equipment/` (registrul din `registry.ts`: banda cu scanner, stația de
   încărcare, AGV-ul; camionul de la rampă îl pune pagina, cu `showTruck`), `stock/` (stocul și
   scoaterea lui în evidență) și `navigation/` (camera, zborul, plimbarea). Configurația pe care o
-  desenează e în `web/src/warehouse/layout.ts`, fără three.js, ca traseul de culegere (`pick-route.ts`); regulile
-  și schimbările din editor sunt încă în `legacy-ui/Assets/warehouse/`. Le folosesc și testele. Stocul pe
+  desenează e în `web/src/warehouse/layout.ts`, fără three.js, ca regulile (`layout-rules.ts`), schimbările din
+  editor (`layout-edit.ts`) și traseul de culegere (`pick-route.ts`); le folosesc și testele. Stocul pe
   locații (pe fiecare locație ocupată, ce încape după felul raftului, cu dunga în culoarea clasei de marfă; cele blocate,
   roșii). Pe paletizare și la sol, marfa stă pe paleți EUR (`PALLET` din `layout.ts`: 0,8 × 1,2 m,
   cu scândurile, traversele, calupurile și tălpile), câte unul la 0,9 m din lățimea coloanei, ca
@@ -960,8 +951,9 @@ pentru Comenzi).
   Textura se așază în metri, pe placa video (`core/surface-material.ts`), și pe piesele unite și pe
   instanțe; fiecare cutie și fiecare palet ia altă porțiune a ei. Cu stratul pornit, contururile CAD
   se opresc, iar reflexiile și lumina difuză vin dintr-un mediu generat de three.js
-  (`render/environment.ts`), fără fișiere descărcate. Pagina de probă (`legacy-ui/Assets/dev/depozit-3d.html`,
-  pe copia scenei din legacy-ui; se portează odată cu Configurația; din adresă:
+  (`render/environment.ts`), fără fișiere descărcate. Pagina de probă (`web/dev/depozit-3d.html`, cu depozitul demo
+  din `web/src/dev/demo-layout.ts`): în `web/`, `npm run dev`, apoi `http://localhost:5174/dev/depozit-3d.html` (nu
+  intră în build; din adresă:
   `?view=dock`, `&heat=1`, `&textures=1`, `&grid=1` (caroiajul editorului), `&q=C-`, `&click=x,y`; `?types=1`: un depozit mic cu toate felurile de raft;
   `?walk=C-03-2`: plimbarea, în fața locației; `&seed=7`: același stoc la fiecare încărcare, pentru
   capturi de comparat; `&quality=low`: calitatea tabletelor).
@@ -1034,21 +1026,6 @@ Fiecare rând duce la pagina unde se rezolvă.
 - Ce e de rezolvat vine din clase `IAttentionSource` (înregistrate în `AddWeb`), care întorc
   `AttentionItem` (cheie, gravitate, ce e, ce urmează, pagina). Sursele de azi:
   `ArrivalAttention`, `StockAttention`, `PlanAttention`, `ShipmentAttention`.
-
-## Navigarea în interfața veche
-
-În interfața veche, linkurile interne și formularele GET se deschideau fără reîncărcarea paginii
-(`legacy-ui/Assets/navigator.js`). Se înlocuiesc doar conținutul, titlul, bara de sus și taburile, iar
-planul rămâne încărcat între pagini. Din cod se navighează cu `visit(href)`; după fiecare
-pagină, pe `document` vine evenimentul `app:navigated`.
-
-- Modulul JS al unei pagini e `legacy-ui/Assets/pages/<nume>.js` (îl găsește navigatorul,
-  după `<div data-module="nume">`).
-- `mount(el, page)` primește `page`. Prin el trec timerele (`page.every`), ascultătorii de pe
-  `window`/`document` (`page.on`), abonările și tot ce trebuie oprit (`page.cleanup`).
-  `page.guard(() => mesaj | null)` cere confirmare la modificări nesalvate.
-- Se deschid normal: API, foi de print, descărcări, login/logout, formulare POST, linkurile cu
-  `data-reload` sau `target`.
 
 ## Instalare
 
@@ -1277,7 +1254,6 @@ src/Logistics.Web/               Program.cs, controllerele API pe funcții, Acco
                                  sesiunea), Search/, Attention/, Http/, Commands/ (terminal)
 web/                             aplicația React: Vite, TanStack Router, React Query, orval
                                  (clientul API-ului din openapi.json), build în web/dist
-legacy-ui/                       paginile Razor și resursele interfeței vechi păstrate pentru portare
 tests/Logistics.Testing/         ce folosesc toate testele: instantaneele, datele fixe, ceasul,
                                  logica în memorie
 tests/Logistics.Domain.Tests/    testele logicii și ale integrărilor, în memorie
