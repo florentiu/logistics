@@ -2,9 +2,9 @@
 # consume minute de Actions; acolo verificarea se face local (README, „Teste”).
 #  - API-ul (.NET): compilarea cu analizoarele (avertismentele sunt erori) și toate testele,
 #    pe PostgreSQL 17
-#  - aplicația React (web/): lint-ul, tipurile și build-ul; testele surselor interfeței vechi
-#    (tests/js), de portat în ea
-# Dacă au trecut amândouă: deploy pentru API în producție (jobul deploy, la sfârșit).
+#  - aplicația React (web/): testele JS (tests/js), lint-ul, tipurile și build-ul
+# Dacă au trecut amândouă: producția (jobul deploy, la sfârșit): API-ul în Dokploy și aplicația React,
+# exact build-ul verificat, în Cloudflare Pages.
 name: CI
 
 on:
@@ -84,27 +84,41 @@ jobs:
           npm --prefix web run lint
           npm --prefix web run build
 
-  # Dokploy publică API-ul după ce trec testele, compilarea .NET și verificările aplicației React.
-  # Containerul rulează migrate și îl înlocuiește pe cel vechi după ce răspunde la /health/live.
+      # ce publică jobul deploy în Cloudflare Pages: exact build-ul verificat aici
+      - name: Build-ul aplicației React, pentru producție
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: web/dist
+          retention-days: 7
+
+  # Producția, după ce trec testele, compilarea .NET și verificările aplicației React: Dokploy face imaginea API-ului,
+  # al cărei container rulează migrate și îl înlocuiește pe cel vechi după ce răspunde la /health/live; aplicația
+  # React (fișiere statice) merge în Cloudflare Pages.
   deploy:
-    name: API în producție (Dokploy)
+    name: Producția (API în Dokploy, aplicația React în Cloudflare Pages)
     needs: [dotnet, frontend]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: Deploy
+      # Dokploy ia ultimul commit din main: dacă între timp a mai venit unul, producția o face verificarea lui
+      - name: Ultimul main
+        id: latest
         env:
-          DOKPLOY_DEPLOY_URL: ${{ secrets.DOKPLOY_DEPLOY_URL }}
           GH_TOKEN: ${{ github.token }}
-          MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          # Dokploy ia ultimul commit din main: dacă între timp a mai venit unul, îl duce verificarea lui
           main=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
           if [ "$main" != "$GITHUB_SHA" ]; then
-            echo "main e acum la $main: deploy-ul îl face verificarea acelui commit"
-            exit 0
+            echo "main e acum la $main: producția o face verificarea acelui commit"
+            echo "newer=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: API (Dokploy)
+        if: steps.latest.outputs.newer != 'true'
+        env:
+          DOKPLOY_DEPLOY_URL: ${{ secrets.DOKPLOY_DEPLOY_URL }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
           # webhook-ul API-ului din Dokploy, cu un push GitHub (branch-ul, commitul, mesajul)
           jq -n --arg sha "$GITHUB_SHA" --arg message "$MESSAGE" \
             '{ref: "refs/heads/main", head_commit: {id: $sha, message: $message}}' > event.json
@@ -112,3 +126,20 @@ jobs:
             -H 'Content-Type: application/json' -H 'X-GitHub-Event: push' --data-binary @event.json)
           cat response.json; echo
           test "$status" = 200
+
+      - name: Build-ul aplicației React (din jobul frontend)
+        if: steps.latest.outputs.newer != 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: dist
+
+      # proiectul Pages „logistics”, cu ramura de producție main; fără 404.html, Pages răspunde cu index.html
+      # la orice adresă fără fișier, iar rutele le face aplicația
+      - name: Aplicația React (Cloudflare Pages)
+        if: steps.latest.outputs.newer != 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=logistics --branch=main --commit-hash=${{ github.sha }}

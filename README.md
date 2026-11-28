@@ -1060,22 +1060,27 @@ dotnet out/Logistics.Web.dll                     # cu conexiunea la bază, certi
 
 ## Producție
 
-În producție, Cloudflare va servi aplicația React la **https://logistics.florentiu.me**, iar Dokploy
-va rula API-ul ASP.NET la **https://api-logistics.florentiu.me**. Buildul din `web/dist` conține aplicația React
-și configurația cu adresa API-ului.
+Aplicația React e la **https://logistics.florentiu.me** (fișiere statice în Cloudflare Pages), iar API-ul ASP.NET
+la **https://api-logistics.florentiu.me** (Dokploy, pe serverul firmei). Buildul din `web/dist` conține aplicația
+și configurația cu adresa API-ului (`web/public/config.json`).
 
-Publicarea API-ului pornește la push pe `main`:
+Ce intră în `main` ajunge singur în producție:
 
-1. push pe `main` (de obicei un merge de pull request) → CI-ul: compilarea, testele, interfața;
-2. dacă au trecut toate, jobul `deploy` din CI cheamă webhook-ul API-ului din Dokploy
-   (secretul `DOKPLOY_DEPLOY_URL` din GitHub);
-3. Dokploy face imaginea din `Dockerfile`, iar containerul nou rulează `migrate` și pornește;
-4. versiunea veche se oprește doar după ce cea nouă răspunde la `/health/live`. Dacă nu
-   pornește (migrate pică, aplicația crapă, lipsește certificatul sau furnizorul de identitate),
-   rămâne cea veche.
+1. push pe `main` (de obicei un merge de pull request) → CI-ul: compilarea, testele, aplicația React;
+2. dacă au trecut toate, jobul `deploy` din CI publică amândouă, dacă între timp n-a venit alt `main`
+   (atunci o face verificarea lui):
+   - API-ul: cheamă webhook-ul lui din Dokploy (secretul `DOKPLOY_DEPLOY_URL` din GitHub); Dokploy face
+     imaginea din `Dockerfile`, iar containerul nou rulează `migrate` și pornește. Versiunea veche se oprește
+     doar după ce cea nouă răspunde la `/health/live`; dacă nu pornește (migrate pică, aplicația crapă,
+     lipsește o setare, certificatul sau furnizorul de identitate), rămâne cea veche;
+   - aplicația React: exact build-ul verificat în CI, în proiectul Pages `logistics` (ramura de producție
+     `main`), cu `wrangler pages deploy` (secretele `CLOUDFLARE_API_TOKEN`, cu drept de editare pe Pages, și
+     `CLOUDFLARE_ACCOUNT_ID`). Fără `404.html`, Pages răspunde cu `index.html` la orice adresă fără fișier,
+     iar rutele le face aplicația.
 
-Un `main` roșu nu ajunge în producție. Dokploy nu mai pornește singur la push (are declanșatorul pe
-„tag”), ca să nu ocolească testele; „Deploy” din Dokploy merge oricând, de mână, pe ultimul `main`.
+Un `main` roșu nu ajunge în producție. Nici Dokploy, nici Pages nu pornesc singure la push (Dokploy are
+declanșatorul pe „tag”, Pages nu e legat de GitHub), ca să nu ocolească testele; „Deploy” din Dokploy merge
+oricând, de mână, pe ultimul `main`.
 
 - Imaginea API-ului: `Dockerfile` (`dotnet publish`, `aspnet:10.0`, portul 8080). Fără argumente
   pornește aplicația, cu argumente rulează doar comanda: `docker run -it --rm <imagine> migrate`.
@@ -1086,9 +1091,12 @@ Un `main` roșu nu ajunge în producție. Dokploy nu mai pornește singur la pus
   `Logistics__DataProtection__CertificatePassword`, `Logistics__Sso__Authority`, `Logistics__Sso__ClientId`,
   `Logistics__Sso__ClientSecret`, `Logistics__Frontend`, `Logistics__Url`, `Logistics__Routing__OsrmUrl`) sunt în
   Environment-ul API-ului din Dokploy. `Logistics__Frontend=https://logistics.florentiu.me` stabilește
-  originea permisă pentru cererile cu sesiune și destinația după autentificare. `Logistics__Url` este
-  adresa API-ului. Fișierul `.pfx` e montat în container. Serverul de
-  rutare e compose-ul `osrm` din Dokploy, cu adresa în `Logistics__Routing__OsrmUrl`.
+  originea permisă pentru cererile cu sesiune și destinația după autentificare; fără ea API-ul nu pornește.
+  `Logistics__Url=https://api-logistics.florentiu.me` este adresa API-ului. Fișierul `.pfx` e montat în
+  container. Serverul de rutare e compose-ul `osrm` din Dokploy, cu adresa în `Logistics__Routing__OsrmUrl`.
+- Intrarea prin contul firmei se întoarce la API: în Entra ID, Redirect URI-urile
+  `https://api-logistics.florentiu.me/signin-oidc` și `…/signout-callback-oidc` (vezi „Intrarea prin contul
+  firmei”).
 
 ## Arhitectura
 
@@ -1272,8 +1280,8 @@ npm --prefix web run lint && npm --prefix web run build   # aplicația React: li
 ```
 
 - **CI** (`.github/workflows/ci.yml`) compilează API-ul și aplicația React și rulează testele .NET pe
-  PostgreSQL 17 și testele JS doar la push pe `main`, apoi publică API-ul prin Dokploy. Pe celelalte
-  ramuri și în pull request-uri, verificările se rulează local.
+  PostgreSQL 17 și testele JS doar la push pe `main`, apoi publică API-ul prin Dokploy și aplicația React
+  în Cloudflare Pages. Pe celelalte ramuri și în pull request-uri, verificările se rulează local.
 - `tests/js`: ce face interfața fără browser (Node, `node --test`): locațiile din configurație,
   regulile ei (aceleași mesaje ca în server, pe aceleași cazuri ca testele C#, plus depozitul demo
   din `tests/Support/fixtures/warehouse-layout.json`) și schimbările din editor; așezarea mărfii, editorul
