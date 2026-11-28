@@ -1,5 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using Logistics.Domain.Geo;
 using Logistics.Domain.Planning;
 using Logistics.Domain.Settings;
@@ -9,6 +7,7 @@ using Logistics.Domain.Warehouse.Rotation;
 using Logistics.Web.Accounts;
 using Logistics.Web.Http;
 using Logistics.Web.Planning;
+using Logistics.Web.Warehouse;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,42 +19,38 @@ namespace Logistics.Web.Settings;
 /// PUT    /api/settings        salvează (422, ProblemDetails cu erori pe câmp, dacă ceva nu e valid)
 /// DELETE /api/settings        revine la valorile implicite
 /// </code>
-/// Schimbările sunt doar ale administratorului. Salvarea trece prin planificare: planul de azi
-/// devine din nou neconfirmat.
+/// Le vede oricine e în cont; le schimbă doar administratorul. Salvarea trece prin planificare: planul
+/// de azi devine din nou neconfirmat.
 /// </summary>
 [Route("api/settings")]
 [ApiController]
-public sealed class SettingsController(PlanService planning, ISecrets secrets, SettingsValidator validator) : Controller
+public sealed class SettingsController(PlanService planning, ISecrets secrets, SettingsValidator validator, IAuthorizationService authorization) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> ShowAsync(CancellationToken cancellationToken)
+    public async Task<SettingsResponse> ShowAsync(CancellationToken cancellationToken)
     {
         var current = await planning.SettingsAsync(cancellationToken);
-        var apiKeys = new JsonObject();
+        var apiKeys = new Dictionary<string, bool>();
         foreach (var carrier in current.Rules.Carriers.All)
         {
             apiKeys[carrier.Id] = await secrets.GetAsync(carrier.SecretKey, cancellationToken) is not null; // doar dacă există, niciodată cheia
         }
         var fleet = await planning.FleetAsync(cancellationToken);
+        var canEdit = (await authorization.AuthorizeAsync(User, Permissions.ChangeSettings)).Succeeded;
 
-        return Json(new JsonObject
-        {
-            ["settings"] = current.ToJson(),
-            ["cities"] = new JsonArray([.. Locations.CityNames().Select(c => (JsonNode?)c)]),
-            ["zones"] = new JsonObject(Locations.Zones.Select(z => KeyValuePair.Create(z.Key, (JsonNode?)z.Value))),
-            ["rotations"] = Rotations(),
-            ["fleet"] = JsonSerializer.SerializeToNode(fleet.Select(VehicleResponse.From), JsonSerializerOptions.Web),
-            ["carrier"] = new JsonObject
-            {
-                ["integrations"] = new JsonObject(Carrier.Integrations.Select(i => KeyValuePair.Create(i.Key, (JsonNode?)i.Value))),
-                ["colors"] = Carrier.Colors,
-                ["apiKeys"] = apiKeys,
-            },
-        });
+        return new SettingsResponse(
+            current.ToDocument(),
+            Locations.CityNames(),
+            Locations.Zones,
+            [.. StockRotation.All.Select(RotationOption.Of)],
+            [.. fleet.Select(VehicleResponse.From)],
+            new CarrierChoices(Carrier.Integrations, Carrier.Colors, apiKeys),
+            canEdit);
     }
 
     [HttpPut]
     [Authorize(Permissions.ChangeSettings)]
+    [ProducesResponseType<SettingsResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> UpdateAsync([FromBody] SettingsDocument sent, CancellationToken cancellationToken)
     {
         var (prepared, apiKeys) = SettingsSubmission.Prepare(sent);
@@ -89,19 +84,35 @@ public sealed class SettingsController(PlanService planning, ISecrets secrets, S
             }
         }
 
-        return await ShowAsync(cancellationToken);
+        return Json(await ShowAsync(cancellationToken));
     }
 
     [HttpDelete]
     [Authorize(Permissions.ChangeSettings)]
-    public async Task<IActionResult> ResetAsync(CancellationToken cancellationToken)
+    public async Task<SettingsResponse> ResetAsync(CancellationToken cancellationToken)
     {
         await planning.ResetSettingsAsync(cancellationToken);
 
         return await ShowAsync(cancellationToken);
     }
-
-    /// <summary>Regulile de rotație a stocului, de ales: cheia, numele și ce fac.</summary>
-    public static JsonArray Rotations() =>
-        new([.. StockRotation.All.Select(rule => (JsonNode)new JsonObject { ["key"] = rule.Key, ["title"] = rule.Title, ["description"] = rule.Description })]);
 }
+
+/// <summary>
+/// Setările și ce îi trebuie formularului: localitățile (depozitul), zonele (cine duce comenzile mici),
+/// regulile de rotație, vehiculele flotei și alegerile pentru transportatori. <c>CanEdit</c>: cine cere
+/// le poate schimba (administratorul); ceilalți le văd doar.
+/// </summary>
+public sealed record SettingsResponse(
+    SettingsDocument Settings,
+    IReadOnlyList<string> Cities,
+    IReadOnlyDictionary<string, string> Zones,
+    IReadOnlyList<RotationOption> Rotations,
+    IReadOnlyList<VehicleResponse> Fleet,
+    CarrierChoices Carrier,
+    bool CanEdit);
+
+/// <summary>
+/// Alegerile pentru un transportator: integrările (cheie → nume), câte culori are tema și, pe
+/// transportator, dacă are o cheie API salvată (niciodată cheia).
+/// </summary>
+public sealed record CarrierChoices(IReadOnlyDictionary<string, string> Integrations, int Colors, IReadOnlyDictionary<string, bool> ApiKeys);

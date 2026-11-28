@@ -2320,7 +2320,24 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SettingsResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SettingsResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SettingsResponse"
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -2350,7 +2367,24 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SettingsResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SettingsResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SettingsResponse"
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -2360,7 +2394,24 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SettingsResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SettingsResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SettingsResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -4831,6 +4882,28 @@
                 ],
                 "description": "Caroseria spațiului, după care se desenează: containerul uscat (tablă ondulată), reefer-ul (izolat,\ncu agregatul de frig), prelata (stâlpi și prelată pe laterale) și duba izotermă a semiremorcii."
             },
+            "CargoResponse": {
+                "required": [
+                    "l",
+                    "w",
+                    "h"
+                ],
+                "type": "object",
+                "properties": {
+                    "l": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "w": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "h": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                }
+            },
             "CargoSpace": {
                 "required": [
                     "key",
@@ -4895,6 +4968,33 @@
                     "truck"
                 ],
                 "description": "Cum se judecă echilibrul mărfii: containerul se ridică cu macaraua, iar Codul CTU îi dă o limită\npentru centrul de greutate; camionul are limitele în diagrama lui de încărcare."
+            },
+            "CarrierChoices": {
+                "required": [
+                    "integrations",
+                    "colors",
+                    "apiKeys"
+                ],
+                "type": "object",
+                "properties": {
+                    "integrations": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "colors": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "apiKeys": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "boolean"
+                        }
+                    }
+                },
+                "description": "Alegerile pentru un transportator: integrările (cheie → nume), câte culori are tema și, pe\ntransportator, dacă are o cheie API salvată (niciodată cheia)."
             },
             "CarrierDocument": {
                 "type": "object",
@@ -8156,6 +8256,54 @@
                 },
                 "description": "Setările firmei ca document: forma din API și din bază (System.Text.Json, JsonSerializerOptions SettingsDocument.Json).\nCe lipsește dintr-un document ia valoarea implicită de aici; cheile necunoscute se ignoră. Un\nnumăr trimis gol (null) rămâne null, iar SettingsValidator îl refuză: un câmp\ngolit în pagină nu devine 0."
             },
+            "SettingsResponse": {
+                "required": [
+                    "settings",
+                    "cities",
+                    "zones",
+                    "rotations",
+                    "fleet",
+                    "carrier",
+                    "canEdit"
+                ],
+                "type": "object",
+                "properties": {
+                    "settings": {
+                        "$ref": "#/components/schemas/SettingsDocument"
+                    },
+                    "cities": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "zones": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "rotations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RotationOption"
+                        }
+                    },
+                    "fleet": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/VehicleResponse"
+                        }
+                    },
+                    "carrier": {
+                        "$ref": "#/components/schemas/CarrierChoices"
+                    },
+                    "canEdit": {
+                        "type": "boolean"
+                    }
+                },
+                "description": "Setările și ce îi trebuie formularului: localitățile (depozitul), zonele (cine duce comenzile mici),\nregulile de rotație, vehiculele flotei și alegerile pentru transportatori. \u0060CanEdit\u0060: cine cere\nle poate schimba (administratorul); ceilalți le văd doar."
+            },
             "ShipmentAction": {
                 "enum": [
                     "resolve",
@@ -8869,6 +9017,36 @@
                     }
                 },
                 "description": "Câte expedieri și-au schimbat starea."
+            },
+            "VehicleResponse": {
+                "required": [
+                    "id",
+                    "plate",
+                    "type",
+                    "cargo",
+                    "driver"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "plate": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "cargo": {
+                        "$ref": "#/components/schemas/CargoResponse"
+                    },
+                    "driver": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
             },
             "WarehouseLayout": {
                 "required": [

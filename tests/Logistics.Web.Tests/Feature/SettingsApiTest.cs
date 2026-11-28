@@ -31,7 +31,8 @@ public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
         using var browser = await LoginAsync("admin@example.com");
 
         var data = (await browser.JsonAsync(HttpMethod.Get, "/api/settings")).Body!.AsObject();
-        Assert.Equal(["settings", "cities", "zones", "rotations", "fleet", "carrier"], data.Select(p => p.Key));
+        Assert.Equal(["settings", "cities", "zones", "rotations", "fleet", "carrier", "canEdit"], data.Select(p => p.Key));
+        Assert.True(data["canEdit"]!.GetValue<bool>());
         Assert.Equal(["name", "cui", "street", "number", "postalCode"], data["settings"]!["company"]!.AsObject().Select(p => p.Key));
         var vehicle = data["fleet"]!.AsArray().Select(v => v!.AsObject()).Single(v => v["id"]!.GetValue<string>() == "v1");
         Assert.Equal(["id", "plate", "type", "cargo", "driver"], vehicle.Select(p => p.Key));
@@ -62,7 +63,9 @@ public sealed class SettingsApiTest(TestDatabase database) : IAsyncLifetime
     {
         using var browser = await LoginAsync("dispecer@example.com");
 
-        Assert.Equal(HttpStatusCode.OK, (await browser.JsonAsync(HttpMethod.Get, "/api/settings")).Status);
+        var seen = await browser.JsonAsync(HttpMethod.Get, "/api/settings");
+        Assert.Equal(HttpStatusCode.OK, seen.Status);
+        Assert.False(seen.Body!["canEdit"]!.GetValue<bool>()); // pagina îi arată formularul oprit
         foreach (var method in new[] { HttpMethod.Put, HttpMethod.Delete })
         {
             var refused = await browser.JsonAsync(method, "/api/settings", ValidSettings());

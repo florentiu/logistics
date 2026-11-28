@@ -1,6 +1,7 @@
 import 'cally'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { popoverSupported, useAnchoredPopover } from './anchored-popover.ts'
 import { Icon } from './icon.tsx'
 
 type Calendar = HTMLElementTagNameMap['calendar-date']
@@ -63,32 +64,11 @@ function headingOf(date: Date) {
   return value[0]!.toUpperCase() + value.slice(1)
 }
 
-/** Geometria ferestrei din main, raportată la porțiunea vizibilă a ecranului. */
-function position(panel: HTMLDivElement, anchor: HTMLDivElement) {
-  const viewport = window.visualViewport
-  const width = viewport?.width ?? document.documentElement.clientWidth
-  const height = viewport?.height ?? window.innerHeight
-  const x = viewport?.offsetLeft ?? 0
-  const y = viewport?.offsetTop ?? 0
-  const box = anchor.getBoundingClientRect()
-  const gap = 6
-  const margin = 8
-  panel.style.setProperty('--picker-viewport-width', `${Math.max(0, width - 2 * margin)}px`)
-  panel.style.setProperty('--picker-viewport-height', `${Math.max(0, height - 2 * margin)}px`)
-  const { offsetWidth: panelWidth, offsetHeight: panelHeight } = panel
-  const above = box.top - y - margin - gap
-  const below = y + height - margin - box.bottom - gap
-  const top = panelHeight <= below || below >= above ? box.bottom + gap : box.top - gap - panelHeight
-  panel.style.top = `${Math.max(y + margin, Math.min(top, y + height - panelHeight - margin))}px`
-  panel.style.left = `${Math.max(x + margin, Math.min(box.left, x + width - panelWidth - margin))}px`
-  panel.dataset.positioned = ''
-}
-
 type Props = { id: string; name: string; value: string }
 
 /** Calendarul din main, cu trimiterea filtrelor după alegerea zilei. */
 export function DateField(props: Props) {
-  if (typeof HTMLElement === 'undefined' || typeof HTMLElement.prototype.showPopover !== 'function') {
+  if (!popoverSupported()) {
     return (
       <input
         key={props.value}
@@ -130,36 +110,7 @@ function CalendarField({ id, name, value }: Props) {
     input.current?.form?.requestSubmit()
   }
 
-  useLayoutEffect(() => {
-    if (!open) return
-    const panel = popover.current!
-    const box = anchor.current!
-    const viewport = window.visualViewport
-    const place = () => {
-      if (panel.matches(':popover-open')) position(panel, box)
-    }
-    const resize = new ResizeObserver(place)
-    place()
-    resize.observe(panel)
-    window.addEventListener('resize', place)
-    window.addEventListener('scroll', place, { capture: true, passive: true })
-    viewport?.addEventListener('resize', place)
-    viewport?.addEventListener('scroll', place)
-    const frame = requestAnimationFrame(() => {
-      if (!panel.matches(':popover-open')) return
-      place()
-      calendar.current?.focus({ preventScroll: true })
-    })
-    return () => {
-      cancelAnimationFrame(frame)
-      resize.disconnect()
-      window.removeEventListener('resize', place)
-      window.removeEventListener('scroll', place, true)
-      viewport?.removeEventListener('resize', place)
-      viewport?.removeEventListener('scroll', place)
-      delete panel.dataset.positioned
-    }
-  }, [open])
+  useAnchoredPopover(open, popover, anchor, { focus: calendar })
 
   return (
     <date-field>

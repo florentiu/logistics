@@ -1,4 +1,4 @@
-// Ce au în comun câmpurile de dată și de oră (<date-field>, <time-field>): câmpul nativ rămâne în
+// Piesele câmpului de dată (<date-field>): câmpul nativ rămâne în
 // formular, ascuns, cu numele și valoarea lui; un buton îi ține locul pe ecran, iar alegerile se
 // deschid într-o fereastră (popover) lângă câmp, în ecranul vizibil.
 

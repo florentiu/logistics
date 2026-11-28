@@ -1,6 +1,6 @@
 @use "config" as *;
 
-// Câmpul de oră și lista orelor (Assets/app/time-field.js), în stilul câmpului de dată
+// Câmpul de oră și lista orelor (web/src/ui/time-field.tsx), în stilul câmpului de dată
 // (_date-field.scss): butonul cu ora și ceasul, fereastra lângă câmp.
 time-field {
   display: block;
@@ -70,7 +70,7 @@ time-field {
 }
 
 .time-field-list {
-  position: relative; // opțiunile se măsoară față de listă (derularea din time-field.js)
+  position: relative; // opțiunile se măsoară față de listă (derularea din time-field.tsx)
   max-block-size: min(16rem, calc(var(--picker-viewport-height, 100dvh) - 0.5rem));
   margin: 0;
   padding: 0;

@@ -91,7 +91,7 @@ veneau datele paginilor. `Assets/` conține JavaScript, SCSS, pictograme, hărț
 în `tests/js` (`npm test`). Directorul se află în afara proiectului ASP.NET și a buildului React.
 
 **În aplicația React:** login, Sosiri, Rampe, Recepția, Neconformități, Stoc, Produse, Depozitare,
-Culegere, Inventar, Încărcare (lista), Mișcări, Comenzi, Expedieri, Istoric și panoul principal.
+Culegere, Inventar, Încărcare (lista), Mișcări, Comenzi, Expedieri, Istoric, Setări și panoul principal.
 
 **De portat**, cu API-ul de azi; ce citea pagina Razor din server vine în API odată cu pagina:
 
@@ -104,7 +104,6 @@ Culegere, Inventar, Încărcare (lista), Mișcări, Comenzi, Expedieri, Istoric 
 | Locații (3D), Configurație | `/api/warehouse/layout` | scena 3D (stocul pe locații) |
 | Încărcarea unei mașini (3D) | `/api/loads` | scena mașinii |
 | Etichetele de raft | — | etichetele de tipărit |
-| Setări | `/api/settings` | — |
 
 Secțiunile de mai jos descriu fiecare funcție; pentru o pagină de portat, ce scrie despre ecranul ei e
 ce urmează să facă aplicația React.
@@ -302,12 +301,11 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   ziua de dinainte sau de după. Câmpul nativ rămâne în formular, ascuns, cu valoarea `yyyy-MM-dd`,
   și anunță `input` și `change`, deci paginile îl ascultă ca pe un câmp obișnuit. Un câmp de dată
   nou: `<date-field steps><input type="date" …></date-field>`.
-- **Câmpul de oră** (Setări: ora limită, sfârșitul planificării) e `<time-field>`
-  (`legacy-ui/Assets/app/time-field.js`) în jurul unui `<input type="time">`, la fel ca cel de dată: un buton
-  cu ora și lista orelor din 15 în 15 minute (`step`), din tastatură (săgeți, PageUp / PageDown
-  câte o oră, cifrele tastate sar la oră). Câmpul nativ rămâne în formular, cu valoarea `HH:mm`.
-  Ce au comun cele două câmpuri (câmpul nativ ascuns, urmat de buton; fereastra așezată lângă
-  câmp, în ecranul vizibil) e în `legacy-ui/Assets/app/picker.js`.
+- **Câmpul de oră** (Setări: ora limită, sfârșitul planificării) e `TimeField`
+  (`web/src/ui/time-field.tsx`): un buton cu ora și lista orelor din 15 în 15 minute (`step`), din
+  tastatură (săgeți, PageUp / PageDown câte o oră, cifrele tastate sar la oră), cu valoarea `HH:mm`.
+  Fereastra lui și calendarul câmpului de dată din React (`web/src/ui/date-field.tsx`) stau lângă
+  câmp, în ecranul vizibil (`web/src/ui/anchored-popover.ts`).
 - Pictogramele Tabler Outline ale interfeței vechi sunt în `legacy-ui/Assets/icons/tabler.svg`. View-urile le
   folosesc prin `<app-icon name="…" />`, iar paginile JavaScript prin `icon()` din `legacy-ui/Assets/app/icon.js`.
 
