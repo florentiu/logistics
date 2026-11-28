@@ -99,13 +99,13 @@ export function LocationDialog({ cell, onRelocate, onClose }: LocationProps) {
 
   if (cell.blocked !== null) {
     return (
-      <ActionDialog title={title} submit="Deblochează raftul" onClose={onClose} onSubmit={release}>
+      <ActionDialog title={title} submit="Deblochează raftul" className="location-dialog" onClose={onClose} onSubmit={release}>
         <RackDetails cell={cell} onRelocate={onRelocate} />
       </ActionDialog>
     )
   }
   return (
-    <ActionDialog title={title} submit="Blochează raftul" onClose={onClose} form={form} onSubmit={hold}>
+    <ActionDialog title={title} submit="Blochează raftul" className="location-dialog" onClose={onClose} form={form} onSubmit={hold}>
       <RackDetails cell={cell} onRelocate={onRelocate} />
       <div className="mt-3">
         <label className="form-label" htmlFor={reason.id}>
@@ -166,7 +166,7 @@ export function RelocateDialog({ from, product, onClose }: RelocateProps) {
   }
 
   return (
-    <ActionDialog title={`Muți ${product.name}`} submit="Mută" onClose={onClose} form={form} onSubmit={submit}>
+    <ActionDialog title={`Muți ${product.name}`} submit="Mută" className="location-dialog" onClose={onClose} form={form} onSubmit={submit}>
       <p className="putaway-available">
         <span className="mono">{product.code}</span>
         <span>

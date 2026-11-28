@@ -252,7 +252,9 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
   aplicație și de pagina de print. Bootstrap și harta folosesc variabilele `--app-*` prin
   `web/src/styles/_skin.scss`, iar JavaScript și scena 3D le citesc cu `token()`.
 - Fereastra unui pas e `ActionDialog` (`web/src/ui/action-dialog.tsx`): titlul, câmpurile (React Hook Form, cu
-  schema zod a ferestrei), butonul care lucrează cât pleacă pasul și eroarea serverului.
+  schema zod a ferestrei), butonul care lucrează cât pleacă pasul și eroarea serverului. Ferestrele
+  (`ModalFrame`, `web/src/ui/modal.tsx`) stau direct în `body`, oriunde le deschide pagina, iar
+  stilurile unei ferestre se leagă de clasa ei (`className`: `pick-dialog`, `location-dialog` …).
 - Stoc, Produse, Containere, Depozitare,
   Simulări încărcare folosesc panoul din `web/src/styles/_list.scss`. Filtrele sunt
   deasupra tabelului, iar sumarul și paginarea (`web/src/ui/pager.tsx`) stau în subsolul listei

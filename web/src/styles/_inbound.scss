@@ -559,15 +559,6 @@
   }
 }
 
-.issues-page .modal {
-  top: var(--app-editor-top, 0);
-  height: var(--app-editor-height, 100%);
-
-  .modal-body {
-    scroll-padding-block: 0.5rem;
-  }
-}
-
 @include media-breakpoint-down(sm) {
   .issues-table :is(th, td) {
     padding-inline: 0.5rem;
@@ -580,7 +571,7 @@
     min-height: 44px;
   }
 
-  .issues-page textarea {
+  .issue-dialog textarea {
     font-size: 1rem;
   }
 }

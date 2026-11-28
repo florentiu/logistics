@@ -149,7 +149,7 @@ export function Palette({ onClose }: { onClose: () => void }) {
   const firsts = groups.map((_, n) => groups.slice(0, n).reduce((count, group) => count + group.items.length, 0))
 
   return (
-    <ModalFrame element={dialog} dialogClassName="modal-dialog palette-dialog" label="Caută" onClose={onClose}>
+    <ModalFrame element={dialog} className="palette-dialog" label="Caută" onClose={onClose}>
       <div className="modal-content">
         <div className="palette-field">
           <Icon name="search" />

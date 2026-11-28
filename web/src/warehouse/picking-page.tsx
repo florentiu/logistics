@@ -48,7 +48,7 @@ function PickDialog({ pick, onClose }: { pick: OpenPickEntry; onClose: () => voi
   }
 
   return (
-    <ActionDialog title={`Culegerea comenzii ${pick.order}`} submit="Culeasă" onClose={onClose} form={form} onSubmit={submit}>
+    <ActionDialog title={`Culegerea comenzii ${pick.order}`} submit="Culeasă" className="pick-dialog" onClose={onClose} form={form} onSubmit={submit}>
       <ul className="quantity-lines" aria-label="Produse de cules">
         {pick.lines.map((line) => (
           <li key={line.index} className="quantity-line">

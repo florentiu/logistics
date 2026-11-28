@@ -47,6 +47,7 @@ function ResolveDialog({ issue, onClose }: { issue: IssueEntry; onClose: () => v
     <ActionDialog
       title={`Rezolvă avizul ${issue.number}`}
       submit="Salvează rezolvarea"
+      className="issue-dialog"
       onClose={onClose}
       form={form}
       onSubmit={async ({ note }) => {

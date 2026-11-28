@@ -12,6 +12,8 @@ type Common = {
   ready?: boolean
   /** Fereastra s-a închis (Esc, „Renunță”, clic alături sau pasul reușit): cine a deschis-o o scoate. */
   onClose: () => void
+  /** Clasa ferestrei, pentru stilurile ei (lățimea, câmpurile). */
+  className?: string
   children: ReactNode
 }
 
@@ -27,7 +29,7 @@ type Props<T extends FieldValues, V> = Common &
  * pleacă pasul și eroarea serverului, dacă pasul e refuzat. Deschisă cât e pe ecran.
  */
 export function ActionDialog<T extends FieldValues, V>(props: Props<T, V>) {
-  const { title, submit, ready = true, onClose, children } = props
+  const { title, submit, ready = true, onClose, className, children } = props
   const dialog = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const [busy, setBusy] = useState(false)
@@ -57,7 +59,7 @@ export function ActionDialog<T extends FieldValues, V>(props: Props<T, V>) {
   }
 
   return (
-    <ModalFrame element={dialog} onClose={onClose} labelledBy={titleId}>
+    <ModalFrame element={dialog} onClose={onClose} labelledBy={titleId} className={className}>
       <form onSubmit={send} className="modal-content" noValidate>
         <div className="modal-header">
           <h2 id={titleId} className="modal-title fs-6">

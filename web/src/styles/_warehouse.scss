@@ -381,11 +381,11 @@
 @media (pointer: coarse) {
   .rack-cell,
   .rack-toolbar .list-filters :is(.form-control, .btn),
-  .locations-page .modal-body input {
+  .location-dialog input {
     min-height: 44px;
   }
 
-  .locations-page input {
+  :is(.locations-page, .location-dialog) input {
     font-size: 1rem;
   }
 }
@@ -430,16 +430,8 @@
   text-align: right;
 }
 
-:is(.locations-page, .picking-page, .putaway-page) .modal {
-  top: var(--app-editor-top, 0);
-  height: var(--app-editor-height, 100%);
-
-  .modal-body {
-    scroll-padding-block: 0.75rem;
-  }
-}
-
-.picking-page .modal {
+// Fereastra culegerii (picking-page.tsx): mai lată, cu rândurile până la margini.
+.pick-dialog {
   --#{$prefix}modal-width: 680px;
 
   .modal-body {
@@ -483,7 +475,7 @@
     gap: 0.375rem;
   }
 
-  .picking-page .modal .quantity-line {
+  .pick-dialog .quantity-line {
     grid-template-columns: minmax(0, 1fr) minmax(5rem, 6rem);
     gap: 0.375rem 0.75rem;
   }
