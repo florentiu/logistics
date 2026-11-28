@@ -30,7 +30,7 @@ export const addSchema = z.object({
     .superRefine((text, context) => {
       const code = normalized(text)
       if (!isContainerCode(code)) {
-        context.addIssue({ code: 'custom', message: `„${text.trim()}” nu e un cod de container: 4 litere și 7 cifre, de pildă MSKU1234565.` })
+        context.addIssue({ code: 'custom', message: `„${text.trim()}” nu e un cod de container: 4 litere și 7 cifre, ex. MSKU1234565.` })
       } else if (checkDigit(code) !== Number(code[10])) {
         context.addIssue({ code: 'custom', message: `${code}: cifra de control nu se potrivește. Verifică codul.` })
       }

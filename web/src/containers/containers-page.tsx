@@ -102,7 +102,7 @@ function AddForm() {
         <input
           type="text"
           {...controlProps('number', errors, 'form-control form-control-sm mono')}
-          placeholder="De pildă MSKU1234565"
+          placeholder="ex. MSKU1234565"
           autoComplete="off"
           maxLength={20}
           required

@@ -12,7 +12,7 @@ test('codul se scrie cum vrea omul și pleacă fără separatoare, cu litere mar
   assert.deepEqual(addSchema.parse({ number: ' mrsu 685942-7 ' }), { number: 'MRSU6859427' });
   assert.deepEqual(addSchema.parse({ number: 'CSQU3054383' }), { number: 'CSQU3054383' });
   assert.deepEqual(errors(addSchema, { number: 'MRSU6859428' }), { number: 'MRSU6859428: cifra de control nu se potrivește. Verifică codul.' });
-  assert.deepEqual(errors(addSchema, { number: ' ABC123 ' }), { number: '„ABC123” nu e un cod de container: 4 litere și 7 cifre, de pildă MSKU1234565.' });
+  assert.deepEqual(errors(addSchema, { number: ' ABC123 ' }), { number: '„ABC123” nu e un cod de container: 4 litere și 7 cifre, ex. MSKU1234565.' });
   assert.equal(isContainerCode('MRSU6859427'), true);
   assert.equal(isContainerCode('mrsu6859427'), false); // în adresă, codul e deja scris cum îl ține serverul
 });
