@@ -1,6 +1,8 @@
+import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, getRouteApi, useBlocker } from '@tanstack/react-router'
-import { useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
+import { useFieldArray, useForm } from 'react-hook-form'
 import {
   useGetApiCountsIdDifferences,
   useGetApiCountsIdSuspense,
@@ -13,9 +15,12 @@ import {
 } from '../api/generated.ts'
 import { TitleActions } from '../shell/title-actions.tsx'
 import { ActionDialog } from '../ui/action-dialog.tsx'
+import { FieldMessage } from '../ui/field-message.tsx'
+import { amountOf, controlProps } from '../ui/form.ts'
 import { count, dayTimeOf, formatNumber } from '../ui/format.ts'
 import { StatusChip } from '../ui/statuses.tsx'
 import { toast } from '../ui/toast.ts'
+import { blankExtra, countedOf, countSchema, type CountFields, type CountValues } from './count-schema.ts'
 
 const route = getRouteApi('/_app/warehouse/locations/counts/$id')
 
@@ -24,38 +29,38 @@ const signed = (difference: number) => `${difference > 0 ? '+' : '−'}${formatN
 
 /**
  * Ce s-a găsit pe un raft: câte un câmp pe produs, „+ Alt produs” pentru ce nu era acolo, „Gol” și
- * „Salvează”. Pornește din nou după fiecare numărare salvată (cheia lui e ora numărării), așa că un raft
- * salvat arată ce s-a salvat, iar ce e scris și nesalvat pe alte rafturi rămâne.
+ * „Salvează”. Greșelile unui câmp apar sub el. Pornește din nou după fiecare numărare salvată (cheia lui e ora
+ * numărării), așa că un raft salvat arată ce s-a salvat, iar ce e scris și nesalvat pe alte rafturi rămâne.
+ * Când are ceva scris și nesalvat, îi spune paginii (`onDirty`).
  */
-function CountForm({ sheet, location, onSaved }: { sheet: CountSheetResponse; location: CountLocationEntry; onSaved: (code: string) => void }) {
+function CountForm({
+  sheet,
+  location,
+  onSaved,
+  onDirty,
+}: {
+  sheet: CountSheetResponse
+  location: CountLocationEntry
+  onSaved: (code: string) => void
+  onDirty: (code: string, dirty: boolean) => void
+}) {
   const save = usePostApiCountsIdLocationsCode()
-  const [extras, setExtras] = useState<number[]>([])
-  const lastExtra = useRef(0)
+  const form = useForm<CountFields, unknown, CountValues>({
+    resolver: zodResolver(countSchema),
+    defaultValues: { found: location.lines.map((line) => line.counted), extras: [] },
+  })
+  const { control, register, handleSubmit, formState } = form
+  const { errors, isDirty } = formState
+  const { fields: extras, append } = useFieldArray({ control, name: 'extras' })
   const counted = location.countedAt !== null
+  const scope = `${location.code}-` // câmpurile fiecărui raft au id-urile lor
 
-  async function send(form: HTMLFormElement, empty: boolean) {
-    const data = new FormData(form)
-    const products: CountedRequest[] = []
-    for (const [index, line] of location.lines.entries()) {
-      const value = empty ? '0' : String(data.get(`found-${index}`) ?? '')
-      if (value === '') {
-        form.querySelector<HTMLInputElement>(`[name="found-${index}"]`)?.focus()
-        toast(`${location.code}: scrie cât ai găsit din fiecare produs (0 dacă nu e).`, 'warning')
-        return
-      }
-      products.push({ product: line.product, quantity: Number(value), name: null, unit: null })
-    }
-    for (const key of empty ? [] : extras) {
-      const product = String(data.get(`extra-product-${key}`) ?? '').trim()
-      const quantity = String(data.get(`extra-quantity-${key}`) ?? '')
-      if (!product && !quantity) continue
-      products.push({
-        product,
-        quantity: quantity === '' ? null : Number(quantity),
-        name: String(data.get(`extra-name-${key}`) ?? '').trim() || null,
-        unit: String(data.get(`extra-unit-${key}`) ?? '').trim() || null,
-      })
-    }
+  useEffect(() => {
+    onDirty(location.code, isDirty)
+    return () => onDirty(location.code, false)
+  }, [location.code, isDirty, onDirty])
+
+  async function send(products: CountedRequest[]) {
     try {
       const answer = await save.mutateAsync({ id: sheet.id, code: location.code, data: { products } })
       toast(`${location.code}: numărat (${answer.counted} din ${answer.total}).`)
@@ -65,13 +70,11 @@ function CountForm({ sheet, location, onSaved }: { sheet: CountSheetResponse; lo
     }
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    void send(event.currentTarget, false)
-  }
+  const products = location.lines.map((line) => line.product)
+  const extraField = (index: number, key: string) => `extras.${index}.${key}`
 
   return (
-    <form className="count-form" onSubmit={submit} noValidate>
+    <form className="count-form" onSubmit={(event) => void handleSubmit((values) => send(countedOf(products, values)))(event)} noValidate>
       {location.lines.length > 0 ? (
         <ul className="quantity-lines">
           {location.lines.map((line, index) => (
@@ -86,15 +89,15 @@ function CountForm({ sheet, location, onSaved }: { sheet: CountSheetResponse; lo
               <label className="quantity-field">
                 <span>Găsit ({line.unit})</span>
                 <input
-                  className="form-control"
+                  {...controlProps(`found.${index}`, errors, 'form-control', scope)}
                   type="number"
-                  name={`found-${index}`}
                   inputMode="decimal"
-                  defaultValue={line.counted ?? ''}
                   min={0}
                   step="any"
                   aria-label={`Găsit: ${line.name} pe ${location.code}`}
+                  {...register(`found.${index}`, { setValueAs: amountOf })}
                 />
+                <FieldMessage path={`found.${index}`} errors={errors} scope={scope} />
               </label>
               <Difference expected={line.expected} counted={line.counted} />
             </li>
@@ -105,44 +108,52 @@ function CountForm({ sheet, location, onSaved }: { sheet: CountSheetResponse; lo
       )}
       {extras.length > 0 && (
         <div className="count-extras">
-          {extras.map((key, index) => (
-            <div key={key} className="count-extra">
+          {extras.map((row, index) => (
+            <div key={row.id} className="count-extra">
               <label className="quantity-field">
                 <span>Cod produs</span>
                 <input
                   type="text"
-                  name={`extra-product-${key}`}
-                  className="form-control mono"
+                  {...controlProps(extraField(index, 'product'), errors, 'form-control mono', scope)}
                   autoCapitalize="characters"
                   spellCheck={false}
-                  autoFocus={index === extras.length - 1}
+                  {...register(`extras.${index}.product`)}
                 />
+                <FieldMessage path={extraField(index, 'product')} errors={errors} scope={scope} />
               </label>
               <label className="quantity-field">
                 <span>Nume (dacă nu e știut)</span>
-                <input className="form-control" type="text" name={`extra-name-${key}`} maxLength={120} />
+                <input className="form-control" type="text" maxLength={120} {...register(`extras.${index}.name`)} />
               </label>
               <label className="quantity-field">
                 <span>Unitate</span>
-                <input className="form-control" type="text" name={`extra-unit-${key}`} maxLength={10} placeholder="BUC" />
+                <input className="form-control" type="text" maxLength={10} placeholder="BUC" {...register(`extras.${index}.unit`)} />
               </label>
               <label className="quantity-field">
                 <span>Găsit</span>
-                <input className="form-control" type="number" name={`extra-quantity-${key}`} inputMode="decimal" min={0} step="any" />
+                <input
+                  {...controlProps(extraField(index, 'quantity'), errors, 'form-control', scope)}
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step="any"
+                  {...register(`extras.${index}.quantity`, { setValueAs: amountOf })}
+                />
+                <FieldMessage path={extraField(index, 'quantity')} errors={errors} scope={scope} />
               </label>
             </div>
           ))}
         </div>
       )}
       <div className="count-buttons">
-        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setExtras((previous) => [...previous, ++lastExtra.current])}>
+        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => append(blankExtra, { focusName: `extras.${extras.length}.product` })}>
           + Alt produs
         </button>
         <button
           type="button"
           className="btn btn-sm btn-outline-secondary"
           disabled={save.isPending}
-          onClick={(event) => void send(event.currentTarget.form!, true)}
+          onClick={() => void send(products.map((product) => ({ product, quantity: 0, name: null, unit: null })))}
         >
           Gol
         </button>
@@ -166,11 +177,13 @@ function LocationCard({
   location,
   hidden,
   onSaved,
+  onDirty,
 }: {
   sheet: CountSheetResponse
   location: CountLocationEntry
   hidden: boolean
   onSaved: (code: string) => void
+  onDirty: (code: string, dirty: boolean) => void
 }) {
   const counted = location.countedAt !== null
   const open = sheet.status === 'open'
@@ -188,7 +201,7 @@ function LocationCard({
         <StatusChip title={counted ? `Numărat · ${location.countedBy}, ${dayTimeOf(location.countedAt!)}` : 'De numărat'} tone={counted ? 'success' : ''} />
       </header>
       {open ? (
-        <CountForm key={location.countedAt ?? 'nenumărat'} sheet={sheet} location={location} onSaved={onSaved} />
+        <CountForm key={location.countedAt ?? 'nenumărat'} sheet={sheet} location={location} onSaved={onSaved} onDirty={onDirty} />
       ) : location.lines.length > 0 ? (
         <ul className="quantity-lines">
           {location.lines.map((line) => (
@@ -298,16 +311,26 @@ export function CountSheetPage() {
   const { data: sheet } = useGetApiCountsIdSuspense(id) // încărcată deja de rută
   const [onlyLeft, setOnlyLeft] = useState(false)
   const [dialog, setDialog] = useState<'close' | 'cancel' | null>(null)
-  const cards = useRef<HTMLDivElement>(null)
+  // rafturile cu ceva scris și nesalvat
+  const [dirty, setDirty] = useState<ReadonlySet<string>>(() => new Set())
   const open = sheet.status === 'open'
   const counted = sheet.locations.filter((location) => location.countedAt !== null).length
 
-  // o cantitate scrisă și nesalvată: un câmp altfel decât a venit de pe server
-  const dirty = () => [...(cards.current?.querySelectorAll('input') ?? [])].some((input) => input.value !== input.defaultValue)
+  const markDirty = useCallback(
+    (code: string, isDirty: boolean) =>
+      setDirty((previous) => {
+        if (previous.has(code) === isDirty) return previous
+        const next = new Set(previous)
+        if (isDirty) next.add(code)
+        else next.delete(code)
+        return next
+      }),
+    [],
+  )
   useBlocker({
-    shouldBlockFn: () => dirty() && !window.confirm('Ai cantități scrise și nesalvate. Pleci oricum?'),
-    enableBeforeUnload: dirty,
-    disabled: !open,
+    shouldBlockFn: () => !window.confirm('Ai cantități scrise și nesalvate. Pleci oricum?'),
+    enableBeforeUnload: dirty.size > 0,
+    disabled: !open || dirty.size === 0,
   })
 
   /** Duce la fișa unui raft (și o arată, dacă era ascunsă), cu primul câmp gata de scris. */
@@ -398,9 +421,16 @@ export function CountSheetPage() {
         )}
       </section>
 
-      <div ref={cards} className="count-locations" aria-live="polite">
+      <div className="count-locations" aria-live="polite">
         {sheet.locations.map((location) => (
-          <LocationCard key={location.code} sheet={sheet} location={location} hidden={onlyLeft && location.countedAt !== null} onSaved={saved} />
+          <LocationCard
+            key={location.code}
+            sheet={sheet}
+            location={location}
+            hidden={onlyLeft && location.countedAt !== null}
+            onSaved={saved}
+            onDirty={markDirty}
+          />
         ))}
         {onlyLeft && counted === sheet.locations.length && (
           <p className="list-panel app-card count-empty">Toate rafturile sunt numărate: închide inventarul.</p>

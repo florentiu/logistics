@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useBlocker, useNavigate } from '@tanstack/react-router'
 import { useRef } from 'react'
-import { FormProvider, useFieldArray, useForm, useFormContext, useFormState, useWatch, type FieldErrors } from 'react-hook-form'
+import { FormProvider, useFieldArray, useForm, useFormContext, useFormState, useWatch } from 'react-hook-form'
 import { usePostApiArrivalsIdReceive, type ArrivalLineEntry, type ArrivalResponse } from '../api/generated.ts'
-import { amountOf, controlProps, errorAt } from '../ui/form.ts'
+import { FieldMessage } from '../ui/field-message.tsx'
+import { amountOf, controlProps } from '../ui/form.ts'
 import { count, formatNumber } from '../ui/format.ts'
 import { toast } from '../ui/toast.ts'
 import { batchesOf, blankLot, receiveSchema, type ReceiveFields, type ReceiveValues } from './receive-schema.ts'
@@ -19,16 +20,6 @@ function differenceOf(line: ArrivalLineEntry, { received, damaged }: LineFields)
     ...(got > line.expected ? [`în plus ${quantity(got - line.expected)}`] : []),
     ...((damaged ?? 0) > 0 ? [`deteriorat ${quantity(damaged!)}`] : []),
   ]
-}
-
-/** Mesajul erorii unui câmp, sub el (id-ul îl leagă de câmp: controlProps). */
-function Message({ path, errors }: { path: string; errors: FieldErrors<ReceiveFields> }) {
-  const message = errorAt(errors, path)
-  return message ? (
-    <small className="invalid-feedback" id={`err-${path}`}>
-      {message}
-    </small>
-  ) : null
 }
 
 /** Un produs: cât a venit, cât e deteriorat, diferența și loturile marfii bune. */
@@ -59,7 +50,7 @@ function ReceiveLine({ line, index, difference, rowRef }: { line: ArrivalLineEnt
             required
             {...register(`lines.${index}.received`, { setValueAs: amountOf })}
           />
-          <Message path={path('received')} errors={errors} />
+          <FieldMessage path={path('received')} errors={errors} />
         </label>
         <label className="quantity-field">
           <span>Deteriorat</span>
@@ -72,7 +63,7 @@ function ReceiveLine({ line, index, difference, rowRef }: { line: ArrivalLineEnt
             aria-label={`Deteriorat: ${line.name}`}
             {...register(`lines.${index}.damaged`, { setValueAs: amountOf })}
           />
-          <Message path={path('damaged')} errors={errors} />
+          <FieldMessage path={path('damaged')} errors={errors} />
         </label>
       </div>
       <span className={difference.length ? 'receive-difference text-danger' : 'receive-difference cell-muted'}>
@@ -95,7 +86,7 @@ function ReceiveLine({ line, index, difference, rowRef }: { line: ArrivalLineEnt
                   aria-label={`Lotul: ${line.name}`}
                   {...register(`lines.${index}.lots.${lotIndex}.batch`)}
                 />
-                <Message path={lotPath('batch')} errors={errors} />
+                <FieldMessage path={lotPath('batch')} errors={errors} />
               </label>
               <label className="quantity-field">
                 <span>Expiră</span>
@@ -105,7 +96,7 @@ function ReceiveLine({ line, index, difference, rowRef }: { line: ArrivalLineEnt
                   aria-label={`Data expirării: ${line.name}`}
                   {...register(`lines.${index}.lots.${lotIndex}.expires`)}
                 />
-                <Message path={lotPath('expires')} errors={errors} />
+                <FieldMessage path={lotPath('expires')} errors={errors} />
               </label>
               {fields.length > 1 && (
                 <label className="quantity-field">
@@ -119,7 +110,7 @@ function ReceiveLine({ line, index, difference, rowRef }: { line: ArrivalLineEnt
                     aria-label={`Cantitatea lotului: ${line.name}`}
                     {...register(`lines.${index}.lots.${lotIndex}.quantity`, { setValueAs: amountOf })}
                   />
-                  <Message path={lotPath('quantity')} errors={errors} />
+                  <FieldMessage path={lotPath('quantity')} errors={errors} />
                 </label>
               )}
               {lotIndex > 0 && (
