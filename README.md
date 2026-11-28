@@ -242,6 +242,13 @@ React compilează fișierele SCSS copiate din `main` în `web/src/styles/`. `the
 Componentele folosesc clasele
 și pictogramele Tabler din șabloanele originale.
 
+Componentele refolosibile (butoane, câmpuri, ferestre …) trec pe shadcn: Tailwind v4 și Radix, în
+`web/src/components/ui/` (configurate în `web/components.json`), și înlocuiesc pe rând echivalentul lor
+din Bootstrap în toată aplicația. Tema lor e cea a aplicației: `web/src/styles/tailwind.css` leagă numele
+shadcn (`--primary`, `--border`, `--radius` …) de variabilele `--app-*`, cu o singură rază. Cât timp
+Bootstrap e încă în aplicație, Tailwind nu are reset propriu (preflight), clasele au prefixul `tw`
+(`tw:flex`), iar `tailwind.css` se încarcă după `main.scss` (`web/src/routes/__root.tsx`).
+
 Tema aplicației folosește gri grafit pentru bara de navigare, albastru închis pentru acțiuni și
 selecții și gri neutru pentru suprafețe. Panoul principal grupează indicatorii zilei, iar
 listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM Plex Sans,

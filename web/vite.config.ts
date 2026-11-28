@@ -1,5 +1,7 @@
+import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
+import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 
 const api = {
@@ -11,7 +13,9 @@ const api = {
 // https://vite.dev/config/
 export default defineConfig({
   // routerul întâi: din src/routes face arborele rutelor (src/routeTree.gen.ts)
-  plugins: [tanstackRouter({ target: 'react', autoCodeSplitting: true }), react(), installation()],
+  plugins: [tanstackRouter({ target: 'react', autoCodeSplitting: true }), react(), tailwindcss(), installation()],
+  // „@/…” = src/…, ca în componentele shadcn (components.json)
+  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   css: {
     preprocessorOptions: {
       scss: {

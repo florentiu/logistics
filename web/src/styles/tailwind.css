@@ -1,0 +1,55 @@
+/*
+ * Tailwind și tema componentelor din src/components/ui (shadcn, components.json), în tema aplicației.
+ *
+ * Bootstrap (main.scss) e încă resetul și stilul paginilor, până când componentele lui sunt înlocuite:
+ * - fără preflight: resetul rămâne al Bootstrap;
+ * - clasele au prefixul tw (tw:flex), fiindcă .border, .rounded, .p-3 au alt sens în Bootstrap;
+ * - fișierul se încarcă după main.scss (routes/__root.tsx), deci la aceeași specificitate câștigă clasele tw.
+ */
+@import "tailwindcss/theme.css" prefix(tw);
+@import "tailwindcss/utilities.css";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Numele din componentele shadcn, legate de valorile temei (theme.scss, _tokens.scss). */
+:root {
+  --background: var(--app-surface);
+  --foreground: var(--app-ink);
+  --primary: var(--app-accent);
+  --primary-foreground: var(--app-accent-ink);
+  --secondary: var(--app-surface-2);
+  --secondary-foreground: var(--app-ink);
+  --muted: var(--app-surface-2);
+  --muted-foreground: var(--app-ink-3);
+  --accent: var(--app-accent-soft);
+  --accent-foreground: var(--app-ink);
+  --destructive: var(--app-danger);
+  --border: var(--app-line);
+  --input: var(--app-line-strong);
+  --ring: var(--app-focus);
+  --radius: var(--app-radius);
+}
+
+@theme inline {
+  --font-sans: var(--app-font);
+  --font-mono: var(--app-font-mono);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  /* tema are o singură rază, oricare treaptă ar alege o componentă */
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+}
