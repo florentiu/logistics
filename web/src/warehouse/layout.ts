@@ -41,7 +41,16 @@ export type LayoutRack = {
 }
 
 /** O zonă marcată pe podea, întreagă: locul și mărimea (mm), numele scris pe podea și unde stă el. */
-export type LayoutZone = { id: string; kind: string; name: string | null; x: number; z: number; length: number; width: number; label: FloorPoint | null }
+export type LayoutZone = {
+  id: string
+  kind: string
+  name: string | null
+  x: number
+  z: number
+  length: number
+  width: number
+  label: FloorPoint | null
+}
 
 /** O rampă de încărcare, într-un perete: numărul, peretele (N, S, E, W), unde e mijlocul ușii pe perete și lățimea ei (mm). */
 export type LayoutDock = { id: string; number: number; wall: string; offset: number; width: number; name: string | null; floorLabel: string | null }
@@ -65,6 +74,9 @@ export type EquipmentOptions = {
 /** Un echipament așezat pe hală, întreg: locul (mm), rotația (grade) și opțiunile desenului, cum au venit. */
 export type LayoutEquipment = Equipment & EquipmentOptions & { name: string | null; x: number; z: number; rotation: number }
 
+/** O clasă de marfă întreagă: cum o primesc rândurile ei („preferred” sau „exclusive”), începuturile de cod și codurile. */
+export type LayoutClass = Required<StorageClass>
+
 /** Un document întreg (normalizeLayout): ce lipsește a primit valoarea implicită. */
 export type Layout = {
   version: number
@@ -75,7 +87,7 @@ export type Layout = {
   zones: LayoutZone[]
   docks: LayoutDock[]
   equipment: LayoutEquipment[]
-  storageClasses: StorageClass[]
+  storageClasses: LayoutClass[]
 }
 
 /** O locație de raft, în scenă: codul, raftul și felul lui, clasa, coloana și nivelul, punctul de pe grindă (m), unghiul și spațiul ei (m). */
@@ -108,6 +120,9 @@ export type Bounds = { minX: number; minZ: number; maxX: number; maxZ: number }
 export const MM = 0.001
 
 export const SCHEMA_VERSION = 1
+
+/** Culoarul cerut în fața rafturilor, dacă documentul nu spune altul (mm). */
+export const DEFAULT_MIN_AISLE = 2500
 
 /** Codul unei locații de raft, ca Location.Rack: rândul, coloana pe două cifre, nivelul. */
 export const locationCode = (row: string, column: number, level: number) => `${row}-${String(column).padStart(2, '0')}-${level}`
@@ -166,7 +181,9 @@ export function rackSlots(rack: LayoutRack): Slot[] {
       const below = rack.levels[l - 1]?.elevation
       // ultimul nivel: cât cel de dedesubt, dacă stâlpul îl lasă
       const clearance =
-        above !== undefined ? above - level.elevation : Math.min(rack.height - level.elevation, below !== undefined ? level.elevation - below : Infinity)
+        above !== undefined
+          ? above - level.elevation
+          : Math.min(rack.height - level.elevation, below !== undefined ? level.elevation - below : Infinity)
       const point = rackToWorld(frame, column.center, 0)
       slots.push({
         code: locationCode(rack.row, c + 1, l + 1),
@@ -231,7 +248,16 @@ export function loadPieces(slot: Pick<Slot, 'type' | 'width' | 'depth' | 'cleara
     }
     case 'cantilever':
       // pe brațe, în fața stâlpilor (care stau în spate, pe ultimii 16 cm)
-      return [{ x: 0, y: 0, z: -0.08, w: Math.max(0.2, slot.width - 0.04), h: clamp(slot.clearance - 0.12, 0.08, 0.4), d: Math.max(0.2, slot.depth - 0.24) }]
+      return [
+        {
+          x: 0,
+          y: 0,
+          z: -0.08,
+          w: Math.max(0.2, slot.width - 0.04),
+          h: clamp(slot.clearance - 0.12, 0.08, 0.4),
+          d: Math.max(0.2, slot.depth - 0.24),
+        },
+      ]
     default: {
       // paleții de pe lățimea coloanei, cu latura de 0,8 m spre culoar; ies câte 5 cm în față și în spate peste
       // grinzi; deasupra, loc pentru furcile motostivuitorului
@@ -355,7 +381,9 @@ export function boundsOf(layout: Pick<Layout, 'building'>, kind: string, item: L
   const dz = -Math.round(Math.sin(angle)) * size
   const x0 = Math.min(equipment.x, equipment.x + dx)
   const z0 = Math.min(equipment.z, equipment.z + dz)
-  return dx !== 0 ? { x: x0, z: equipment.z - across / 2, length: Math.abs(dx), width: across } : { x: equipment.x - across / 2, z: z0, length: across, width: Math.abs(dz) }
+  return dx !== 0
+    ? { x: x0, z: equipment.z - across / 2, length: Math.abs(dx), width: across }
+    : { x: equipment.x - across / 2, z: z0, length: across, width: Math.abs(dz) }
 }
 
 /**
@@ -380,7 +408,7 @@ export function normalizeLayout(layout: WarehouseLayout): Layout {
       columnSpacing: layout.building.columnSpacing ?? 7700,
       purlinSpacing: layout.building.purlinSpacing ?? 9100,
     },
-    minAisle: layout.minAisle ?? 2500,
+    minAisle: layout.minAisle ?? DEFAULT_MIN_AISLE,
     racks: (layout.racks ?? []).map((rack) => ({
       id: rack.id,
       row: rack.row,
@@ -417,7 +445,18 @@ export function normalizeLayout(layout: WarehouseLayout): Layout {
       floorLabel: dock.floorLabel ?? null,
     })),
     // opțiunile desenului (lungimea benzii, scannerul) rămân pe echipament, cum au venit
-    equipment: (layout.equipment ?? []).map((item) => ({ ...item, name: item.name ?? null, x: item.x ?? 0, z: item.z ?? 0, rotation: item.rotation ?? 0 })),
-    storageClasses: layout.storageClasses ?? [],
+    equipment: (layout.equipment ?? []).map((item) => ({
+      ...item,
+      name: item.name ?? null,
+      x: item.x ?? 0,
+      z: item.z ?? 0,
+      rotation: item.rotation ?? 0,
+    })),
+    storageClasses: (layout.storageClasses ?? []).map((storageClass) => ({
+      ...storageClass,
+      mode: storageClass.mode ?? 'preferred',
+      prefixes: storageClass.prefixes ?? [],
+      products: storageClass.products ?? [],
+    })),
   }
 }

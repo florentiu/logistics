@@ -1,4 +1,4 @@
-// Configurația depozitului în browser (Assets/warehouse) și piesele scenei 3D (Assets/three/warehouse):
+// Configurația depozitului în browser (web/src/warehouse) și piesele scenei 3D (web/src/three/warehouse):
 // locațiile, regulile (aceleași mesaje ca LayoutValidator din server) și schimbările din editor.
 // node --test (npm test).
 
@@ -7,37 +7,37 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   MM, PALLET, buildingColumns, layoutSlots, loadPieces, normalizeLayout, piecesBounds, rackFootprint, walkObstacles,
-} from "../../legacy-ui/Assets/warehouse/layout.js";
-import { locationCount, structureIssues, validate } from "../../legacy-ui/Assets/warehouse/rules.js";
+} from "../../web/src/warehouse/layout.ts";
+import { locationCount, structureIssues, validate } from "../../web/src/warehouse/layout-rules.ts";
 import {
   addClass, addDock, freeRows, generateRows, keepLevel, move, pairRack, pasteItems, removeClass, retypeRack, rotateRack,
-} from "../../legacy-ui/Assets/warehouse/edit.js";
-import { RACK_TYPES, rackTypes } from "../../legacy-ui/Assets/warehouse/rack-types.js";
-import { EYE, createWalk } from "../../legacy-ui/Assets/three/warehouse/navigation/walk.js";
-import { labelPoint, nearbySlots } from "../../legacy-ui/Assets/three/warehouse/navigation/walk-labels.js";
-import { createHallFloor, createHallStructure } from "../../legacy-ui/Assets/three/warehouse/hall/hall.js";
-import { createDock } from "../../legacy-ui/Assets/three/warehouse/hall/dock.js";
-import { createRack } from "../../legacy-ui/Assets/three/warehouse/racks/rack.js";
-import { createHallShell, lampSpots, solidSpans, wallOpenings } from "../../legacy-ui/Assets/three/warehouse/hall/shell.js";
-import { createGround, createZones } from "../../legacy-ui/Assets/three/warehouse/hall/floor.js";
-import { FLOOR, SHADOW_ONLY, SOFT_EDGES, createKit, release } from "../../legacy-ui/Assets/three/warehouse/core/kit.js";
-import { sceneText } from "../../legacy-ui/Assets/three/warehouse/core/text.js";
-import { createEffects } from "../../legacy-ui/Assets/three/warehouse/render/effects.js";
-import { Edges } from "../../legacy-ui/Assets/three/warehouse/render/edges.js";
-import { QUALITY, deviceQuality } from "../../legacy-ui/Assets/three/warehouse/render/quality.js";
+} from "../../web/src/warehouse/layout-edit.ts";
+import { RACK_TYPES, rackTypes } from "../../web/src/warehouse/rack-types.ts";
+import { EYE, createWalk } from "../../web/src/three/warehouse/navigation/walk.ts";
+import { labelPoint, nearbySlots } from "../../web/src/three/warehouse/navigation/walk-labels.ts";
+import { createHallFloor, createHallStructure } from "../../web/src/three/warehouse/hall/hall.ts";
+import { createDock } from "../../web/src/three/warehouse/hall/dock.ts";
+import { createRack } from "../../web/src/three/warehouse/racks/rack.ts";
+import { createHallShell, lampSpots, solidSpans, wallOpenings } from "../../web/src/three/warehouse/hall/shell.ts";
+import { createGround, createZones } from "../../web/src/three/warehouse/hall/floor.ts";
+import { FLOOR, SHADOW_ONLY, SOFT_EDGES, createKit, release } from "../../web/src/three/warehouse/core/kit.ts";
+import { sceneText } from "../../web/src/three/warehouse/core/text.ts";
+import { createEffects } from "../../web/src/three/warehouse/render/effects.ts";
+import { Edges } from "../../web/src/three/warehouse/render/edges.ts";
+import { QUALITY, deviceQuality } from "../../web/src/three/warehouse/render/quality.ts";
 import { BACKGROUND_LINEAR, COLORS, EXPOSURE, GLOW_WHITE, GROUND_LINEAR } from "../../web/src/three/warehouse/core/palette.ts";
-import { arrowGeometry, createPointers, pointerSpots } from "../../legacy-ui/Assets/three/warehouse/stock/pointers.js";
-import { createFly, flySpeed } from "../../legacy-ui/Assets/three/warehouse/navigation/fly.js";
-import { createGoodsHighlight, goodsBoxes, goodsOnRay } from "../../legacy-ui/Assets/three/warehouse/stock/highlight.js";
-import { createGhosts } from "../../legacy-ui/Assets/three/warehouse/stock/ghosts.js";
-import { createStockLayer, palletParts } from "../../legacy-ui/Assets/three/warehouse/stock/stock.js";
-import { createSurfaces } from "../../legacy-ui/Assets/three/warehouse/core/surfaces.js";
-import * as THREE from "three";
+import { arrowGeometry, createPointers, pointerSpots } from "../../web/src/three/warehouse/stock/pointers.ts";
+import { createFly, flySpeed } from "../../web/src/three/warehouse/navigation/fly.ts";
+import { createGoodsHighlight, goodsBoxes, goodsOnRay } from "../../web/src/three/warehouse/stock/highlight.ts";
+import { createGhosts } from "../../web/src/three/warehouse/stock/ghosts.ts";
+import { createStockLayer, palletParts } from "../../web/src/three/warehouse/stock/stock.ts";
+import { createSurfaces } from "../../web/src/three/warehouse/core/surfaces.ts";
+import * as THREE from "../../web/node_modules/three/build/three.module.js"; // același three.js ca modulele din web/
 
 const fixture = JSON.parse(readFileSync(new URL("../Support/fixtures/warehouse-layout.json", import.meta.url), "utf8"));
 
-/** Hala de 30 × 20 m, cu rafturile date (ca în WarehouseLayoutTest din C#). */
-const hall = (...racks) => ({ version: 1, building: { length: 30_000, width: 20_000, height: 8_000 }, racks, zones: [], docks: [], equipment: [], storageClasses: [] });
+/** Hala de 30 × 20 m, cu rafturile date (ca în WarehouseLayoutTest din C#), întreagă, cum o are editorul. */
+const hall = (...racks) => normalizeLayout({ version: 1, building: { length: 30_000, width: 20_000, height: 8_000 }, racks, zones: [], docks: [], equipment: [], storageClasses: [] });
 
 /** 3 coloane de 1,8 m × 2 niveluri, adânc de 1 m, colțul la (3 m, 4 m), fața spre nord. */
 const rack = (row, extra = {}) => ({
@@ -56,7 +56,7 @@ const messages = (issues) => issues.map((issue) => [issue.field, issue.message])
 test("depozitul demo e bun de publicat și dă locațiile din fixture, ca serverul", () => {
   assert.deepEqual(validate(fixture.layout), []);
   assert.deepEqual(layoutSlots(normalizeLayout(fixture.layout)).slots.map((s) => s.code), fixture.locations);
-  assert.equal(locationCount(fixture.layout), 288);
+  assert.equal(locationCount(normalizeLayout(fixture.layout)), 288);
 });
 
 test("două rafturi spate în spate, cu culoarele libere, sunt bune", () => {
@@ -659,7 +659,7 @@ test("săgețile căutării: una deasupra fiecărei coloane găsite; plutirea o 
   assert.deepEqual([spots[0].x, spots[0].z], [a.x, a.z]);
   assert.ok(Math.abs(spots[0].y - (3.5 + 0.12)) < 1e-9, `deasupra raftului: ${spots[0].y}`);
   assert.ok(Math.abs(spots[0].room - (8 - 0.3 - 3.62)) < 1e-9);
-  assert.deepEqual(pointerSpots(layout, byCode, null), []);
+  assert.deepEqual(pointerSpots(layout, byCode, []), []);
 
   // vârful în jos, la y = 0; coada în sus
   const geometry = arrowGeometry();
