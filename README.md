@@ -93,7 +93,7 @@ buildului React. Ce e comun tuturor paginilor e deja în aplicația React: stilu
 pictogramele, bara de sus, bara de status, „De rezolvat” și câmpul de dată.
 
 **În aplicația React:** login, Sosiri, Rampe, Recepția, Neconformități, Stoc, Produse, Depozitare,
-Culegere, Inventar, Încărcare (lista și încărcarea 3D a unei mașini), Locații (harta, cu etichetele de tipărit),
+Culegere, Inventar, Încărcare (lista și încărcarea 3D a unei mașini), Locații (harta, cu etichetele de tipărit, și 3D-ul),
 Mișcări, Comenzi, Expedieri, Istoric, Setări, Containere, Planificare, Curse, Foi colete (cu foile de tipărit),
 Simulări încărcare (cu scena 3D) și panoul principal.
 
@@ -101,10 +101,8 @@ Simulări încărcare (cu scena 3D) și panoul principal.
 
 | Pagina | API-ul de azi | De adăugat la portare |
 |---|---|---|
-| Locații (3D) | `/api/warehouse/scene`, `/api/picks` (simularea culegerii) | — |
+| Locații 3D: simularea culegerii, contorul de cadre, ecranul complet | `/api/picks` | — |
 | Configurație | `/api/warehouse/layout` | tipurile răspunsurilor |
-
-Până vine 3D-ul, adresele Locații cu `?view=3d` (din „De rezolvat”) deschid harta, cu aceeași căutare.
 
 Secțiunile de mai jos descriu fiecare funcție; pentru o pagină de portat, ce scrie despre ecranul ei e
 ce urmează să facă aplicația React.
@@ -738,8 +736,11 @@ pentru Comenzi).
     transparente (`ghosts.js`; în plimbare, nu), iar alături sunt felul raftului, coloanele și
     nivelurile, clasa și ocuparea lui. O locație goală din fața plăcuței nu-i fură clicul: doar
     marfa ei, dacă o acoperă. Fără nimic ales, depozitul pe scurt (ocuparea, clasele de marfă, ce
-    s-a găsit). După o blocare, camera și locația sau rândul ales rămân. Datele vin în pagină (`Warehouse/LocationsScene`); three.js se încarcă doar aici
-    (`legacy-ui/Assets/app/locations-3d.js`).
+    s-a găsit). După o blocare sau o mutare datele se citesc din nou, iar camera, straturile, locația sau
+    rândul ales și plimbarea rămân. Pagina e `web/src/warehouse/locations-3d-page.tsx`; desenul îl deține
+    `warehouse-scene.tsx` (scena: `web/src/three/warehouse/view.ts`), iar stocul de desenat, cifrele, clasele
+    și activitatea le calculează `locations-3d.ts`. Simularea culegerii, contorul de cadre și ecranul complet
+    sunt încă doar în pagina Razor (`legacy-ui/Assets/app/locations-3d.js`).
   - **Cât se desenează** (`legacy-ui/Assets/three/warehouse/stock/stock.js`): marfa e desenată pe rânduri de
     raft, iar rândurile din afara cadrului nu se desenează; la fel plăcuțele cu text. Detaliul
     mărfii e după cât s-ar vedea pe ecran, de la capătul rândului cel mai apropiat de cameră: cât

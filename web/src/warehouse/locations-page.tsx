@@ -49,6 +49,20 @@ function RackCell({ cell, onOpen }: { cell: LocationCell; onOpen: (code: string)
   )
 }
 
+/** Harta sau desenul 3D, cu aceeași căutare; vederea de acum o marchează routerul. */
+export function LocationsViewSwitch({ q }: { q: string | undefined }) {
+  return (
+    <div className="btn-group btn-group-sm" role="group" aria-label="Vederea locațiilor">
+      <Link to="/warehouse/locations" search={{ q }} activeOptions={{ exact: true }} className="btn btn-outline-secondary">
+        Hartă
+      </Link>
+      <Link to="/warehouse/locations" search={{ q, view: '3d' }} activeOptions={{ exact: true }} className="btn btn-outline-secondary">
+        3D
+      </Link>
+    </div>
+  )
+}
+
 /** Un rând de rafturi: felul, coloanele și nivelurile, etichetele lui și harta, nivelurile de sus în jos. */
 function RackRow({ row, onOpen }: { row: RackRowEntry; onOpen: (code: string) => void }) {
   return (
@@ -84,11 +98,11 @@ function RackRow({ row, onOpen }: { row: RackRowEntry; onOpen: (code: string) =>
 /**
  * Locații: rafturile pe rânduri și niveluri, cu ce e în fiecare, sau, la căutare (?q=, codul raftului sau produsul),
  * locațiile găsite. O locație se deschide într-o fereastră: ce e în ea, blocarea sau deblocarea și „Mută” pentru
- * fiecare produs. Lângă căutare, etichetele (ale tuturor sau ale celor găsite) și inventarul.
+ * fiecare produs. Lângă căutare, etichetele (ale tuturor sau ale celor găsite), inventarul și vederea 3D.
  */
 export function LocationsPage() {
   const search = route.useSearch()
-  const { data: map } = useGetApiWarehouseLocationsSuspense(search) // încărcată deja de rută
+  const { data: map } = useGetApiWarehouseLocationsSuspense({ q: search.q }) // încărcată deja de rută
   const navigate = route.useNavigate()
   const [open, setOpen] = useState<Open | null>(null)
   const searching = map.query.length > 0
@@ -144,6 +158,7 @@ export function LocationsPage() {
             <Link to="/warehouse/locations/counts" className="btn btn-sm btn-outline-secondary" title="Numărarea rafturilor: cele în lucru și unul nou">
               Inventar
             </Link>
+            <LocationsViewSwitch q={searching ? map.query : undefined} />
           </div>
         </form>
       </section>

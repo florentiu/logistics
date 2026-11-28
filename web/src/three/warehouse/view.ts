@@ -421,7 +421,11 @@ export function createWarehouseView(
   /** Construiește scena din document. Camera rămâne unde e, în afară de prima dată (sau cu fit). */
   function setLayout(document: WarehouseLayout, { fit = !fitted }: { fit?: boolean } = {}) {
     viewport.invalidate()
-    if (walk.active) walk.stop() // alt depozit: plimbarea începe din nou
+    if (walk.active) {
+      // alt depozit: plimbarea s-a încheiat (pagina află, ca la Esc) și începe din nou
+      walk.stop()
+      onWalkExit?.()
+    }
     if (eyeLevel) atEyeLevel(false)
     const next = normalizeLayout(document)
     layout = next
