@@ -177,26 +177,7 @@ public sealed class ParcelLabels(
 public sealed record TripLabels(Trip Trip, IReadOnlyList<ParcelLabel> Labels);
 
 /// <summary>Câmpurile foii unui colet, pentru formularul de corecturi.</summary>
-public sealed record LabelFields(string Code, int N, int Total, IReadOnlyList<LabelFieldValue> Fields)
-{
-    public JsonObject ToJson() => new()
-    {
-        ["code"] = Code,
-        ["n"] = N,
-        ["total"] = Total,
-        ["fields"] = new JsonArray([.. Fields.Select(f => (JsonNode?)f.ToJson())]),
-    };
-}
+public sealed record LabelFields(string Code, int N, int Total, IReadOnlyList<LabelFieldValue> Fields);
 
 /// <summary>Un câmp al foii: cheia, nivelul, numele, ce scrie acum și ce ar scrie automat.</summary>
-public sealed record LabelFieldValue(string Key, string Level, string Label, string Value, string Auto)
-{
-    public JsonObject ToJson() => new()
-    {
-        ["key"] = Key,
-        ["level"] = Level,
-        ["label"] = Label,
-        ["value"] = Value,
-        ["auto"] = Auto,
-    };
-}
+public sealed record LabelFieldValue(string Key, string Level, string Label, string Value, string Auto);

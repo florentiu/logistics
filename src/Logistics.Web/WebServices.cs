@@ -21,7 +21,8 @@ public static class WebServices
         /// </summary>
         public IServiceCollection AddWeb()
         {
-            services.AddScoped<IUrlGenerator, AppUrls>();
+            services.AddScoped<IUrlGenerator, AppPages>();
+            services.AddScoped<ApiUrls>();
 
             services.AddScoped<ISearchSource, ArrivalSearchSource>();
             services.AddScoped<ISearchSource, StockSearchSource>();

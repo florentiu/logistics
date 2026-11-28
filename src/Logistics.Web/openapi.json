@@ -3148,7 +3148,24 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParcelGroupsResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParcelGroupsResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParcelGroupsResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -3175,11 +3192,56 @@
                             "type": "integer",
                             "format": "int32"
                         }
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LabelFields"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LabelFields"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LabelFields"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -3203,6 +3265,14 @@
                         "schema": {
                             "type": "integer",
                             "format": "int32"
+                        }
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
                         }
                     }
                 ],
@@ -3248,7 +3318,24 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LabelFields"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LabelFields"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LabelFields"
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -3273,11 +3360,362 @@
                             "type": "integer",
                             "format": "int32"
                         }
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LabelFields"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LabelFields"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LabelFields"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/parcels/{order}/{n}/preview": {
+            "post": {
+                "tags": [
+                    "Parcels"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "n",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "oneOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/CorrectionRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "oneOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/CorrectionRequest"
+                                    }
+                                ]
+                            }
+                        },
+                        "application/*\u002Bjson": {
+                            "schema": {
+                                "oneOf": [
+                                    {
+                                        "type": "null"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/CorrectionRequest"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParcelSheet"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParcelSheet"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParcelSheet"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/parcels/{order}/sheets": {
+            "get": {
+                "tags": [
+                    "Parcels"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParcelSheetsResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParcelSheetsResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParcelSheetsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/parcels/{order}/{n}/sheet": {
+            "get": {
+                "tags": [
+                    "Parcels"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "n",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParcelSheetsResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParcelSheetsResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParcelSheetsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/parcels/trips/{vehicle}/sheets": {
+            "get": {
+                "tags": [
+                    "Parcels"
+                ],
+                "parameters": [
+                    {
+                        "name": "vehicle",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParcelSheetsResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParcelSheetsResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParcelSheetsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -5653,6 +6091,47 @@
                 },
                 "description": "Un port de pe drum (null: evenimente fără port) și evenimentele de acolo, în ordine."
             },
+            "Content": {
+                "required": [
+                    "name",
+                    "qty",
+                    "unit",
+                    "dims",
+                    "kg"
+                ],
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Produsul."
+                    },
+                    "qty": {
+                        "type": [
+                            "null",
+                            "number"
+                        ],
+                        "description": "Cantitatea (fără ea, până vine din ERP).",
+                        "format": "double"
+                    },
+                    "unit": {
+                        "type": "string",
+                        "description": "Unitatea."
+                    },
+                    "dims": {
+                        "type": "string",
+                        "description": "Dimensiunile."
+                    },
+                    "kg": {
+                        "type": [
+                            "null",
+                            "number"
+                        ],
+                        "description": "Greutatea coletului.",
+                        "format": "double"
+                    }
+                },
+                "description": "Ce e în colet. Dimensiunile și greutatea vin din comandă; produsul nu îl știm încă (vine din\nERP), așa că până atunci se scrie de mână. Se poate corecta."
+            },
             "CorrectionRequest": {
                 "required": [
                     "fields"
@@ -6813,6 +7292,63 @@
                 },
                 "description": "O pagină din avizele cu diferențe nelămurite: \u0060Found\u0060 găsite din \u0060Total\u0060."
             },
+            "LabelFields": {
+                "required": [
+                    "code",
+                    "n",
+                    "total",
+                    "fields"
+                ],
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "n": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "fields": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LabelFieldValue"
+                        }
+                    }
+                },
+                "description": "Câmpurile foii unui colet, pentru formularul de corecturi."
+            },
+            "LabelFieldValue": {
+                "required": [
+                    "key",
+                    "level",
+                    "label",
+                    "value",
+                    "auto"
+                ],
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "level": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "value": {
+                        "type": "string"
+                    },
+                    "auto": {
+                        "type": "string"
+                    }
+                },
+                "description": "Un câmp al foii: cheia, nivelul, numele, ce scrie acum și ce ar scrie automat."
+            },
             "LaneTotals": {
                 "required": [
                     "count",
@@ -7854,6 +8390,212 @@
                     }
                 },
                 "description": "Un colet: laturile (cm) și greutatea (kg)."
+            },
+            "ParcelGroup": {
+                "required": [
+                    "id",
+                    "method",
+                    "title",
+                    "orders"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "method": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "orders": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ParcelListOrder"
+                        }
+                    }
+                },
+                "description": "Un grup din lista coletelor: o cursă, un transportator sau neplanificatele."
+            },
+            "ParcelGroupsResponse": {
+                "required": [
+                    "groups"
+                ],
+                "type": "object",
+                "properties": {
+                    "groups": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ParcelGroup"
+                        }
+                    }
+                },
+                "description": "Coletele din planul de azi, pe transport: întâi cursele dubelor, apoi fiecare transportator și ce e neplanificat."
+            },
+            "ParcelListOrder": {
+                "required": [
+                    "id",
+                    "client",
+                    "city",
+                    "county",
+                    "stop",
+                    "parcels"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "client": {
+                        "type": "string"
+                    },
+                    "city": {
+                        "type": "string"
+                    },
+                    "county": {
+                        "type": "string"
+                    },
+                    "stop": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "parcels": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ParcelListParcel"
+                        }
+                    }
+                },
+                "description": "O comandă din lista coletelor."
+            },
+            "ParcelListParcel": {
+                "required": [
+                    "n",
+                    "code",
+                    "dims",
+                    "kg",
+                    "edited"
+                ],
+                "type": "object",
+                "properties": {
+                    "n": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "dims": {
+                        "type": "string"
+                    },
+                    "kg": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "edited": {
+                        "type": "boolean"
+                    }
+                },
+                "description": "Un colet din lista coletelor: codul, dimensiunile, greutatea și dacă are corecturi."
+            },
+            "ParcelSheet": {
+                "required": [
+                    "code",
+                    "n",
+                    "total",
+                    "link",
+                    "qr",
+                    "order",
+                    "received",
+                    "date",
+                    "recipient",
+                    "sender",
+                    "transport",
+                    "notes",
+                    "edited",
+                    "content"
+                ],
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "n": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "link": {
+                        "type": "string"
+                    },
+                    "qr": {
+                        "type": "string"
+                    },
+                    "order": {
+                        "type": "string"
+                    },
+                    "received": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "recipient": {
+                        "$ref": "#/components/schemas/Recipient"
+                    },
+                    "sender": {
+                        "$ref": "#/components/schemas/Sender"
+                    },
+                    "transport": {
+                        "$ref": "#/components/schemas/SheetTransport"
+                    },
+                    "notes": {
+                        "type": "string"
+                    },
+                    "edited": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "content": {
+                        "$ref": "#/components/schemas/Content"
+                    }
+                },
+                "description": "Foaia din tiplă a unui colet: codul, al câtelea e din câte, adresa din codul QR (pagina coletului) și codul QR\n(SVG), comanda și când a intrat, ziua livrării, destinatarul, expeditorul, transportul, observațiile, câmpurile\ncorectate de mână și conținutul."
+            },
+            "ParcelSheetsResponse": {
+                "required": [
+                    "title",
+                    "date",
+                    "sheets"
+                ],
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string"
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "sheets": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ParcelSheet"
+                        }
+                    }
+                },
+                "description": "Foile de tipărit: ce scrie deasupra lor (comanda, cursa sau coletul), ziua livrării și foile, în ordine."
             },
             "PickChange": {
                 "required": [
@@ -9165,6 +9907,44 @@
                 },
                 "description": "Ce s-a primit: cod produs → cât a venit, cât e deteriorat și loturile marfii bune."
             },
+            "Recipient": {
+                "required": [
+                    "name",
+                    "cui",
+                    "street",
+                    "city",
+                    "county",
+                    "postal"
+                ],
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "cui": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "street": {
+                        "type": "string"
+                    },
+                    "city": {
+                        "type": "string"
+                    },
+                    "county": {
+                        "type": "string"
+                    },
+                    "postal": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                },
+                "description": "Destinatarul de pe foaie: din comandă, cu județul scris întreg. Se poate corecta."
+            },
             "RefillResponse": {
                 "required": [
                     "refilled"
@@ -9450,6 +10230,37 @@
                 ],
                 "description": "Bucata de drum pe mare a unui container: cea parcursă sau cea rămasă până la destinație."
             },
+            "Sender": {
+                "required": [
+                    "name",
+                    "cui",
+                    "street",
+                    "city",
+                    "county"
+                ],
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "cui": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "street": {
+                        "type": "string"
+                    },
+                    "city": {
+                        "type": "string"
+                    },
+                    "county": {
+                        "type": "string"
+                    }
+                },
+                "description": "Expeditorul de pe foaie: firma (din Setări) și localitatea depozitului."
+            },
             "SettingsDocument": {
                 "type": "object",
                 "properties": {
@@ -9585,6 +10396,75 @@
                     }
                 },
                 "description": "Setările și ce îi trebuie formularului: localitățile (depozitul), zonele (cine duce comenzile mici),\nregulile de rotație, vehiculele flotei și alegerile pentru transportatori. \u0060CanEdit\u0060: cine cere\nle poate schimba (administratorul); ceilalți le văd doar."
+            },
+            "SheetTransport": {
+                "required": [
+                    "method",
+                    "label",
+                    "plate",
+                    "destination",
+                    "stop",
+                    "stops",
+                    "isFleet",
+                    "isCourier",
+                    "uitRequired",
+                    "uit",
+                    "awb"
+                ],
+                "type": "object",
+                "properties": {
+                    "method": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "plate": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "destination": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "stop": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "stops": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "isFleet": {
+                        "type": "boolean"
+                    },
+                    "isCourier": {
+                        "type": "boolean"
+                    },
+                    "uitRequired": {
+                        "type": "boolean"
+                    },
+                    "uit": {
+                        "type": "string"
+                    },
+                    "awb": {
+                        "type": "string"
+                    }
+                },
+                "description": "Transportul de pe foaie: cu ce pleacă (cheia: „flota”, un transportator …; null: nu se știe), cum scrie, mașina, capătul cursei,\noprirea (din câte), dacă pleacă cu flota (oprirea și UIT-ul) sau cu un transportator (AWB-ul), dacă partida cere\nUIT, UIT-ul și AWB-ul scrise de mână."
             },
             "ShipmentAction": {
                 "enum": [

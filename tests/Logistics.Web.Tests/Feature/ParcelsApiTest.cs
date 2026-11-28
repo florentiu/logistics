@@ -59,6 +59,39 @@ public sealed class ParcelsApiTest(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TheSheetsArePrintedFromTheApp()
+    {
+        var order = (await browser.JsonAsync(HttpMethod.Get, "/api/plan")).Body!["orders"]![0]!["id"]!.GetValue<string>();
+        await browser.JsonAsync(HttpMethod.Post, "/api/plan/moves", new JsonObject { ["orders"] = new JsonArray(order), ["target"] = "vehicle:v2" });
+
+        // foile comenzii: livrarea mâine (fără ?date=), codul QR duce la pagina coletului din aplicația React
+        var all = (await browser.JsonAsync(HttpMethod.Get, $"/api/parcels/{order}/sheets")).Body!;
+        var sheets = all["sheets"]!.AsArray();
+        Assert.Equal(($"Comanda {order}", "2026-11-19"), (all["title"]!.GetValue<string>(), all["date"]!.GetValue<string>()));
+        Assert.Equal($"{TestApp.FrontendOrigin}/labels/parcel/{order}/1", sheets[0]!["link"]!.GetValue<string>());
+        Assert.StartsWith("<svg", sheets[0]!["qr"]!.GetValue<string>(), StringComparison.Ordinal);
+        Assert.Equal((true, 1), (sheets[0]!["transport"]!["isFleet"]!.GetValue<bool>(), sheets[0]!["transport"]!["stop"]!.GetValue<int>()));
+        Assert.Equal("2026-11-20", (await browser.JsonAsync(HttpMethod.Get, $"/api/parcels/{order}/sheets?date=2026-11-20")).Body!["sheets"]![0]!["date"]!.GetValue<string>());
+
+        // un colet și foile cursei
+        var one = (await browser.JsonAsync(HttpMethod.Get, $"/api/parcels/{order}/1/sheet")).Body!;
+        Assert.Equal(($"Colet {order}-01", 1), (one["title"]!.GetValue<string>(), one["sheets"]!.AsArray().Count));
+        var trip = (await browser.JsonAsync(HttpMethod.Get, "/api/parcels/trips/v2/sheets")).Body!;
+        Assert.StartsWith("Cursa B 02 LOG → ", trip["title"]!.GetValue<string>(), StringComparison.Ordinal);
+        Assert.Contains(trip["sheets"]!.AsArray(), sheet => sheet!["order"]!.GetValue<string>() == order);
+
+        // previzualizarea: foaia cu ce s-a scris în formular, fără să se salveze
+        var preview = (await browser.JsonAsync(HttpMethod.Post, $"/api/parcels/{order}/1/preview", new JsonObject { ["fields"] = new JsonObject { ["notes"] = "Fragil" } })).Body!;
+        Assert.Equal(("Fragil", "notes"), (preview["notes"]!.GetValue<string>(), preview["edited"]![0]!.GetValue<string>()));
+        Assert.Equal("", Notes((await browser.JsonAsync(HttpMethod.Get, $"/api/parcels/{order}/1")).Body!)["value"]!.GetValue<string>());
+
+        // ce nu există
+        Assert.Equal((HttpStatusCode.NotFound, "Comanda CMD-99999 nu există."), await ProblemAsync("/api/parcels/CMD-99999/sheets"));
+        Assert.Equal((HttpStatusCode.NotFound, $"Coletul 99 al comenzii {order} nu există."), await ProblemAsync($"/api/parcels/{order}/99/sheet"));
+        Assert.Equal((HttpStatusCode.NotFound, "Duba nu are cursă în planul de azi."), await ProblemAsync("/api/parcels/trips/v9/sheets"));
+    }
+
+    [Fact]
     public async Task ActionsAreKeptOnTheUserWhoDidThem()
     {
         var order = (await browser.JsonAsync(HttpMethod.Get, "/api/plan")).Body!["orders"]![0]!["id"]!.GetValue<string>();
@@ -103,6 +136,13 @@ public sealed class ParcelsApiTest(TestDatabase database) : IAsyncLifetime
         using var guest = app.Browser();
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await guest.JsonAsync(HttpMethod.Get, "/api/parcels")).Status);
+    }
+
+    private async Task<(HttpStatusCode, string)> ProblemAsync(string path)
+    {
+        var answer = await browser.JsonAsync(HttpMethod.Get, path);
+
+        return (answer.Status, answer.Body!["detail"]!.GetValue<string>());
     }
 
     private async Task<JsonNode> HistoryAsync(string path)

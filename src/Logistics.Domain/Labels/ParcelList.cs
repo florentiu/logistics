@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Logistics.Domain.Planning;
 using Logistics.Domain.Settings.Transport;
 
@@ -61,40 +60,10 @@ public sealed class ParcelList(PlanService planning, LabelCorrections correction
 }
 
 /// <summary>Un grup din lista coletelor: o cursă, un transportator sau neplanificatele.</summary>
-public sealed record ParcelGroup(string Id, string Method, string Title, IReadOnlyList<ParcelListOrder> Orders)
-{
-    public JsonObject ToJson() => new()
-    {
-        ["id"] = Id,
-        ["method"] = Method,
-        ["title"] = Title,
-        ["orders"] = new JsonArray([.. Orders.Select(o => (JsonNode?)o.ToJson())]),
-    };
-}
+public sealed record ParcelGroup(string Id, string Method, string Title, IReadOnlyList<ParcelListOrder> Orders);
 
 /// <summary>O comandă din lista coletelor.</summary>
-public sealed record ParcelListOrder(string Id, string Client, string City, string County, int? Stop, IReadOnlyList<ParcelListParcel> Parcels)
-{
-    public JsonObject ToJson() => new()
-    {
-        ["id"] = Id,
-        ["client"] = Client,
-        ["city"] = City,
-        ["county"] = County,
-        ["stop"] = Stop,
-        ["parcels"] = new JsonArray([.. Parcels.Select(p => (JsonNode?)p.ToJson())]),
-    };
-}
+public sealed record ParcelListOrder(string Id, string Client, string City, string County, int? Stop, IReadOnlyList<ParcelListParcel> Parcels);
 
 /// <summary>Un colet din lista coletelor: codul, dimensiunile, greutatea și dacă are corecturi.</summary>
-public sealed record ParcelListParcel(int N, string Code, string Dims, double Kg, bool Edited)
-{
-    public JsonObject ToJson() => new()
-    {
-        ["n"] = N,
-        ["code"] = Code,
-        ["dims"] = Dims,
-        ["kg"] = Kg,
-        ["edited"] = Edited,
-    };
-}
+public sealed record ParcelListParcel(int N, string Code, string Dims, double Kg, bool Edited);

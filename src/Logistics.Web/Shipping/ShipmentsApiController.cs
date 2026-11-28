@@ -3,6 +3,7 @@ using Logistics.Domain.Shared;
 using Logistics.Domain.Shipping;
 using Logistics.Domain.Shipping.Gateway;
 using Logistics.Web.Accounts;
+using Logistics.Web.Http;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -25,7 +26,7 @@ namespace Logistics.Web.Shipping;
 /// cererea a rămas pe expediere, de lămurit.
 /// </summary>
 [ApiController]
-public sealed class ShipmentsApiController(ShippingService shipping, ISecrets secrets, IUrlGenerator urls) : ControllerBase
+public sealed class ShipmentsApiController(ShippingService shipping, ISecrets secrets, ApiUrls urls) : ControllerBase
 {
     /// <summary>Numele secretului cu tokenul webhook-ului Innoship.</summary>
     public const string WebhookSecret = "webhook.innoship";

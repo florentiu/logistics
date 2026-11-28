@@ -1,14 +1,13 @@
-using Logistics.Domain.Shared;
 using Microsoft.AspNetCore.Http.Extensions;
 
 namespace Logistics.Web.Http;
 
 /// <summary>
-/// Adresa completă a unei pagini, de exemplu pentru codurile QR de pe foi: din cererea curentă
-/// (schema, gazda, calea de bază, cu <see cref="UriHelper.BuildAbsolute"/>); fără cerere (în
-/// consolă), din configurare (<c>Logistics:Url</c>).
+/// Adresa completă a unei căi din API, de exemplu un webhook pe care îl cheamă un transportator: din cererea curentă
+/// (schema, gazda, calea de bază, cu <see cref="UriHelper.BuildAbsolute"/>); fără cerere (în consolă), din
+/// configurare (<c>Logistics:Url</c>).
 /// </summary>
-public sealed class AppUrls(IHttpContextAccessor http, IConfiguration configuration) : IUrlGenerator
+public sealed class ApiUrls(IHttpContextAccessor http, IConfiguration configuration)
 {
     public const string Setting = "Logistics:Url";
 

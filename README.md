@@ -100,7 +100,7 @@ Curse și panoul principal.
 
 | Pagina | API-ul de azi | De adăugat la portare |
 |---|---|---|
-| Foi colete | `/api/parcels` | foile de tipărit |
+| Foi colete | `/api/parcels` (lista, câmpurile, foile comenzii, cursei și coletului, previzualizarea) | — |
 | Simulări încărcare | `/api/load-plans` (crearea, salvarea, ștergerea, produsele) | lista și citirea unei simulări |
 | Locații (3D), Configurație | `/api/warehouse/layout` | scena 3D (stocul pe locații) |
 | Încărcarea unei mașini (3D) | `/api/loads` | scena mașinii |
@@ -1115,7 +1115,10 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
   `init`, liste copiate), iar `PlanIsReadOnlyTest` verifică asta. Doar `Assignment` și `Route`
   se schimbă, în `Planner`, cât se face planul, apoi devin `PlannedOrder` și `Trip`.
 - **Foaia unui colet** e un obiect cu blocuri tipizate. O foaie corectată e o foaie nouă
-  (`label.With(...)`), iar `LabelField` spune ce câmpuri se pot corecta.
+  (`label.With(...)`), iar `LabelField` spune ce câmpuri se pot corecta. API-ul dă foile ca date
+  (`ParcelSheet`, cu codul QR ca SVG), iar aplicația le desenează și le tipărește. Codul QR duce la pagina
+  coletului din aplicație (`AppPages`, din `Logistics__Frontend`); adresele API-ului, ca webhook-ul
+  Innoship, le face `ApiUrls`.
 - „Acum” vine din `TimeProvider`, niciodată din `DateTime.Now`. Așa planul unei zile se poate
   calcula și testa la orice oră.
 - **Un caz de utilizare care scrie se salvează tot sau deloc,** chiar și peste funcții. Serviciul
