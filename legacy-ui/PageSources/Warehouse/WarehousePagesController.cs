@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Logistics.Domain.Warehouse.Layout;
 using Logistics.Web.Accounts;
 using Microsoft.AspNetCore.Authorization;
@@ -24,7 +25,7 @@ public sealed class WarehousePagesController : Controller
         CancellationToken cancellationToken)
     {
         var canEdit = (await authorization.AuthorizeAsync(User, Permissions.ChangeSettings).ConfigureAwait(false)).Succeeded;
-        var state = await LayoutJson.StateAsync(layouts, canEdit, cancellationToken).ConfigureAwait(false);
+        var state = JsonSerializer.SerializeToNode(await LayoutStateResponse.ReadAsync(layouts, canEdit, cancellationToken).ConfigureAwait(false), JsonSerializerOptions.Web)!;
 
         ViewData["Title"] = "Configurație";
 

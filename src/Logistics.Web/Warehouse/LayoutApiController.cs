@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Logistics.Domain.Warehouse.Layout;
 using Logistics.Web.Accounts;
 using Logistics.Web.Http;
@@ -19,18 +18,25 @@ namespace Logistics.Web.Warehouse;
 /// GET  /api/warehouse/layout/versions/{n}                          o versiune, cu documentul ei
 /// POST /api/warehouse/layout/versions/{n}/restore { revision }     versiunea, înapoi în ciornă
 /// </code>
-/// Documentul (<c>layout</c>) are forma din <c>Assets/warehouse/layout.js</c>; câmpurile din
-/// erori sunt ale lui (<c>racks[3].row</c>).
+/// Documentul (<c>layout</c>) e <see cref="WarehouseLayout"/>; câmpurile din erori sunt ale lui (<c>racks[3].row</c>).
+/// Un refuz al publicării pentru locații scoase care au marfă are în ProblemDetails și <c>inUse</c>
+/// (<see cref="LocationInUseEntry"/>).
 /// </summary>
 [ApiController]
-public sealed class LayoutApiController(LayoutService layouts, IAuthorizationService authorization) : Controller
+[Produces("application/json")]
+[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+public sealed class LayoutApiController(LayoutService layouts, IAuthorizationService authorization) : ControllerBase
 {
     [HttpGet("api/warehouse/layout")]
-    public async Task<IActionResult> GetAsync(CancellationToken cancellationToken) =>
-        Json(await LayoutJson.StateAsync(layouts, (await authorization.AuthorizeAsync(User, Permissions.ChangeSettings)).Succeeded, cancellationToken));
+    [ProducesResponseType<LayoutStateResponse>(StatusCodes.Status200OK)]
+    public async Task<LayoutStateResponse> GetAsync(CancellationToken cancellationToken) =>
+        await LayoutStateResponse.ReadAsync(layouts, (await authorization.AuthorizeAsync(User, Permissions.ChangeSettings)).Succeeded, cancellationToken);
 
     [HttpPut("api/warehouse/layout/draft")]
     [Authorize(Permissions.ChangeSettings)]
+    [ProducesResponseType<LayoutDraftResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> SaveDraftAsync([FromBody] DraftRequest request, CancellationToken cancellationToken)
     {
         if (request.Layout is null || request.Revision is not { } revision)
@@ -41,7 +47,7 @@ public sealed class LayoutApiController(LayoutService layouts, IAuthorizationSer
         {
             var (draft, issues) = await layouts.SaveDraftAsync(request.Layout, revision, cancellationToken);
 
-            return Json(new JsonObject { ["draft"] = LayoutJson.Draft(draft), ["issues"] = LayoutJson.Issues(issues) });
+            return Ok(new LayoutDraftResponse(draft, LayoutIssueEntry.From(issues)));
         }
         catch (InvalidLayoutException invalid)
         {
@@ -51,6 +57,8 @@ public sealed class LayoutApiController(LayoutService layouts, IAuthorizationSer
 
     [HttpPost("api/warehouse/layout/preview")]
     [Authorize(Permissions.ChangeSettings)]
+    [ProducesResponseType<LayoutPreviewResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> PreviewAsync([FromBody] PreviewRequest request, CancellationToken cancellationToken)
     {
         if (request.Layout is null)
@@ -59,16 +67,14 @@ public sealed class LayoutApiController(LayoutService layouts, IAuthorizationSer
         }
         var preview = await layouts.PreviewAsync(request.Layout, cancellationToken);
 
-        return Json(new JsonObject
-        {
-            ["issues"] = LayoutJson.Issues(preview.Issues),
-            ["change"] = LayoutJson.Change(preview.Change),
-            ["canPublish"] = preview.CanPublish,
-        });
+        return Ok(new LayoutPreviewResponse(LayoutIssueEntry.From(preview.Issues), LayoutChangeEntry.From(preview.Change), preview.CanPublish));
     }
 
     [HttpPost("api/warehouse/layout/publish")]
     [Authorize(Permissions.ChangeSettings)]
+    [ProducesResponseType<LayoutPublishResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> PublishAsync([FromBody] RevisionRequest request, CancellationToken cancellationToken)
     {
         if (request.Revision is not { } revision)
@@ -79,7 +85,7 @@ public sealed class LayoutApiController(LayoutService layouts, IAuthorizationSer
         {
             var version = await layouts.PublishAsync(revision, cancellationToken);
 
-            return Json(new JsonObject { ["version"] = LayoutJson.Version(version.Info) });
+            return Ok(new LayoutPublishResponse(version.Info));
         }
         catch (InvalidLayoutException invalid)
         {
@@ -88,24 +94,23 @@ public sealed class LayoutApiController(LayoutService layouts, IAuthorizationSer
     }
 
     [HttpGet("api/warehouse/layout/versions")]
-    public async Task<IActionResult> VersionsAsync(CancellationToken cancellationToken) =>
-        Json(new JsonObject { ["versions"] = new JsonArray([.. (await layouts.VersionsAsync(cancellationToken)).Select(LayoutJson.Version)]) });
+    [ProducesResponseType<LayoutVersionsResponse>(StatusCodes.Status200OK)]
+    public async Task<LayoutVersionsResponse> VersionsAsync(CancellationToken cancellationToken) =>
+        new(await layouts.VersionsAsync(cancellationToken));
 
     [HttpGet("api/warehouse/layout/versions/{number:int}")]
-    public async Task<IActionResult> VersionAsync(int number, CancellationToken cancellationToken)
-    {
-        if (await layouts.VersionAsync(number, cancellationToken) is not { } version)
-        {
-            return Problem(detail: $"Nu există versiunea {number}.", statusCode: StatusCodes.Status404NotFound);
-        }
-        var json = LayoutJson.Version(version.Info);
-        json["layout"] = LayoutJson.Document(version.Layout);
-
-        return Json(new JsonObject { ["version"] = json });
-    }
+    [ProducesResponseType<LayoutVersionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> VersionAsync(int number, CancellationToken cancellationToken) =>
+        await layouts.VersionAsync(number, cancellationToken) is { } version
+            ? Ok(new LayoutVersionResponse(LayoutVersionDetail.From(version)))
+            : Problem(detail: $"Nu există versiunea {number}.", statusCode: StatusCodes.Status404NotFound);
 
     [HttpPost("api/warehouse/layout/versions/{number:int}/restore")]
     [Authorize(Permissions.ChangeSettings)]
+    [ProducesResponseType<LayoutRestoreResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> RestoreAsync(int number, [FromBody] RevisionRequest request, CancellationToken cancellationToken)
     {
         if (request.Revision is not { } revision)
@@ -114,7 +119,7 @@ public sealed class LayoutApiController(LayoutService layouts, IAuthorizationSer
         }
         try
         {
-            return Json(new JsonObject { ["draft"] = LayoutJson.Draft(await layouts.RestoreAsync(number, revision, cancellationToken)) });
+            return Ok(new LayoutRestoreResponse(await layouts.RestoreAsync(number, revision, cancellationToken)));
         }
         catch (InvalidLayoutException invalid)
         {
@@ -126,11 +131,11 @@ public sealed class LayoutApiController(LayoutService layouts, IAuthorizationSer
     private ObjectResult Invalid(InvalidLayoutException invalid)
     {
         var result = invalid.Issues.Count > 0
-            ? this.FieldErrors(invalid.Message, invalid.Issues.Select(issue => KeyValuePair.Create(LayoutJson.Field(issue.Field), issue.Message)))
+            ? this.FieldErrors(invalid.Message, LayoutIssueEntry.From(invalid.Issues).Select(issue => KeyValuePair.Create(issue.Field, issue.Message)))
             : Refused(invalid.Message);
         if (invalid.InUse.Count > 0 && result.Value is ProblemDetails problem)
         {
-            problem.Extensions["inUse"] = LayoutJson.InUse(invalid.InUse);
+            problem.Extensions["inUse"] = LocationInUseEntry.From(invalid.InUse);
         }
 
         return result;

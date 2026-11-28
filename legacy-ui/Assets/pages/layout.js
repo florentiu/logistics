@@ -15,7 +15,7 @@ import { rackFootprint } from "../warehouse/layout.js";
 import { RACK_TYPES, rackTypes } from "../warehouse/rack-types.js";
 
 // Configurația depozitului (Views/Warehouse/Layout.cshtml): editorul. Pagina vine cu starea în JSON
-// (Warehouse/LayoutJson): ciorna, versiunea publicată, ce oprește publicarea, dacă omul o poate
+// (Warehouse/LayoutStateResponse, ca GET /api/warehouse/layout): ciorna, versiunea publicată, ce oprește publicarea, dacă omul o poate
 // schimba și rampele de la Sosiri. Aici: planul (app/layout-plan.js), proprietățile elementului ales
 // (app/layout-inspector.js), anularea și refacerea, regulile verificate pe loc (aceleași ca în
 // server), ciorna salvată singură (cu revizia ei: peste una veche, 409), generatorul de rânduri,

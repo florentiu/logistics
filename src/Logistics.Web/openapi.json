@@ -16,8 +16,25 @@
                     "LayoutApi"
                 ],
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LayoutStateResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -48,8 +65,45 @@
                     "required": true
                 },
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LayoutDraftResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -80,8 +134,35 @@
                     "required": true
                 },
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LayoutPreviewResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -112,8 +193,45 @@
                     "required": true
                 },
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LayoutPublishResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -124,8 +242,25 @@
                     "LayoutApi"
                 ],
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LayoutVersionsResponse"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -147,8 +282,35 @@
                     }
                 ],
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LayoutVersionResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -190,8 +352,45 @@
                     "required": true
                 },
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LayoutRestoreResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -7933,6 +8132,278 @@
                 },
                 "description": "Totalurile unei coloane: câte comenzi, kg, m³, colete și costul."
             },
+            "LayoutChangeEntry": {
+                "required": [
+                    "added",
+                    "removed",
+                    "kept",
+                    "inUse"
+                ],
+                "type": "object",
+                "properties": {
+                    "added": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "removed": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "kept": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "inUse": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LocationInUseEntry"
+                        }
+                    }
+                },
+                "description": "Cum se schimbă locațiile: codurile celor noi și ale celor scoase, câte rămân și marfa de pe cele scoase."
+            },
+            "LayoutDraft": {
+                "required": [
+                    "layout",
+                    "revision",
+                    "savedAt",
+                    "savedBy"
+                ],
+                "type": "object",
+                "properties": {
+                    "layout": {
+                        "$ref": "#/components/schemas/WarehouseLayout"
+                    },
+                    "revision": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "savedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "savedBy": {
+                        "type": "string"
+                    }
+                },
+                "description": "Ciorna configurației: documentul, revizia (0 = nesalvată încă), când și cine a salvat-o."
+            },
+            "LayoutDraftResponse": {
+                "required": [
+                    "draft",
+                    "issues"
+                ],
+                "type": "object",
+                "properties": {
+                    "draft": {
+                        "$ref": "#/components/schemas/LayoutDraft"
+                    },
+                    "issues": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LayoutIssueEntry"
+                        }
+                    }
+                },
+                "description": "Ciorna salvată (cu revizia nouă) și ce oprește încă publicarea ei."
+            },
+            "LayoutIssueEntry": {
+                "required": [
+                    "field",
+                    "message"
+                ],
+                "type": "object",
+                "properties": {
+                    "field": {
+                        "type": "string"
+                    },
+                    "message": {
+                        "type": "string"
+                    }
+                },
+                "description": "O regulă încălcată: câmpul din document, ca în JSON (\u0060racks[3].row\u0060), și mesajul."
+            },
+            "LayoutPreviewResponse": {
+                "required": [
+                    "issues",
+                    "change",
+                    "canPublish"
+                ],
+                "type": "object",
+                "properties": {
+                    "issues": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LayoutIssueEntry"
+                        }
+                    },
+                    "change": {
+                        "$ref": "#/components/schemas/LayoutChangeEntry"
+                    },
+                    "canPublish": {
+                        "type": "boolean"
+                    }
+                },
+                "description": "Ce ar face publicarea, fără să schimbe ceva: ce o oprește, cum se schimbă locațiile și dacă se poate."
+            },
+            "LayoutPublishResponse": {
+                "required": [
+                    "version"
+                ],
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "$ref": "#/components/schemas/LayoutVersionInfo"
+                    }
+                },
+                "description": "Versiunea tocmai publicată."
+            },
+            "LayoutRestoreResponse": {
+                "required": [
+                    "draft"
+                ],
+                "type": "object",
+                "properties": {
+                    "draft": {
+                        "$ref": "#/components/schemas/LayoutDraft"
+                    }
+                },
+                "description": "O versiune publicată pusă înapoi în ciornă: ciorna nouă."
+            },
+            "LayoutStateResponse": {
+                "required": [
+                    "draft",
+                    "published",
+                    "changed",
+                    "issues",
+                    "change",
+                    "canEdit"
+                ],
+                "type": "object",
+                "properties": {
+                    "draft": {
+                        "$ref": "#/components/schemas/LayoutDraft"
+                    },
+                    "published": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/LayoutVersionInfo"
+                            }
+                        ]
+                    },
+                    "changed": {
+                        "type": "boolean"
+                    },
+                    "issues": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LayoutIssueEntry"
+                        }
+                    },
+                    "change": {
+                        "$ref": "#/components/schemas/LayoutChangeEntry"
+                    },
+                    "canEdit": {
+                        "type": "boolean"
+                    }
+                },
+                "description": "Ce vede editorul Configurației: ciorna (sau, fără ea, versiunea publicată ori configurația de pornire), ultima\nversiune publicată, dacă ciorna diferă de ea (sau nu s-a publicat nimic), ce oprește publicarea, cum s-ar schimba\nlocațiile și dacă omul o poate schimba."
+            },
+            "LayoutVersionDetail": {
+                "required": [
+                    "number",
+                    "publishedAt",
+                    "publishedBy",
+                    "locations",
+                    "layout"
+                ],
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "publishedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "publishedBy": {
+                        "type": "string"
+                    },
+                    "locations": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "layout": {
+                        "$ref": "#/components/schemas/WarehouseLayout"
+                    }
+                },
+                "description": "O versiune publicată: numărul, când, cine, câte locații de raft a avut și documentul."
+            },
+            "LayoutVersionInfo": {
+                "required": [
+                    "number",
+                    "publishedAt",
+                    "publishedBy",
+                    "locations"
+                ],
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "publishedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "publishedBy": {
+                        "type": "string"
+                    },
+                    "locations": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "O versiune publicată, fără document: numărul, când, cine și câte locații de raft a avut."
+            },
+            "LayoutVersionResponse": {
+                "required": [
+                    "version"
+                ],
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "$ref": "#/components/schemas/LayoutVersionDetail"
+                    }
+                },
+                "description": "O versiune publicată, cu documentul ei."
+            },
+            "LayoutVersionsResponse": {
+                "required": [
+                    "versions"
+                ],
+                "type": "object",
+                "properties": {
+                    "versions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LayoutVersionInfo"
+                        }
+                    }
+                },
+                "description": "Versiunile publicate, cea mai nouă întâi."
+            },
             "LineCountRequest": {
                 "required": [
                     "received",
@@ -8599,6 +9070,25 @@
                     }
                 },
                 "description": "Cât e ocupată o locație, după fișele produselor: pentru om („75% ocupat · 2 paleți din 2 · …”), ca raport (1 = plină;\nnull: nu se știe), în procente și dacă e plină sau peste ce ia."
+            },
+            "LocationInUseEntry": {
+                "required": [
+                    "code",
+                    "stock"
+                ],
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "stock": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/StockInUseEntry"
+                        }
+                    }
+                },
+                "description": "O locație de scos care are încă marfă: codul și ce e pe ea."
             },
             "LocationLabelEntry": {
                 "required": [
@@ -12226,6 +12716,31 @@
                     }
                 },
                 "description": "Cea mai apropiată expirare: „exp. 12.03.2027”, cu „expirat” sau „în 5 zile” când e cazul, și tonul (danger, warning, muted)."
+            },
+            "StockInUseEntry": {
+                "required": [
+                    "product",
+                    "name",
+                    "quantity",
+                    "unit"
+                ],
+                "type": "object",
+                "properties": {
+                    "product": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "unit": {
+                        "type": "string"
+                    }
+                },
+                "description": "Un produs de pe o locație de scos: codul, numele, cât și unitatea."
             },
             "StockProductEntry": {
                 "required": [
