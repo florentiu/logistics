@@ -1172,6 +1172,9 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
 - **Tabelele listelor** (Istoric, Mișcări, Comenzi, Expedieri, Sosiri, Neconformități, Stoc, Produse,
   Depozitare, Culegere, Inventar, Încărcare): pagina își definește coloanele (TanStack Table), iar
   `web/src/ui/data-table.tsx` face din ele tabelul. Paginile și filtrele rămân pe server.
+- **Filtrele din adresă** (ziua, căutarea, pagina …) le citește ruta, cu o schemă zod în `validateSearch`,
+  din câmpurile din `web/src/ui/search.ts`. O valoare greșită (o zi care nu există, prima pagină) e ca
+  lipsă, nu o eroare, iar după login se merge doar la o cale din aplicație.
 - **Formularele** (Setări, Recepția, numărarea din Inventar, ferestrele pașilor) folosesc React Hook Form, cu o schemă zod. Schema verifică pe loc
   regulile fiecărui câmp, cu mesajele serverului (obligatoriu, număr pozitiv, cel mult 3 zecimale, ora,
   lungimea). Regulile care leagă câmpuri între ele sau cer date de pe server le verifică doar serverul, la
