@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { LocationProduct, OpenPickEntry, PutawayEntry } from '../api/generated.ts'
 import { exactQuantity } from '../ui/form.ts'
 import { formatNumber } from '../ui/format.ts'
+import { rackTypes, type RackTypeKey } from './rack-types.ts'
 
 // Ferestrele pașilor din Depozit: regulile câmpurilor, cu mesajele serverului (ProductSheet, WarehouseService,
 // Pick). Raftul (dacă există, dacă e blocat, dacă încape marfa) îl verifică serverul.
@@ -51,17 +52,16 @@ export function putawaySchema(item: PutawayEntry) {
 export function relocateSchema(product: Pick<LocationProduct, 'name' | 'quantity' | 'unit'>, from: string) {
   return z.object({
     to: rack,
-    quantity: quantityUpTo(product.quantity, `De pe ${from} poți muta cel mult ${formatNumber(product.quantity)} ${product.unit} de ${product.name}.`),
+    quantity: quantityUpTo(
+      product.quantity,
+      `De pe ${from} poți muta cel mult ${formatNumber(product.quantity)} ${product.unit} de ${product.name}.`,
+    ),
   })
 }
 
 /** Blocarea unei locații: de ce (Location.Block, cel mult Location.ReasonMaxLength caractere). */
 export const blockSchema = z.object({
-  reason: z
-    .string()
-    .trim()
-    .min(3, 'Scrie de ce e blocată locația (de exemplu: raft deteriorat).')
-    .max(120, 'Motivul are cel mult 120 de caractere.'),
+  reason: z.string().trim().min(3, 'Scrie de ce e blocată locația (de exemplu: raft deteriorat).').max(120, 'Motivul are cel mult 120 de caractere.'),
 })
 
 /** Rândurile de cules (cele cu raft), în ordinea listei. */
@@ -86,3 +86,43 @@ export function pickSchema(pick: OpenPickEntry) {
     }),
   })
 }
+
+/** Un număr întreg scris, între `low` și `high`. */
+const wholeBetween = (low: number, high: number, message: string) =>
+  optional.refine((value) => value !== null && Number.isInteger(value) && value >= low && value <= high, message).pipe(z.number())
+
+/** O măsură scrisă în metri, între `low` și `high`; iese în mm, întreagă, ca în configurație. */
+const metresBetween = (low: number, high: number, message: string) =>
+  optional
+    .refine((value) => value !== null && value >= low && value <= high, message)
+    .pipe(z.number())
+    .transform((value) => Math.round(value * 1000))
+
+/**
+ * Rândurile de rafturi de generat (Configurație): felul, câte, coloanele, nivelurile, culoarul și colțul de unde încep,
+ * cu limitele regulilor configurației (LayoutValidator); măsurile se scriu în metri și ies în mm. Așezarea (în hală,
+ * fără suprapuneri) o verifică regulile, după generare.
+ */
+export const rowsSchema = z.object({
+  type: z.enum(rackTypes as [RackTypeKey, ...RackTypeKey[]]),
+  rows: wholeBetween(1, 2000, 'Între 1 și 2.000 de rânduri.'),
+  bays: wholeBetween(1, 200, 'Raftul are între 1 și 200 de coloane.'),
+  bayWidth: metresBetween(0.3, 10, 'O coloană are între 0,3 și 10 m.'),
+  depth: metresBetween(0.3, 5, 'Adâncimea raftului e între 0,3 și 5 m.'),
+  levels: wholeBetween(1, 30, 'Raftul are între 1 și 30 de niveluri.'),
+  firstLevel: metresBetween(0, 50, 'Primul nivel e între 0 și 50 m de la podea.'),
+  pitch: metresBetween(0.1, 50, 'Între niveluri sunt 0,1–50 m.'),
+  aisle: metresBetween(0.8, 10, 'Culoarul are între 0,8 și 10 m.'),
+  x: metresBetween(-1000, 2000, 'Raftul e prea departe de hală.'),
+  z: metresBetween(-1000, 2000, 'Raftul e prea departe de hală.'),
+  direction: z.enum(['x', 'z']),
+  column01: z.enum(['start', 'end']),
+  firstRow: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{1,4}$/, 'Primul rând are 1–4 litere (A, AA).'),
+  storageClass: z.string().transform((value) => value || null),
+  backToBack: z.boolean(),
+  markAisles: z.boolean(),
+})

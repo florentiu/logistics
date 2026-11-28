@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkInSchema, resolveSchema } from '../../web/src/inbound/arrival-schemas.ts';
 import { awbSchema, shipmentResolveSchema, statusSchema } from '../../web/src/shipping/shipment-schemas.ts';
-import { blockSchema, pickSchema, productSchema, putawaySchema, relocateSchema } from '../../web/src/warehouse/step-schemas.ts';
+import { blockSchema, pickSchema, productSchema, putawaySchema, relocateSchema, rowsSchema } from '../../web/src/warehouse/step-schemas.ts';
 
 /** Erorile unei scheme: calea din formular → mesajul. */
 function errors(schema, value) {
@@ -77,5 +77,22 @@ test('culegerea: de pe fiecare raft, între 0 și cât e de cules (rândurile f�
   assert.deepEqual(errors(pickSchema(pick), { picked: [null, 2] }), {
     'picked.0': 'Scrie cât ai cules (0 dacă nimic).',
     'picked.1': 'Se culeg între 0 și 1,5 KG.',
+  });
+});
+
+test('rândurile de generat: măsurile în metri ies în mm; limitele sunt ale regulilor configurației', () => {
+  const rows = {
+    type: 'pallet', rows: 6, bays: 10, bayWidth: 1.8, depth: 1.1, levels: 4, firstLevel: 0.15, pitch: 1.5, aisle: 3,
+    x: 3, z: 4.5, direction: 'x', column01: 'end', firstRow: ' b ', storageClass: '', backToBack: true, markAisles: true,
+  };
+  const parsed = rowsSchema.parse(rows);
+  assert.deepEqual([parsed.bayWidth, parsed.depth, parsed.firstLevel, parsed.pitch, parsed.aisle, parsed.x, parsed.z], [1_800, 1_100, 150, 1_500, 3_000, 3_000, 4_500]);
+  assert.deepEqual([parsed.firstRow, parsed.storageClass], ['B', null]);
+  assert.deepEqual(errors(rowsSchema, { ...rows, bays: 0, bayWidth: 12, levels: 2.5, aisle: null, firstRow: 'A1' }), {
+    bays: 'Raftul are între 1 și 200 de coloane.',
+    bayWidth: 'O coloană are între 0,3 și 10 m.',
+    levels: 'Raftul are între 1 și 30 de niveluri.',
+    aisle: 'Culoarul are între 0,8 și 10 m.',
+    firstRow: 'Primul rând are 1–4 litere (A, AA).',
   });
 });

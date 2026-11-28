@@ -85,26 +85,15 @@ Interfața e aplicația React din `web/` (Vite, TanStack Router și React Query,
 de orval din `src/Logistics.Web/openapi.json`). Rutele interfeței apar în aplicație pe măsură ce
 paginile sunt portate.
 
-Sursele pentru portare sunt în `legacy-ui/`, doar ale paginilor încă neportate. `Views/` păstrează
-paginile Razor și șabloanele pe care le includ. `PageSources/` păstrează controllerele și modelele care
-arată de unde veneau datele paginilor. `Assets/` conține JavaScript-ul paginilor, cu modulele lor, hărțile
-și scenele 3D, cu testele în `tests/js` (`npm test`). Directorul se află în afara proiectului ASP.NET și a
-buildului React. Ce e comun tuturor paginilor e deja în aplicația React: stilurile (`web/src/styles`),
+În `legacy-ui/` au rămas sursele vechi ale Configurației (`Views/`, `PageSources/`, `Assets/`) și pagina de probă
+a scenei 3D (`Assets/dev/`), pe copia veche a scenei. Directorul se află în afara proiectului ASP.NET și a buildului
+React, iar testele JS nu-l mai folosesc. Ce e comun tuturor paginilor e deja în aplicația React: stilurile (`web/src/styles`),
 pictogramele, bara de sus, bara de status, „De rezolvat” și câmpul de dată.
 
 **În aplicația React:** login, Sosiri, Rampe, Recepția, Neconformități, Stoc, Produse, Depozitare,
 Culegere, Inventar, Încărcare (lista și încărcarea 3D a unei mașini), Locații (harta, cu etichetele de tipărit, și 3D-ul),
-Mișcări, Comenzi, Expedieri, Istoric, Setări, Containere, Planificare, Curse, Foi colete (cu foile de tipărit),
-Simulări încărcare (cu scena 3D) și panoul principal.
-
-**De portat**, cu API-ul de azi; ce citea pagina Razor din server vine în API odată cu pagina:
-
-| Pagina | API-ul de azi | De adăugat la portare |
-|---|---|---|
-| Configurație | `/api/warehouse/layout` | tipurile răspunsurilor |
-
-Secțiunile de mai jos descriu fiecare funcție; pentru o pagină de portat, ce scrie despre ecranul ei e
-ce urmează să facă aplicația React.
+Mișcări, Configurație, Comenzi, Expedieri, Istoric, Setări, Containere, Planificare, Curse, Foi colete (cu foile
+de tipărit), Simulări încărcare (cu scena 3D) și panoul principal. Toate paginile sunt portate.
 
 ## Ora
 
@@ -862,10 +851,10 @@ pentru Comenzi).
   pe rând sau pe nivel), zonele de pe podea,
   rampele (din ele, rampele de la Sosiri), echipamentele și **clasele de marfă** (nume, culoare,
   produsele după începutul codului sau după cod; un rând le preferă sau le primește doar pe ele).
-  Măsurile sunt în mm; documentul are aceeași formă în server (`WarehouseLayout`) și în desen
-  (`legacy-ui/Assets/warehouse/layout.js`). Din el ies **locațiile de raft**: rândul A cu 3 coloane și
+  Măsurile sunt în mm; documentul are aceeași formă în server (`WarehouseLayout`) și în aplicația React
+  (`web/src/warehouse/layout.ts`, întreg, cu valorile implicite puse: `normalizeLayout`). Din el ies **locațiile de raft**: rândul A cu 3 coloane și
   2 niveluri dă A-01-1 … A-03-2.
-  - **Felurile de raft** (`legacy-ui/Assets/warehouse/rack-types.js`, `Rack.Types` în server), cu
+  - **Felurile de raft** (`web/src/warehouse/rack-types.ts`, `Rack.Types` în server), cu
     aceleași coduri de locații la toate:
     - **paletizare**: grinzi; nivelurile sunt grinzile;
     - **polițe**: pentru colete și marfă mică (cel mult 1,5 m adâncime, coloane de cel mult 3 m);
@@ -890,25 +879,30 @@ pentru Comenzi).
   - **Pornirea:** fără nicio configurație, ciorna e făcută din locațiile de acum (un raft pe rând,
     perechi spate în spate, rampele 1–4): publicată așa, nu schimbă nicio locație.
   - Configurația o citește oricine și o schimbă doar administratorul.
-  - **Editorul** (`legacy-ui/Assets/pages/layout.js`): planul văzut de sus (`app/layout-plan.js`, SVG în mm)
-    sau 3D, și alături proprietățile elementului ales (`app/layout-inspector.js`), în metri.
+  - **Editorul** (`web/src/warehouse/layout-page.tsx`, din `GET /api/warehouse/layout`): planul văzut de sus
+    (`layout-plan.ts`, SVG în mm) sau 3D (`layout-scene.tsx`, încărcat doar la cerere), și alături proprietățile
+    elementului ales (`layout-inspector.tsx`), în metri; un câmp schimbă documentul la ieșire sau la Enter
+    (`layout-fields.ts`). Starea (documentul cu anularea și refacerea, alegerea, ce s-a copiat) e în
+    `layout-editor.ts`, iar schimbările documentului, ca funcții pure, în `layout-edit.ts`.
     - Pe plan: clic alege (Shift: încă unul), tragerea mută ce e ales, cu fixare la 10 cm și la
       marginile apropiate (cel mult 30 cm, doar pe axa mutată; Alt: fără), rotița face zoom,
       tragerea pe fundal mută planul. Fața fiecărui raft (spre culoar) e linia portocalie; la
       raftul ales se vede și culoarul cerut.
-    - Tastatura: Ctrl+Z / Ctrl+Y (sau Ctrl+Shift+Z), Delete, R (Shift+R: invers), săgețile cu
-      10 cm (Shift: 1 m), Escape.
+    - Tastatura: Ctrl+C / Ctrl+V (copiază și lipește la cursor), Ctrl+Z / Ctrl+Y (sau Ctrl+Shift+Z), Delete,
+      R (Shift+R: invers), săgețile cu 10 cm (Shift: 1 m), Escape.
     - Raftul: rândul, clasa de marfă, poziția, fața (nord, vest, sud, est), unde e coloana 01,
       adâncimea, înălțimea, coloanele și nivelurile (toate odată sau una câte una, cu clasa
       nivelului), celulele fără locație (o grilă de apăsat); rotit (păstrează mijlocul), duplicat,
       perechea spate în spate.
     - **Generatorul de rânduri**: N rânduri × M coloane, de la un colț, de-a lungul halei sau
       de-a latul ei, perechi spate în spate sau câte unul, cu culoarul în față și, dacă vrei,
-      culoarele marcate pe podea.
-    - Regulile se verifică pe loc (`legacy-ui/Assets/warehouse/rules.js`, aceleași mesaje ca în
+      culoarele marcate pe podea (`layout-dialogs.tsx`; câmpurile, cu limitele regulilor: `rowsSchema`).
+    - Regulile se verifică pe loc (`web/src/warehouse/layout-rules.ts`, aceleași mesaje ca în
       server): ce le încalcă e roșu pe plan, iar lista „De rezolvat înainte de publicare” duce la
-      element. Ciorna se salvează singură după fiecare schimbare (dacă structura e bună); peste
-      una salvată între timp de altcineva, pagina spune să fie încărcată din nou.
+      element. Ciorna se salvează singură, după o pauză în schimbări (`layout-save.ts`), dacă structura e
+      bună; peste una salvată între timp de altcineva, salvarea se oprește și pagina spune să fie încărcată
+      din nou. Cu schimbări nesalvate, plecarea de pe pagină cere confirmare. Ciorna salvată are valorile
+      implicite scrise (de exemplu distanța dintre stâlpi).
     - „Publică” arată întâi ce se schimbă la locații (noi, scoase, care au marfă); „Versiuni” pune
       o versiune veche înapoi în ciornă; „Export” și „Import” sunt documentul JSON.
     - `?row=C` alege rândul C; `?view=3d` deschide vederea 3D.

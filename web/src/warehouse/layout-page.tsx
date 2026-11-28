@@ -1,15 +1,52 @@
-import { getRouteApi } from '@tanstack/react-router'
-import { Suspense, lazy, useEffect, useEffectEvent, useImperativeHandle, useMemo, useReducer, useRef, useState, type Ref } from 'react'
-import { useGetApiWarehouseLayoutSuspense } from '../api/generated.ts'
-import { count } from '../ui/format.ts'
+import { getRouteApi, useBlocker } from '@tanstack/react-router'
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useEffectEvent,
+  useImperativeHandle,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type Ref,
+} from 'react'
+import {
+  useGetApiWarehouseLayoutSuspense,
+  usePostApiWarehouseLayoutPreview,
+  usePostApiWarehouseLayoutPublish,
+  usePostApiWarehouseLayoutVersionsNumberRestore,
+  type LayoutDraft,
+  type LayoutPreviewResponse,
+  type LayoutStateResponse,
+  type WarehouseLayout,
+} from '../api/generated.ts'
+import { count, timeOf } from '../ui/format.ts'
 import { toast } from '../ui/toast.ts'
 import { normalizeLayout, type Layout } from './layout.ts'
-import { addDock, addEquipment, addRack, addZone, addClass, duplicateRack, move, pairRack, remove, removeClass, rotateRack } from './layout-edit.ts'
-import { editorReducer, initialEditor, pickedOf } from './layout-editor.ts'
+import {
+  addClass,
+  addDock,
+  addEquipment,
+  addRack,
+  addZone,
+  duplicateRack,
+  generateRows,
+  move,
+  pairRack,
+  remove,
+  removeClass,
+  rotateRack,
+  type RowsSpec,
+} from './layout-edit.ts'
+import { GeneratorDialog, PublishDialog, VersionsDialog } from './layout-dialogs.tsx'
+import { editorReducer, initialEditor, pickedOf, type LayoutEditorAction } from './layout-editor.ts'
 import { fieldChange, toggleCell, type FieldInput } from './layout-fields.ts'
 import { LayoutInspector, type InspectorAction } from './layout-inspector.tsx'
 import { createPlan, type Plan, type PlanPick } from './layout-plan.ts'
-import { locationCount, validate } from './layout-rules.ts'
+import { locationCount, structureIssues, validate } from './layout-rules.ts'
+import { useDraftSave, type SaveState } from './layout-save.ts'
 
 // three.js și scena depozitului se încarcă doar când omul trece la 3D
 const LayoutScene = lazy(() => import('./layout-scene.tsx'))
@@ -71,17 +108,48 @@ function LayoutPlan({ ref, layout, selection, invalid, readOnly, hidden, onSelec
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select'))
 
+/** Fereastra deschisă: generatorul de rânduri, publicarea (cu ce ar face) sau versiunile. */
+type Dialog = { kind: 'generate' } | { kind: 'publish'; preview: LayoutPreviewResponse } | { kind: 'versions' }
+
+/** Starea ciornei, pentru bara de unelte: se salvează, nu se salvează și de ce, salvată la ora dată. */
+function saveText(save: SaveState) {
+  switch (save.status) {
+    case 'conflict':
+      return 'Ciorna a fost salvată între timp de altcineva: încarcă din nou pagina'
+    case 'saving':
+      return 'Se salvează…'
+    case 'pending':
+      return 'Modificări nesalvate'
+    case 'blocked':
+      return `Nu se salvează: ${save.error}`
+    case 'error':
+      return `Nu s-a salvat: ${save.error}`
+    default:
+      return save.at ? `Salvată la ${timeOf(save.at)}` : 'Ciorna nu e salvată încă'
+  }
+}
+
 /**
- * Configurația depozitului: editorul. Planul văzut de sus (sau 3D-ul), proprietățile elementului ales, anularea și
- * refacerea, regulile verificate pe loc (aceleași ca în server), copierea și lipirea, tastatura. ?row=C alege rândul C
- * (de exemplu din Locații); ?view=3d deschide 3D-ul. Cine nu e administrator o vede, fără s-o poată schimba.
+ * Configurația depozitului: editorul (Editor), pornit de la ciorna de pe server; o versiune pusă înapoi în ciornă îl
+ * pornește din nou, de la ea.
  */
 export function LayoutPage() {
-  const search = route.useSearch()
   const { data: state } = useGetApiWarehouseLayoutSuspense() // încărcată deja de rută
+  const [restored, setRestored] = useState<LayoutDraft | null>(null)
+  return <Editor key={restored?.revision ?? 'draft'} state={state} draft={restored ?? state.draft} onRestored={setRestored} />
+}
+
+/**
+ * Editorul: planul văzut de sus (sau 3D-ul), proprietățile elementului ales, anularea și refacerea, regulile verificate
+ * pe loc (aceleași ca în server), copierea și lipirea, tastatura; ciorna se salvează singură (useDraftSave), iar
+ * publicarea arată întâi ce se schimbă la locații. ?row=C alege rândul C (de exemplu din Locații); ?view=3d deschide
+ * 3D-ul. Cine nu e administrator o vede, fără s-o poată schimba.
+ */
+function Editor({ state, draft, onRestored }: { state: LayoutStateResponse; draft: LayoutDraft; onRestored: (draft: LayoutDraft) => void }) {
+  const search = route.useSearch()
   const canEdit = state.canEdit
   const [editor, dispatch] = useReducer(editorReducer, null, () => {
-    const layout = normalizeLayout(state.draft.layout)
+    const layout = normalizeLayout(draft.layout)
     const asked = search.row ? layout.racks.find((rack) => rack.row === search.row?.toUpperCase()) : undefined
     return initialEditor(layout, asked ? [asked.id] : [])
   })
@@ -90,16 +158,40 @@ export function LayoutPage() {
   // 3D-ul, odată deschis, rămâne (cu camera lui) și când planul e în față
   const [sceneOpened, setSceneOpened] = useState(mode === '3d')
   const plan = useRef<PlanControls>(null)
+  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const save = useDraftSave(layout, draft, canEdit)
+  const preview = usePostApiWarehouseLayoutPreview()
+  const publish = usePostApiWarehouseLayoutPublish()
+  const restore = usePostApiWarehouseLayoutVersionsNumberRestore()
+
+  useBlocker({
+    shouldBlockFn: () => !window.confirm('Ultimele schimbări ale configurației nu s-au salvat încă. Pleci oricum?'),
+    enableBeforeUnload: save.unsaved,
+    disabled: !save.unsaved,
+  })
 
   const issues = useMemo(() => validate(layout), [layout])
   const invalid = useMemo(() => new Set(issues.flatMap((issue) => (issue.id ? [issue.id] : []))), [issues])
   const picked = useMemo(() => pickedOf(editor), [editor])
   const [first] = picked
-  const changed = state.changed || editor.past.length > 0 || editor.future.length > 0
+  // ciorna diferă de ce e publicat: după server (la fiecare salvare) sau, până se salvează, după ce s-a schimbat aici
+  const changed = state.changed || save.unsaved
 
-  /** Un document nou, dacă omul poate schimba configurația (cu alegerea de după, dacă e alta). */
+  /**
+   * O schimbare a documentului (una nouă, o anulare, o refacere, o lipire): intră în istoric și se salvează. Una care nu
+   * schimbă nimic (nimic de anulat, nimic copiat) nu pornește salvarea.
+   */
+  function change(action: LayoutEditorAction) {
+    if (!canEdit) return
+    const next = editorReducer(editor, action)
+    if (next === editor) return
+    dispatch(action)
+    if (next.layout !== editor.layout) save.changed()
+  }
+
+  /** Un document nou (cu alegerea de după, dacă e alta). */
   function commit(next: Layout, select?: string[]) {
-    if (canEdit) dispatch({ type: 'commit', layout: next, select })
+    change({ type: 'commit', layout: next, select })
   }
 
   /** Unde se pun elementele noi: mijlocul planului, în hală. */
@@ -164,7 +256,7 @@ export function LayoutPage() {
 
   // tastatura: copierea și lipirea, anularea, ștergerea, rotirea, mutarea cu săgețile; Esc lasă alegerea
   const keydown = useEffectEvent((event: KeyboardEvent) => {
-    if (event.defaultPrevented || typing(event.target)) return
+    if (event.defaultPrevented || typing(event.target) || dialog) return
     const key = event.key
     const letter = key.toLowerCase()
     const ctrl = event.ctrlKey || event.metaKey
@@ -182,13 +274,13 @@ export function LayoutPage() {
     } else if (clipboardShortcut && letter === 'v' && editor.clipboard.length) {
       event.preventDefault()
       if (event.repeat) return
-      dispatch({ type: 'paste', at: mode === 'plan' ? (plan.current?.cursor() ?? null) : null })
+      change({ type: 'paste', at: mode === 'plan' ? (plan.current?.cursor() ?? null) : null })
     } else if (ctrl && letter === 'z') {
       event.preventDefault()
-      dispatch({ type: event.shiftKey ? 'redo' : 'undo' })
+      change({ type: event.shiftKey ? 'redo' : 'undo' })
     } else if (ctrl && letter === 'y') {
       event.preventDefault()
-      dispatch({ type: 'redo' })
+      change({ type: 'redo' })
     } else if ((key === 'Delete' || key === 'Backspace') && selection.length) {
       event.preventDefault()
       commit(remove(layout, selection), [])
@@ -207,8 +299,73 @@ export function LayoutPage() {
     return () => document.removeEventListener('keydown', listener)
   }, [])
 
+  /** Rândurile generate: în document, alese, cu codurile lor într-un mesaj. */
+  function generated(spec: RowsSpec) {
+    const result = generateRows(layout, spec)
+    commit(result.layout, result.ids)
+    const rows = result.layout.racks.filter((rack) => result.ids.includes(rack.id)).map((rack) => rack.row)
+    toast(`${result.ids.length === 1 ? 'Un rând nou' : count(result.ids.length, 'rând nou', 'rânduri noi')}: ${rows.join(', ')}.`)
+  }
+
+  /** Publicarea: întâi ciorna salvată, apoi ce ar face publicarea, în fereastra ei. */
+  async function askPublish() {
+    const saved = await save.ensureSaved()
+    if (saved.status !== 'idle') {
+      toast(saved.error ?? 'Ciorna nu s-a putut salva.', 'danger')
+      return
+    }
+    try {
+      setDialog({ kind: 'publish', preview: await preview.mutateAsync({ data: { layout } }) })
+    } catch (error) {
+      toast(error instanceof Error ? error.message : String(error), 'danger')
+    }
+  }
+
+  /** O versiune publicată, înapoi în ciornă: întâi se salvează ce e de salvat; editorul pornește apoi de la ea. */
+  async function restoreVersion(number: number) {
+    const saved = await save.ensureSaved()
+    if (saved.status !== 'idle' && saved.status !== 'conflict') return
+    try {
+      const answer = await restore.mutateAsync({ number, data: { revision: save.revision() } })
+      toast(`Versiunea ${number} e în ciornă.`)
+      setDialog(null)
+      onRestored(answer.draft)
+    } catch (error) {
+      toast(error instanceof Error ? error.message : String(error), 'danger')
+    }
+  }
+
+  /** Documentul de acum, ca fișier JSON (de păstrat sau de dus în alt depozit). */
+  function exportLayout() {
+    const blob = new Blob([JSON.stringify(layout, null, 2)], { type: 'application/json' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = `configuratie-depozit${state.published ? `-v${state.published.number}` : ''}.json`
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  }
+
+  /** O configurație dintr-un fișier JSON, în ciornă (se poate anula), dacă e întreagă și cu structura bună. */
+  async function importLayout(event: ChangeEvent<HTMLInputElement>) {
+    const [file] = event.target.files ?? []
+    event.target.value = ''
+    if (!file) return
+    try {
+      const parsed: unknown = JSON.parse(await file.text())
+      const [broken] = structureIssues(parsed)
+      if (broken) throw new Error(broken.message)
+      // structura e bună (structureIssues a verificat și că documentul e întreg)
+      commit(normalizeLayout(parsed as WarehouseLayout), [])
+      plan.current?.fit()
+      toast(`Configurația din ${file.name} e în ciornă: verific-o, apoi public-o.`)
+    } catch (error) {
+      toast(`Fișierul nu e o configurație de depozit: ${error instanceof Error ? error.message : String(error)}`, 'danger')
+    }
+  }
+
+  const problem = canEdit && (save.state.status === 'conflict' || save.state.status === 'error' || save.state.status === 'blocked')
   const status = [
-    canEdit ? null : 'Doar de văzut',
+    canEdit ? saveText(save.state) : 'Doar de văzut',
     !state.published ? 'nepublicată' : changed ? null : `publicată: versiunea ${state.published.number}`,
     count(locationCount(layout), 'locație', 'locații'),
   ].filter(Boolean)
@@ -226,6 +383,9 @@ export function LayoutPage() {
               <button type="button" className="btn btn-outline-secondary" title="Un raft nou, ca ultimul" onClick={() => addAt(addRack)}>
                 + Raft
               </button>
+              <button type="button" className="btn btn-outline-secondary" aria-haspopup="dialog" onClick={() => setDialog({ kind: 'generate' })}>
+                Generează rânduri
+              </button>
               <button type="button" className="btn btn-outline-secondary" onClick={() => addAt(addZone)}>
                 + Zonă
               </button>
@@ -242,7 +402,7 @@ export function LayoutPage() {
                 className="btn btn-outline-secondary"
                 title="Anulează (Ctrl+Z)"
                 disabled={!editor.past.length}
-                onClick={() => dispatch({ type: 'undo' })}
+                onClick={() => change({ type: 'undo' })}
               >
                 Anulează
               </button>
@@ -251,7 +411,7 @@ export function LayoutPage() {
                 className="btn btn-outline-secondary"
                 title="Refă (Ctrl+Y)"
                 disabled={!editor.future.length}
-                onClick={() => dispatch({ type: 'redo' })}
+                onClick={() => change({ type: 'redo' })}
               >
                 Refă
               </button>
@@ -289,9 +449,28 @@ export function LayoutPage() {
             </button>
           </div>
         )}
-        <span className="layout-status" role="status">
+        <span className={problem ? 'layout-status text-danger' : 'layout-status'} role="status">
           {status.join(' · ')}
         </span>
+        <div className="layout-toolbar-end">
+          <button type="button" className="btn btn-sm btn-outline-secondary" aria-haspopup="dialog" onClick={() => setDialog({ kind: 'versions' })}>
+            Versiuni
+          </button>
+          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={exportLayout}>
+            Export
+          </button>
+          {canEdit && (
+            <>
+              <label className="btn btn-sm btn-outline-secondary mb-0">
+                Import
+                <input type="file" accept="application/json,.json" className="visually-hidden" onChange={importLayout} />
+              </label>
+              <button type="button" className="btn btn-sm btn-primary" aria-haspopup="dialog" onClick={() => void askPublish()}>
+                Publică
+              </button>
+            </>
+          )}
+        </div>
       </section>
 
       <div className="layout-main">
@@ -332,6 +511,22 @@ export function LayoutPage() {
         </section>
         <LayoutInspector layout={layout} picked={picked} issues={issues} canEdit={canEdit} onField={field} onAction={act} />
       </div>
+
+      {dialog?.kind === 'generate' && <GeneratorDialog layout={layout} onGenerate={generated} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'publish' && (
+        <PublishDialog
+          preview={dialog.preview}
+          published={state.published?.number ?? null}
+          onPublish={async () => {
+            await publish.mutateAsync({ data: { revision: save.revision() } })
+            toast('Configurația e publicată: locațiile sunt la zi.')
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'versions' && (
+        <VersionsDialog canEdit={canEdit} onRestore={(number) => void restoreVersion(number)} onClose={() => setDialog(null)} />
+      )}
     </div>
   )
 }
