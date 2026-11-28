@@ -2,6 +2,7 @@ import 'cally'
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { popoverSupported, useAnchoredPopover } from './anchored-popover.ts'
+import { today } from './format.ts'
 import { Icon } from './icon.tsx'
 
 type Calendar = HTMLElementTagNameMap['calendar-date']
@@ -32,12 +33,6 @@ const near = new Map([
   [1, 'Mâine'],
 ])
 const month = new Intl.DateTimeFormat('ro-RO', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-const bucharestDay = new Intl.DateTimeFormat('ro-RO', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Europe/Bucharest' })
-
-function today() {
-  const { year, month, day } = Object.fromEntries(bucharestDay.formatToParts(new Date()).map(({ type, value }) => [type, value]))
-  return `${year}-${month}-${day}`
-}
 
 function parse(day: string): Date | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null

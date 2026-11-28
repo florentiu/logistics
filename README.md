@@ -93,14 +93,14 @@ buildului React. Ce e comun tuturor paginilor e deja în aplicația React: stilu
 pictogramele, bara de sus, bara de status, „De rezolvat” și câmpul de dată.
 
 **În aplicația React:** login, Sosiri, Rampe, Recepția, Neconformități, Stoc, Produse, Depozitare,
-Culegere, Inventar, Încărcare (lista), Mișcări, Comenzi, Expedieri, Istoric, Setări, Containere și panoul
-principal.
+Culegere, Inventar, Încărcare (lista), Mișcări, Comenzi, Expedieri, Istoric, Setări, Containere, Planificare
+și panoul principal.
 
 **De portat**, cu API-ul de azi; ce citea pagina Razor din server vine în API odată cu pagina:
 
 | Pagina | API-ul de azi | De adăugat la portare |
 |---|---|---|
-| Planificare, Curse | `/api/plan` (și mutările, confirmarea), `/api/routes` | — |
+| Curse | `/api/plan`, `/api/routes` | — |
 | Foi colete | `/api/parcels` | foile de tipărit |
 | Simulări încărcare | `/api/load-plans` (crearea, salvarea, ștergerea, produsele) | lista și citirea unei simulări |
 | Locații (3D), Configurație | `/api/warehouse/layout` | scena 3D (stocul pe locații) |
@@ -386,9 +386,13 @@ Sus, în Curse și Planificare, câmpul de zi alege ce plan se vede:
 
 Planul altei zile vine din `GET /api/plan?date=` (`PlanService.ConfirmedAsync`). Se reface din
 ce s-a păstrat la confirmare: coloana, mașina, ordinea opririlor și motivul fiecărei comenzi. Km,
-durata, volumul și costurile se calculează din nou, cu distanțele și prețurile de acum. Nu intră
-în planul paginilor (`legacy-ui/Assets/app/store.js`), deci bara de status rămâne pe azi. „Foi colete” apare
-doar pentru azi, pentru că foile se fac din planul de azi.
+durata, volumul și costurile se calculează din nou, cu distanțele și prețurile de acum. În aplicație
+(`web/src/planning/plan-query.ts`) e altă interogare decât planul de azi, deci panoul și bara de
+status rămân pe azi. „Foi colete” apare doar pentru azi, pentru că foile se fac din planul de azi.
+
+În Planificare, planul de azi se citește din nou la 30 de secunde, ca pe panou; după o mutare,
+planul primit de la server se vede pe loc. Harta curselor (`web/src/planning/routes-map.ts`, pe
+harta de bază) e și a Curselor.
 
 ## Bara de status
 

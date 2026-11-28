@@ -15,3 +15,11 @@ export function baseMap(element: HTMLElement, { attribution = '', ...options }: 
   }).addTo(map)
   return map
 }
+
+/** Un element al unei ferestre de pe hartă, cu clasa și copiii lui: textele (de la clienți, de la surse) intră ca text, nu ca HTML. */
+export function element(tag: string, className: string, ...children: (Node | string)[]) {
+  const node = document.createElement(tag)
+  node.className = className
+  node.append(...children)
+  return node
+}

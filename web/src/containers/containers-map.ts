@@ -1,10 +1,10 @@
 import type { ContainersMapResponse, MapContainer, MapPoint } from '../api/generated.ts'
-import { L, baseMap } from '../ui/base-map.ts'
+import { L, baseMap, element } from '../ui/base-map.ts'
 import { dayTimeOf } from '../ui/format.ts'
 
 // Harta containerelor: drumul parcurs (linie plină), cel rămas până la destinație (întreruptă), porturile
 // (destinațiile, mai mari) și containerele, unde sunt acum, colorate după stare. Clic pe un container: unde e,
-// nava, drumul, ETA-ul și legătura spre pagina lui. Textele de la surse intră în hartă doar ca text, nu ca HTML.
+// nava, drumul, ETA-ul și legătura spre pagina lui.
 
 const CONSTANTA: L.LatLngTuple = [44.17, 28.65]
 
@@ -12,14 +12,6 @@ const tone = (name: string) => (name ? ` is-${name}` : '')
 const latLng = ({ lat, lng }: MapPoint): L.LatLngTuple => [lat, lng]
 const ship = (state: string, extra = '') =>
   `<span class="map-ship${tone(state)}${extra}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/icons/tabler.svg#ship"/></svg></span>`
-
-/** Un element cu clasă și copii (text sau alte elemente). */
-function element(tag: string, className: string, ...children: (Node | string)[]) {
-  const node = document.createElement(tag)
-  node.className = className
-  node.append(...children)
-  return node
-}
 
 /** Fereastra unui container; legătura spre pagina lui trece prin `open` (navigarea aplicației, nu o pagină nouă). */
 function popup(container: MapContainer, open: (number: string) => void) {
