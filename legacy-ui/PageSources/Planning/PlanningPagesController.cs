@@ -8,8 +8,7 @@ namespace Logistics.Web.Planning;
 /// Paginile Planificare (coloanele și harta planului zilei, <c>Assets/pages/planning.js</c>) și Curse
 /// (drumul fiecărei mașini, <c>Assets/pages/trips.js</c>). Conținutul îl desenează JavaScript-ul,
 /// din <c>/api/plan</c>. Cu <c>?date=</c> altă zi decât azi, amândouă arată planul confirmat al
-/// zilei, doar de citit. Panoul principal (<c>Views/Planning/Dashboard.cshtml</c>) îl deschide
-/// <see cref="Shell.HomeController"/>.
+/// zilei, doar de citit.
 /// </summary>
 public sealed class PlanningPagesController(TimeProvider clock) : Controller
 {

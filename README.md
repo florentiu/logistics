@@ -85,10 +85,12 @@ Interfața e aplicația React din `web/` (Vite, TanStack Router și React Query,
 de orval din `src/Logistics.Web/openapi.json`). Rutele interfeței apar în aplicație pe măsură ce
 paginile sunt portate.
 
-Sursele pentru portare sunt în `legacy-ui/`. `Views/` păstrează paginile Razor care mai au funcții de
-portat și șabloanele lor comune. `PageSources/` păstrează controllerele și modelele care arată de unde
-veneau datele paginilor. `Assets/` conține JavaScript, SCSS, pictograme, hărți și scenele 3D, cu testele
-în `tests/js` (`npm test`). Directorul se află în afara proiectului ASP.NET și a buildului React.
+Sursele pentru portare sunt în `legacy-ui/`, doar ale paginilor încă neportate. `Views/` păstrează
+paginile Razor și șabloanele pe care le includ. `PageSources/` păstrează controllerele și modelele care
+arată de unde veneau datele paginilor. `Assets/` conține JavaScript-ul paginilor, cu modulele lor, hărțile
+și scenele 3D, cu testele în `tests/js` (`npm test`). Directorul se află în afara proiectului ASP.NET și a
+buildului React. Ce e comun tuturor paginilor e deja în aplicația React: stilurile (`web/src/styles`),
+pictogramele, bara de sus, bara de status, „De rezolvat” și câmpul de dată.
 
 **În aplicația React:** login, Sosiri, Rampe, Recepția, Neconformități, Stoc, Produse, Depozitare,
 Culegere, Inventar, Încărcare (lista), Mișcări, Comenzi, Expedieri, Istoric, Setări și panoul principal.
@@ -268,14 +270,14 @@ selecții și gri neutru pentru suprafețe. Panoul principal grupează indicator
 listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM Plex Sans,
 încărcat local, iar codurile folosesc IBM Plex Mono.
 
-- Culorile, colțurile și fonturile se editează în `legacy-ui/Assets/styles/_tokens.scss`.
+- Culorile, colțurile și fonturile se editează în `web/src/styles/_tokens.scss`.
   Din aceleași valori se compilează Bootstrap și stylesheet-ul `theme.scss`, încărcat de
   aplicație și de pagina de print. Bootstrap și harta folosesc variabilele `--app-*` prin
-  `legacy-ui/Assets/styles/_skin.scss`, iar JavaScript și scena 3D le citesc cu `token()`.
+  `web/src/styles/_skin.scss`, iar JavaScript și scena 3D le citesc cu `token()`.
 - Formularul comun de dialog este `legacy-ui/Views/Shared/_ActionModal.cshtml`. Paginile din Depozit îi
   completează titlul, câmpurile și acțiunea de salvare.
 - Stoc, Produse, Containere, Depozitare,
-  Simulări încărcare folosesc panoul din `legacy-ui/Assets/styles/_list.scss`. Filtrele sunt
+  Simulări încărcare folosesc panoul din `web/src/styles/_list.scss`. Filtrele sunt
   deasupra tabelului, iar sumarul și paginarea stau în `legacy-ui/Views/Shared/_ListFooter.cshtml`.
 - **Paginarea** (`Shell/Pager.cs`): listele au câte 50 de rânduri pe pagină
   (`Pager.DefaultPerPage`). Pagina e în adresă (`?page=`), iar
@@ -290,24 +292,21 @@ listele au filtrele și acțiunile deasupra tabelului. Interfața folosește IBM
 - Culoarea vine din date (metode de transport, curse), din paletele de grafice ale aceluiași
   design system.
 - Densitatea e de aplicație de lucru: text de 13 px, câmpuri și butoane de ~30 px, rânduri de
-  tabel de 32 px și etichete mici (`@include label` din `legacy-ui/Assets/styles/_config.scss`). Pagina
+  tabel de 32 px și etichete mici (`@include label` din `web/src/styles/_config.scss`). Pagina
   folosește toată lățimea ferestrei. Navigarea pe secțiuni și taburile stau deasupra titlului
   paginii (vezi „Navigare”).
 - Bara de sus și pagina de login afișează numele firmei din Setări.
-- **Câmpul de dată** e `<date-field>` (`legacy-ui/Assets/app/date-field.js`) în jurul unui
-  `<input type="date">`, pe toate paginile. Arată ziua pe românește („Azi, 18.11.2026”,
-  „Mi, 19.11.2026”) și deschide calendarul (cally: tastatura și cititoarele de ecran merg, lunile și
-  zilele vin în română din `Intl`, culorile din tokenuri). Cu `steps`, săgețile de lângă el trec la
-  ziua de dinainte sau de după. Câmpul nativ rămâne în formular, ascuns, cu valoarea `yyyy-MM-dd`,
-  și anunță `input` și `change`, deci paginile îl ascultă ca pe un câmp obișnuit. Un câmp de dată
-  nou: `<date-field steps><input type="date" …></date-field>`.
+- **Câmpul de dată** e `DateField` (`web/src/ui/date-field.tsx`). Arată ziua pe românește („Azi,
+  18.11.2026”, „Mi, 19.11.2026”) și deschide calendarul (cally: tastatura și cititoarele de ecran merg,
+  lunile și zilele vin în română din `Intl`, culorile din tokenuri). Săgețile de lângă el trec la ziua
+  de dinainte sau de după. Ziua aleasă (`yyyy-MM-dd`, în câmpul cu numele dat) trimite formularul.
 - **Câmpul de oră** (Setări: ora limită, sfârșitul planificării) e `TimeField`
   (`web/src/ui/time-field.tsx`): un buton cu ora și lista orelor din 15 în 15 minute (`step`), din
   tastatură (săgeți, PageUp / PageDown câte o oră, cifrele tastate sar la oră), cu valoarea `HH:mm`.
-  Fereastra lui și calendarul câmpului de dată din React (`web/src/ui/date-field.tsx`) stau lângă
-  câmp, în ecranul vizibil (`web/src/ui/anchored-popover.ts`).
-- Pictogramele Tabler Outline ale interfeței vechi sunt în `legacy-ui/Assets/icons/tabler.svg`. View-urile le
-  folosesc prin `<app-icon name="…" />`, iar paginile JavaScript prin `icon()` din `legacy-ui/Assets/app/icon.js`.
+- Fereastra câmpurilor de dată și de oră stă lângă câmp, în ecranul vizibil
+  (`web/src/ui/anchored-popover.ts`).
+- Pictogramele Tabler Outline sunt în `web/public/icons/tabler.svg`; paginile le folosesc prin
+  `<Icon name="…" />` (`web/src/ui/icon.tsx`).
 
 ## Expedieri
 
@@ -404,9 +403,8 @@ Jos, pe toată lățimea ferestrei, mereu vizibilă (ca în editoare):
 - **legătura cu serverul:** ora ultimei actualizări a planului sau „Fără legătură”;
 - în dreapta, firma și versiunea (`Logistics__Version`).
 
-Datele vin din planul din `legacy-ui/Assets/app/store.js`, același pe care îl folosesc paginile. Un
-element nou e încă un obiect în `items()` din `legacy-ui/Assets/statusbar.js`. Pe telefon rămâne doar
-etapa zilei.
+Bara e `web/src/shell/status-bar.tsx`; datele vin din `GET /api/status`, citit din nou la 30 de
+secunde. Un element nou e încă un obiect în lista ei. Pe telefon rămâne doar etapa zilei.
 
 ## Navigare
 
@@ -976,8 +974,8 @@ Fiecare rând duce la pagina unde se rezolvă.
 | Atenție | de rezolvat azi | camioane care așteaptă la poartă, recepții cu diferențe nelămurite, liste de culegere care se pot completa din stoc, comenzi fără stoc destul, liste de culegere neculese de peste 3 ore, marfă în recepție de peste 2 ore, comenzi neplanificate (înainte de ultima oră), expedieri fără AWB din zilele trecute, expedieri fără veste de 3 zile |
 | De urmărit | de știut | comenzi fără listă de culegere, expedieri întoarse în ultimele 3 zile, locații blocate |
 
-- `GET /api/attention` dă lista și numărătorile; în pagină o citește `legacy-ui/Assets/app/attention.js`
-  (la un minut, la fiecare pagină și la deschiderea meniului).
+- `GET /api/attention` dă lista și numărătorile; în aplicație o citește `web/src/shell/attention.tsx`
+  (la un minut, cu fereastra vizibilă, la revenirea în fereastră și la deschiderea listei).
 - Ce e de rezolvat vine din clase `IAttentionSource` (înregistrate în `AddWeb`), care întorc
   `AttentionItem` (cheie, gravitate, ce e, ce urmează, pagina). Sursele de azi:
   `ArrivalAttention`, `StockAttention`, `PlanAttention`, `ShipmentAttention`.

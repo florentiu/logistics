@@ -1,6 +1,6 @@
 @use "config" as *;
 
-// Câmpul de dată și calendarul (Assets/app/date-field.js).
+// Câmpul de dată și calendarul (web/src/ui/date-field.tsx).
 date-field {
   --date-field-control-size: 2rem;
   --date-field-day-height: 2.125rem;

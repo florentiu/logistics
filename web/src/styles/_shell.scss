@@ -1,6 +1,6 @@
 @use "config" as *;
 
-// Bara de sus (Views/Shared/_Shell.cshtml) și taburile secțiunii (Views/Shared/_Layout.cshtml).
+// Bara de sus și taburile secțiunii (web/src/shell/shell.tsx).
 //
 // Navigarea globală folosește culorile bării, iar taburile și meniurile folosesc
 // suprafața deschisă a paginii.
@@ -141,7 +141,7 @@
   }
 }
 
-// Căutarea: arată ca un câmp, deschide fereastra de căutare (Assets/palette.js)
+// Căutarea: arată ca un câmp, deschide fereastra de căutare (palette.tsx)
 .shell-search {
   flex: 0 1 330px;
   min-width: 0;
@@ -408,7 +408,7 @@
   border-bottom: $border-width solid $line;
 }
 
-// pe ecrane înguste, taburile se derulează pe orizontală (Assets/shell.js aduce în vedere tabul curent)
+// pe ecrane înguste, taburile se derulează pe orizontală (shell.tsx aduce în vedere tabul curent)
 .tabs {
   display: flex;
   min-height: 37px;

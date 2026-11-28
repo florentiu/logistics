@@ -281,7 +281,7 @@
 }
 
 // Widgeturile: grila de 12 coloane, cu rânduri de 40 px și 6 px în jurul fiecărui widget
-// (la fel ca ROW_PX și MARGIN_PX din Assets/pages/dashboard.js). Serverul pune fiecare widget
+// (la fel ca cellHeight și margin din dashboard-editor.tsx). Serverul pune fiecare widget
 // cu grid-area; la aranjare, GridStack ia grila (.grid-stack) și le poziționează el.
 .dash-widgets {
   margin: -6px;

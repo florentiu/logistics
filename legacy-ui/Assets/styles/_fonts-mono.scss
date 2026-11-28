@@ -1,8 +1,0 @@
-@use "@fontsource/ibm-plex-mono/scss/mixins" as plex;
-
-@include plex.faces(
-  $directory: "@fontsource/ibm-plex-mono/files",
-  $display: block,
-  $subsets: (latin, latin-ext),
-  $weights: (400, 500)
-);

@@ -12,7 +12,7 @@ public sealed record DashboardWidget(string Id, int X, int Y, int W, int H);
 
 /// <summary>
 /// Aranjarea panoului principal: ce widgeturi se văd și unde, pe o grilă de 12 coloane cu rânduri
-/// de aceeași înălțime (<c>Assets/pages/dashboard.js</c>). Una pentru toată firma, o schimbă
+/// de aceeași înălțime. Una pentru toată firma, o schimbă
 /// administratorul. Un widget care lipsește din listă e ascuns. Indicatorii zilei nu sunt
 /// widgeturi: stau mereu sus, pe un rând.
 /// </summary>

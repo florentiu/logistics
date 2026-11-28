@@ -5646,7 +5646,7 @@
                         }
                     }
                 },
-                "description": "Aranjarea panoului principal: ce widgeturi se văd și unde, pe o grilă de 12 coloane cu rânduri\nde aceeași înălțime (\u0060Assets/pages/dashboard.js\u0060). Una pentru toată firma, o schimbă\nadministratorul. Un widget care lipsește din listă e ascuns. Indicatorii zilei nu sunt\nwidgeturi: stau mereu sus, pe un rând."
+                "description": "Aranjarea panoului principal: ce widgeturi se văd și unde, pe o grilă de 12 coloane cu rânduri\nde aceeași înălțime. Una pentru toată firma, o schimbă\nadministratorul. Un widget care lipsește din listă e ascuns. Indicatorii zilei nu sunt\nwidgeturi: stau mereu sus, pe un rând."
             },
             "DashboardResponse": {
                 "required": [

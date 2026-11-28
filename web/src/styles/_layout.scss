@@ -10,7 +10,7 @@
   height: var(--app-editor-bottom, 100dvh);
 }
 
-// Navigarea fără reîncărcare (Assets/navigator.js): o linie sub taburi cât se încarcă pagina
+// Navigarea (shell.tsx, cât routerul încarcă pagina): o linie sub taburi
 .tabbar::after {
   content: "";
   position: absolute;
