@@ -688,7 +688,9 @@ pentru Comenzi).
   pe unul blocat sau pe un rând exclusiv al altei clase, iar ce e promis listelor de culegere
   rămâne pe raft. Mutarea e o mișcare în registru („Mutare între rafturi”) și intră în istoric.
 - **Locații** (`/warehouse/locations`, în aplicația React: `web/src/warehouse/locations-page.tsx`): harta
-  rafturilor pe rânduri și niveluri. Căutarea după codul raftului, codul produsului sau denumire afișează
+  rafturilor pe rânduri și niveluri. Se desenează doar rândurile din dreptul ecranului (TanStack Virtual), fiecare
+  măsurat după desenare: un depozit are mii de locații (în producție, 3588 în 61 de rânduri), iar toate odată țineau
+  pagina blocată secunde întregi. Căutarea după codul raftului, codul produsului sau denumire afișează
   locațiile găsite. Un raft se deschide într-o fereastră (`location-dialogs.tsx`): ce e în el, cu loturile,
   motivul blocării, blocarea sau deblocarea și „Mută” la fiecare produs. Harta vine din
   `GET /api/warehouse/locations?q=`: fiecare rând cu felul lui din configurația publicată, nivelurile

@@ -246,6 +246,16 @@
   margin-bottom: 0.75rem;
 }
 
+// Pe hartă, rândurile stau fiecare în locul lui din lista care desenează doar ce e în dreptul ecranului
+// (locations-page.tsx): distanța până la următorul e în loc, ca să intre în înălțimea măsurată.
+.rack-row-slot {
+  padding-bottom: 0.75rem;
+
+  > .rack-row {
+    margin-bottom: 0;
+  }
+}
+
 .rack-grid {
   --rack-gap: 0.375rem;
   --rack-padding: 0.5rem;
