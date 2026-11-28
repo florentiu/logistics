@@ -21,6 +21,16 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    // bucata three.js (0.187) are 636 kB (159 kB gzip, măsurat la build) și nu se poate împărți; restul stau sub 500 kB
+    chunkSizeWarningLimit: 650,
+    rolldownOptions: {
+      output: {
+        // three.js într-o bucată a lui: se încarcă doar pe paginile cu scene 3D și rămâne în cache între ele
+        codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }] },
+      },
+    },
+  },
   server: {
     // adresa pe care API-ul o știe ca a aplicației (Logistics__Frontend, appsettings.Development.json)
     port: 5174,

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hărțile scenei 3D a depozitului, refăcute din fotografiile CC0 de pe ambientCG și Poly Haven.
 
-Scrie în legacy-ui/Assets/three/warehouse/textures/ (le citește core/surfaces.js):
+Scrie în web/src/three/warehouse/textures/ (le citește core/surfaces.ts):
   <nume>-color.webp   albedo-ul, calibrat la materialul real (media dată, variația păstrată), sRGB;
                       la vopsea, doar variația nuanței, în gri: culoarea e a piesei
   <nume>-normal.webp  relieful (convenția OpenGL, ca three.js)
@@ -30,7 +30,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "legacy-ui/Assets/three/warehouse/textures"
+OUT = ROOT / "web/src/three/warehouse/textures"
 CACHE = Path(tempfile.gettempdir()) / "logistics-texture-sources"
 USER_AGENT = "logistics-texture-build"
 

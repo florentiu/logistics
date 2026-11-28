@@ -94,13 +94,12 @@ pictogramele, bara de sus, bara de status, „De rezolvat” și câmpul de dat�
 
 **În aplicația React:** login, Sosiri, Rampe, Recepția, Neconformități, Stoc, Produse, Depozitare,
 Culegere, Inventar, Încărcare (lista), Mișcări, Comenzi, Expedieri, Istoric, Setări, Containere, Planificare,
-Curse, Foi colete (cu foile de tipărit) și panoul principal.
+Curse, Foi colete (cu foile de tipărit), Simulări încărcare (cu scena 3D) și panoul principal.
 
 **De portat**, cu API-ul de azi; ce citea pagina Razor din server vine în API odată cu pagina:
 
 | Pagina | API-ul de azi | De adăugat la portare |
 |---|---|---|
-| Simulări încărcare | `/api/load-plans` (lista, citirea, spațiile standard, crearea, salvarea, ștergerea, produsele) | — |
 | Locații (3D), Configurație | `/api/warehouse/layout` | scena 3D (stocul pe locații) |
 | Încărcarea unei mașini (3D) | `/api/loads` | scena mașinii |
 | Etichetele de raft | — | etichetele de tipărit |
@@ -553,8 +552,11 @@ destinație.
 ## Simulări încărcare
 
 Cât încape într-un container maritim sau într-o semiremorcă, înainte de comandă (logica în
-`Logistics.Domain.LoadPlans`, pagina în `legacy-ui/Assets/pages/load-plans.js`). O simulare are un nume, un
-spațiu și marfa de încărcat; se salvează singură la fiecare schimbare.
+`Logistics.Domain.LoadPlans`, paginile în aplicația React: `/load-plans`, lista cu una nouă, și
+`/load-plans/{id}`, editorul, în `web/src/load-plans/`). O simulare are un nume, un spațiu și marfa de
+încărcat; se salvează singură, după o pauză de la ultima schimbare (o schimbare a mărfii sau a spațiului
+o așază întâi din nou), și la plecarea de pe pagină. Pașii editorului (marfa, așezarea, mutările, ce se
+salvează) sunt în `load-plan-editor.ts`, fără ecran, cu testele lor.
 
 - **Spațiile** (`CargoSpaces`): containerele uscate 20' DV, 40' DV, 40' HC și 45' HC, reefer-ele
   20' și 40' HC, semiremorcile cu prelată (13,6 m și mega) și cea frigorifică. Valorile de pornire,
@@ -568,7 +570,7 @@ spațiu și marfa de încărcat; se salvează singură la fiecare schimbare.
   și **produse din fișe** (Depozit → Produse): paletul plin din fișă, cu măsurile, greutatea și
   stivuirea lui, căutat după cod sau denumire (doar produsele cu paletul complet în fișă). Fiecare
   marfă are bucățile ei: laturile (mm), greutatea (kg), dacă se stivuiește și câte sunt.
-- **Așezarea** (`legacy-ui/Assets/app/packing.js`): marfa stă cu fața în sus și se rotește doar pe podea; peste
+- **Așezarea** (`web/src/load-plans/packing.ts`): marfa stă cu fața în sus și se rotește doar pe podea; peste
   alta stă pe cel puțin 70% din bază, iar amândouă trebuie să se stivuiască; prin ușă trece doar ce
   e mai îngust și mai jos decât ea; ce ar trece de sarcina utilă rămâne afară. Automat: întâi marfa
   cea mai grea, de la capăt spre uși, de două ori (fiecare marfă întâi cum e dată, apoi rotită) și
@@ -577,11 +579,11 @@ spațiu și marfa de încărcat; se salvează singură la fiecare schimbare.
   mijloc. De mână: o bucată se trage pe podea (se lipește de pereți și de vecini), R o rotește, Ctrl Z
   anulează; o poziție care încalcă o regulă se vede roșie și nu se păstrează, iar o bucată cu marfă
   peste ea nu se mută. Serverul verifică aceleași reguli, cu aceleași mesaje (`LoadPlanRules`).
-- **Echilibrul** (`legacy-ui/Assets/app/balance.js`, Codul CTU, anexa 7): centrul de greutate al mărfii, pe
+- **Echilibrul** (`web/src/load-plans/balance.ts`, Codul CTU, anexa 7): centrul de greutate al mărfii, pe
   lungime, lățime și înălțime. La container: în banda din mijloc lată de 5% din lungime e bine,
   până la 10% doar cu spreadere care compensează (benzile se văd pe podea); la camion, limitele sunt
   în diagrama vehiculului. Pe înălțime, sub jumătatea spațiului.
-- **3D** (`three/load-plan-view.js`, `three/cargo/`): containerul din tablă ondulată (profilul tipic
+- **3D** (`web/src/three/load-plan-view.ts`, `web/src/three/cargo/`, deținută de `plan-scene.tsx`): containerul din tablă ondulată (profilul tipic
   al pereților), cu cadrul, colțarele, ușile deschise și barele lor, reefer-ul cu agregatul de frig,
   semiremorca cu tractorul; marfa ca stocul din depozit (cutii kraft pe paleți EUR), în nuanța
   mărfii ei; materialele, lumina și umbra de contact ale depozitului. Peretele dinspre cameră și
@@ -902,7 +904,9 @@ pentru Comenzi).
   pentru că pozițiile cantităților sunt ale ei. Depozitarea ține pe loc și raftul pe care pune
   marfa, iar publicarea configurației locațiile pe care le scoate: o locație nu dispare cu marfă
   pusă pe ea între timp.
-- **Scena 3D a depozitului** (`legacy-ui/Assets/three/warehouse/`): desenul configurației, în stil CAD —
+- **Scena 3D a depozitului** (`legacy-ui/Assets/three/warehouse/`; nucleul ei, `core/` și `render/`, cu
+  texturile, e deja în aplicația React, în `web/src/three/warehouse/`, unde îl folosește scena Simulărilor):
+  desenul configurației, în stil CAD —
   hala, zonele, rafturile, rampele, echipamentele și stocul. Paginile folosesc doar `view.js`
   (scena) și `pick-sim.js` (simularea culegerii); piesele sunt pe grupuri: `core/` (geometriile și
   materialele refolosite, culorile, suprafețele reale cu texturile lor), `hall/` (hala, podeaua cu zonele,
@@ -938,7 +942,7 @@ pentru Comenzi).
   (`core/surfaces.js`: beton sigilat, vopsea în câmp electrostatic, panouri sandwich, tablă cutată,
   beton prefabricat, aluminiu, carton ondulat, etichete de expediere tipărite, lemn de palet și
   așchii presate, tablă striată, cauciuc, plastic), din fotografii CC0 de pe
-  ambientCG și Poly Haven (`three/warehouse/textures/`, sursa fiecăreia e în catalog), calibrate la
+  ambientCG și Poly Haven (`web/src/three/warehouse/textures/`, sursa fiecăreia e în catalog), calibrate la
   albedo-ul și rugozitatea materialului real; se descarcă la prima pornire a stratului (1,4 MB).
   Hărțile se refac din surse cu `python3 scripts/textures/build.py` (numpy și Pillow, din
   `scripts/textures/requirements.txt`; `--check` le reface în altă parte și le compară cu cele din
@@ -1279,7 +1283,9 @@ npm --prefix web run lint && npm --prefix web run build   # aplicația React: li
   ramuri și în pull request-uri, verificările se rulează local.
 - `tests/js`: ce face interfața fără browser (Node, `node --test`): locațiile din configurație,
   regulile ei (aceleași mesaje ca în server, pe aceleași cazuri ca testele C#, plus depozitul demo
-  din `tests/Support/fixtures/warehouse-layout.json`) și schimbările din editor.
+  din `tests/Support/fixtures/warehouse-layout.json`) și schimbările din editor; așezarea mărfii, editorul
+  simulărilor și scena lor 3D; schemele formularelor și filtrele din adresă ale aplicației React. Modulele din
+  `web/` se importă direct (`.ts`), cu three.js din `web/node_modules`, ca să fie același cu al lor.
 - Testele .NET folosesc date fixe: 3 dube și comenzile din 12–18.11.2026, în
   `tests/Support/fixtures/`, cu ceasul oprit la 18.11.2026, 17:00. Sunt doar pentru teste,
   aplicația nu le încarcă niciodată.

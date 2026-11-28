@@ -1,9 +1,9 @@
-// Contorul de cadre al scenelor 3D (Assets/three/frame-stats.js): ce arată Locații 3D cu ?perf=1.
+// Contorul de cadre al scenelor 3D (web/src/three/frame-stats.ts): ce arată Locații 3D cu ?perf=1.
 // Timpii vin în test, nu de la ceas. node --test (npm test).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createFrameStats } from "../../legacy-ui/Assets/three/frame-stats.js";
+import { createFrameStats } from "../../web/src/three/frame-stats.ts";
 
 /** Cadre la `step` ms unul de altul, după `from`, fiecare cu `cpu` ms de procesor și desenul dat. */
 function frames(stats, { from, step, count, cpu, drawn }) {

@@ -1,11 +1,11 @@
-// Așezarea mărfii în spațiul de încărcare (Assets/app/packing.js) și echilibrul ei (Assets/app/balance.js):
-// duba din Încărcare și containerul sau remorca din Simulări încărcare.
+// Așezarea mărfii în spațiul de încărcare (web/src/load-plans/packing.ts) și echilibrul ei (balance.ts):
+// containerul sau remorca din Simulări încărcare și, după portare, duba din Încărcare.
 // node --test (npm test).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MIN_SUPPORT, REASONS, onTop, packAll, packBest, problem, restingHeight, snap } from "../../legacy-ui/Assets/app/packing.js";
-import { balance, centred, centreOfGravity } from "../../legacy-ui/Assets/app/balance.js";
+import { MIN_SUPPORT, REASONS, onTop, packAll, packBest, problem, restingHeight, snap } from "../../web/src/load-plans/packing.ts";
+import { balance, centred, centreOfGravity } from "../../web/src/load-plans/balance.ts";
 
 const ids = (placed) => placed.map(({ item, ...box }) => ({ id: item.id, ...box }));
 

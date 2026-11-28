@@ -1,12 +1,11 @@
-// Desenarea la cerere a scenelor 3D: un cadru se desenează doar când s-a mișcat camera
-// (Assets/three/camera-watch.js) sau când ceva din scenă s-a schimbat și și-a anunțat scena
-// (Assets/three/redraw.js): literele gata, animațiile, simularea, echipamentele. Săgețile căutării și
-// pulsul locației alese se mișcă puțin când apar, apoi rămân pe loc. node --test (npm test).
+// Desenarea la cerere a scenelor 3D: un cadru se desenează și când ceva din scenă s-a schimbat și și-a anunțat
+// scena (Assets/three/redraw.js): literele gata, animațiile, simularea, echipamentele (surse de portat; camera e
+// în camera-watch.test.js). Săgețile căutării și pulsul locației alese se mișcă puțin când apar, apoi rămân pe loc.
+// node --test (npm test).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { createCameraWatch } from "../../legacy-ui/Assets/three/camera-watch.js";
 import { REDRAW, redraw } from "../../legacy-ui/Assets/three/redraw.js";
 import { createPointers } from "../../legacy-ui/Assets/three/warehouse/stock/pointers.js";
 import { createGoodsHighlight } from "../../legacy-ui/Assets/three/warehouse/stock/highlight.js";
@@ -30,33 +29,6 @@ function framesAsking(update, asked, seconds, dt = 1 / 8) {
   for (let t = 0; t < seconds - 1e-9; t += dt) update(dt);
   return asked.count - before;
 }
-
-test("camera: un cadru nou doar dacă s-a mișcat de la ultimul desen (oricât de puțin, dar să se vadă) sau s-a schimbat desenul", () => {
-  const camera = new THREE.PerspectiveCamera(36, 1.6, 0.1, 500);
-  const canvas = { width: 1280, height: 800 };
-  const watch = createCameraWatch(camera, canvas);
-  assert.equal(watch.changed(), true, "primul cadru se desenează");
-  watch.drawn();
-  assert.equal(watch.changed(), false, "pe loc: nimic");
-
-  camera.position.x += 1e-9; // inerția mouse-ului, la capăt: mult sub un pixel
-  assert.equal(watch.changed(), false);
-  camera.position.x += 0.01;
-  assert.equal(watch.changed(), true, "1 cm: se vede");
-  watch.drawn();
-  camera.rotation.y += 0.001;
-  assert.equal(watch.changed(), true, "întoarsă puțin");
-  watch.drawn();
-
-  camera.fov = 30; // mărită în plimbare
-  camera.updateProjectionMatrix();
-  assert.equal(watch.changed(), true);
-  watch.drawn();
-  canvas.width = 1000; // fereastra redimensionată: desenul e gol, se desenează din nou
-  assert.equal(watch.changed(), true);
-  watch.drawn();
-  assert.equal(watch.changed(), false);
-});
 
 test("o piesă care se schimbă singură își anunță scena: literele gata, camionul, banda, stivuitorul", () => {
   const { scene, asked } = watchedScene();

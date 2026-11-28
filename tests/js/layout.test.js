@@ -25,7 +25,7 @@ import { sceneText } from "../../legacy-ui/Assets/three/warehouse/core/text.js";
 import { createEffects } from "../../legacy-ui/Assets/three/warehouse/render/effects.js";
 import { Edges } from "../../legacy-ui/Assets/three/warehouse/render/edges.js";
 import { QUALITY, deviceQuality } from "../../legacy-ui/Assets/three/warehouse/render/quality.js";
-import { BACKGROUND_LINEAR, COLORS, EXPOSURE, GLOW_WHITE, GROUND_LINEAR } from "../../legacy-ui/Assets/three/warehouse/core/palette.js";
+import { BACKGROUND_LINEAR, COLORS, EXPOSURE, GLOW_WHITE, GROUND_LINEAR } from "../../web/src/three/warehouse/core/palette.ts";
 import { FORKLIFT, buildTimeline, floorGrid, planRoute, poseAt, stopTime } from "../../legacy-ui/Assets/warehouse/route.js";
 import { arrowGeometry, createPointers, pointerSpots } from "../../legacy-ui/Assets/three/warehouse/stock/pointers.js";
 import { createFly, flySpeed } from "../../legacy-ui/Assets/three/warehouse/navigation/fly.js";
