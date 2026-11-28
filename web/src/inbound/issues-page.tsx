@@ -1,12 +1,18 @@
+import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
 import { useMemo, useState, type FormEvent } from 'react'
+import { useForm } from 'react-hook-form'
+import type { z } from 'zod'
 import { useGetApiArrivalsIssuesSuspense, usePostApiArrivalsIdResolve, type IssueEntry } from '../api/generated.ts'
 import { ActionDialog } from '../ui/action-dialog.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
+import { FieldMessage } from '../ui/field-message.tsx'
+import { controlProps } from '../ui/form.ts'
 import { count, dayTimeOf, formatNumber, rangeOf } from '../ui/format.ts'
 import { Pager } from '../ui/pager.tsx'
 import { toast } from '../ui/toast.ts'
+import { resolveSchema } from './arrival-schemas.ts'
 
 const route = getRouteApi('/_app/inbound/issues')
 
@@ -35,20 +41,24 @@ function IssueLines({ issue }: { issue: IssueEntry }) {
 /** Cum s-au lămurit diferențele unui aviz: o notă, cu diferențele în fața ochilor. */
 function ResolveDialog({ issue, onClose }: { issue: IssueEntry; onClose: () => void }) {
   const resolve = usePostApiArrivalsIdResolve()
+  const form = useForm<z.input<typeof resolveSchema>, unknown, z.output<typeof resolveSchema>>({ resolver: zodResolver(resolveSchema), defaultValues: { note: '' } })
+  const { errors } = form.formState
   return (
     <ActionDialog
       title={`Rezolvă avizul ${issue.number}`}
       submit="Salvează rezolvarea"
       onClose={onClose}
-      onSubmit={async (form) => {
-        await resolve.mutateAsync({ id: issue.id, data: { note: String(form.get('note') ?? '').trim() } })
+      form={form}
+      onSubmit={async ({ note }) => {
+        await resolve.mutateAsync({ id: issue.id, data: { note } })
         toast(`${issue.number}: diferențe lămurite.`)
       }}
     >
       <p>{issue.supplier}</p>
       <IssueLines issue={issue} />
-      <label htmlFor="issue-note">Cum s-a rezolvat</label>
-      <textarea id="issue-note" name="note" className="form-control" rows={3} minLength={3} maxLength={200} required data-autofocus="" />
+      <label htmlFor="f-note">Cum s-a rezolvat</label>
+      <textarea {...controlProps('note', errors)} rows={3} maxLength={200} required data-autofocus="" {...form.register('note')} />
+      <FieldMessage path="note" errors={errors} />
     </ActionDialog>
   )
 }

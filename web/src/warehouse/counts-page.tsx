@@ -20,9 +20,10 @@ function StartDialog({ rows, onClose }: { rows: CountRowEntry[]; onClose: () => 
   const navigate = useNavigate()
   const [all, setAll] = useState(false)
   const [chosen, setChosen] = useState<string[]>([])
+  const [blind, setBlind] = useState(false)
 
-  async function submit(form: FormData) {
-    const started = (await start.mutateAsync({ data: { all, rows: all ? [] : chosen, blind: form.has('blind') } })).count
+  async function submit() {
+    const started = (await start.mutateAsync({ data: { all, rows: all ? [] : chosen, blind } })).count
     toast('Inventarul a pornit: rafturile sunt blocate.')
     if (started.id !== null) void navigate({ to: '/warehouse/locations/counts/$id', params: { id: started.id } })
   }
@@ -67,7 +68,7 @@ function StartDialog({ rows, onClose }: { rows: CountRowEntry[]; onClose: () => 
             ))}
           </fieldset>
           <label className="form-check">
-            <input className="form-check-input" type="checkbox" name="blind" />
+            <input className="form-check-input" type="checkbox" checked={blind} onChange={(event) => setBlind(event.target.checked)} />
             Numărătoare oarbă: cine numără nu vede cât ar trebui să fie
           </label>
         </>

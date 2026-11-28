@@ -1,48 +1,50 @@
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
-import { usePostApiProductsImport, usePutApiProductsCode, type ProductRequest, type ProductSheetResponse, type RotationOption } from '../api/generated.ts'
+import { useForm, useWatch, type UseFormReturn } from 'react-hook-form'
+import type { z } from 'zod'
+import { usePostApiProductsImport, usePutApiProductsCode, type ProductSheetResponse, type RotationOption } from '../api/generated.ts'
 import { ApiError } from '../api/http.ts'
 import { ActionDialog } from '../ui/action-dialog.tsx'
+import { FieldMessage } from '../ui/field-message.tsx'
+import { amountOf, controlProps } from '../ui/form.ts'
 import { toast } from '../ui/toast.ts'
+import { productSchema } from './step-schemas.ts'
 
-/** Un număr din fereastră: gol înseamnă „nu se știe” (null); virgula zecimală e ca punctul. */
-function numberOf(form: FormData, name: string): number | null {
-  const text = String(form.get(name) ?? '')
-    .trim()
-    .replace(',', '.')
-  return text === '' ? null : Number(text)
-}
+type ProductFields = z.input<typeof productSchema>
+type NumberKey = 'palletLength' | 'palletWidth' | 'palletHeight' | 'palletWeight' | 'perPallet'
 
-/** Un câmp cu număr, cu unitatea lângă el și, dacă e cazul, un rând de lămurire. */
+/** Un câmp cu număr (gol: nu se știe), cu unitatea lângă el și, dacă e cazul, un rând de lămurire. */
 function NumberField({
+  form,
   label,
   name,
-  value,
   unit,
   decimals = false,
   hint,
 }: {
+  form: UseFormReturn<ProductFields, unknown, z.output<typeof productSchema>>
   label: string
-  name: string
-  value: number | null
+  name: NumberKey
   unit?: string
   decimals?: boolean
   hint?: string
 }) {
+  const { errors } = form.formState
   return (
     <label className="quantity-field products-field">
       <span>{label}</span>
       <span className="layout-input">
         <input
-          className="form-control"
+          {...controlProps(name, errors)}
           type="number"
-          name={name}
-          defaultValue={value ?? ''}
           min={0}
           step={decimals ? 'any' : 1}
           inputMode={decimals ? 'decimal' : 'numeric'}
+          {...form.register(name, { setValueAs: amountOf })}
         />
         {unit && <span className="layout-unit">{unit}</span>}
       </span>
+      <FieldMessage path={name} errors={errors} />
       {hint && <small className="text-body-secondary">{hint}</small>}
     </label>
   )
@@ -64,57 +66,57 @@ export function SheetDialog({
   onClose: () => void
 }) {
   const save = usePutApiProductsCode()
-  const [rotation, setRotation] = useState(sheet.rotation ?? '')
+  const form = useForm<ProductFields, unknown, z.output<typeof productSchema>>({
+    resolver: zodResolver(productSchema),
+    defaultValues: {
+      name: sheet.name,
+      unit: sheet.unit,
+      palletLength: sheet.palletLength,
+      palletWidth: sheet.palletWidth,
+      palletHeight: sheet.palletHeight,
+      palletWeight: sheet.palletWeight,
+      perPallet: sheet.perPallet,
+      stackable: sheet.stackable === null ? '' : sheet.stackable ? 'true' : 'false',
+      rotation: sheet.rotation ?? '',
+    },
+  })
+  const { errors } = form.formState
+  const rotation = useWatch({ control: form.control, name: 'rotation' })
   const rule = rotations.find((each) => each.key === rotation) ?? standard
 
-  async function submit(form: FormData) {
-    const stackable = String(form.get('stackable') ?? '')
-    const data: ProductRequest = {
-      name: String(form.get('name') ?? '').trim(),
-      unit: String(form.get('unit') ?? '').trim(),
-      palletLength: numberOf(form, 'palletLength'),
-      palletWidth: numberOf(form, 'palletWidth'),
-      palletHeight: numberOf(form, 'palletHeight'),
-      palletWeight: numberOf(form, 'palletWeight'),
-      perPallet: numberOf(form, 'perPallet'),
-      stackable: stackable === '' ? null : stackable === 'true',
-      rotation: rotation || null,
-    }
+  async function submit(data: z.output<typeof productSchema>) {
     await save.mutateAsync({ code: sheet.code, data })
     toast(`Fișa produsului ${sheet.code} e salvată.`)
   }
 
   return (
-    <ActionDialog title={`Fișa produsului ${sheet.code}`} submit="Salvează fișa" onClose={onClose} onSubmit={submit}>
+    <ActionDialog title={`Fișa produsului ${sheet.code}`} submit="Salvează fișa" onClose={onClose} form={form} onSubmit={submit}>
       <div className="products-form">
         <label className="quantity-field products-name">
           <span>Denumirea</span>
-          <input className="form-control" type="text" name="name" defaultValue={sheet.name} maxLength={120} required data-autofocus="" />
+          <input {...controlProps('name', errors)} type="text" maxLength={120} required data-autofocus="" {...form.register('name')} />
+          <FieldMessage path="name" errors={errors} />
         </label>
         <label className="quantity-field">
           <span>Unitatea</span>
-          <input type="text" name="unit" className="form-control mono" defaultValue={sheet.unit} maxLength={10} autoCapitalize="characters" required />
+          <input type="text" {...controlProps('unit', errors, 'form-control mono')} maxLength={10} autoCapitalize="characters" required {...form.register('unit')} />
+          <FieldMessage path="unit" errors={errors} />
         </label>
         <fieldset className="products-size">
           <legend>Paletul plin, cu paletul</legend>
           <div className="products-size-fields">
-            <NumberField label="Lungimea" name="palletLength" value={sheet.palletLength} unit="mm" />
-            <NumberField label="Lățimea" name="palletWidth" value={sheet.palletWidth} unit="mm" />
-            <NumberField label="Înălțimea" name="palletHeight" value={sheet.palletHeight} unit="mm" />
-            <NumberField label="Greutatea" name="palletWeight" value={sheet.palletWeight} unit="kg" decimals />
+            <NumberField form={form} label="Lungimea" name="palletLength" unit="mm" />
+            <NumberField form={form} label="Lățimea" name="palletWidth" unit="mm" />
+            <NumberField form={form} label="Înălțimea" name="palletHeight" unit="mm" />
+            <NumberField form={form} label="Greutatea" name="palletWeight" unit="kg" decimals />
           </div>
         </fieldset>
         <div>
-          <NumberField
-            label={`Bucăți (${sheet.unit}) pe un palet`}
-            name="perPallet"
-            value={sheet.perPallet}
-            hint="Paleții de pe o locație: un palet început e un palet."
-          />
+          <NumberField form={form} label={`Bucăți (${sheet.unit}) pe un palet`} name="perPallet" hint="Paleții de pe o locație: un palet început e un palet." />
         </div>
         <label className="quantity-field">
           <span>Un palet peste altul</span>
-          <select className="form-select" name="stackable" defaultValue={sheet.stackable === null ? '' : String(sheet.stackable)}>
+          <select className="form-select" {...form.register('stackable')}>
             <option value="">Nu se știe</option>
             <option value="true">Se stivuiește</option>
             <option value="false">Nu se stivuiește</option>
@@ -122,7 +124,7 @@ export function SheetDialog({
         </label>
         <label className="quantity-field products-rotation">
           <span>Rotația stocului</span>
-          <select className="form-select" name="rotation" value={rotation} onChange={(event) => setRotation(event.target.value)}>
+          <select className="form-select" {...form.register('rotation')}>
             <option value="">Implicită, din Setări ({standard.title})</option>
             {rotations.map((each) => (
               <option key={each.key} value={each.key}>
@@ -154,10 +156,11 @@ function refusal(error: unknown): Error {
 /** Importul fișelor din CSV (un fișier sau rândurile lipite): toate sau niciuna. */
 export function ImportDialog({ rotations, onClose }: { rotations: RotationOption[]; onClose: () => void }) {
   const imported = usePostApiProductsImport()
+  const [file, setFile] = useState<File | null>(null)
+  const [text, setText] = useState('')
 
-  async function submit(form: FormData) {
-    const file = form.get('file')
-    const csv = file instanceof File && file.size > 0 ? await file.text() : String(form.get('text') ?? '')
+  async function submit() {
+    const csv = file && file.size > 0 ? await file.text() : text
     try {
       await imported.mutateAsync({ data: { csv } })
     } catch (error) {
@@ -178,10 +181,17 @@ export function ImportDialog({ rotations, onClose }: { rotations: RotationOption
         <span className="mono">{rotations.map((rule) => rule.key).join(', ')}</span> sau <span className="mono">implicit</span> (regula din Setări). „Exportă
         CSV” dă toate produsele, de completat.
       </p>
-      <input className="form-control" type="file" name="file" accept=".csv,.txt,text/csv" aria-label="Fișierul CSV" data-autofocus="" />
+      <input
+        className="form-control"
+        type="file"
+        accept=".csv,.txt,text/csv"
+        aria-label="Fișierul CSV"
+        data-autofocus=""
+        onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+      />
       <label className="quantity-field products-paste">
         <span>Sau lipește rândurile</span>
-        <textarea name="text" className="form-control mono" rows={6} spellCheck={false} />
+        <textarea className="form-control mono" rows={6} spellCheck={false} value={text} onChange={(event) => setText(event.target.value)} />
       </label>
     </ActionDialog>
   )

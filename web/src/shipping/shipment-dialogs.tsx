@@ -1,3 +1,6 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
+import type { z } from 'zod'
 import {
   useGetApiShipmentsIdEvents,
   usePostApiShipmentsIdResolve,
@@ -7,8 +10,11 @@ import {
   type ShipmentStep,
 } from '../api/generated.ts'
 import { ActionDialog } from '../ui/action-dialog.tsx'
+import { FieldMessage } from '../ui/field-message.tsx'
+import { controlProps } from '../ui/form.ts'
 import { dayTimeOf } from '../ui/format.ts'
 import { toast } from '../ui/toast.ts'
+import { awbSchema, shipmentResolveSchema, statusSchema } from './shipment-schemas.ts'
 
 /** Fereastra deschisă dintr-un rând: AWB-ul, lămurirea unei cereri, o stare nouă sau pașii expedierii. */
 export type Dialog =
@@ -19,23 +25,33 @@ export type Dialog =
 
 type Props<T extends Dialog['kind']> = { dialog: Extract<Dialog, { kind: T }>; onClose: () => void }
 
-const text = (form: FormData, name: string) => String(form.get(name) ?? '').trim()
-
 function AwbDialog({ dialog: { shipment }, onClose }: Props<'awb'>) {
-  const awb = usePutApiShipmentsIdAwb()
+  const save = usePutApiShipmentsIdAwb()
+  const form = useForm<z.input<typeof awbSchema>, unknown, z.output<typeof awbSchema>>({ resolver: zodResolver(awbSchema), defaultValues: { awb: '' } })
+  const { errors } = form.formState
   const order = shipment.orderNumber
   return (
     <ActionDialog
       title={`AWB pentru ${order}`}
       submit="Salvează"
       onClose={onClose}
-      onSubmit={async (form) => {
-        await awb.mutateAsync({ id: shipment.id, data: { awb: text(form, 'awb') } })
+      form={form}
+      onSubmit={async ({ awb }) => {
+        await save.mutateAsync({ id: shipment.id, data: { awb } })
         toast(`AWB salvat pentru ${order}.`)
       }}
     >
-      <label htmlFor="shipment-awb">AWB-ul de la transportator</label>
-      <input type="text" id="shipment-awb" name="awb" className="form-control mono" maxLength={40} autoComplete="off" required data-autofocus="" />
+      <label htmlFor="f-awb">AWB-ul de la transportator</label>
+      <input
+        type="text"
+        {...controlProps('awb', errors, 'form-control mono')}
+        maxLength={40}
+        autoComplete="off"
+        required
+        data-autofocus=""
+        {...form.register('awb')}
+      />
+      <FieldMessage path="awb" errors={errors} />
       <p>Litere, cifre și liniuță. După AWB, expedierea trece în „AWB generat”.</p>
     </ActionDialog>
   )
@@ -43,27 +59,30 @@ function AwbDialog({ dialog: { shipment }, onClose }: Props<'awb'>) {
 
 function StatusDialog({ dialog: { shipment, step }, onClose }: Props<'status'>) {
   const status = usePostApiShipmentsIdStatus()
+  const form = useForm<z.input<typeof statusSchema>, unknown, z.output<typeof statusSchema>>({ resolver: zodResolver(statusSchema), defaultValues: { note: '' } })
+  const { errors } = form.formState
   const order = shipment.orderNumber
   return (
     <ActionDialog
       title={`${order} → ${step.title}`}
       submit="Salvează"
       onClose={onClose}
-      onSubmit={async (form) => {
-        await status.mutateAsync({ id: shipment.id, data: { status: step.value, note: text(form, 'note') } })
+      form={form}
+      onSubmit={async ({ note }) => {
+        await status.mutateAsync({ id: shipment.id, data: { status: step.value, note } })
         toast(`${order}: ${step.title}.`)
       }}
     >
-      <label htmlFor="shipment-note">Notă (opțional)</label>
+      <label htmlFor="f-note">Notă (opțional)</label>
       <input
-        className="form-control"
         type="text"
-        id="shipment-note"
-        name="note"
+        {...controlProps('note', errors)}
         maxLength={200}
         placeholder="de exemplu: adresă greșită, sună înainte"
         data-autofocus=""
+        {...form.register('note')}
       />
+      <FieldMessage path="note" errors={errors} />
     </ActionDialog>
   )
 }
@@ -71,6 +90,11 @@ function StatusDialog({ dialog: { shipment, step }, onClose }: Props<'status'>) 
 /** Transportatorul n-a dat un răspuns clar: omul verifică la el ce s-a întâmplat, apoi spune aici. */
 function ResolveDialog({ dialog: { shipment }, onClose }: Props<'resolve'>) {
   const resolve = usePostApiShipmentsIdResolve()
+  const form = useForm<z.input<typeof shipmentResolveSchema>, unknown, z.output<typeof shipmentResolveSchema>>({
+    resolver: zodResolver(shipmentResolveSchema),
+    defaultValues: { done: null, awb: '' },
+  })
+  const { errors } = form.formState
   const order = shipment.orderNumber
   const book = shipment.pending?.kind === 'book'
   return (
@@ -78,8 +102,9 @@ function ResolveDialog({ dialog: { shipment }, onClose }: Props<'resolve'>) {
       title={`${book ? 'Generarea' : 'Anularea'} AWB-ului pentru ${order}`}
       submit="Salvează"
       onClose={onClose}
-      onSubmit={async (form) => {
-        await resolve.mutateAsync({ id: shipment.id, data: { done: form.get('done') === 'yes', awb: text(form, 'awb') || null } })
+      form={form}
+      onSubmit={async ({ done, awb }) => {
+        await resolve.mutateAsync({ id: shipment.id, data: { done: done === 'yes', awb: awb || null } })
         toast(`${order}: lămurită.`)
       }}
     >
@@ -88,14 +113,17 @@ function ResolveDialog({ dialog: { shipment }, onClose }: Props<'resolve'>) {
         aici.
       </p>
       <label className="form-check">
-        <input className="form-check-input" type="radio" name="done" value="yes" required />
+        <input className="form-check-input" type="radio" value="yes" aria-describedby={errors.done ? 'err-done' : undefined} {...form.register('done')} />
         {book ? 'S-a generat, cu AWB-ul:' : 'S-a anulat'}
       </label>
-      {book && <input type="text" name="awb" className="form-control mono" maxLength={40} autoComplete="off" aria-label="AWB-ul găsit la transportator" />}
+      {book && (
+        <input type="text" className="form-control mono" maxLength={40} autoComplete="off" aria-label="AWB-ul găsit la transportator" {...form.register('awb')} />
+      )}
       <label className="form-check">
-        <input className="form-check-input" type="radio" name="done" value="no" />
+        <input className="form-check-input" type="radio" value="no" aria-describedby={errors.done ? 'err-done' : undefined} {...form.register('done')} />
         {book ? 'Nu s-a generat' : 'Nu s-a anulat'}
       </label>
+      <FieldMessage path="done" errors={errors} />
     </ActionDialog>
   )
 }

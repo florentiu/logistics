@@ -1,5 +1,8 @@
+import { zodResolver } from '@hookform/resolvers/zod'
 import { createColumnHelper } from '@tanstack/react-table'
 import { useMemo, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import type { z } from 'zod'
 import {
   useGetApiPicksSuspense,
   usePostApiPicksIdLoad,
@@ -12,11 +15,14 @@ import {
   type PickLineEntry,
 } from '../api/generated.ts'
 import { ActionDialog } from '../ui/action-dialog.tsx'
+import { FieldMessage } from '../ui/field-message.tsx'
+import { amountOf, controlProps } from '../ui/form.ts'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { count, dayTimeOf, formatNumber } from '../ui/format.ts'
 import { StatusChip } from '../ui/statuses.tsx'
 import { StepButton } from '../ui/step-button.tsx'
 import { toast } from '../ui/toast.ts'
+import { locatedLines, pickSchema } from './step-schemas.ts'
 
 const quantityOf = (line: PickLineEntry) => `${formatNumber(line.quantity)} ${line.unit}`.trim()
 const positionsOf = (pick: OpenPickEntry) => (pick.lines.length === 1 ? 'O poziție' : count(pick.lines.length, 'poziție', 'poziții'))
@@ -25,16 +31,23 @@ const idOf = (pick: { id: number }) => String(pick.id)
 /** Culegerea unei comenzi: cât s-a cules de pe fiecare raft (implicit, tot); marfa trece în zona de expediere. */
 function PickDialog({ pick, onClose }: { pick: OpenPickEntry; onClose: () => void }) {
   const picking = usePostApiPicksIdPick()
+  const located = locatedLines(pick)
+  const schema = useMemo(() => pickSchema(pick), [pick])
+  const form = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
+    resolver: zodResolver(schema),
+    defaultValues: { picked: located.map((line) => line.quantity) },
+  })
+  const { errors } = form.formState
 
-  async function submit(form: FormData) {
+  async function submit(values: z.output<typeof schema>) {
     // cantitatea se trimite pe poziția din listă, cu versiunea listei văzute (pozițiile sunt ale ei)
-    const picked = Object.fromEntries(pick.lines.filter((line) => line.location).map((line) => [line.index, Number(form.get(`picked-${line.index}`))]))
+    const picked = Object.fromEntries(located.map((line, index) => [line.index, values.picked[index]!]))
     await picking.mutateAsync({ id: pick.id, data: { picked, version: pick.version } })
     toast(`${pick.order}: culeasă, la expediere.`)
   }
 
   return (
-    <ActionDialog title={`Culegerea comenzii ${pick.order}`} submit="Culeasă" onClose={onClose} onSubmit={submit}>
+    <ActionDialog title={`Culegerea comenzii ${pick.order}`} submit="Culeasă" onClose={onClose} form={form} onSubmit={submit}>
       <ul className="quantity-lines" aria-label="Produse de cules">
         {pick.lines.map((line) => (
           <li key={line.index} className="quantity-line">
@@ -54,16 +67,16 @@ function PickDialog({ pick, onClose }: { pick: OpenPickEntry; onClose: () => voi
               <label className="quantity-field">
                 <span>Cules</span>
                 <input
-                  className="form-control"
+                  {...controlProps(`picked.${located.indexOf(line)}`, errors)}
                   type="number"
-                  name={`picked-${line.index}`}
                   inputMode="decimal"
-                  defaultValue={line.quantity}
                   min={0}
                   max={line.quantity}
                   step="any"
                   aria-label={`Cules: ${line.name}, raft ${line.location}`}
+                  {...form.register(`picked.${located.indexOf(line)}`, { setValueAs: amountOf })}
                 />
+                <FieldMessage path={`picked.${located.indexOf(line)}`} errors={errors} />
               </label>
             ) : (
               <span className="text-danger">Lipsă stoc · {quantityOf(line)}</span>

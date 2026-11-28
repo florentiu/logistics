@@ -1165,17 +1165,18 @@ Trei proiecte, fiecare cu câte un folder pe funcție (`Orders/`, `Planning/`, `
   se citesc din nou singure (`refetchInterval`), cât fereastra e vizibilă.
   O cerere la care serverul a răspuns cu o eroare nu se repetă; una fără răspuns se mai încearcă de trei ori.
 - **Pașii** (un AWB, o stare nouă …) pleacă dintr-o fereastră (`web/src/ui/action-dialog.tsx`), care arată
-  refuzul serverului în ea, sau direct dintr-un buton (`web/src/ui/step-button.tsx`: „A plecat”,
+  refuzul serverului în ea; câmpurile ei (React Hook Form, cu schema zod a pasului) se verifică întâi, iar
+  pasul primește valorile verificate. Sau pleacă direct dintr-un buton (`web/src/ui/step-button.tsx`: „A plecat”,
   „Încărcată” …); rezultatul apare ca mesaj scurt, jos (`web/src/ui/toast.ts`). După orice pas, datele de
   pe ecran se citesc din nou.
 - **Tabelele listelor** (Istoric, Mișcări, Comenzi, Expedieri, Sosiri, Neconformități, Stoc, Produse,
   Depozitare, Culegere, Inventar, Încărcare): pagina își definește coloanele (TanStack Table), iar
   `web/src/ui/data-table.tsx` face din ele tabelul. Paginile și filtrele rămân pe server.
-- **Formularele** (Setări, Recepția, numărarea din Inventar) folosesc React Hook Form, cu o schemă zod. Schema verifică pe loc
+- **Formularele** (Setări, Recepția, numărarea din Inventar, ferestrele pașilor) folosesc React Hook Form, cu o schemă zod. Schema verifică pe loc
   regulile fiecărui câmp, cu mesajele serverului (obligatoriu, număr pozitiv, cel mult 3 zecimale, ora,
   lungimea). Regulile care leagă câmpuri între ele sau cer date de pe server le verifică doar serverul, la
   salvare. Erorile lui pe câmpuri (422, `errors` din ProblemDetails) ajung pe câmpuri cu `setError`, iar
-  `carriers[0].name` devine `carriers.0.name`. Un refuz fără câmp (Recepția, Inventarul) apare ca mesaj scurt.
+  `carriers[0].name` devine `carriers.0.name`. Un refuz fără câmp apare ca mesaj scurt sau, într-o fereastră, în ea.
   Salvarea trece printr-o mutație React Query: la 401 duce la login, iar după ea datele se citesc din nou.
   Serverul rămâne cel care decide.
 

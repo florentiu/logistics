@@ -1,14 +1,13 @@
 import { Modal } from 'bootstrap'
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import type { FieldValues, UseFormReturn } from 'react-hook-form'
 import { Icon } from './icon.tsx'
 import { ModalFrame } from './modal.tsx'
 
-type Props = {
+type Common = {
   title: string
   /** Butonul care face pasul; fără el, fereastra doar arată ceva (și are doar „Închide”). */
   submit?: string
-  /** Pasul, cu ce s-a completat; o eroare rămâne în fereastră, cu mesajul ei. */
-  onSubmit?: (form: FormData) => Promise<unknown>
   /** Pasul se poate face acum (implicit da): de pildă, abia după ce s-a ales ceva. */
   ready?: boolean
   /** Fereastra s-a închis (Esc, „Renunță”, clic alături sau pasul reușit): cine a deschis-o o scoate. */
@@ -17,22 +16,27 @@ type Props = {
 }
 
 /**
+ * Fără câmpuri de verificat, pasul pornește direct; cu ele, `form` (React Hook Form, cu schema ferestrei) le
+ * verifică întâi, iar pasul primește valorile verificate. O eroare a pasului rămâne în fereastră, cu mesajul ei.
+ */
+type Props<T extends FieldValues, V> = Common &
+  ({ form?: undefined; onSubmit?: () => Promise<unknown> } | { form: UseFormReturn<T, unknown, V>; onSubmit: (values: V) => Promise<unknown> })
+
+/**
  * Fereastra unui pas (un AWB, o stare nouă …) sau a unor detalii: formularul, butonul care lucrează cât
  * pleacă pasul și eroarea serverului, dacă pasul e refuzat. Deschisă cât e pe ecran.
  */
-export function ActionDialog({ title, submit, onSubmit, ready = true, onClose, children }: Props) {
+export function ActionDialog<T extends FieldValues, V>(props: Props<T, V>) {
+  const { title, submit, ready = true, onClose, children } = props
   const dialog = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  async function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!onSubmit || busy || !ready) return
+  async function attempt(step: () => Promise<unknown>) {
     setBusy(true)
-    setError('')
     try {
-      await onSubmit(new FormData(event.currentTarget))
+      await step()
       if (dialog.current) Modal.getInstance(dialog.current)?.hide()
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure))
@@ -40,9 +44,21 @@ export function ActionDialog({ title, submit, onSubmit, ready = true, onClose, c
     }
   }
 
+  function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!props.onSubmit || busy || !ready) return
+    setError('')
+    if (props.form) {
+      const { form, onSubmit } = props
+      void form.handleSubmit((values) => attempt(() => onSubmit(values)))(event)
+    } else {
+      void attempt(props.onSubmit)
+    }
+  }
+
   return (
     <ModalFrame element={dialog} onClose={onClose} labelledBy={titleId}>
-      <form onSubmit={send} className="modal-content">
+      <form onSubmit={send} className="modal-content" noValidate>
         <div className="modal-header">
           <h2 id={titleId} className="modal-title fs-6">
             {title}

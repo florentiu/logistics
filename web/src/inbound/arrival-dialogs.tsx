@@ -1,6 +1,13 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import type { z } from 'zod'
 import { usePostApiArrivalsIdCancel, usePostApiArrivalsIdCheckIn, usePostApiArrivalsIdDock, type ArrivalEntry } from '../api/generated.ts'
 import { ActionDialog } from '../ui/action-dialog.tsx'
+import { FieldMessage } from '../ui/field-message.tsx'
+import { controlProps } from '../ui/form.ts'
 import { toast } from '../ui/toast.ts'
+import { checkInSchema } from './arrival-schemas.ts'
 
 /** Fereastra deschisă dintr-un rând: camionul a sosit, trage la rampă, sau avizul se anulează. */
 export type Dialog = { kind: 'checkIn' | 'dock' | 'cancel'; arrival: ArrivalEntry }
@@ -9,47 +16,58 @@ type Props = { arrival: ArrivalEntry; onClose: () => void }
 
 function CheckInDialog({ arrival, onClose }: Props) {
   const checkIn = usePostApiArrivalsIdCheckIn()
+  const form = useForm<z.input<typeof checkInSchema>, unknown, z.output<typeof checkInSchema>>({
+    resolver: zodResolver(checkInSchema),
+    defaultValues: { plate: arrival.plate ?? '' },
+  })
+  const { errors } = form.formState
   return (
     <ActionDialog
       title={`${arrival.number} a sosit la poartă`}
       submit="A sosit"
       onClose={onClose}
-      onSubmit={async (form) => {
-        await checkIn.mutateAsync({ id: arrival.id, data: { plate: String(form.get('plate') ?? '') } })
+      form={form}
+      onSubmit={async ({ plate }) => {
+        await checkIn.mutateAsync({ id: arrival.id, data: { plate } })
         toast(`${arrival.number}: camionul e la poartă.`)
       }}
     >
-      <label htmlFor="arrival-plate">Numărul de înmatriculare</label>
+      <label htmlFor="f-plate">Numărul de înmatriculare</label>
       <input
         type="text"
-        id="arrival-plate"
-        name="plate"
-        className="form-control mono"
+        {...controlProps('plate', errors, 'form-control mono')}
         maxLength={20}
-        defaultValue={arrival.plate ?? ''}
         autoComplete="off"
         required
         data-autofocus=""
+        {...form.register('plate')}
       />
+      <FieldMessage path="plate" errors={errors} />
     </ActionDialog>
   )
 }
 
 function DockDialog({ arrival, docks, onClose }: Props & { docks: number[] }) {
   const dock = usePostApiArrivalsIdDock()
+  const [chosen, setChosen] = useState(arrival.dock ?? docks[0])
   return (
     <ActionDialog
       title={`${arrival.number} trage la rampă`}
       submit="La rampă"
       onClose={onClose}
-      onSubmit={async (form) => {
-        const chosen = Number(form.get('dock'))
+      onSubmit={async () => {
         await dock.mutateAsync({ id: arrival.id, data: { dock: chosen } })
         toast(`${arrival.number}: la rampa ${chosen}.`)
       }}
     >
       <label htmlFor="arrival-dock">Rampa</label>
-      <select className="form-select form-select-sm" id="arrival-dock" name="dock" defaultValue={arrival.dock ?? undefined} data-autofocus="">
+      <select
+        className="form-select form-select-sm"
+        id="arrival-dock"
+        value={chosen}
+        onChange={(event) => setChosen(Number(event.target.value))}
+        data-autofocus=""
+      >
         {docks.map((number) => (
           <option key={number} value={number}>
             Rampa {number}

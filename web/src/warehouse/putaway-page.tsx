@@ -1,12 +1,18 @@
+import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
 import { useMemo, useState, type FormEvent } from 'react'
+import { useForm } from 'react-hook-form'
+import type { z } from 'zod'
 import { useGetApiStockPutawaySuspense, usePostApiStockPutaway, type PutawayEntry } from '../api/generated.ts'
 import { ActionDialog } from '../ui/action-dialog.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
+import { FieldMessage } from '../ui/field-message.tsx'
+import { amountOf, controlProps } from '../ui/form.ts'
 import { dayOf, dayTimeOf, formatNumber, rangeOf } from '../ui/format.ts'
 import { Pager } from '../ui/pager.tsx'
 import { toast } from '../ui/toast.ts'
+import { putawaySchema } from './step-schemas.ts'
 
 const route = getRouteApi('/_app/warehouse/putaway')
 
@@ -19,21 +25,23 @@ const fitsOf = (item: PutawayEntry) => (item.room === null ? '' : ` · încap ${
 function PutawayDialog({ item, racks, onClose }: { item: PutawayEntry; racks: string[]; onClose: () => void }) {
   const putaway = usePostApiStockPutaway()
   const amount = item.room !== null && item.room > 0 ? item.room : item.quantity
+  const schema = useMemo(() => putawaySchema(item), [item])
+  const form = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
+    resolver: zodResolver(schema),
+    defaultValues: { location: item.suggested ?? '', quantity: amount },
+  })
+  const { errors } = form.formState
   const hint = item.suggested
     ? `Raft sugerat: ${item.suggested}.${item.room !== null ? ` Acolo încap ${quantityOf(item, item.room)}; restul primește alt raft după ce depozitezi.` : ''}`
     : 'Alege un raft disponibil.'
 
-  async function submit(form: FormData) {
-    const location = String(form.get('location') ?? '')
-      .trim()
-      .toUpperCase()
-    const quantity = Number(form.get('quantity'))
+  async function submit({ location, quantity }: z.output<typeof schema>) {
     await putaway.mutateAsync({ data: { product: item.productCode, quantity, location } })
     toast(`${item.productName}: ${quantityOf(item, quantity)} pe ${location}.`)
   }
 
   return (
-    <ActionDialog title={`Depozitezi ${item.productName}`} submit="Depozitează" onClose={onClose} onSubmit={submit}>
+    <ActionDialog title={`Depozitezi ${item.productName}`} submit="Depozitează" onClose={onClose} form={form} onSubmit={submit}>
       <p className="putaway-available">
         <span className="mono">{item.productCode}</span>
         <span>
@@ -45,30 +53,30 @@ function PutawayDialog({ item, racks, onClose }: { item: PutawayEntry; racks: st
           Raftul
           <input
             type="text"
-            name="location"
-            className="form-control mono"
+            {...controlProps('location', errors, 'form-control mono')}
             list="putaway-racks"
-            defaultValue={item.suggested ?? ''}
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
             required
             data-autofocus=""
+            {...form.register('location')}
           />
+          <FieldMessage path="location" errors={errors} />
         </label>
         <label>
           Cantitatea ({item.unit})
           <input
-            className="form-control"
+            {...controlProps('quantity', errors)}
             type="number"
-            name="quantity"
             inputMode="decimal"
-            defaultValue={amount}
             min={0}
             max={item.quantity}
             step="any"
             required
+            {...form.register('quantity', { setValueAs: amountOf })}
           />
+          <FieldMessage path="quantity" errors={errors} />
         </label>
       </div>
       <datalist id="putaway-racks">
