@@ -8434,6 +8434,7 @@
             "LocationCell": {
                 "required": [
                     "code",
+                    "column",
                     "state",
                     "tone",
                     "blocked",
@@ -8446,6 +8447,10 @@
                 "properties": {
                     "code": {
                         "type": "string"
+                    },
+                    "column": {
+                        "type": "integer",
+                        "format": "int32"
                     },
                     "state": {
                         "type": "string"
@@ -8485,7 +8490,7 @@
                         "type": "boolean"
                     }
                 },
-                "description": "O locație de pe hartă: codul, starea (liberă, ocupată, plină, peste capacitate, blocată) și culoarea ei, motivul\nblocării (null: neblocată), ocuparea (null: goală sau fără loc pe configurație), produsele cu loturile lor,\nprodusul de arătat pe card (la căutare, cel găsit; null: goală) și dacă are marfă expirată."
+                "description": "O locație de pe hartă: codul, coloana, starea (liberă, ocupată, plină, peste capacitate, blocată) și culoarea ei,\nmotivul blocării (null: neblocată), ocuparea (null: goală sau fără loc pe configurație), produsele cu loturile lor,\nprodusul de arătat pe card (la căutare, cel găsit; null: goală) și dacă are marfă expirată."
             },
             "LocationChange": {
                 "required": [
@@ -10853,7 +10858,7 @@
                         }
                     }
                 },
-                "description": "Un nivel al rândului: locația din fiecare coloană (null: coloana n-are nivelul acesta)."
+                "description": "Un nivel al rândului: locațiile lui, în ordinea coloanelor. O coloană fără nivelul acesta nu are locație aici."
             },
             "RackRowEntry": {
                 "required": [
@@ -10881,8 +10886,11 @@
                         ]
                     },
                     "columns": {
-                        "type": "integer",
-                        "format": "int32"
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
                     },
                     "levels": {
                         "type": "array",
@@ -10891,7 +10899,7 @@
                         }
                     }
                 },
-                "description": "Un rând de rafturi: numele, felul lui din configurația publicată (cheia și cum se spune; null: fără configurație),\ncâte coloane are și nivelurile, de sus în jos."
+                "description": "Un rând de rafturi: numele, felul lui din configurația publicată (cheia și cum se spune; null: fără configurație),\ncoloanele (numerele lor, în ordinea locațiilor) și nivelurile, de sus în jos."
             },
             "ReceiveRequest": {
                 "required": [

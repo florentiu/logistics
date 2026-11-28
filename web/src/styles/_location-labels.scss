@@ -1,0 +1,199 @@
+@use "config" as *;
+
+// Etichetele locațiilor (warehouse/location-labels-page.tsx), alb-negru pentru imprimantă, deci cu culorile hârtiei:
+// 24 pe o foaie A4 (70 × 37 mm, pentru grinzi), câte una pe rolă (100 × 50 mm, imprimanta de etichete) sau plăcuțele
+// rândurilor (A4 culcat, la capătul raftului). Clasa de marfă are și o dungă în culoarea ei, dar se citește și fără
+// culoare. Paginile, pe ecran și la tipărire, sunt în _sheets.scss.
+
+@page roll {
+  size: 100mm 50mm;
+  margin: 0;
+}
+
+@page a4-landscape {
+  size: 297mm 210mm;
+  margin: 0;
+}
+
+.location-sheet {
+  --sheet-ink: #111;
+  --sheet-muted: #555;
+  --sheet-line: #c9c9c9;
+  overflow: hidden;
+  background: #fff;
+  color: var(--sheet-ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+
+  &.is-a4 {
+    page: a4;
+    display: grid;
+    grid-template-columns: repeat(3, 70mm);
+    grid-template-rows: repeat(8, 37.125mm);
+    width: 210mm;
+    height: 297mm;
+
+    .location-label {
+      width: 70mm;
+      height: 37.125mm;
+      border-right: 1px dashed var(--sheet-line);
+      border-bottom: 1px dashed var(--sheet-line);
+    }
+
+    .location-label-code {
+      font-size: 19pt;
+    }
+
+    .is-zone .location-label-code {
+      font-size: 15pt;
+    }
+
+    .location-label-qr svg {
+      width: 27mm;
+      height: 27mm;
+    }
+  }
+
+  &.is-roll {
+    page: roll;
+    width: 100mm;
+    height: 50mm;
+
+    .location-label {
+      width: 100mm;
+      height: 50mm;
+      padding: 3.5mm 3.5mm 3.5mm 6mm;
+    }
+
+    .location-label-band {
+      width: 3mm;
+    }
+
+    .location-label-code {
+      font-size: 28pt;
+    }
+
+    .is-zone .location-label-code {
+      font-size: 22pt;
+    }
+
+    .location-label-where {
+      font-size: 9.5pt;
+    }
+
+    .location-label-class {
+      font-size: 8pt;
+    }
+
+    .location-label-qr svg {
+      width: 40mm;
+      height: 40mm;
+    }
+  }
+
+  &.is-rows {
+    page: a4-landscape;
+    width: 297mm;
+    height: 210mm;
+  }
+}
+
+// la tipărire, liniile de tăiere dintre etichetele de pe A4 nu se văd
+@media print {
+  .location-sheet.is-a4 .location-label {
+    border-color: transparent;
+  }
+}
+
+// ---------- o etichetă ----------
+
+.location-label {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2mm;
+  padding: 2.5mm 2.5mm 2.5mm 4.5mm;
+  overflow: hidden;
+}
+
+.location-label-band {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2.2mm;
+  background: var(--band, transparent);
+}
+
+.location-label-code {
+  font-family: $font-mono;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.location-label-where {
+  margin-top: 1.2mm;
+  font-size: 7pt;
+  line-height: 1.2;
+}
+
+.location-label-level {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.location-label-class {
+  margin-top: 0.8mm;
+  overflow: hidden;
+  font-size: 6.5pt;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--sheet-muted);
+}
+
+.location-label-qr svg {
+  display: block;
+}
+
+// ---------- plăcuța unui rând (A4 culcat) ----------
+
+.row-sign {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  width: 297mm;
+  height: 210mm;
+  padding: 14mm 16mm;
+  border-left: 12mm solid var(--band, #111);
+}
+
+.row-sign-caption {
+  font-size: 16pt;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sheet-muted);
+}
+
+.row-sign-row {
+  align-self: center;
+  font-family: $font-mono;
+  font-size: 210pt;
+  font-weight: 700;
+  line-height: 0.9;
+}
+
+.row-sign-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4mm 14mm;
+  font-size: 20pt;
+
+  strong {
+    font-family: $font-mono;
+  }
+}

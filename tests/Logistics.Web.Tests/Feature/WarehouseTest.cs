@@ -107,11 +107,12 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         await ReceiveAsync("AVZ-1", ("SKU-1", 10, 0));
         await PutAsync("SKU-1", 10, "B-04-2");
 
-        // rândul A: o coloană, cu nivelurile de sus în jos; rândul B: coloana 4, doar cu nivelul 2; fără recepție
+        // rândul A: coloana 1, cu nivelurile de sus în jos; rândul B: coloana 4, doar cu nivelul 2; fără recepție
         var map = await browser.GetJsonAsync("/api/warehouse/locations");
         Assert.Equal(
-            [("A", 1, "2,1"), ("B", 1, "2")],
-            map["rows"]!.AsArray().Select(r => (r!["name"]!.GetValue<string>(), r["columns"]!.GetValue<int>(), string.Join(',', r["levels"]!.AsArray().Select(l => l!["level"]!.GetValue<int>())))));
+            [("A", "1", "2,1"), ("B", "4", "2")],
+            map["rows"]!.AsArray().Select(r => (r!["name"]!.GetValue<string>(), Numbers(r["columns"]!), Numbers(r["levels"]!, "level"))));
+        Assert.Equal(4, LocationsMap.Cell(map, "B-04-2")["column"]!.GetValue<int>());
         Assert.Null(map["rows"]![0]!["type"]); // fără configurație publicată, felul raftului nu se știe
         Assert.Equal(("Liberă", "", null), LocationsMap.State(LocationsMap.Cell(map, "A-01-1")));
         var used = LocationsMap.Cell(map, "B-04-2");
@@ -127,6 +128,13 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         Assert.Empty(await FoundAsync("nimic"));
         var found = await browser.GetJsonAsync("/api/warehouse/locations?q=%20bumbac%20");
         Assert.Equal(("bumbac", "SKU-1"), (found["query"]!.GetValue<string>(), found["results"]![0]!["preview"]!.GetValue<string>()));
+
+        // o coloană fără un nivel: pe nivelul acela, rândul n-are locație în ea
+        await app.Services.GetRequiredService<IWarehouseRepository>().SaveLocationAsync(Location.Rack("A", 2, 1));
+        var levels = (await browser.GetJsonAsync("/api/warehouse/locations"))["rows"]![0]!["levels"]!.AsArray();
+        Assert.Equal(
+            ["A-01-2", "A-01-1,A-02-1"],
+            levels.Select(level => string.Join(',', level!["cells"]!.AsArray().Select(c => c!["code"]!.GetValue<string>()))));
     }
 
     [Fact]
@@ -309,6 +317,10 @@ public sealed class WarehouseTest(TestDatabase database) : IAsyncLifetime
         [.. product["racks"]!.AsArray().Select(r => (r!["code"]!.GetValue<string>(), r["quantity"]!.GetValue<decimal>()))];
 
     private static List<string> Moves(JsonNode page, string field) => [.. page["moves"]!.AsArray().Select(m => m![field]!.ToString())];
+
+    /// <summary>Numerele dintr-o listă (sau câmpul dat al fiecărui element), despărțite prin virgulă.</summary>
+    private static string Numbers(JsonNode list, string? field = null) =>
+        string.Join(',', list.AsArray().Select(item => (field is null ? item : item![field])!.GetValue<int>()));
 
     /// <summary>Locațiile găsite pe hartă la căutarea dată.</summary>
     private async Task<List<string>> FoundAsync(string query) =>

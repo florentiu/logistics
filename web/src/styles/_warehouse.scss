@@ -875,7 +875,7 @@
 }
 
 // cu „Mută”: produsul, cantitatea și butonul, pe același rând
-.rack-stock-list .quantity-line:has([data-action="relocate"]) {
+.rack-stock-list .quantity-line:has(> .btn) {
   grid-template-columns: minmax(0, 1fr) auto auto;
 }
 

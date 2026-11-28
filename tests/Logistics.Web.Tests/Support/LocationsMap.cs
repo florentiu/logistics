@@ -10,7 +10,7 @@ internal static class LocationsMap
         map["rows"]!.AsArray()
             .SelectMany(row => row!["levels"]!.AsArray())
             .SelectMany(level => level!["cells"]!.AsArray())
-            .Single(cell => cell?["code"]?.GetValue<string>() == code)!;
+            .Single(cell => cell!["code"]!.GetValue<string>() == code)!;
 
     /// <summary>Locația cu codul dat, de pe harta de acum.</summary>
     public static async Task<JsonNode> CellAsync(TestBrowser browser, string code) =>

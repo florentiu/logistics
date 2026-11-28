@@ -2,7 +2,7 @@
 
 // Foile din tiplă (labels/parcel-sheet.tsx): A6, în milimetri, alb-negru pentru imprimantă, deci cu culorile
 // hârtiei, nu ale temei. Pe ecran apar în paginile foilor și în previzualizare; la tipărire, doar copia lor din
-// body (.print-sheets), pe pagini cu numele formatului.
+// body (_sheets.scss), pe pagini cu numele formatului.
 
 // A6 se dă în milimetri: cuvântul „A6” nu e recunoscut de toate browserele
 @page a6 {
@@ -217,86 +217,6 @@
     .parcel-sheet {
       border-right: 1px dashed var(--sheet-line);
       border-bottom: 1px dashed var(--sheet-line);
-    }
-  }
-}
-
-// ---------- paginile foilor, pe ecran (labels/sheets-page.tsx) ----------
-
-.sheets-page {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.sheets-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.75rem;
-
-  h2 {
-    margin: 0;
-    font-size: $font-size-lg;
-  }
-
-  > span {
-    color: $ink-2;
-  }
-
-  .btn {
-    margin-inline-start: auto;
-  }
-}
-
-.sheets-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.sheets-pages {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1.5rem;
-  padding: 1.5rem;
-  overflow-x: auto;
-  background: $surface-2;
-  border: $border-width solid $line;
-  border-radius: $radius;
-
-  .sheet-page {
-    flex-shrink: 0;
-    outline: $border-width solid $ink-3;
-  }
-}
-
-// ---------- tipărirea ----------
-
-.print-sheets {
-  display: none;
-}
-
-@media print {
-  body:has(> .print-sheets) {
-    background: #fff;
-
-    > :not(.print-sheets) {
-      display: none;
-    }
-  }
-
-  .print-sheets {
-    display: block;
-
-    .sheet-page {
-      break-after: page;
-    }
-
-    .sheet-page:last-child {
-      break-after: auto;
     }
   }
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { OpenPickEntry, PutawayEntry } from '../api/generated.ts'
+import type { LocationProduct, OpenPickEntry, PutawayEntry } from '../api/generated.ts'
 import { exactQuantity } from '../ui/form.ts'
 import { formatNumber } from '../ui/format.ts'
 
@@ -28,20 +28,41 @@ export const productSchema = z.object({
   rotation: z.string().transform((value) => value || null),
 })
 
+/** O cantitate de mutat: scrisă, cu cel mult 3 zecimale, pozitivă și cel mult `most` (altfel `tooMuch`). */
+const quantityUpTo = (most: number, tooMuch: string) =>
+  optional
+    .refine((quantity) => quantity !== null, 'Scrie cantitatea.')
+    .refine((quantity) => quantity === null || exactQuantity(quantity), decimals)
+    .refine((quantity) => quantity === null || !exactQuantity(quantity) || (quantity > 0 && quantity <= most), tooMuch)
+    .pipe(z.number())
+
+/** Raftul, cum îl scrie omul sau scanerul: fără spații, cu litere mari. */
+const rack = z.string().trim().toUpperCase().min(1, 'Scrie raftul.')
+
 /** Depozitarea: raftul și cât se pune pe el, cel mult cât e în recepție. */
 export function putawaySchema(item: PutawayEntry) {
   return z.object({
-    location: z.string().trim().toUpperCase().min(1, 'Scrie raftul.'),
-    quantity: optional
-      .refine((quantity) => quantity !== null, 'Scrie cantitatea.')
-      .refine((quantity) => quantity === null || exactQuantity(quantity), decimals)
-      .refine(
-        (quantity) => quantity === null || !exactQuantity(quantity) || (quantity > 0 && quantity <= item.quantity),
-        `Din ${item.productName} poți depozita cel mult ${formatNumber(item.quantity)} ${item.unit}.`,
-      )
-      .pipe(z.number()),
+    location: rack,
+    quantity: quantityUpTo(item.quantity, `Din ${item.productName} poți depozita cel mult ${formatNumber(item.quantity)} ${item.unit}.`),
   })
 }
+
+/** Mutarea între rafturi: raftul de sosire și cât se mută, cel mult cât e pe raftul de plecare. */
+export function relocateSchema(product: Pick<LocationProduct, 'name' | 'quantity' | 'unit'>, from: string) {
+  return z.object({
+    to: rack,
+    quantity: quantityUpTo(product.quantity, `De pe ${from} poți muta cel mult ${formatNumber(product.quantity)} ${product.unit} de ${product.name}.`),
+  })
+}
+
+/** Blocarea unei locații: de ce (Location.Block, cel mult Location.ReasonMaxLength caractere). */
+export const blockSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(3, 'Scrie de ce e blocată locația (de exemplu: raft deteriorat).')
+    .max(120, 'Motivul are cel mult 120 de caractere.'),
+})
 
 /** Rândurile de cules (cele cu raft), în ordinea listei. */
 export const locatedLines = (pick: OpenPickEntry) => pick.lines.filter((line) => line.location)

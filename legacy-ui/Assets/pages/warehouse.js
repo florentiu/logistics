@@ -3,9 +3,9 @@ import { delegate, refs } from "../app/dom.js";
 import { html } from "../app/html.js";
 import { actionModal } from "../app/action-modal.js";
 
-// Locațiile (celelalte pagini din Depozit sunt în aplicația React): pagina vine gata de pe server. Aici:
-// mutarea între rafturi și blocarea sau deblocarea unei locații trec printr-o fereastră. Locațiile în 3D
-// (cu ?view=3d) le desenează app/locations-3d.js, încărcat doar atunci (three.js e mare).
+// Locațiile în 3D (harta, etichetele și celelalte pagini din Depozit sunt în aplicația React, unde fereastra
+// raftului e warehouse/location-dialogs.tsx): pagina vine gata de pe server. Aici: mutarea între rafturi și
+// blocarea sau deblocarea locației alese în 3D trec printr-o fereastră. Desenul e în app/locations-3d.js.
 
 // ce e într-un raft; cu `location`, fiecare produs are „Mută” (pe alt raft); `fill`: ocuparea, pentru om,
 // și `ratio` (1 = plină)
@@ -123,9 +123,5 @@ export function mount(root, page) {
 
   root.addEventListener("click", delegate({
     '[data-action="relocate"]': (button) => openRelocate(button.dataset, button),
-    '[data-action="location"]': (button) => {
-      const { code, reason, stock, fill, ratio } = button.dataset;
-      openLocation({ code, reason, fill, ratio: ratio ? Number(ratio) : null, blocked: button.dataset.blocked === "true", stock: JSON.parse(stock) }, button);
-    },
   }));
 }

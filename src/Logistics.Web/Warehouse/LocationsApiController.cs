@@ -75,22 +75,21 @@ public sealed class LocationsApiController(IWarehouseRepository warehouse, Locat
 
     /// <summary>
     /// Un rând de pe hartă: coloanele în ordinea locațiilor, nivelurile de sus în jos (și cele prezente doar în unele
-    /// coloane), iar pe fiecare nivel locația din fiecare coloană.
+    /// coloane), iar pe fiecare nivel locațiile lui, în ordinea coloanelor.
     /// </summary>
     private static RackRowEntry Row(IGrouping<string, Location> row, Rack? rack, Func<Location, LocationCell> cell)
     {
-        var columns = row.Select(location => location.Column).Distinct().ToList();
-        var at = row.ToDictionary(location => (location.Column, location.Level));
+        List<int> columns = [.. row.Select(location => location.Column).Distinct()];
 
         return new RackRowEntry(
             row.Key,
             rack?.Type,
             rack?.TypeTitle,
-            columns.Count,
+            columns,
             [
                 .. row.Select(location => location.Level).Distinct().OrderDescending().Select(level => new RackLevelEntry(
                     level,
-                    [.. columns.Select(column => at.TryGetValue((column, level), out var location) ? cell(location) : null)])),
+                    [.. row.Where(location => location.Level == level).OrderBy(location => columns.IndexOf(location.Column)).Select(cell)])),
             ]);
     }
 

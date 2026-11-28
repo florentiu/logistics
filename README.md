@@ -93,16 +93,17 @@ buildului React. Ce e comun tuturor paginilor e deja în aplicația React: stilu
 pictogramele, bara de sus, bara de status, „De rezolvat” și câmpul de dată.
 
 **În aplicația React:** login, Sosiri, Rampe, Recepția, Neconformități, Stoc, Produse, Depozitare,
-Culegere, Inventar, Încărcare (lista și încărcarea 3D a unei mașini), Mișcări, Comenzi, Expedieri, Istoric, Setări,
-Containere, Planificare, Curse, Foi colete (cu foile de tipărit), Simulări încărcare (cu scena 3D) și panoul principal.
+Culegere, Inventar, Încărcare (lista și încărcarea 3D a unei mașini), Locații (harta, cu etichetele de tipărit),
+Mișcări, Comenzi, Expedieri, Istoric, Setări, Containere, Planificare, Curse, Foi colete (cu foile de tipărit),
+Simulări încărcare (cu scena 3D) și panoul principal.
 
 **De portat**, cu API-ul de azi; ce citea pagina Razor din server vine în API odată cu pagina:
 
 | Pagina | API-ul de azi | De adăugat la portare |
 |---|---|---|
-| Locații (harta) | `/api/warehouse/locations` | — |
 | Locații (3D), Configurație | `/api/warehouse/layout` | scena 3D (stocul pe locații) |
-| Etichetele de raft | `/api/warehouse/labels`, `/api/warehouse/labels/rows` | — |
+
+Până vine 3D-ul, adresele Locații cu `?view=3d` (din „De rezolvat”) deschid harta, cu aceeași căutare.
 
 Secțiunile de mai jos descriu fiecare funcție; pentru o pagină de portat, ce scrie despre ecranul ei e
 ce urmează să facă aplicația React.
@@ -415,9 +416,10 @@ vecin. Plecarea cu corecturi nesalvate, spre alt colet sau altă zi, cere confir
 **Foile de tipărit** sunt pagini ale aplicației: `/labels/order/{nr}` (comanda), `/labels/trip/{duba}`
 (cursa, în ordinea opririlor) și `/labels/parcel/{nr}/{n}` (un colet; aici duce codul QR de pe foaie).
 Primesc `?date=` și `?format=a4` (patru foi A6 pe o pagină A4; implicit A6, una pe pagină). Foaia
-(`parcel-sheet.tsx`) se desenează din `ParcelSheet`. La tipărire, `PrintSheets` pune foile într-un nod
-direct în `body`, iar stilul de print ascunde restul ferestrei. Mărimea paginii vine din paginile CSS
-cu nume (`@page a6`, `@page a4`, în `_parcel-sheets.scss`).
+(`parcel-sheet.tsx`) se desenează din `ParcelSheet`. La tipărire, `PrintOnly` (`web/src/ui/print.tsx`, ca și
+pentru etichetele locațiilor) pune foile într-un nod direct în `body`, iar stilul de print (`_sheets.scss`)
+ascunde restul ferestrei. Mărimea paginii vine din paginile CSS cu nume (`@page a6`, `@page a4`, în
+`_parcel-sheets.scss`).
 
 ## Bara de status
 
@@ -706,9 +708,10 @@ pentru Comenzi).
   de plecare). Marfa își păstrează ora recepției. Se poate goli și un raft blocat, dar nu se pune
   pe unul blocat sau pe un rând exclusiv al altei clase, iar ce e promis listelor de culegere
   rămâne pe raft. Mutarea e o mișcare în registru („Mutare între rafturi”) și intră în istoric.
-- **Locații** (`/warehouse/locations`): harta rafturilor pe rânduri și niveluri. Căutarea după
-  codul raftului, codul produsului sau denumire afișează locațiile găsite. Deschide un raft pentru
-  stoc, motivul blocării și acțiunea de blocare sau deblocare. Harta vine din
+- **Locații** (`/warehouse/locations`, în aplicația React: `web/src/warehouse/locations-page.tsx`): harta
+  rafturilor pe rânduri și niveluri. Căutarea după codul raftului, codul produsului sau denumire afișează
+  locațiile găsite. Un raft se deschide într-o fereastră (`location-dialogs.tsx`): ce e în el, cu loturile,
+  motivul blocării, blocarea sau deblocarea și „Mută” la fiecare produs. Harta vine din
   `GET /api/warehouse/locations?q=`: fiecare rând cu felul lui din configurația publicată, nivelurile
   de sus în jos și, pe fiecare, locația din fiecare coloană, cu starea și culoarea ei (liberă,
   ocupată, plină, peste capacitate, blocată), ocuparea, produsele cu loturile lor și marfa expirată;
@@ -804,8 +807,9 @@ pentru Comenzi).
     locației și ia marfa. Se pornește, se oprește, se grăbește (×1, ×5, ×20), se sare la o
     oprire; camera poate urmări stivuitorul de sus. Ce n-are stoc, nu e pe plan sau unde
     stivuitorul nu ajunge apare separat.
-- **Etichete de locație** (`/warehouse/labels`, „Etichete” lângă căutarea din Locații, la fiecare
-  rând, la locația aleasă în 3D și la rândul ales în Configurație): codul mare, rândul, coloana și
+- **Etichete de locație** (`/warehouse/locations/labels`, în aplicația React: `web/src/warehouse/location-labels-page.tsx`;
+  „Etichete” lângă căutarea din Locații, la fiecare rând, la locația aleasă în 3D și la rândul ales în
+  Configurație, într-un tab nou; „Printează” tipărește doar paginile): codul mare, rândul, coloana și
   nivelul, clasa de marfă (dunga în culoarea ei și numele, citit și alb-negru) și codul QR. În QR e
   doar codul locației („A-01-2”): un scaner îl scrie unde e cursorul, în câmpul „Raftul” de la
   depozitare sau mutare ori în căutarea aplicației. Toate locațiile (rafturile, apoi recepția și

@@ -1,0 +1,181 @@
+import { Link, getRouteApi } from '@tanstack/react-router'
+import { useMemo, useState, type CSSProperties, type FormEvent } from 'react'
+import { useGetApiWarehouseLocationsSuspense, type LocationCell, type LocationProduct, type RackRowEntry } from '../api/generated.ts'
+import { count, formatNumber } from '../ui/format.ts'
+import { StatusChip } from '../ui/statuses.tsx'
+import { LocationDialog, RelocateDialog } from './location-dialogs.tsx'
+import { rowSummary } from './locations.ts'
+
+const route = getRouteApi('/_app/warehouse/locations/')
+
+/** Fereastra deschisă: o locație sau mutarea unui produs de pe ea. */
+type Open = { kind: 'location'; code: string } | { kind: 'relocate'; from: string; product: LocationProduct }
+
+/**
+ * O locație pe hartă: codul, starea (cu ocuparea în procente), bara ocupării, motivul blocării, produsul de arătat
+ * (la căutare, cel găsit), marfa expirată și câte alte produse are. Un clic o deschide.
+ */
+function RackCell({ cell, onOpen }: { cell: LocationCell; onOpen: (code: string) => void }) {
+  const preview = cell.products.find((product) => product.code === cell.preview)
+  const percent = cell.fill?.percent ?? null
+  const blocked = cell.blocked !== null
+  const classes = ['rack-cell', cell.products.length > 0 && 'is-used', blocked && 'is-blocked'].filter(Boolean).join(' ')
+  const others = cell.products.length - 1
+  return (
+    <button type="button" className={classes} aria-haspopup="dialog" aria-label={`Detalii raft ${cell.code}, ${cell.state.toLowerCase()}`} onClick={() => onOpen(cell.code)}>
+      <span className="rack-cell-head">
+        <span className="mono rack-code">{cell.code}</span>
+        <StatusChip title={percent !== null && !blocked ? `${cell.state} · ${percent}%` : cell.state} tone={cell.tone} />
+      </span>
+      {percent !== null && (
+        <span
+          className={['rack-fill', cell.fill?.full && 'is-full', cell.fill?.over && 'is-over'].filter(Boolean).join(' ')}
+          style={{ '--fill': `${Math.min(100, percent)}%` } as CSSProperties}
+          aria-hidden="true"
+        />
+      )}
+      {blocked && <span className="rack-what text-danger">{cell.blocked}</span>}
+      {preview && (
+        <>
+          <span className="rack-what">{preview.name}</span>
+          <span className="rack-what">
+            <span className="mono">{preview.code}</span> · {formatNumber(preview.quantity)} {preview.unit}
+          </span>
+        </>
+      )}
+      {cell.expired && <span className="rack-what text-danger">Marfă expirată</span>}
+      {others > 0 && <span className="rack-what">{others === 1 ? 'Încă un produs' : `Încă ${count(others, 'produs', 'produse')}`}</span>}
+    </button>
+  )
+}
+
+/** Un rând de rafturi: felul, coloanele și nivelurile, etichetele lui și harta, nivelurile de sus în jos. */
+function RackRow({ row, onOpen }: { row: RackRowEntry; onOpen: (code: string) => void }) {
+  return (
+    <section className="app-card rack-row" aria-labelledby={`rack-row-${row.name}`}>
+      <header className="app-card-head">
+        <h2 id={`rack-row-${row.name}`}>Rândul {row.name}</h2>
+        <span className="ms-auto small text-body-secondary">{rowSummary(row)}</span>
+        <Link
+          to="/warehouse/locations/labels"
+          search={{ rows: row.name }}
+          target="_blank"
+          className="btn btn-sm btn-outline-secondary"
+          aria-label={`Etichetele rândului ${row.name}`}
+        >
+          Etichete
+        </Link>
+      </header>
+      <div className="list-table" role="region" aria-label={`Rafturi din rândul ${row.name}`} tabIndex={0}>
+        <div className="rack-grid rack-map" style={{ '--columns': row.columns.length } as CSSProperties}>
+          {row.levels.flatMap((level) =>
+            row.columns.map((column) => {
+              // o coloană fără nivelul acesta lasă loc gol, ca rafturile să stea una sub alta
+              const cell = level.cells.find((each) => each.column === column)
+              return cell ? <RackCell key={cell.code} cell={cell} onOpen={onOpen} /> : <span key={`${level.level} ${column}`} className="rack-cell is-none" aria-hidden="true" />
+            }),
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/**
+ * Locații: rafturile pe rânduri și niveluri, cu ce e în fiecare, sau, la căutare (?q=, codul raftului sau produsul),
+ * locațiile găsite. O locație se deschide într-o fereastră: ce e în ea, blocarea sau deblocarea și „Mută” pentru
+ * fiecare produs. Lângă căutare, etichetele (ale tuturor sau ale celor găsite) și inventarul.
+ */
+export function LocationsPage() {
+  const search = route.useSearch()
+  const { data: map } = useGetApiWarehouseLocationsSuspense(search) // încărcată deja de rută
+  const navigate = route.useNavigate()
+  const [open, setOpen] = useState<Open | null>(null)
+  const searching = map.query.length > 0
+
+  // locațiile după cod: fereastra arată locația de acum, și după ce datele se citesc din nou
+  const cells = useMemo(
+    () => new Map([...map.rows.flatMap((row) => row.levels.flatMap((level) => level.cells)), ...map.results].map((cell) => [cell.code, cell])),
+    [map],
+  )
+  const opened = open?.kind === 'location' ? cells.get(open.code) : undefined
+  const openLocation = (code: string) => setOpen({ kind: 'location', code })
+
+  function find(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const q = String(new FormData(event.currentTarget).get('q') ?? '').trim() || undefined
+    void navigate({ search: { q } })
+  }
+
+  return (
+    <div className="locations-page">
+      <title>Locații · Logistics</title>
+      <section className="app-card rack-toolbar" aria-label="Căutare locații">
+        <form key={map.query} className="list-filters" onSubmit={find} aria-label="Caută locații">
+          <div className="list-filter list-search">
+            <label htmlFor="rack-query">Căutare</label>
+            <input type="search" id="rack-query" name="q" defaultValue={map.query} className="form-control form-control-sm" placeholder="Codul raftului sau produsul" />
+          </div>
+          <div className="list-filter-actions">
+            <button type="submit" className="btn btn-sm btn-primary">
+              Caută
+            </button>
+            {searching && (
+              <Link to="/warehouse/locations" className="btn btn-sm btn-outline-secondary">
+                Resetează căutarea
+              </Link>
+            )}
+          </div>
+          <div className="list-tools">
+            {!searching && (
+              <span className="small text-body-secondary">{map.blocked === 1 ? 'O locație blocată' : count(map.blocked, 'locație blocată', 'locații blocate')}</span>
+            )}
+            {(!searching || map.results.length > 0) && (
+              <Link
+                to="/warehouse/locations/labels"
+                search={{ q: searching ? map.query : undefined }}
+                target="_blank"
+                className="btn btn-sm btn-outline-secondary"
+                title={`${searching ? 'Etichetele locațiilor găsite' : 'Etichetele tuturor locațiilor'}, cu codul QR`}
+              >
+                Etichete
+              </Link>
+            )}
+            <Link to="/warehouse/locations/counts" className="btn btn-sm btn-outline-secondary" title="Numărarea rafturilor: cele în lucru și unul nou">
+              Inventar
+            </Link>
+          </div>
+        </form>
+      </section>
+
+      {searching ? (
+        map.results.length === 0 ? (
+          <p className="app-card text-center cell-muted m-0 p-4">Nicio locație pentru „{map.query}”.</p>
+        ) : (
+          <section className="app-card rack-row" aria-labelledby="rack-results-title">
+            <header className="app-card-head">
+              <h2 id="rack-results-title">{map.results.length === 1 ? 'O locație găsită' : count(map.results.length, 'locație găsită', 'locații găsite')}</h2>
+            </header>
+            <div className="rack-grid rack-results">
+              {map.results.map((cell) => (
+                <RackCell key={cell.code} cell={cell} onOpen={openLocation} />
+              ))}
+            </div>
+          </section>
+        )
+      ) : (
+        <>
+          {map.rows.map((row) => (
+            <RackRow key={row.name} row={row} onOpen={openLocation} />
+          ))}
+          {map.rows.length === 0 && <div className="app-card p-4 text-center cell-muted">Depozitul nu are încă locații.</div>}
+        </>
+      )}
+
+      {opened && (
+        <LocationDialog key={opened.code} cell={opened} onRelocate={(product) => setOpen({ kind: 'relocate', from: opened.code, product })} onClose={() => setOpen(null)} />
+      )}
+      {open?.kind === 'relocate' && <RelocateDialog from={open.from} product={open.product} onClose={() => setOpen(null)} />}
+    </div>
+  )
+}

@@ -1,26 +1,23 @@
 using Logistics.Domain.Warehouse;
 using Logistics.Domain.Warehouse.Layout;
 using Logistics.Web.Accounts;
-using Logistics.Web.Shell;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Logistics.Web.Warehouse;
 
 /// <summary>
-/// Paginile Razor din Depozit: locațiile (pe hartă și în 3D) și etichetele lor, randate pe server
-/// (<c>Assets/pages/warehouse.js</c> face pașii prin <see cref="WarehouseApiController"/> și
-/// <see cref="PickingApiController"/>). Stocul, produsele, depozitarea, culegerea, inventarul și mișcările sunt în
-/// aplicația React (<see cref="StockApiController"/>, <see cref="ProductListApiController"/>, <see cref="PutawayListApiController"/>,
-/// <see cref="PickListApiController"/>, <see cref="StockCountsApiController"/>, <see cref="MovesApiController"/>).
+/// Paginile Razor din Depozit: locațiile în 3D și configurația, randate pe server (<c>Assets/pages/warehouse.js</c>
+/// face pașii prin <see cref="WarehouseApiController"/> și <see cref="PickingApiController"/>). Harta locațiilor și
+/// etichetele lor sunt în aplicația React (<see cref="LocationsApiController"/>), ca stocul, produsele, depozitarea,
+/// culegerea, inventarul și mișcările.
 /// </summary>
 public sealed class WarehousePagesController(IWarehouseRepository warehouse, TimeProvider clock) : Controller
 {
     /// <summary>
-    /// Rafturile, pe rânduri, cu ce e în fiecare și care sunt blocate (<c>?q=</c> cod sau produs);
-    /// cu <c>?view=3d</c>, depozitul desenat după configurația publicată (sau cea de pornire), cu
-    /// stocul pe el și rezultatele căutării scoase în evidență. În 3D se poate simula culegerea unei
-    /// liste (<c>?pick=</c> id-ul ei): traseul stivuitorului, desenat și cronometrat.
+    /// Depozitul desenat după configurația publicată (sau cea de pornire), cu stocul pe el și rezultatele căutării
+    /// (<c>?q=</c>, cod sau produs) scoase în evidență. Se poate simula culegerea unei liste (<c>?pick=</c> id-ul ei):
+    /// traseul stivuitorului, desenat și cronometrat.
     /// </summary>
     [HttpGet("warehouse/locations")]
     public async Task<IActionResult> LocationsAsync(
@@ -28,31 +25,37 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
         [FromServices] WarehouseService service,
         [FromServices] IPickRepository picks,
         [FromQuery] string? q,
-        [FromQuery] string? view,
         [FromQuery] int? pick,
         CancellationToken cancellationToken)
     {
+        var query = (q ?? "").Trim();
         var locations = await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false);
         var stock = await warehouse.StockAsync(cancellationToken).ConfigureAwait(false);
+        var search = new LocationSearch(query, stock.ToLookup(item => item.Location, StringComparer.Ordinal));
+        IReadOnlyList<Location> results = search.IsSearching ? search.Racks(locations) : [];
         var published = await layouts.PublishedAsync(cancellationToken).ConfigureAwait(false);
-        var fills = await service.FillAsync(cancellationToken).ConfigureAwait(false);
-        var page = LocationsPage.Of(locations, stock, (q ?? "").Trim()).WithLayout(published?.Layout, fills)
-            .WithLots(await warehouse.LotsAsync(cancellationToken).ConfigureAwait(false), Today());
-        if (view == "3d")
-        {
-            var layout = published?.Layout ?? await layouts.CurrentAsync(cancellationToken).ConfigureAwait(false);
-            var now = clock.GetLocalNow();
-            var activity = await warehouse.PicksFromAsync(now.AddDays(-LocationsScene.ActivityDays), now, cancellationToken).ConfigureAwait(false);
-            var picking = new PickSimulation(
-                await picks.WithStatusAsync(PickStatus.Open, cancellationToken).ConfigureAwait(false),
-                pick is { } id ? await picks.FindAsync(id, cancellationToken).ConfigureAwait(false) : null,
-                await service.PlanAsync(cancellationToken).ConfigureAwait(false));
-            page = page.In3d(layout, published?.Number, locations, stock, activity, fills, picking);
-        }
+        var layout = published?.Layout ?? await layouts.CurrentAsync(cancellationToken).ConfigureAwait(false);
+        var now = clock.GetLocalNow();
+        var activity = await warehouse.PicksFromAsync(now.AddDays(-LocationsScene.ActivityDays), now, cancellationToken).ConfigureAwait(false);
+        var picking = new PickSimulation(
+            await picks.WithStatusAsync(PickStatus.Open, cancellationToken).ConfigureAwait(false),
+            pick is { } id ? await picks.FindAsync(id, cancellationToken).ConfigureAwait(false) : null,
+            await service.PlanAsync(cancellationToken).ConfigureAwait(false));
+        var scene = LocationsScene.Json(
+            layout,
+            published?.Number,
+            locations,
+            stock,
+            search.IsSearching ? results : null,
+            activity,
+            await service.FillAsync(cancellationToken).ConfigureAwait(false),
+            (await warehouse.LotsAsync(cancellationToken).ConfigureAwait(false)).ToLookup(lot => lot.Location, StringComparer.Ordinal),
+            DateOnly.FromDateTime(now.DateTime),
+            picking);
 
         ViewData["Title"] = "Locații";
 
-        return View("~/Views/Warehouse/Locations.cshtml", page);
+        return View("~/Views/Warehouse/Locations.cshtml", new LocationsPage(query, results, locations.Count(location => location.IsBlocked), scene));
     }
 
     /// <summary>
@@ -74,45 +77,4 @@ public sealed class WarehousePagesController(IWarehouseRepository warehouse, Tim
         // codificatorul implicit scrie „<” ca secvență Unicode: textul nu poate închide elementul script
         return View("~/Views/Warehouse/Layout.cshtml", new LayoutPage(canEdit, state.ToJsonString()));
     }
-
-    /// <summary>
-    /// Etichetele locațiilor, de printat: <c>?codes=A-01-1,A-01-2</c>, <c>?rows=A,B</c>, <c>?q=</c> (ca
-    /// în Locații: codul raftului sau produsul) sau, fără niciuna, toate. <c>?format=a4</c> (24 pe o
-    /// foaie A4, 70 × 37 mm, implicit), <c>roll</c> (o etichetă de 100 × 50 mm pe pagină, pentru
-    /// imprimanta de etichete) sau <c>rows</c> (o plăcuță A4 pe rând, pentru capătul raftului).
-    /// </summary>
-    [HttpGet("warehouse/labels")]
-    public async Task<IActionResult> LabelsAsync(
-        [FromServices] LocationLabels labels,
-        [FromQuery] string? codes,
-        [FromQuery] string? rows,
-        [FromQuery] string? q,
-        [FromQuery] string? format,
-        CancellationToken cancellationToken)
-    {
-        static string[] List(string? value) => (value ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var query = (q ?? "").Trim();
-        var wanted = List(codes);
-        if (query.Length > 0)
-        {
-            // aceeași căutare ca pagina Locații
-            var found = LocationsPage.Of(
-                await warehouse.LocationsAsync(cancellationToken).ConfigureAwait(false),
-                await warehouse.StockAsync(cancellationToken).ConfigureAwait(false),
-                query).Results;
-            wanted = [.. wanted, .. found.Select(location => location.Code)];
-            if (wanted.Length == 0)
-            {
-                return this.ErrorView(StatusCodes.Status404NotFound, $"Nicio locație pentru „{query}”.");
-            }
-        }
-        var chosen = format is "roll" or "rows" ? format : "a4";
-        var page = chosen == "rows"
-            ? LocationLabelsPage.ForRows(await labels.RowsAsync(List(rows), cancellationToken).ConfigureAwait(false), Request)
-            : LocationLabelsPage.Of(await labels.ForAsync(wanted, List(rows), cancellationToken).ConfigureAwait(false), chosen, Request);
-
-        return View("~/Views/Warehouse/Labels.cshtml", page);
-    }
-
-    private DateOnly Today() => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 }

@@ -147,7 +147,7 @@ function rackForm(layout, rack) {
       <button type="button" class="btn btn-sm btn-outline-secondary" data-action="duplicate">Duplică</button>
       <button type="button" class="btn btn-sm btn-outline-secondary" data-action="pair">Pereche spate în spate</button>
       <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete">Șterge</button>
-      <a class="btn btn-sm btn-outline-secondary" href="${url(`warehouse/labels?rows=${encodeURIComponent(rack.row)}`)}" target="_blank" title="Etichetele locațiilor publicate ale rândului">Etichete</a>
+      <a class="btn btn-sm btn-outline-secondary" href="${url(`warehouse/locations/labels?rows=${encodeURIComponent(rack.row)}`)}" target="_blank" title="Etichetele locațiilor publicate ale rândului">Etichete</a>
     </div>
     <p class="layout-note">Fața raftului (linia groasă) e spre ${FACING[rack.rotation]}: acolo trebuie să rămână culoarul de ${meters(aisleOf(layout))} m.</p>`;
 }

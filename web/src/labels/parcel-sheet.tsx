@@ -1,6 +1,6 @@
-import { createPortal } from 'react-dom'
 import type { ParcelSheet } from '../api/generated.ts'
 import { dayOf, formatNumber } from '../ui/format.ts'
+import { PrintOnly } from '../ui/print.tsx'
 import { pagesOf, type SheetFormat } from './sheets.ts'
 
 // Foaia din tiplă a unui colet (A6), alb-negru pentru imprimantă, desenată din ParcelSheet (API-ul foilor).
@@ -140,15 +140,11 @@ export function SheetPages({ sheets, format }: { sheets: ParcelSheet[]; format: 
   ))
 }
 
-/**
- * Ce iese la imprimantă cât e pe ecran: foile, pe paginile lor, fără nimic din fereastra aplicației. Stau direct
- * în `body`, ascunse pe ecran; la tipărire se vede doar ele (_parcel-sheets.scss).
- */
+/** Ce iese la imprimantă cât e pe ecran: foile, pe paginile lor. */
 export function PrintSheets({ sheets, format }: { sheets: ParcelSheet[]; format: SheetFormat }) {
-  return createPortal(
-    <div className="print-sheets">
+  return (
+    <PrintOnly>
       <SheetPages sheets={sheets} format={format} />
-    </div>,
-    document.body,
+    </PrintOnly>
   )
 }

@@ -1,0 +1,85 @@
+@use "config" as *;
+
+// Paginile de tipărit (foile coletelor, etichetele locațiilor): pe ecran, paginile (.sheet-page) una lângă alta, cu
+// formatul și „Printează” lângă titlu; la tipărire, doar copia lor din body (ui/print.tsx, .print-sheets), câte
+// una pe pagină. Mărimea și numele paginilor sunt ale fiecărui fel de foaie.
+
+// ---------- pe ecran ----------
+
+.sheets-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.sheets-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+
+  h2 {
+    margin: 0;
+    font-size: $font-size-lg;
+  }
+
+  > span {
+    color: $ink-2;
+  }
+
+  .btn {
+    margin-inline-start: auto;
+  }
+}
+
+.sheets-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sheets-pages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  overflow-x: auto;
+  background: $surface-2;
+  border: $border-width solid $line;
+  border-radius: $radius;
+
+  .sheet-page {
+    flex-shrink: 0;
+    outline: $border-width solid $ink-3;
+  }
+}
+
+// ---------- tipărirea ----------
+
+.print-sheets {
+  display: none;
+}
+
+@media print {
+  body:has(> .print-sheets) {
+    background: #fff;
+
+    > :not(.print-sheets) {
+      display: none;
+    }
+  }
+
+  .print-sheets {
+    display: block;
+
+    .sheet-page {
+      break-after: page;
+    }
+
+    .sheet-page:last-child {
+      break-after: auto;
+    }
+  }
+}

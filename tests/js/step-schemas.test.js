@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkInSchema, resolveSchema } from '../../web/src/inbound/arrival-schemas.ts';
 import { awbSchema, shipmentResolveSchema, statusSchema } from '../../web/src/shipping/shipment-schemas.ts';
-import { pickSchema, productSchema, putawaySchema } from '../../web/src/warehouse/step-schemas.ts';
+import { blockSchema, pickSchema, productSchema, putawaySchema, relocateSchema } from '../../web/src/warehouse/step-schemas.ts';
 
 /** Erorile unei scheme: calea din formular → mesajul. */
 function errors(schema, value) {
@@ -48,6 +48,21 @@ test('depozitarea: raftul se cere, cantitatea e pozitivă și cel mult cât e î
   assert.deepEqual(errors(schema, { location: ' ', quantity: null }), { location: 'Scrie raftul.', quantity: 'Scrie cantitatea.' });
   assert.deepEqual(errors(schema, { location: 'A', quantity: 13 }), { quantity: 'Din Șurub poți depozita cel mult 12 BUC.' });
   assert.deepEqual(errors(schema, { location: 'A', quantity: 0.0005 }), { quantity: 'Cantitatea are cel mult 3 zecimale.' });
+});
+
+test('mutarea între rafturi: raftul se cere, cantitatea e pozitivă și cel mult cât e pe raftul de plecare', () => {
+  const schema = relocateSchema({ name: 'Șurub', quantity: 6, unit: 'BUC' }, 'A-01-1');
+  assert.deepEqual(schema.parse({ to: ' b-04-2 ', quantity: 6 }), { to: 'B-04-2', quantity: 6 });
+  assert.deepEqual(errors(schema, { to: ' ', quantity: null }), { to: 'Scrie raftul.', quantity: 'Scrie cantitatea.' });
+  assert.deepEqual(errors(schema, { to: 'B', quantity: 7 }), { quantity: 'De pe A-01-1 poți muta cel mult 6 BUC de Șurub.' });
+  assert.deepEqual(errors(schema, { to: 'B', quantity: 0 }), { quantity: 'De pe A-01-1 poți muta cel mult 6 BUC de Șurub.' });
+  assert.deepEqual(errors(schema, { to: 'B', quantity: 1.0005 }), { quantity: 'Cantitatea are cel mult 3 zecimale.' });
+});
+
+test('blocarea unei locații: motivul are 3–120 de caractere', () => {
+  assert.deepEqual(errors(blockSchema, { reason: ' ok ' }), { reason: 'Scrie de ce e blocată locația (de exemplu: raft deteriorat).' });
+  assert.deepEqual(errors(blockSchema, { reason: 'x'.repeat(121) }), { reason: 'Motivul are cel mult 120 de caractere.' });
+  assert.deepEqual(blockSchema.parse({ reason: ' Raft deteriorat ' }), { reason: 'Raft deteriorat' });
 });
 
 test('culegerea: de pe fiecare raft, între 0 și cât e de cules (rândurile fără stoc nu au câmp)', () => {

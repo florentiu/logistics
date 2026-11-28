@@ -239,7 +239,7 @@ export function mountLocations3d(root, page, { scene, openLocation, details }) {
       ${details(data.stock, Boolean(data.blocked), data.blocked ?? "", code, data.fillText ?? "", data.fill ?? null)}
       <div class="locations-actions">
         <button type="button" class="btn btn-sm btn-primary" data-action="open-location" aria-haspopup="dialog">${data.blocked ? "Deblochează raftul" : "Blochează raftul"}</button>
-        <a class="btn btn-sm btn-outline-secondary" href="${url(`warehouse/labels?codes=${encodeURIComponent(code)}&format=roll`)}" target="_blank">Etichetă</a>
+        <a class="btn btn-sm btn-outline-secondary" href="${url(`warehouse/locations/labels?codes=${encodeURIComponent(code)}&format=roll`)}" target="_blank">Etichetă</a>
         <button type="button" class="btn btn-sm btn-outline-secondary" data-action="deselect">${simulation ? "Înapoi la traseu" : "Înapoi la depozit"}</button>
       </div>`;
   }

@@ -11,19 +11,21 @@ public sealed record LocationsResponse(string Query, int Blocked, IReadOnlyList<
 
 /// <summary>
 /// Un rând de rafturi: numele, felul lui din configurația publicată (cheia și cum se spune; null: fără configurație),
-/// câte coloane are și nivelurile, de sus în jos.
+/// coloanele (numerele lor, în ordinea locațiilor) și nivelurile, de sus în jos.
 /// </summary>
-public sealed record RackRowEntry(string Name, string? Type, string? TypeTitle, int Columns, IReadOnlyList<RackLevelEntry> Levels);
-
-/// <summary>Un nivel al rândului: locația din fiecare coloană (null: coloana n-are nivelul acesta).</summary>
-public sealed record RackLevelEntry(int Level, IReadOnlyList<LocationCell?> Cells);
+public sealed record RackRowEntry(string Name, string? Type, string? TypeTitle, IReadOnlyList<int> Columns, IReadOnlyList<RackLevelEntry> Levels);
 
 /// <summary>
-/// O locație de pe hartă: codul, starea (liberă, ocupată, plină, peste capacitate, blocată) și culoarea ei, motivul
-/// blocării (null: neblocată), ocuparea (null: goală sau fără loc pe configurație), produsele cu loturile lor,
+/// Un nivel al rândului: locațiile lui, în ordinea coloanelor. O coloană fără nivelul acesta nu are locație aici.
+/// </summary>
+public sealed record RackLevelEntry(int Level, IReadOnlyList<LocationCell> Cells);
+
+/// <summary>
+/// O locație de pe hartă: codul, coloana, starea (liberă, ocupată, plină, peste capacitate, blocată) și culoarea ei,
+/// motivul blocării (null: neblocată), ocuparea (null: goală sau fără loc pe configurație), produsele cu loturile lor,
 /// produsul de arătat pe card (la căutare, cel găsit; null: goală) și dacă are marfă expirată.
 /// </summary>
-public sealed record LocationCell(string Code, string State, string Tone, string? Blocked, LocationFillEntry? Fill, IReadOnlyList<LocationProduct> Products, string? Preview, bool Expired)
+public sealed record LocationCell(string Code, int Column, string State, string Tone, string? Blocked, LocationFillEntry? Fill, IReadOnlyList<LocationProduct> Products, string? Preview, bool Expired)
 {
     public static LocationCell Of(Location location, IReadOnlyList<StockItem> stock, IReadOnlyList<StockLot> lots, LocationFill? fill, LocationSearch search, DateOnly today)
     {
@@ -36,6 +38,7 @@ public sealed record LocationCell(string Code, string State, string Tone, string
 
         return new LocationCell(
             location.Code,
+            location.Column,
             state,
             tone,
             location.BlockedReason,

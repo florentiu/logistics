@@ -115,7 +115,7 @@ public sealed class WarehouseLayoutTest(TestDatabase database) : IAsyncLifetime
         var rows = (await browser.GetJsonAsync("/api/warehouse/locations"))["rows"]!.AsArray();
         Assert.Equal(
             [("A", "shelf", "Polițe", 3, 3), ("B", "floor", "Stivuire la sol", 4, 2)],
-            rows.Select(r => (r!["name"]!.GetValue<string>(), r["type"]!.GetValue<string>(), r["typeTitle"]!.GetValue<string>(), r["columns"]!.GetValue<int>(), r["levels"]!.AsArray().Count)));
+            rows.Select(r => (r!["name"]!.GetValue<string>(), r["type"]!.GetValue<string>(), r["typeTitle"]!.GetValue<string>(), r["columns"]!.AsArray().Count, r["levels"]!.AsArray().Count)));
         Assert.Equal("locul", (await browser.GetJsonAsync("/api/warehouse/labels?rows=B"))["labels"]![0]!["place"]!["columnWord"]!.GetValue<string>());
         Assert.Equal("coloana", (await browser.GetJsonAsync("/api/warehouse/labels?rows=A"))["labels"]![0]!["place"]!["columnWord"]!.GetValue<string>());
 
