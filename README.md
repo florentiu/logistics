@@ -101,7 +101,7 @@ Curse, Foi colete (cu foile de tipărit), Simulări încărcare (cu scena 3D) ș
 | Pagina | API-ul de azi | De adăugat la portare |
 |---|---|---|
 | Locații (3D), Configurație | `/api/warehouse/layout` | scena 3D (stocul pe locații) |
-| Încărcarea unei mașini (3D) | `/api/loads` | scena mașinii |
+| Încărcarea unei mașini (3D) | `/api/loads/vehicles/{mașina}` (planul și scena) | — |
 | Etichetele de raft | — | etichetele de tipărit |
 
 Secțiunile de mai jos descriu fiecare funcție; pentru o pagină de portat, ce scrie despre ecranul ei e
@@ -973,8 +973,12 @@ Legătura dintre Depozit și Transport (logica în `Logistics.Domain.Loading`). 
 - **Încărcarea 3D** (`/warehouse/loading/{mașina}`, cu aceeași `?date=`; butonul „Încărcare 3D”
   de pe fiecare mașină): în stânga mașinile planului, cu starea și volumul; în mijloc duba, cu
   coletele așezate în browser (`legacy-ui/Assets/app/packing.js`); în dreapta opririle, în ordinea
-  încărcării sau a livrării, cu starea culegerii, și „Confirmă încărcarea”. Datele dubei vin în
-  pagină (`Loading/LoadResponse`). Planul e confirmat, deci coletele care nu încap în așezarea
+  încărcării sau a livrării, cu starea culegerii, și „Confirmă încărcarea”. Pagina se citește din
+  `GET /api/loads/vehicles/{mașina}?date=`: numărul mașinii, încărcăturile planului (ca în
+  `/api/loads`, cu volumul ocupat) și duba de desenat (spațiul de încărcare, firma, coletele
+  comenzilor în ordinea încărcării), dintr-o singură citire. Fără încărcătură în plan sau fără
+  mașina în flotă (deci fără dimensiunile ei), duba lipsește; o mașină care nu e nici în flotă, nici
+  în plan e 404. Planul e confirmat, deci coletele care nu încap în așezarea
   calculată doar se arată sub dubă: se lămuresc la rampă, nu se mai mută din Planificare.
 - Din Curse și Planificare, „Încărcare 3D” apare după confirmarea planului. Căutarea unui număr
   auto duce în Curse (`/trips?v=`), cu mașina aleasă. Vechea adresă `/vehicles` duce aici.

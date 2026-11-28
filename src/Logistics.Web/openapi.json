@@ -3417,6 +3417,64 @@
                 }
             }
         },
+        "/api/loads/vehicles/{vehicle}": {
+            "get": {
+                "tags": [
+                    "LoadListApi"
+                ],
+                "summary": "Încărcarea 3D a unei mașini: numărul ei, încărcăturile planului (ca în \u0060/api/loads\u0060, pentru lista\nmașinilor) și ce se desenează, din aceeași citire. Fără încărcătură în plan sau fără mașina în flotă (deci\nfără dimensiunile ei), nu se desenează nimic. 404 dacă mașina nu e nici în flotă, nici în plan.",
+                "parameters": [
+                    {
+                        "name": "vehicle",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VehicleLoadResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/parcels": {
             "get": {
                 "tags": [
@@ -7773,6 +7831,7 @@
                     "driver",
                     "orders",
                     "parcels",
+                    "fill",
                     "status",
                     "statusTitle",
                     "tone",
@@ -7811,6 +7870,10 @@
                         "type": "integer",
                         "format": "int32"
                     },
+                    "fill": {
+                        "type": "number",
+                        "format": "double"
+                    },
                     "status": {
                         "type": "string"
                     },
@@ -7841,7 +7904,7 @@
                         }
                     }
                 },
-                "description": "O încărcătură: cheia, numele (numărul mașinii sau transportatorul), mașina (null: un transportator, fără\nîncărcare 3D), șoferul, câte comenzi și colete are, starea (cheia, ce scrie: „2 comenzi de cules”, culoarea),\ncâte comenzi s-au cules cu lipsuri, cine și când a încărcat-o și comenzile, în ordinea încărcării."
+                "description": "O încărcătură: cheia, numele (numărul mașinii sau transportatorul), mașina (null: un transportator, fără\nîncărcare 3D), șoferul, câte comenzi și colete are, cât din volumul mașinii ocupă (0 la un transportator sau la\no mașină scoasă din flotă), starea (cheia, ce scrie: „2 comenzi de cules”, culoarea), câte comenzi s-au cules\ncu lipsuri, cine și când a încărcat-o și comenzile, în ordinea încărcării."
             },
             "LoadGoods": {
                 "required": [
@@ -7905,6 +7968,7 @@
                     "city",
                     "stop",
                     "parcels",
+                    "m3",
                     "state",
                     "tone",
                     "incomplete"
@@ -7931,6 +7995,10 @@
                         "type": "integer",
                         "format": "int32"
                     },
+                    "m3": {
+                        "type": "number",
+                        "format": "double"
+                    },
                     "state": {
                         "type": "string"
                     },
@@ -7941,7 +8009,7 @@
                         "type": "boolean"
                     }
                 },
-                "description": "O comandă a încărcăturii: numărul, clientul, localitatea, oprirea (la mașini), câte colete, cât e culeasă\n(starea și culoarea ei) și dacă s-a cules cu lipsuri."
+                "description": "O comandă a încărcăturii: numărul, clientul, localitatea, oprirea (la mașini), câte colete, volumul (m³), cât e\nculeasă (starea și culoarea ei) și dacă s-a cules cu lipsuri."
             },
             "LoadPlan": {
                 "required": [
@@ -8118,6 +8186,56 @@
                     }
                 },
                 "description": "Ziua planului (yyyy-MM-dd) și cheia încărcăturii."
+            },
+            "LoadSceneOrder": {
+                "required": [
+                    "number",
+                    "stop",
+                    "parcels"
+                ],
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "string"
+                    },
+                    "stop": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "parcels": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ParcelSize"
+                        }
+                    }
+                },
+                "description": "O comandă a încărcăturii: numărul, a câta oprire e și coletele."
+            },
+            "LoadSceneResponse": {
+                "required": [
+                    "vehicle",
+                    "company",
+                    "orders"
+                ],
+                "type": "object",
+                "properties": {
+                    "vehicle": {
+                        "$ref": "#/components/schemas/VehicleResponse"
+                    },
+                    "company": {
+                        "type": "string"
+                    },
+                    "orders": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LoadSceneOrder"
+                        }
+                    }
+                },
+                "description": "Ce desenează încărcarea 3D a unei mașini: duba, cu spațiul de încărcare (cm) și numărul ei, firma scrisă pe ea\nși comenzile în ordinea încărcării (ultima oprire întâi), cu coletele lor. Coletele le așază pagina."
             },
             "LoadsResponse": {
                 "required": [
@@ -8994,6 +9112,29 @@
                     }
                 },
                 "description": "Foile de tipărit: ce scrie deasupra lor (comanda, cursa sau coletul), ziua livrării și foile, în ordine."
+            },
+            "ParcelSize": {
+                "required": [
+                    "l",
+                    "w",
+                    "h"
+                ],
+                "type": "object",
+                "properties": {
+                    "l": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "w": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "h": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "description": "Laturile unui colet, în cm."
             },
             "PickChange": {
                 "required": [
@@ -11731,6 +11872,33 @@
                     }
                 },
                 "description": "O cursă a flotei: mașina, opririle în ordine, unde merge (localitatea ultimei opriri), volumul și cât încape, km și\nminutele dus-întors, costul și dacă e supraîncărcată sau prea lungă."
+            },
+            "VehicleLoadResponse": {
+                "required": [
+                    "title",
+                    "plan",
+                    "scene"
+                ],
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string"
+                    },
+                    "plan": {
+                        "$ref": "#/components/schemas/LoadsResponse"
+                    },
+                    "scene": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/LoadSceneResponse"
+                            }
+                        ]
+                    }
+                },
+                "description": "Încărcarea 3D a unei mașini: numărul ei (sau „Mașina 7”, dacă a fost scoasă din flotă), încărcăturile planului\nși ce se desenează (null: mașina n-are încărcătură în plan sau nu i se mai știu dimensiunile)."
             },
             "VehicleResponse": {
                 "required": [

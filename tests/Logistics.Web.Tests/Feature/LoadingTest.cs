@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using Logistics.Domain.Loading;
+using Logistics.Domain.Settings;
 using Logistics.Domain.Shared;
 using Logistics.Domain.Warehouse;
 using Logistics.Infrastructure.Planning;
@@ -14,8 +15,8 @@ namespace Logistics.Web.Tests.Feature;
 /// Încărcarea pe curse, prin HTTP: planul confirmat al
 /// zilei are o cursă a unei mașini (două opriri) și o comandă printr-un transportator. Cursa are
 /// ultima oprire întâi; o încărcătură pleacă doar când tot e cules, iar atunci marfa iese din
-/// depozit. Fără modulul Încărcare, nici pagina, nici API-ul nu există. Și ce arată pagina pentru
-/// fiecare încărcătură.
+/// depozit. Și ce arată pagina pentru fiecare încărcătură, iar încărcarea 3D pentru o mașină: duba,
+/// cu coletele comenzilor.
 /// </summary>
 [Collection(DatabaseTests.Name)]
 public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
@@ -187,6 +188,69 @@ public sealed class LoadingTest(TestDatabase database) : IAsyncLifetime
         var list = await browser.GetJsonAsync("/api/loads");
         Assert.Equal(vehicle, Load(list, Trip)["vehicleId"]!.GetValue<string>());
         Assert.Null(Load(list, "platforma")["vehicleId"]); // transportatorii nu au mașina lor
+    }
+
+    [Fact]
+    public async Task TheLoadOfAVehicleIsDrawnWithItsParcels()
+    {
+        var page = await browser.GetJsonAsync($"/api/loads/vehicles/{vehicle}?date=2026-11-18");
+        Assert.Equal(plate, page["title"]!.GetValue<string>());
+
+        // mașinile planului, ca în Încărcare, cu cât din volum ocupă fiecare încărcătură și fiecare comandă
+        var load = (await LoadsAsync()).Single(l => l.Key == Trip);
+        var trip = Load(page["plan"]!, Trip);
+        Assert.Equal("2026-11-18", page["plan"]!["date"]!.GetValue<string>());
+        Assert.True(load.Fill > 0);
+        Assert.Equal(load.Fill, trip["fill"]!.GetValue<double>(), 9);
+        Assert.Equal(0, Load(page["plan"]!, "platforma")["fill"]!.GetValue<double>()); // transportatorul n-are volumul lui
+        Assert.Equal(load.Orders.Select(o => o.Order.M3), trip["rows"]!.AsArray().Select(r => r!["m3"]!.GetValue<double>()));
+
+        // ce se desenează: duba cu spațiul ei, firma de pe ea și coletele comenzilor, în ordinea încărcării
+        var scene = page["scene"]!;
+        var cargo = await database.QueryAsync(db => db.Vehicles.Where(v => v.Id == vehicle).Select(v => new { v.CargoL, v.CargoW, v.CargoH }).SingleAsync());
+        Assert.Equal((cargo.CargoL, cargo.CargoW, cargo.CargoH), Size(scene["vehicle"]!["cargo"]!));
+        Assert.Equal(await CompanyAsync(), scene["company"]!.GetValue<string>());
+        Assert.Equal<(string, int)>([(second, 2), (first, 1)], scene["orders"]!.AsArray().Select(o => (o!["number"]!.GetValue<string>(), o["stop"]!.GetValue<int>())));
+        Assert.Equal(
+            load.Orders.Select(o => o.Order.Packages.Select(p => (p.L, p.W, p.H))),
+            scene["orders"]!.AsArray().Select(o => o!["parcels"]!.AsArray().Select(p => Size(p!))));
+
+        // fără zi: planul care se încarcă acum
+        Assert.Equal("2026-11-18", (await browser.GetJsonAsync($"/api/loads/vehicles/{vehicle}"))["plan"]!["date"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task AVehicleWithoutALoadHasNothingToDraw()
+    {
+        // o mașină a flotei care n-are cursă: numărul ei și lista mașinilor, fără dubă
+        var idle = await database.QueryAsync(db => db.Vehicles.Where(v => v.Id != vehicle).OrderBy(v => v.Sort).Select(v => new { v.Id, v.Plate }).FirstAsync());
+        var free = await browser.GetJsonAsync($"/api/loads/vehicles/{idle.Id}?date=2026-11-18");
+        Assert.Equal(idle.Plate, free["title"]!.GetValue<string>());
+        Assert.Equal(2, free["plan"]!["loads"]!.AsArray().Count);
+        Assert.Null(free["scene"]);
+
+        var unconfirmed = await browser.GetJsonAsync($"/api/loads/vehicles/{vehicle}?date=2026-11-17");
+        Assert.Empty(unconfirmed["plan"]!["loads"]!.AsArray());
+        Assert.Null(unconfirmed["scene"]);
+
+        // scoasă din flotă: încărcătura rămâne, dar fără dimensiunile ei duba nu se poate desena
+        await database.ChangeAsync(db => db.Vehicles.Where(v => v.Id == vehicle).ExecuteDeleteAsync());
+        var removed = await browser.GetJsonAsync($"/api/loads/vehicles/{vehicle}?date=2026-11-18");
+        Assert.Equal($"Mașina {vehicle}", removed["title"]!.GetValue<string>());
+        Assert.Equal(2, Load(removed["plan"]!, Trip)["orders"]!.GetValue<int>());
+        Assert.Null(removed["scene"]);
+
+        var unknown = await browser.JsonAsync(HttpMethod.Get, "/api/loads/vehicles/nu-exista?date=2026-11-18");
+        Assert.Equal((HttpStatusCode.NotFound, "Mașina nu e în flotă."), (unknown.Status, unknown.Body!["detail"]!.GetValue<string>()));
+    }
+
+    private static (int L, int W, int H) Size(JsonNode size) => (size["l"]!.GetValue<int>(), size["w"]!.GetValue<int>(), size["h"]!.GetValue<int>());
+
+    private async Task<string> CompanyAsync()
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+
+        return (await scope.ServiceProvider.GetRequiredService<SettingsStore>().LoadAsync()).Company.Name;
     }
 
     private async Task<IReadOnlyList<Load>> LoadsAsync()
