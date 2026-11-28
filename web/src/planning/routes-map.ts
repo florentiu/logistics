@@ -1,15 +1,12 @@
 import { getApiRoutes, type PlanResponse, type PlannedOrderEntry, type RoadRouteResponse } from '../api/generated.ts'
 import { L, baseMap, element } from '../ui/base-map.ts'
 import { count, formatDecimal } from '../ui/format.ts'
-import { stopColor, token } from '../ui/tokens.ts'
+import { routeColor, token } from '../ui/tokens.ts'
 import { laneOf, lanesOf, placeOf, tripIndex, type Lane } from './lanes.ts'
 
 // Harta curselor: cursele flotei pe drumurile reale, opririle numerotate în culoarea cursei, celelalte comenzi în
 // culoarea transportului și depozitul. Drumurile le dă serverul nostru (/api/routes), din serverul de rutare local:
 // adresele clienților nu pleacă în afară. Până răspunde, sau dacă nu răspunde, cursa se desenează dreaptă.
-
-/** Culoarea cursei a i-a (0, 1, 2 …): aceleași culori ca opririle. */
-export const routeColor = (index: number) => stopColor(index + 1)
 
 /** O mutare din fereastra unei comenzi: comanda și unde („vehicle:v1”, o coloană; null: înapoi la propunerea automată). */
 export type MoveTo = (order: string, target: string | null) => void

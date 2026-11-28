@@ -93,14 +93,13 @@ buildului React. Ce e comun tuturor paginilor e deja în aplicația React: stilu
 pictogramele, bara de sus, bara de status, „De rezolvat” și câmpul de dată.
 
 **În aplicația React:** login, Sosiri, Rampe, Recepția, Neconformități, Stoc, Produse, Depozitare,
-Culegere, Inventar, Încărcare (lista), Mișcări, Comenzi, Expedieri, Istoric, Setări, Containere, Planificare
-și panoul principal.
+Culegere, Inventar, Încărcare (lista), Mișcări, Comenzi, Expedieri, Istoric, Setări, Containere, Planificare,
+Curse și panoul principal.
 
 **De portat**, cu API-ul de azi; ce citea pagina Razor din server vine în API odată cu pagina:
 
 | Pagina | API-ul de azi | De adăugat la portare |
 |---|---|---|
-| Curse | `/api/plan`, `/api/routes` | — |
 | Foi colete | `/api/parcels` | foile de tipărit |
 | Simulări încărcare | `/api/load-plans` (crearea, salvarea, ștergerea, produsele) | lista și citirea unei simulări |
 | Locații (3D), Configurație | `/api/warehouse/layout` | scena 3D (stocul pe locații) |
@@ -392,7 +391,8 @@ status rămân pe azi. „Foi colete” apare doar pentru azi, pentru că foile 
 
 În Planificare, planul de azi se citește din nou la 30 de secunde, ca pe panou; după o mutare,
 planul primit de la server se vede pe loc. Harta curselor (`web/src/planning/routes-map.ts`, pe
-harta de bază) e și a Curselor.
+harta de bază) e aceeași în Planificare și în Curse, unde cursa mașinii alese (`?v=`) se vede, iar
+celelalte se estompează.
 
 ## Bara de status
 
@@ -515,7 +515,7 @@ destinație.
     desen, nu pentru navigație.
   - Leaflet se încarcă doar pe pagina hărții. Harta de bază (OpenStreetMap) e în `web/src/ui/base-map.ts`,
     singurul modul din aplicație care importă Leaflet; desenul containerelor e în
-    `web/src/containers/containers-map.ts`. Harta curselor, încă neportată, are în `legacy-ui` harta ei de bază.
+    `web/src/containers/containers-map.ts`, iar cel al curselor în `web/src/planning/routes-map.ts`.
 - **API:** `GET /api/containers?page=` (pe pagini, cu câte sunt urmărite), `GET /api/containers/{cod}` (cu
   drumul pe porturi), `POST /api/containers` (`{ number }`), `POST /api/containers/{cod}/refresh`,
   `DELETE /api/containers/{cod}`, `GET /api/containers/map` (drumurile, containerele și porturile, cu
