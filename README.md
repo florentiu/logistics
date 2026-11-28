@@ -1060,30 +1060,33 @@ dotnet out/Logistics.Web.dll                     # cu conexiunea la bază, certi
 
 ## Producție
 
-Aplicația React e la **https://logistics.florentiu.me** (fișiere statice în Cloudflare Pages), iar API-ul ASP.NET
-la **https://api-logistics.florentiu.me** (Dokploy, pe serverul firmei). Buildul din `web/dist` conține aplicația
-și configurația cu adresa API-ului (`web/public/config.json`).
+Aplicația React e la **https://logistics.florentiu.me**, iar API-ul ASP.NET la **https://api-logistics.florentiu.me**,
+amândouă în Dokploy, pe serverul firmei, ca două aplicații din același repo: `logistics` (API-ul, `Dockerfile`) și
+`logistics-web` (aplicația React, `web/Dockerfile`). Buildul din `web/dist` conține aplicația și configurația cu
+adresa API-ului (`web/public/config.json`).
 
 Ce intră în `main` ajunge singur în producție:
 
 1. push pe `main` (de obicei un merge de pull request) → CI-ul: compilarea, testele, aplicația React;
-2. dacă au trecut toate, jobul `deploy` din CI publică amândouă, dacă între timp n-a venit alt `main`
-   (atunci o face verificarea lui):
-   - API-ul: cheamă webhook-ul lui din Dokploy (secretul `DOKPLOY_DEPLOY_URL` din GitHub); Dokploy face
-     imaginea din `Dockerfile`, iar containerul nou rulează `migrate` și pornește. Versiunea veche se oprește
-     doar după ce cea nouă răspunde la `/health/live`; dacă nu pornește (migrate pică, aplicația crapă,
-     lipsește o setare, certificatul sau furnizorul de identitate), rămâne cea veche;
-   - aplicația React: construită din același commit (`npm ci`, cu lockfile-ul), în proiectul Pages `logistics`
-     (ramura de producție `main`), cu `wrangler pages deploy` (secretele `CLOUDFLARE_API_TOKEN`, cu drept de editare pe Pages, și
-     `CLOUDFLARE_ACCOUNT_ID`). Fără `404.html`, Pages răspunde cu `index.html` la orice adresă fără fișier,
-     iar rutele le face aplicația.
+2. dacă au trecut toate, jobul `deploy` din CI cheamă webhook-ul din Dokploy al API-ului, apoi pe al aplicației
+   React (secretele `DOKPLOY_DEPLOY_URL` și `DOKPLOY_WEB_DEPLOY_URL` din GitHub), dacă între timp n-a venit alt
+   `main` (atunci o face verificarea lui). Dokploy face imaginile din ultimul `main`:
+   - API-ul: containerul nou rulează `migrate` și pornește. Versiunea veche se oprește doar după ce cea nouă
+     răspunde la `/health/live`; dacă nu pornește (migrate pică, aplicația crapă, lipsește o setare, certificatul
+     sau furnizorul de identitate), rămâne cea veche;
+   - aplicația React: `npm ci` (cu lockfile-ul) și build-ul, ca în CI, apoi nginx cu fișierele din `web/dist`
+     (`web/nginx.conf`). Rutele le face aplicația, deci o adresă fără fișier primește `index.html`; fișierele din
+     `/assets/` au hash-ul în nume și se țin în cache oricât, iar restul se reverifică la fiecare încărcare.
+     Versiunea veche se oprește doar după ce nginx-ul nou răspunde.
 
-Un `main` roșu nu ajunge în producție. Nici Dokploy, nici Pages nu pornesc singure la push (Dokploy are
-declanșatorul pe „tag”, Pages nu e legat de GitHub), ca să nu ocolească testele; „Deploy” din Dokploy merge
-oricând, de mână, pe ultimul `main`.
+Un `main` roșu nu ajunge în producție. Aplicațiile din Dokploy nu pornesc singure la push (declanșatorul e pe
+„tag”), ca să nu ocolească testele; „Deploy” din Dokploy merge oricând, de mână, pe ultimul `main`.
 
 - Imaginea API-ului: `Dockerfile` (`dotnet publish`, `aspnet:10.0`, portul 8080). Fără argumente
   pornește aplicația, cu argumente rulează doar comanda: `docker run -it --rm <imagine> migrate`.
+- Imaginea aplicației React: `web/Dockerfile` (Node 22 pentru build, nginx fără root, portul 8080), cu contextul
+  în rădăcina repo-ului, fiindcă clientul API-ului se face din `src/Logistics.Web/openapi.json`: în Dokploy,
+  „Docker Context Path” e `.`. Local: `docker build -f web/Dockerfile -t logistics-web .`
 - Baza: PostgreSQL 17 din Dokploy. Versiunea cu EF Core cere o bază nouă: pe cea făcută de
   scripturile SQL, `migrate` pică, iar versiunea veche rămâne pornită până când
   `ConnectionStrings__Logistics` arată spre o bază goală.
@@ -1280,8 +1283,8 @@ npm --prefix web run lint && npm --prefix web run build   # aplicația React: li
 ```
 
 - **CI** (`.github/workflows/ci.yml`) compilează API-ul și aplicația React și rulează testele .NET pe
-  PostgreSQL 17 și testele JS doar la push pe `main`, apoi publică API-ul prin Dokploy și aplicația React
-  în Cloudflare Pages. Pe celelalte ramuri și în pull request-uri, verificările se rulează local.
+  PostgreSQL 17 și testele JS doar la push pe `main`, apoi publică API-ul și aplicația React prin Dokploy.
+  Pe celelalte ramuri și în pull request-uri, verificările se rulează local.
 - `tests/js`: ce face interfața fără browser (Node, `node --test`): locațiile din configurație,
   regulile ei (aceleași mesaje ca în server, pe aceleași cazuri ca testele C#, plus depozitul demo
   din `tests/Support/fixtures/warehouse-layout.json`) și schimbările din editor; așezarea mărfii, editorul
