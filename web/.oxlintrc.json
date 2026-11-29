@@ -7,6 +7,8 @@
   ],
   "rules": {
     "react/rules-of-hooks": "error",
+    // avertizează doar pentru React Compiler (memoizarea automată), pe care aplicația nu-l folosește
+    "react/incompatible-library": "off",
     "react/only-export-components": [
       "warn",
       {

@@ -1,5 +1,6 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
-import { useMemo, useState, type CSSProperties, type FormEvent } from 'react'
+import { useVirtualizer } from '@tanstack/react-virtual'
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { useGetApiWarehouseLocationsSuspense, type LocationCell, type LocationProduct, type RackRowEntry } from '../api/generated.ts'
 import { ButtonGroup } from '../components/ui/button-group.tsx'
 import { Button } from '../components/ui/button.tsx'
@@ -102,6 +103,54 @@ function RackRow({ row, onOpen }: { row: RackRowEntry; onOpen: (code: string) =>
   )
 }
 
+// Cât ocupă un rând de rafturi până se măsoară (antetul, apoi un nivel de celule), ca bara de derulare să aibă de la
+// început aproape lungimea adevărată; după desenare contează înălțimea măsurată.
+const ROW_HEAD_PX = 64
+const LEVEL_PX = 118
+
+/**
+ * Rândurile de rafturi, desenate doar cele din dreptul ecranului și câte două de o parte și de alta: un depozit are mii
+ * de locații, iar toate odată țin pagina blocată secunde întregi. Pagina derulează în fereastra aplicației
+ * (`<main id="content">`); fiecare rând se măsoară după ce s-a desenat, cu distanța până la următorul.
+ */
+function RackRows({ rows, onOpen }: { rows: RackRowEntry[]; onOpen: (code: string) => void }) {
+  const list = useRef<HTMLDivElement>(null)
+  // unde începe lista în zona care derulează: sub căutare, care își schimbă înălțimea cu lățimea ferestrei
+  const [top, setTop] = useState(0)
+  const virtualizer = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => list.current?.closest<HTMLElement>('#content') ?? null,
+    estimateSize: (index) => ROW_HEAD_PX + rows[index].levels.length * LEVEL_PX,
+    getItemKey: (index) => rows[index].name,
+    overscan: 2,
+    scrollMargin: top,
+  })
+
+  useLayoutEffect(() => {
+    const element = list.current
+    const scroller = element?.closest('#content')
+    if (!element || !scroller) return
+    const measure = () => setTop(element.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(scroller)
+    return () => observer.disconnect()
+  }, [])
+
+  const items = virtualizer.getVirtualItems()
+  return (
+    <div ref={list} style={{ height: virtualizer.getTotalSize() }}>
+      <div style={{ transform: `translateY(${(items[0]?.start ?? top) - top}px)` }}>
+        {items.map((item) => (
+          <div key={item.key} data-index={item.index} ref={virtualizer.measureElement} className="rack-row-slot">
+            <RackRow row={rows[item.index]} onOpen={onOpen} />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 /**
  * Locații: rafturile pe rânduri și niveluri, cu ce e în fiecare, sau, la căutare (?q=, codul raftului sau produsul),
  * locațiile găsite. O locație se deschide într-o fereastră: ce e în ea, blocarea sau deblocarea și „Mută” pentru
@@ -192,9 +241,7 @@ export function LocationsPage() {
         )
       ) : (
         <>
-          {map.rows.map((row) => (
-            <RackRow key={row.name} row={row} onOpen={openLocation} />
-          ))}
+          <RackRows rows={map.rows} onOpen={openLocation} />
           {map.rows.length === 0 && <div className="app-card p-4 text-center cell-muted">Depozitul nu are încă locații.</div>}
         </>
       )}
