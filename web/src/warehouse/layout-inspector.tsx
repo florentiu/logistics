@@ -8,6 +8,9 @@ import { numberingFor, type Picked } from './layout-edit.ts'
 import type { FieldInput } from './layout-fields.ts'
 import { locationCount, zoneKinds, type IssueKind, type LayoutRuleIssue } from './layout-rules.ts'
 import { RACK_TYPES, rackTypeOf, rackTypes } from './rack-types.ts'
+import { Input } from '../components/ui/input.tsx'
+import { NativeSelect } from '../components/ui/native-select.tsx'
+import { Textarea } from '../components/ui/textarea.tsx'
 
 // Panoul de proprietăți al editorului Configurației (layout-page.tsx): ce se vede pentru elementul ales (un raft, o
 // zonă, o rampă, un echipament, mai multe) sau, fără niciunul, hala, ce oprește publicarea și clasele de marfă. Un câmp
@@ -95,9 +98,10 @@ function Meters({ label, field, owner, hint, mm }: FieldProps & { mm: number | n
   return (
     <Labelled label={label} hint={hint}>
       <span className="layout-input">
-        <input
+        <Input
+          size="sm"
+          aria-invalid={invalid || undefined}
           type="number"
-          className={invalid ? 'form-control form-control-sm is-invalid' : 'form-control form-control-sm'}
           value={draft}
           min={0}
           step={0.01}
@@ -117,9 +121,10 @@ function Whole({ label, field, value, max = 999 }: FieldProps & { value: number;
   const { draft, setDraft, invalid, save, keys } = useDraft(String(value), field)
   return (
     <Labelled label={label}>
-      <input
+      <Input
+        size="sm"
+        aria-invalid={invalid || undefined}
         type="number"
-        className={invalid ? 'form-control form-control-sm is-invalid' : 'form-control form-control-sm'}
         value={draft}
         min={1}
         max={max}
@@ -139,9 +144,10 @@ function Kilograms({ label, field, value, placeholder }: FieldProps & { value: n
   return (
     <Labelled label={label}>
       <span className="layout-input">
-        <input
+        <Input
+          size="sm"
+          aria-invalid={invalid || undefined}
           type="number"
-          className={invalid ? 'form-control form-control-sm is-invalid' : 'form-control form-control-sm'}
           value={draft}
           min={1}
           max={100000}
@@ -170,9 +176,11 @@ function Text({
   const { draft, setDraft, invalid, save, keys } = useDraft(value ?? '', field, owner)
   return (
     <Labelled label={label}>
-      <input
+      <Input
+        size="sm"
         type="text"
-        className={['form-control form-control-sm', upper && 'mono', invalid && 'is-invalid'].filter(Boolean).join(' ')}
+        className={upper ? 'mono' : undefined}
+        aria-invalid={invalid || undefined}
         value={draft}
         maxLength={max}
         placeholder={placeholder}
@@ -191,13 +199,13 @@ function Select({ label, field, owner, value, options }: FieldProps & { value: s
   const commit = useContext(Commit)
   return (
     <Labelled label={label}>
-      <select className="form-select form-select-sm" value={String(value)} onChange={(event) => commit({ field, value: event.target.value, owner })}>
+      <NativeSelect size="sm" value={String(value)} onChange={(event) => commit({ field, value: event.target.value, owner })}>
         {options.map(([key, title]) => (
           <option key={key} value={key}>
             {title}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </Labelled>
   )
 }
@@ -419,6 +427,10 @@ function EquipmentForm({ item, act }: { item: LayoutEquipment; act: (action: Ins
   )
 }
 
+// câmpul de culoare: un pătrat cu culoarea, fără marginea desenată de browser în jurul ei
+const colorField =
+  'tw:h-[calc(1.45em+0.375rem+2px)] tw:w-12 tw:p-1.25 tw:[&:not(:disabled):not([readonly])]:cursor-pointer tw:[&::-moz-color-swatch]:rounded-md tw:[&::-moz-color-swatch]:border-0! tw:[&::-webkit-color-swatch]:rounded-md tw:[&::-webkit-color-swatch]:border-0!'
+
 /** Culoarea clasei: se schimbă când omul a ales-o (nu la fiecare mișcare prin paletă). */
 function ClassColor({ storageClass }: { storageClass: LayoutClass }) {
   const commit = useContext(Commit)
@@ -430,10 +442,11 @@ function ClassColor({ storageClass }: { storageClass: LayoutClass }) {
     return () => element.removeEventListener('change', chosen)
   }, [commit, storageClass.id])
   return (
-    <input
+    <Input
+      size="sm"
+      className={colorField}
       ref={input}
       type="color"
-      className="form-control form-control-color form-control-sm"
       defaultValue={storageClass.color}
       key={storageClass.color}
       aria-label={`Culoarea clasei ${storageClass.name}`}
@@ -454,8 +467,9 @@ function Products({ storageClass }: { storageClass: LayoutClass }) {
   return (
     <label className="layout-field">
       <span>Coduri (câte unul pe rând)</span>
-      <textarea
-        className="form-control form-control-sm mono"
+      <Textarea
+        size="sm"
+        className="mono"
         rows={2}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
@@ -518,9 +532,10 @@ function ClassesForm({ layout, act }: { layout: Layout; act: (action: InspectorA
 function ClassName({ storageClass }: { storageClass: LayoutClass }) {
   const { draft, setDraft, invalid, save, keys } = useDraft(storageClass.name, 'class.name', storageClass.id)
   return (
-    <input
+    <Input
+      size="sm"
+      aria-invalid={invalid || undefined}
       type="text"
-      className={invalid ? 'form-control form-control-sm is-invalid' : 'form-control form-control-sm'}
       value={draft}
       maxLength={40}
       aria-label="Numele clasei"

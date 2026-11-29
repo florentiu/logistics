@@ -10,6 +10,7 @@ import { formatNumber, rangeOf } from '../ui/format.ts'
 import { Pager } from '../ui/pager.tsx'
 import { StatusChip } from '../ui/statuses.tsx'
 import { ImportDialog, SheetDialog } from './product-dialogs.tsx'
+import { Input } from '../components/ui/input.tsx'
 
 const route = getRouteApi('/_app/warehouse/products')
 
@@ -134,8 +135,8 @@ export function ProductsPage() {
         >
           <div className="list-filter list-search">
             <label htmlFor="products-query">Căutare</label>
-            <input
-              className="form-control form-control-sm"
+            <Input
+              size="sm"
               type="search"
               id="products-query"
               name="q"

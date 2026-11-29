@@ -21,6 +21,8 @@ import { TimeField } from '../ui/time-field.tsx'
 import { Field, Section } from './field.tsx'
 import { Carriers } from './settings-carriers.tsx'
 import { draftOf, errorPaths, formPath, settingsSchema, type SettingsForm, type SettingsValues } from './settings-form.ts'
+import { Input } from '../components/ui/input.tsx'
+import { NativeSelect } from '../components/ui/native-select.tsx'
 
 const sections = [
   { id: 'program', title: 'Program și depozit' },
@@ -163,10 +165,10 @@ export function SettingsPage() {
 
   const field = (name: string) => ({ name, error: errorAt(errors, name) })
   const number = (key: RuleField, step = '1') => (
-    <input type="number" {...controlProps(key, errors)} min="0" step={step} required {...register(key, { setValueAs: amountOf })} />
+    <Input type="number" {...controlProps(key, errors)} min="0" step={step} required {...register(key, { setValueAs: amountOf })} />
   )
   const company = (key: keyof SettingsForm['company'], extra: { required?: boolean; inputMode?: 'numeric' } = {}) => (
-    <input type="text" {...controlProps(`company.${key}`, errors)} {...extra} {...register(`company.${key}`)} />
+    <Input type="text" {...controlProps(`company.${key}`, errors)} {...extra} {...register(`company.${key}`)} />
   )
   const time = (key: 'cutoff' | 'planningEnd', label: string) => (
     <Controller
@@ -203,13 +205,13 @@ export function SettingsPage() {
           </nav>
           <div className="settings-picker list-filter">
             <label htmlFor="settings-section">Secțiune</label>
-            <select className="form-select form-select-sm" id="settings-section" value={shown} onChange={(event) => show(event.target.value as SectionId)}>
+            <NativeSelect size="sm" id="settings-section" value={shown} onChange={(event) => show(event.target.value as SectionId)}>
               {sections.map(({ id, title }) => (
                 <option key={id} value={id}>
                   {errorsIn.has(id) ? `${title} · ${count(errorsIn.get(id)!, 'eroare', 'erori')}` : title}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
           <div className="settings-editor" ref={editor}>
             <fieldset disabled={!canEdit || pending}>
@@ -223,24 +225,24 @@ export function SettingsPage() {
                       {time('planningEnd', 'Planul se confirmă până la')}
                     </Field>
                     <Field {...field('depot')} label="Depozit (de unde pleacă mașinile)">
-                      <select {...controlProps('depot', errors, 'form-select')} {...register('depot')}>
+                      <NativeSelect {...controlProps('depot', errors)} {...register('depot')}>
                         {data.cities.map((city) => (
                           <option key={city}>{city}</option>
                         ))}
-                      </select>
+                      </NativeSelect>
                     </Field>
                     <Field
                       {...field('rotation')}
                       label="Rotația stocului"
                       help={`Din ce lot și de pe ce raft se culege întâi, pentru produsele fără o regulă pe fișă (Depozit → Produse). ${rotation?.description ?? ''}`}
                     >
-                      <select {...controlProps('rotation', errors, 'form-select')} {...register('rotation')}>
+                      <NativeSelect {...controlProps('rotation', errors)} {...register('rotation')}>
                         {data.rotations.map((rule) => (
                           <option key={rule.key} value={rule.key}>
                             {rule.title}
                           </option>
                         ))}
-                      </select>
+                      </NativeSelect>
                     </Field>
                   </div>
                 </Section>
@@ -290,13 +292,13 @@ export function SettingsPage() {
                   <div className="app-card-body settings-fields">
                     {Object.entries(data.zones).map(([zone, name]) => (
                       <Field key={zone} {...field(`smallByZone.${zone}`)} label={name}>
-                        <select {...controlProps(`smallByZone.${zone}`, errors, 'form-select')} {...register(`smallByZone.${zone}`)}>
+                        <NativeSelect {...controlProps(`smallByZone.${zone}`, errors)} {...register(`smallByZone.${zone}`)}>
                           {carriers.map((carrier) => (
                             <option key={carrier.id} value={carrier.id}>
                               {carrier.name || 'Transportator fără nume'}
                             </option>
                           ))}
-                        </select>
+                        </NativeSelect>
                       </Field>
                     ))}
                   </div>

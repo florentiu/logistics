@@ -2,6 +2,8 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { popoverSupported, useAnchoredPopover } from './anchored-popover.ts'
 import { Icon } from './icon.tsx'
+import { inputVariants } from '../components/ui/input-variants.ts'
+import { Input } from '../components/ui/input.tsx'
 
 declare module 'react' {
   namespace JSX {
@@ -45,10 +47,9 @@ type Props = {
 export function TimeField(props: Props) {
   if (!popoverSupported()) {
     return (
-      <input
+      <Input
         type="time"
         id={props.id}
-        className={props.invalid ? 'form-control is-invalid' : 'form-control'}
         value={props.value}
         required
         aria-invalid={props.invalid || undefined}
@@ -147,7 +148,9 @@ function ListField({ id, label, value, onChange, step = 15, invalid = false, des
         ref={toggle}
         id={id}
         type="button"
-        className={invalid ? 'form-control time-field-toggle is-invalid' : 'form-control time-field-toggle'}
+        // arată și se așază ca un câmp (stilurile paginilor îl prind ca pe unul)
+        data-slot="input"
+        className={`${inputVariants()} time-field-toggle`}
         popoverTarget={listId}
         aria-controls={listId}
         aria-haspopup="listbox"

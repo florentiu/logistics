@@ -68,7 +68,7 @@
 }
 
 @media (pointer: coarse) {
-  .history-filters :is(.form-control, .form-select, [data-slot="button"]),
+  .history-filters :is([data-slot="input"], [data-slot="textarea"], [data-slot="select"], [data-slot="button"]),
   .history-page .page-link {
     min-height: 44px;
   }

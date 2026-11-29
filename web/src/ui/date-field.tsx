@@ -2,9 +2,11 @@ import 'cally'
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Button } from '../components/ui/button.tsx'
+import { inputVariants } from '../components/ui/input-variants.ts'
 import { popoverSupported, useAnchoredPopover } from './anchored-popover.ts'
 import { today } from './format.ts'
 import { Icon } from './icon.tsx'
+import { Input } from '../components/ui/input.tsx'
 
 type Calendar = HTMLElementTagNameMap['calendar-date']
 
@@ -66,13 +68,13 @@ type Props = { id: string; name: string; value: string }
 export function DateField(props: Props) {
   if (!popoverSupported()) {
     return (
-      <input
+      <Input
+        size="sm"
         key={props.value}
         type="date"
         id={props.id}
         name={props.name}
         defaultValue={props.value}
-        className="form-control form-control-sm"
         onChange={(event) => event.currentTarget.form?.requestSubmit()}
       />
     )
@@ -110,7 +112,7 @@ function CalendarField({ id, name, value }: Props) {
 
   return (
     <date-field>
-      <input ref={input} type="date" name={name} value={day} className="form-control form-control-sm" readOnly hidden tabIndex={-1} />
+      <input ref={input} type="date" name={name} value={day} readOnly hidden tabIndex={-1} />
       <div className="input-group input-group-sm date-field-group" ref={anchor}>
         <Button
           type="button"
@@ -127,7 +129,9 @@ function CalendarField({ id, name, value }: Props) {
           ref={toggle}
           id={id}
           type="button"
-          className="form-control form-control-sm date-field-toggle"
+          // arată și se așază ca un câmp (stilurile paginilor îl prind ca pe unul)
+          data-slot="input"
+          className={`${inputVariants({ size: 'sm' })} date-field-toggle`}
           popoverTarget={`${id}-calendar`}
           aria-controls={`${id}-calendar`}
           aria-haspopup="dialog"

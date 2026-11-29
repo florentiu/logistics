@@ -358,7 +358,7 @@
 }
 
 @media (pointer: coarse) {
-  .load3d :is([data-slot="button"], .form-select, .load3d-stop) {
+  .load3d :is([data-slot="button"], [data-slot="select"], .load3d-stop) {
     min-height: 44px;
   }
 

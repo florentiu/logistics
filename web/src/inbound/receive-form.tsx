@@ -9,6 +9,7 @@ import { amountOf, controlProps } from '../ui/form.ts'
 import { count, formatNumber } from '../ui/format.ts'
 import { toast } from '../ui/toast.ts'
 import { batchesOf, blankLot, receiveSchema, type ReceiveFields, type ReceiveValues } from './receive-schema.ts'
+import { Input } from '../components/ui/input.tsx'
 
 type LineFields = ReceiveFields['lines'][number]
 
@@ -41,7 +42,7 @@ function ReceiveLine({ line, index, difference, rowRef }: { line: ArrivalLineEnt
       <div className="quantity-fields">
         <label className="quantity-field">
           <span>Primit</span>
-          <input
+          <Input
             {...controlProps(path('received'), errors)}
             type="number"
             inputMode="decimal"
@@ -55,7 +56,7 @@ function ReceiveLine({ line, index, difference, rowRef }: { line: ArrivalLineEnt
         </label>
         <label className="quantity-field">
           <span>Deteriorat</span>
-          <input
+          <Input
             {...controlProps(path('damaged'), errors)}
             type="number"
             inputMode="decimal"
@@ -78,9 +79,10 @@ function ReceiveLine({ line, index, difference, rowRef }: { line: ArrivalLineEnt
             <div key={lot.id} className="receive-lot">
               <label className="quantity-field receive-lot-number">
                 <span>Lot</span>
-                <input
+                <Input
+                  className="mono"
                   type="text"
-                  {...controlProps(lotPath('batch'), errors, 'form-control mono')}
+                  {...controlProps(lotPath('batch'), errors)}
                   maxLength={40}
                   autoCapitalize="characters"
                   spellCheck={false}
@@ -91,7 +93,7 @@ function ReceiveLine({ line, index, difference, rowRef }: { line: ArrivalLineEnt
               </label>
               <label className="quantity-field">
                 <span>Expiră</span>
-                <input
+                <Input
                   {...controlProps(lotPath('expires'), errors)}
                   type="date"
                   aria-label={`Data expirării: ${line.name}`}
@@ -102,7 +104,7 @@ function ReceiveLine({ line, index, difference, rowRef }: { line: ArrivalLineEnt
               {fields.length > 1 && (
                 <label className="quantity-field">
                   <span>Cantitate</span>
-                  <input
+                  <Input
                     {...controlProps(lotPath('quantity'), errors)}
                     type="number"
                     inputMode="decimal"

@@ -14,6 +14,7 @@ import { dayOf, dayTimeOf, formatNumber, rangeOf } from '../ui/format.ts'
 import { Pager } from '../ui/pager.tsx'
 import { toast } from '../ui/toast.ts'
 import { putawaySchema } from './step-schemas.ts'
+import { Input } from '../components/ui/input.tsx'
 
 const route = getRouteApi('/_app/warehouse/putaway')
 
@@ -52,9 +53,10 @@ function PutawayDialog({ item, racks, onClose }: { item: PutawayEntry; racks: st
       <div className="putaway-fields">
         <label>
           Raftul
-          <input
+          <Input
+            className="mono"
             type="text"
-            {...controlProps('location', errors, 'form-control mono')}
+            {...controlProps('location', errors)}
             list="putaway-racks"
             autoComplete="off"
             autoCapitalize="characters"
@@ -67,7 +69,7 @@ function PutawayDialog({ item, racks, onClose }: { item: PutawayEntry; racks: st
         </label>
         <label>
           Cantitatea ({item.unit})
-          <input
+          <Input
             {...controlProps('quantity', errors)}
             type="number"
             inputMode="decimal"
@@ -173,8 +175,8 @@ export function PutawayPage() {
         <form key={JSON.stringify(search)} className="list-filters list-filters-inline" onSubmit={filter} aria-label="Filtre pentru depozitare">
           <div className="list-filter list-search">
             <label htmlFor="putaway-query">Căutare</label>
-            <input
-              className="form-control form-control-sm"
+            <Input
+              size="sm"
               type="search"
               id="putaway-query"
               name="q"

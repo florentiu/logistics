@@ -5,6 +5,8 @@ import { Button } from '../components/ui/button.tsx'
 import { Field, Section } from './field.tsx'
 import { amountOf, controlProps, errorAt } from '../ui/form.ts'
 import { blankOptions, type SettingsForm } from './settings-form.ts'
+import { Input } from '../components/ui/input.tsx'
+import { NativeSelect } from '../components/ui/native-select.tsx'
 
 const innoship = 'innoship'
 
@@ -61,7 +63,7 @@ export function Carriers({ shown, choices, canEdit }: { shown: boolean; choices:
       }
     >
       <div className="app-card-body settings-carriers">
-        <div className="invalid-feedback" id="err-carriers" data-error="carriers">
+        <div className={errorAt(errors, 'carriers.root') ? 'invalid-feedback d-block' : 'invalid-feedback'} id="err-carriers" data-error="carriers">
           {errorAt(errors, 'carriers.root')}
         </div>
         {fields.map((row, index) => {
@@ -72,10 +74,10 @@ export function Carriers({ shown, choices, canEdit }: { shown: boolean; choices:
             <div className="settings-carrier" key={row.key}>
               <div className="settings-carrier-fields settings-fields">
                 <Field {...field('name')} label="Transportator">
-                  <input type="text" {...controlProps(path('name'), errors)} maxLength={60} required {...register(`carriers.${index}.name`)} />
+                  <Input type="text" {...controlProps(path('name'), errors)} maxLength={60} required {...register(`carriers.${index}.name`)} />
                 </Field>
                 <Field {...field('perParcel')} label="Lei / colet">
-                  <input
+                  <Input
                     type="number"
                     {...controlProps(path('perParcel'), errors)}
                     min="0"
@@ -86,25 +88,25 @@ export function Carriers({ shown, choices, canEdit }: { shown: boolean; choices:
                 </Field>
                 <div className="settings-carrier-integration">
                   <Field {...field('integration')} label="Integrare">
-                    <select {...controlProps(path('integration'), errors, 'form-select')} {...register(`carriers.${index}.integration`)}>
+                    <NativeSelect {...controlProps(path('integration'), errors)} {...register(`carriers.${index}.integration`)}>
                       {Object.entries(choices.integrations).map(([id, label]) => (
                         <option key={id} value={id}>
                           {label}
                         </option>
                       ))}
-                    </select>
+                    </NativeSelect>
                   </Field>
                 </div>
                 <Field {...field('color')} label="Culoare">
                   <div className="settings-color">
                     <span className={`method-dot lane-carrier-${carrier.color}`} />
-                    <select {...controlProps(path('color'), errors, 'form-select')} {...register(`carriers.${index}.color`, { valueAsNumber: true })}>
+                    <NativeSelect {...controlProps(path('color'), errors)} {...register(`carriers.${index}.color`, { valueAsNumber: true })}>
                       {colors.map((color) => (
                         <option key={color} value={color}>
                           Culoarea {color}
                         </option>
                       ))}
-                    </select>
+                    </NativeSelect>
                   </div>
                 </Field>
               </div>
@@ -114,7 +116,7 @@ export function Carriers({ shown, choices, canEdit }: { shown: boolean; choices:
                   <div className="settings-fields">
                     {canEdit && (
                       <Field {...field('apiKey')} label="Cheia API Innoship">
-                        <input
+                        <Input
                           type="password"
                           {...controlProps(path('apiKey'), errors)}
                           autoComplete="new-password"
@@ -124,10 +126,10 @@ export function Carriers({ shown, choices, canEdit }: { shown: boolean; choices:
                       </Field>
                     )}
                     <Field {...field('options.location')} label="Locația (depozitul din Innoship)">
-                      <input type="text" {...controlProps(path('options.location'), errors)} {...register(`carriers.${index}.options.location`)} />
+                      <Input type="text" {...controlProps(path('options.location'), errors)} {...register(`carriers.${index}.options.location`)} />
                     </Field>
                     <Field {...field('options.courierId')} label="Curier (opțional, id Innoship)">
-                      <input
+                      <Input
                         type="number"
                         {...controlProps(path('options.courierId'), errors)}
                         min="1"
@@ -137,7 +139,7 @@ export function Carriers({ shown, choices, canEdit }: { shown: boolean; choices:
                       />
                     </Field>
                     <Field {...field('options.serviceId')} label="Serviciu">
-                      <input
+                      <Input
                         type="number"
                         {...controlProps(path('options.serviceId'), errors)}
                         min="1"

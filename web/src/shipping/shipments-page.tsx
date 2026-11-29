@@ -12,6 +12,8 @@ import { RowMenu } from '../ui/row-menu.tsx'
 import { StatusChip, StatusFilter, StatusMenu } from '../ui/statuses.tsx'
 import { StepButton } from '../ui/step-button.tsx'
 import { ShipmentDialog, type Dialog } from './shipment-dialogs.tsx'
+import { Input } from '../components/ui/input.tsx'
+import { NativeSelect } from '../components/ui/native-select.tsx'
 
 const route = getRouteApi('/_app/shipments')
 
@@ -243,8 +245,8 @@ export function ShipmentsPage() {
         >
           <div className="list-filter list-search">
             <label htmlFor="shipments-query">Căutare</label>
-            <input
-              className="form-control form-control-sm"
+            <Input
+              size="sm"
               type="search"
               id="shipments-query"
               name="q"
@@ -255,14 +257,14 @@ export function ShipmentsPage() {
           <StatusFilter id="shipments-status" statuses={shipments.statuses} chosen={shipments.status ?? null} total={shipments.total} />
           <div className="list-filter">
             <label htmlFor="shipments-carrier">Transportator</label>
-            <select className="form-select form-select-sm" id="shipments-carrier" name="carrier" defaultValue={search.carrier ?? ''}>
+            <NativeSelect size="sm" id="shipments-carrier" name="carrier" defaultValue={search.carrier ?? ''}>
               <option value="">Toți transportatorii</option>
               {shipments.carriers.map((carrier) => (
                 <option key={carrier.value} value={carrier.value}>
                   {carrier.title}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
           <div className="list-filter-actions">
             <Button type="submit" size="sm">

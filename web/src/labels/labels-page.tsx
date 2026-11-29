@@ -11,6 +11,7 @@ import { count, formatNumber, tomorrow } from '../ui/format.ts'
 import { useMediaQuery } from '../ui/media.ts'
 import { ParcelEditor } from './parcel-editor.tsx'
 import { codeOf, entryOf, filterGroups, firstParcel, neighbourOf, parcelOf, parcelsIn, type ParcelRef } from './parcel-list.ts'
+import { Input } from '../components/ui/input.tsx'
 
 const route = getRouteApi('/_app/labels/')
 
@@ -147,9 +148,9 @@ export function LabelsPage() {
         <div className="labels-tools list-filters">
           <div className="list-filter">
             <label htmlFor="labels-search">Caută</label>
-            <input
+            <Input
+              size="sm"
               type="search"
-              className="form-control form-control-sm"
               id="labels-search"
               placeholder="Comandă, client, localitate sau colet"
               value={query}

@@ -46,6 +46,10 @@ date-field {
 }
 
 .date-field-group > .date-field-toggle {
+  position: relative;
+  flex: 1 1 auto;
+  width: 1%;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -62,6 +66,10 @@ date-field {
     width: 0.875rem;
     height: 0.875rem;
     color: $accent;
+  }
+
+  &:focus {
+    z-index: 5;
   }
 
   &[aria-expanded="true"] {

@@ -9,6 +9,7 @@ import { Icon } from '../ui/icon.tsx'
 import { StepButton } from '../ui/step-button.tsx'
 import type { Layout, Slot } from './layout.ts'
 import { FORKLIFT, lineOrder, planRoute, type Phase, type PlanName, type Route, type Skipped } from './pick-route.ts'
+import { NativeSelect } from '../components/ui/native-select.tsx'
 
 // Simularea culegerii în Locații 3D (?pick=id): traseul stivuitorului pentru o listă de cules, în ordinea listei și în
 // cea mai scurtă (pick-route.ts), cu distanța, timpul estimat și opririle; stivuitorul merge pe el în desen
@@ -58,9 +59,9 @@ export function PickChooser({ picks, selected = null, onPick }: { picks: OpenPic
       <label className="visually-hidden" htmlFor="pick-sim-choose">
         Lista de cules
       </label>
-      <select
+      <NativeSelect
+        size="sm"
         id="pick-sim-choose"
-        className="form-select form-select-sm"
         value={selected ?? ''}
         onChange={(event) => event.target.value && onPick(Number(event.target.value))}
       >
@@ -70,7 +71,7 @@ export function PickChooser({ picks, selected = null, onPick }: { picks: OpenPic
             {pick.order} · {pick.client} · {positions(pick.lines.length)}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </div>
   )
 }

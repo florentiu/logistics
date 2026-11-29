@@ -257,6 +257,10 @@ paginilor (`main.scss`, `login.scss`) ajustează componentele, cum ajustau și c
   acum (`aria-current`) are culoarea de accent (`pressed:` în `tailwind.css`). Butoanele lipite într-un
   comutator stau în `ButtonGroup` (`button-group.tsx`). Stilurile paginilor prind butonul prin
   `[data-slot="button"]` (și `data-variant`, `data-size`).
+- **Câmpurile** sunt `Input`, `Textarea` și `NativeSelect` (lista browserului), cu `size` (`default`, `sm`);
+  clasele lor sunt în `input-variants.ts`, folosite și de butoanele care arată ca un câmp (dată, oră). O eroare
+  o arată `aria-invalid` (pus de `controlProps`): marginea și semnul de eroare, în roșul temei. Stilurile
+  paginilor le prind prin `[data-slot="input"]`, `[data-slot="textarea"]` și `[data-slot="select"]`.
 
 Tema aplicației folosește gri grafit pentru bara de navigare, albastru închis pentru acțiuni și
 selecții și gri neutru pentru suprafețe. Panoul principal grupează indicatorii zilei, iar

@@ -8,6 +8,7 @@ import { count, formatNumber } from '../ui/format.ts'
 import { StatusChip } from '../ui/statuses.tsx'
 import { LocationDialog, RelocateDialog } from './location-dialogs.tsx'
 import { rowSummary } from './locations.ts'
+import { Input } from '../components/ui/input.tsx'
 
 const route = getRouteApi('/_app/warehouse/locations/')
 
@@ -184,7 +185,7 @@ export function LocationsPage() {
         <form key={map.query} className="list-filters" onSubmit={find} aria-label="Caută locații">
           <div className="list-filter list-search">
             <label htmlFor="rack-query">Căutare</label>
-            <input type="search" id="rack-query" name="q" defaultValue={map.query} className="form-control form-control-sm" placeholder="Codul raftului sau produsul" />
+            <Input size="sm" type="search" id="rack-query" name="q" defaultValue={map.query} placeholder="Codul raftului sau produsul" />
           </div>
           <div className="list-filter-actions">
             <Button type="submit" size="sm">

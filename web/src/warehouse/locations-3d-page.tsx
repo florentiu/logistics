@@ -21,6 +21,7 @@ import { LocationsViewSwitch } from './locations-page.tsx'
 import { PickChooser, PickSimulation } from './pick-simulation.tsx'
 import { rackTypeOf } from './rack-types.ts'
 import { WarehouseScene } from './warehouse-scene.tsx'
+import { Input } from '../components/ui/input.tsx'
 
 const route = getRouteApi('/_app/warehouse/locations/')
 
@@ -335,12 +336,12 @@ export function Locations3dPage() {
             <label htmlFor="rack-query" className="visually-hidden">
               Căutare
             </label>
-            <input
+            <Input
+              size="sm"
               type="search"
               id="rack-query"
               name="q"
               defaultValue={scene.query}
-              className="form-control form-control-sm"
               placeholder="Codul raftului sau produsul"
             />
           </div>

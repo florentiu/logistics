@@ -779,12 +779,12 @@
     min-width: 0;
   }
 
-  :is(.form-control, .form-select, [data-slot="button"]) {
+  :is([data-slot="input"], [data-slot="textarea"], [data-slot="select"], [data-slot="button"]) {
     min-height: 30px;
   }
 
-  .form-control,
-  .form-select {
+  [data-slot="input"], [data-slot="textarea"],
+  [data-slot="select"] {
     width: auto;
     min-width: min(150px, 100%);
     max-width: 100%;

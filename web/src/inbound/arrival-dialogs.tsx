@@ -8,6 +8,8 @@ import { FieldMessage } from '../ui/field-message.tsx'
 import { controlProps } from '../ui/form.ts'
 import { toast } from '../ui/toast.ts'
 import { checkInSchema } from './arrival-schemas.ts'
+import { Input } from '../components/ui/input.tsx'
+import { NativeSelect } from '../components/ui/native-select.tsx'
 
 /** Fereastra deschisă dintr-un rând: camionul a sosit, trage la rampă, sau avizul se anulează. */
 export type Dialog = { kind: 'checkIn' | 'dock' | 'cancel'; arrival: ArrivalEntry }
@@ -33,9 +35,10 @@ function CheckInDialog({ arrival, onClose }: Props) {
       }}
     >
       <label htmlFor="f-plate">Numărul de înmatriculare</label>
-      <input
+      <Input
+        className="mono"
         type="text"
-        {...controlProps('plate', errors, 'form-control mono')}
+        {...controlProps('plate', errors)}
         maxLength={20}
         autoComplete="off"
         required
@@ -61,8 +64,8 @@ function DockDialog({ arrival, docks, onClose }: Props & { docks: number[] }) {
       }}
     >
       <label htmlFor="arrival-dock">Rampa</label>
-      <select
-        className="form-select form-select-sm"
+      <NativeSelect
+        size="sm"
         id="arrival-dock"
         value={chosen}
         onChange={(event) => setChosen(Number(event.target.value))}
@@ -74,7 +77,7 @@ function DockDialog({ arrival, docks, onClose }: Props & { docks: number[] }) {
             {number === arrival.dock ? ' (programată)' : ''}
           </option>
         ))}
-      </select>
+      </NativeSelect>
       <p>Descărcarea începe acum; recepția se face din pagina sosirii.</p>
     </ActionDialog>
   )

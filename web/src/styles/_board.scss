@@ -489,7 +489,7 @@
 }
 
 @media (pointer: coarse) {
-  .board-page :is([data-slot="button"], .form-select, .board-col-actions .dropdown-item) {
+  .board-page :is([data-slot="button"], [data-slot="select"], .board-col-actions .dropdown-item) {
     min-height: 44px;
   }
 }

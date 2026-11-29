@@ -9,6 +9,7 @@ import { count, dayOf, dayTimeOf, formatNumber } from '../ui/format.ts'
 import { Icon } from '../ui/icon.tsx'
 import { StatusChip } from '../ui/statuses.tsx'
 import { LoadActivity } from './load-activity.tsx'
+import { NativeSelect } from '../components/ui/native-select.tsx'
 
 const route = getRouteApi('/_app/warehouse/loading/')
 
@@ -164,8 +165,8 @@ export function LoadingPage() {
         {loads.loads.length > 1 && (
           <div className="loading-picker list-filter">
             <label htmlFor="loading-load">Încărcătură</label>
-            <select
-              className="form-select form-select-sm"
+            <NativeSelect
+              size="sm"
               id="loading-load"
               value={chosen}
               onChange={(event) => void navigate({ search: (previous) => ({ ...previous, load: event.target.value }), replace: true })}
@@ -175,7 +176,7 @@ export function LoadingPage() {
                   {load.title} · {load.statusTitle}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
         )}
       </form>

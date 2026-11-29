@@ -184,7 +184,7 @@
 }
 
 @media (pointer: coarse) {
-  .moves-page .list-filters :is(.form-control, .form-select, [data-slot="button"]) {
+  .moves-page .list-filters :is([data-slot="input"], [data-slot="textarea"], [data-slot="select"], [data-slot="button"]) {
     min-height: 44px;
   }
 }
@@ -390,7 +390,7 @@
 
 @media (pointer: coarse) {
   .rack-cell,
-  .rack-toolbar .list-filters :is(.form-control, [data-slot="button"]),
+  .rack-toolbar .list-filters :is([data-slot="input"], [data-slot="textarea"], [data-slot="button"]),
   .location-dialog input {
     min-height: 44px;
   }
@@ -532,7 +532,7 @@
   gap: 0.375rem;
   margin-left: auto;
 
-  .form-control {
+  :is([data-slot="input"], [data-slot="textarea"]) {
     width: min(18rem, 60vw);
   }
 }

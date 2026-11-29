@@ -12,6 +12,7 @@ import { StatusChip } from '../ui/statuses.tsx'
 import { stopColor } from '../ui/tokens.ts'
 import { LoadActivity } from './load-activity.tsx'
 import { packedVan, vanSummary, type VanParcel } from './load-3d.ts'
+import { NativeSelect } from '../components/ui/native-select.tsx'
 
 const route = getRouteApi('/_app/warehouse/loading/$vehicle')
 
@@ -305,8 +306,8 @@ function VehicleLoad({ vehicle, title, plan, date, scene }: VehicleLoadProps) {
 
       <div className="load3d-picker list-filter">
         <label htmlFor="load3d-picker">Mașina</label>
-        <select
-          className="form-select form-select-sm"
+        <NativeSelect
+          size="sm"
           id="load3d-picker"
           value={load ? vehicle : ''}
           onChange={(event) => void navigate({ to: '/warehouse/loading/$vehicle', params: { vehicle: event.target.value }, search: { date } })}
@@ -321,7 +322,7 @@ function VehicleLoad({ vehicle, title, plan, date, scene }: VehicleLoadProps) {
               {each.title} · {each.statusTitle} · {percent(each.fill)} volum
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
 
       {load ? (

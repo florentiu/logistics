@@ -12,6 +12,8 @@ import { count, dayTimeOf, formatDecimal, formatNumber, rangeOf } from '../ui/fo
 import { Pager } from '../ui/pager.tsx'
 import { toast } from '../ui/toast.ts'
 import { DEFAULT_SPACE, NAME_MAX, createSchema, sizeOf, spaceGroups } from './spaces.ts'
+import { Input } from '../components/ui/input.tsx'
+import { NativeSelect } from '../components/ui/native-select.tsx'
 
 const route = getRouteApi('/_app/load-plans/')
 
@@ -93,9 +95,10 @@ function CreateForm() {
     <form className="list-filters" onSubmit={(event) => void form.handleSubmit(submit)(event)} aria-label="Simulare nouă" noValidate>
       <div className="list-filter list-search">
         <label htmlFor="f-name">Simulare nouă</label>
-        <input
+        <Input
+          size="sm"
           type="text"
-          {...controlProps('name', errors, 'form-control form-control-sm')}
+          {...controlProps('name', errors)}
           placeholder="ex. Import ianuarie"
           autoComplete="off"
           maxLength={NAME_MAX}
@@ -106,7 +109,7 @@ function CreateForm() {
       </div>
       <div className="list-filter">
         <label htmlFor="f-space">Container sau camion</label>
-        <select {...controlProps('space', errors, 'form-select form-select-sm')} {...form.register('space')}>
+        <NativeSelect size="sm" {...controlProps('space', errors)} {...form.register('space')}>
           {spaceGroups(data.spaces).map((group) => (
             <optgroup key={group.label} label={group.label}>
               {group.spaces.map((space) => (
@@ -116,7 +119,7 @@ function CreateForm() {
               ))}
             </optgroup>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       <div className="list-filter-actions">
         <Button type="submit" size="sm" disabled={isSubmitting}>

@@ -12,6 +12,8 @@ import { rackFootprint, type Layout } from './layout.ts'
 import { FLUE, freeRows, type RowsSpec } from './layout-edit.ts'
 import { RACK_TYPES, rackTypes, type RackTypeKey } from './rack-types.ts'
 import { rowsSchema } from './step-schemas.ts'
+import { Input } from '../components/ui/input.tsx'
+import { NativeSelect } from '../components/ui/native-select.tsx'
 
 // Ferestrele editorului Configurației (layout-page.tsx): generatorul de rânduri, publicarea (cu ce se schimbă la
 // locații) și versiunile publicate, de pus înapoi în ciornă.
@@ -76,9 +78,10 @@ export function GeneratorDialog({ layout, onGenerate, onClose }: { layout: Layou
     <label className="layout-field">
       <span>{label}</span>
       <span className="layout-input">
-        <input
+        <Input
+          size="sm"
           type="number"
-          {...controlProps(name, errors, 'form-control form-control-sm', 'gen-')}
+          {...controlProps(name, errors, 'gen-')}
           step={step}
           inputMode="decimal"
           {...form.register(name, { setValueAs: amountOf })}
@@ -98,13 +101,13 @@ export function GeneratorDialog({ layout, onGenerate, onClose }: { layout: Layou
       <div className="layout-grid">
         <label className="layout-field">
           <span>Felul rafturilor</span>
-          <select className="form-select form-select-sm" {...form.register('type')}>
+          <NativeSelect size="sm" {...form.register('type')}>
             {rackTypes.map((key) => (
               <option key={key} value={key}>
                 {RACK_TYPES[key].label}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         {number('rows', 'Câte rânduri', '', 1)}
         {MEASURES.map((name) => {
@@ -118,23 +121,25 @@ export function GeneratorDialog({ layout, onGenerate, onClose }: { layout: Layou
         {number('z', 'Colțul: de la nord (z)')}
         <label className="layout-field">
           <span>Rândurile merg</span>
-          <select className="form-select form-select-sm" {...form.register('direction')}>
+          <NativeSelect size="sm" {...form.register('direction')}>
             <option value="x">de la vest la est</option>
             <option value="z">de la nord la sud</option>
-          </select>
+          </NativeSelect>
         </label>
         <label className="layout-field">
           <span>Coloana 01 la</span>
-          <select className="form-select form-select-sm" {...form.register('column01')}>
+          <NativeSelect size="sm" {...form.register('column01')}>
             <option value="end">capătul de est / sud</option>
             <option value="start">capătul de vest / nord</option>
-          </select>
+          </NativeSelect>
         </label>
         <label className="layout-field">
           <span>Primul rând</span>
-          <input
+          <Input
+            size="sm"
+            className="mono"
             type="text"
-            {...controlProps('firstRow', errors, 'form-control form-control-sm mono', 'gen-')}
+            {...controlProps('firstRow', errors, 'gen-')}
             maxLength={4}
             autoCapitalize="characters"
             {...form.register('firstRow')}
@@ -143,14 +148,14 @@ export function GeneratorDialog({ layout, onGenerate, onClose }: { layout: Layou
         </label>
         <label className="layout-field">
           <span>Clasa de marfă</span>
-          <select className="form-select form-select-sm" {...form.register('storageClass')}>
+          <NativeSelect size="sm" {...form.register('storageClass')}>
             <option value="">Orice marfă</option>
             {layout.storageClasses.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       </div>
       <div className="form-check">

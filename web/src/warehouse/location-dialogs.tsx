@@ -19,6 +19,7 @@ import { formatNumber } from '../ui/format.ts'
 import { StatusChip } from '../ui/statuses.tsx'
 import { toast } from '../ui/toast.ts'
 import { blockSchema, relocateSchema } from './step-schemas.ts'
+import { Input } from '../components/ui/input.tsx'
 
 // Ferestrele unei locații (din harta din Locații): ce e în ea, blocarea sau deblocarea și mutarea unui produs pe alt
 // raft. Ce e în ea (RackDetails) se arată la fel și lângă desenul 3D.
@@ -113,7 +114,7 @@ export function LocationDialog({ cell, onRelocate, onClose }: LocationProps) {
         <label className="form-label" htmlFor={reason.id}>
           Motivul blocării
         </label>
-        <input
+        <Input
           type="text"
           {...reason}
           aria-describedby={[reason['aria-describedby'], 'rack-reason-help'].filter(Boolean).join(' ')}
@@ -178,9 +179,10 @@ export function RelocateDialog({ from, product, onClose }: RelocateProps) {
       <div className="putaway-fields">
         <label>
           Pe raftul
-          <input
+          <Input
+            className="mono"
             type="text"
-            {...controlProps('to', errors, 'form-control mono')}
+            {...controlProps('to', errors)}
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
@@ -192,7 +194,7 @@ export function RelocateDialog({ from, product, onClose }: RelocateProps) {
         </label>
         <label>
           Cantitatea ({product.unit})
-          <input
+          <Input
             {...controlProps('quantity', errors)}
             type="number"
             inputMode="decimal"

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-/** Un câmp din Setări: eticheta, controlul, mesajul erorii și explicația (id-urile: settings-form.ts). */
+/** Un câmp din Setări: eticheta, controlul, mesajul erorii (doar cu o eroare) și explicația (id-urile: settings-form.ts). */
 export function Field({ name, label, help, error, children }: { name: string; label: string; help?: ReactNode; error?: string; children: ReactNode }) {
   return (
     <div>
@@ -8,7 +8,7 @@ export function Field({ name, label, help, error, children }: { name: string; la
         {label}
       </label>
       {children}
-      <div className="invalid-feedback" id={`err-${name}`} data-error={name}>
+      <div className={error ? 'invalid-feedback d-block' : 'invalid-feedback'} id={`err-${name}`} data-error={name}>
         {error}
       </div>
       {help && <div className="form-text">{help}</div>}

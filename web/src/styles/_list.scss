@@ -25,12 +25,12 @@
   align-items: end;
   border-bottom: $border-width solid $line;
 
-  :is(.form-control, .form-select, [data-slot="button"]) {
+  :is([data-slot="input"], [data-slot="textarea"], [data-slot="select"], [data-slot="button"]) {
     min-height: 30px;
   }
 
   @include media-breakpoint-down(md) {
-    :is(.form-control, .form-select, [data-slot="button"]) {
+    :is([data-slot="input"], [data-slot="textarea"], [data-slot="select"], [data-slot="button"]) {
       min-height: 36px;
     }
   }
@@ -121,7 +121,7 @@
   }
 
   @media (pointer: coarse) {
-    .list-filters-inline :is(.form-control, [data-slot="button"]) {
+    .list-filters-inline :is([data-slot="input"], [data-slot="textarea"], [data-slot="button"]) {
       min-height: 44px;
     }
 

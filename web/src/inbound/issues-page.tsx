@@ -14,6 +14,8 @@ import { count, dayTimeOf, formatNumber, rangeOf } from '../ui/format.ts'
 import { Pager } from '../ui/pager.tsx'
 import { toast } from '../ui/toast.ts'
 import { resolveSchema } from './arrival-schemas.ts'
+import { Input } from '../components/ui/input.tsx'
+import { Textarea } from '../components/ui/textarea.tsx'
 
 const route = getRouteApi('/_app/inbound/issues')
 
@@ -59,7 +61,7 @@ function ResolveDialog({ issue, onClose }: { issue: IssueEntry; onClose: () => v
       <p>{issue.supplier}</p>
       <IssueLines issue={issue} />
       <label htmlFor="f-note">Cum s-a rezolvat</label>
-      <textarea {...controlProps('note', errors)} rows={3} maxLength={200} required data-autofocus="" {...form.register('note')} />
+      <Textarea {...controlProps('note', errors)} rows={3} maxLength={200} required data-autofocus="" {...form.register('note')} />
       <FieldMessage path="note" errors={errors} />
     </ActionDialog>
   )
@@ -135,8 +137,8 @@ export function IssuesPage() {
         <form key={JSON.stringify(search)} className="list-filters" onSubmit={filter} aria-label="Caută neconformități">
           <div className="list-filter list-search">
             <label htmlFor="issues-query">Căutare</label>
-            <input
-              className="form-control form-control-sm"
+            <Input
+              size="sm"
               type="search"
               id="issues-query"
               name="q"

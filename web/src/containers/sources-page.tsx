@@ -13,6 +13,7 @@ import { amountOf, controlProps } from '../ui/form.ts'
 import { formatNumber } from '../ui/format.ts'
 import { toast } from '../ui/toast.ts'
 import { sourcesRequestOf, sourcesSchema, type SourcesFields } from './container-schemas.ts'
+import { Input } from '../components/ui/input.tsx'
 
 /** Formularul din sursele primite; una nefolosită își păstrează locul din listă. */
 const fieldsOf = ({ sources }: SourcesResponse): SourcesFields => ({
@@ -32,9 +33,10 @@ function NumberCell({ index, field, label, placeholder }: { index: number; field
   const path = `sources.${index}.${field}`
   return (
     <>
-      <input
+      <Input
+        size="sm"
         type="number"
-        {...controlProps(path, errors, 'form-control form-control-sm')}
+        {...controlProps(path, errors)}
         min="1"
         step="1"
         placeholder={placeholder}
@@ -54,9 +56,9 @@ function UsedCell({ index, name }: { index: number; name: string }) {
 function KeyCell({ index, entry }: { index: number; entry: SourceEntry }) {
   const { register } = useFormContext<SourcesFields>()
   return (
-    <input
+    <Input
+      size="sm"
       type="password"
-      className="form-control form-control-sm"
       autoComplete="new-password"
       placeholder={entry.hasKey ? 'Salvată' : `Din contul ${entry.name}`}
       aria-label={`Cheia API ${entry.name}`}

@@ -293,7 +293,7 @@
 }
 
 @media (pointer: coarse) {
-  .dock-toolbar .form-control {
+  .dock-toolbar :is([data-slot="input"], [data-slot="textarea"]) {
     min-height: 44px;
   }
 }
@@ -566,7 +566,7 @@
 }
 
 @media (pointer: coarse) {
-  .issues-page .list-filters :is(.form-control, [data-slot="button"]),
+  .issues-page .list-filters :is([data-slot="input"], [data-slot="textarea"], [data-slot="button"]),
   .issues-page .list-row-actions [data-slot="button"] {
     min-height: 44px;
   }

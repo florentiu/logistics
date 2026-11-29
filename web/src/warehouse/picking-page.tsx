@@ -25,6 +25,7 @@ import { StatusChip } from '../ui/statuses.tsx'
 import { StepButton } from '../ui/step-button.tsx'
 import { toast } from '../ui/toast.ts'
 import { locatedLines, pickSchema } from './step-schemas.ts'
+import { Input } from '../components/ui/input.tsx'
 
 const quantityOf = (line: PickLineEntry) => `${formatNumber(line.quantity)} ${line.unit}`.trim()
 const positionsOf = (pick: OpenPickEntry) => (pick.lines.length === 1 ? 'O poziție' : count(pick.lines.length, 'poziție', 'poziții'))
@@ -68,7 +69,7 @@ function PickDialog({ pick, onClose }: { pick: OpenPickEntry; onClose: () => voi
             {line.location ? (
               <label className="quantity-field">
                 <span>Cules</span>
-                <input
+                <Input
                   {...controlProps(`picked.${located.indexOf(line)}`, errors)}
                   type="number"
                   inputMode="decimal"

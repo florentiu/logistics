@@ -11,6 +11,7 @@ import { RowMenu } from '../ui/row-menu.tsx'
 import { StatusChip, StatusFilter, StatusMenu } from '../ui/statuses.tsx'
 import { StepButton } from '../ui/step-button.tsx'
 import { ArrivalDialog, type Dialog } from './arrival-dialogs.tsx'
+import { Input } from '../components/ui/input.tsx'
 
 const route = getRouteApi('/_app/inbound/')
 
@@ -161,8 +162,8 @@ export function ArrivalsPage() {
         >
           <div className="list-filter list-search">
             <label htmlFor="arrivals-query">Căutare</label>
-            <input
-              className="form-control form-control-sm"
+            <Input
+              size="sm"
               type="search"
               id="arrivals-query"
               name="q"

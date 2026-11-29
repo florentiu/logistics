@@ -9,6 +9,9 @@ import { FieldMessage } from '../ui/field-message.tsx'
 import { amountOf, controlProps } from '../ui/form.ts'
 import { toast } from '../ui/toast.ts'
 import { productSchema } from './step-schemas.ts'
+import { Input } from '../components/ui/input.tsx'
+import { NativeSelect } from '../components/ui/native-select.tsx'
+import { Textarea } from '../components/ui/textarea.tsx'
 
 type ProductFields = z.input<typeof productSchema>
 type NumberKey = 'palletLength' | 'palletWidth' | 'palletHeight' | 'palletWeight' | 'perPallet'
@@ -34,7 +37,7 @@ function NumberField({
     <label className="quantity-field products-field">
       <span>{label}</span>
       <span className="layout-input">
-        <input
+        <Input
           {...controlProps(name, errors)}
           type="number"
           min={0}
@@ -94,12 +97,12 @@ export function SheetDialog({
       <div className="products-form">
         <label className="quantity-field products-name">
           <span>Denumirea</span>
-          <input {...controlProps('name', errors)} type="text" maxLength={120} required data-autofocus="" {...form.register('name')} />
+          <Input {...controlProps('name', errors)} type="text" maxLength={120} required data-autofocus="" {...form.register('name')} />
           <FieldMessage path="name" errors={errors} />
         </label>
         <label className="quantity-field">
           <span>Unitatea</span>
-          <input type="text" {...controlProps('unit', errors, 'form-control mono')} maxLength={10} autoCapitalize="characters" required {...form.register('unit')} />
+          <Input className="mono" type="text" {...controlProps('unit', errors)} maxLength={10} autoCapitalize="characters" required {...form.register('unit')} />
           <FieldMessage path="unit" errors={errors} />
         </label>
         <fieldset className="products-size">
@@ -116,22 +119,22 @@ export function SheetDialog({
         </div>
         <label className="quantity-field">
           <span>Un palet peste altul</span>
-          <select className="form-select" {...form.register('stackable')}>
+          <NativeSelect {...form.register('stackable')}>
             <option value="">Nu se știe</option>
             <option value="true">Se stivuiește</option>
             <option value="false">Nu se stivuiește</option>
-          </select>
+          </NativeSelect>
         </label>
         <label className="quantity-field products-rotation">
           <span>Rotația stocului</span>
-          <select className="form-select" {...form.register('rotation')}>
+          <NativeSelect {...form.register('rotation')}>
             <option value="">Implicită, din Setări ({standard.title})</option>
             {rotations.map((each) => (
               <option key={each.key} value={each.key}>
                 {each.title}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           <small>{rule.description}</small>
         </label>
       </div>
@@ -181,8 +184,7 @@ export function ImportDialog({ rotations, onClose }: { rotations: RotationOption
         <span className="mono">{rotations.map((rule) => rule.key).join(', ')}</span> sau <span className="mono">implicit</span> (regula din Setări). „Exportă
         CSV” dă toate produsele, de completat.
       </p>
-      <input
-        className="form-control"
+      <Input
         type="file"
         accept=".csv,.txt,text/csv"
         aria-label="Fișierul CSV"
@@ -191,7 +193,7 @@ export function ImportDialog({ rotations, onClose }: { rotations: RotationOption
       />
       <label className="quantity-field products-paste">
         <span>Sau lipește rândurile</span>
-        <textarea className="form-control mono" rows={6} spellCheck={false} value={text} onChange={(event) => setText(event.target.value)} />
+        <Textarea className="mono" rows={6} spellCheck={false} value={text} onChange={(event) => setText(event.target.value)} />
       </label>
     </ActionDialog>
   )

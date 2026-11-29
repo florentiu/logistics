@@ -8,6 +8,8 @@ import { DateField } from '../ui/date-field.tsx'
 import { formatDecimal, formatNumber, rangeOf, timeOf } from '../ui/format.ts'
 import { MethodBadge } from '../ui/method-badge.tsx'
 import { Pager } from '../ui/pager.tsx'
+import { Input } from '../components/ui/input.tsx'
+import { NativeSelect } from '../components/ui/native-select.tsx'
 
 const route = getRouteApi('/_app/orders')
 
@@ -97,8 +99,8 @@ export function OrdersPage() {
         <form key={JSON.stringify(search)} className="list-filters" onSubmit={filter} aria-label="Filtre pentru comenzi">
           <div className="list-filter list-search">
             <label htmlFor="orders-query">Căutare</label>
-            <input
-              className="form-control form-control-sm"
+            <Input
+              size="sm"
               type="search"
               id="orders-query"
               name="q"
@@ -112,35 +114,35 @@ export function OrdersPage() {
           </div>
           <div className="list-filter">
             <label htmlFor="orders-zone">Zonă</label>
-            <select className="form-select form-select-sm" id="orders-zone" name="zone" defaultValue={search.zone ?? ''}>
+            <NativeSelect size="sm" id="orders-zone" name="zone" defaultValue={search.zone ?? ''}>
               <option value="">Toate zonele</option>
               {orders.zones.map((zone) => (
                 <option key={zone.value} value={zone.value}>
                   {zone.title}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
           <div className="list-filter">
             <label htmlFor="orders-method">Transport</label>
-            <select className="form-select form-select-sm" id="orders-method" name="method" defaultValue={search.method ?? ''}>
+            <NativeSelect size="sm" id="orders-method" name="method" defaultValue={search.method ?? ''}>
               <option value="">Toate transporturile</option>
               {orders.methods.map((method) => (
                 <option key={method.value} value={method.value}>
                   {method.title}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
           <div className="list-filter">
             <label htmlFor="orders-per-page">Afișare</label>
-            <select className="form-select form-select-sm" id="orders-per-page" name="perPage" defaultValue={orders.perPage}>
+            <NativeSelect size="sm" id="orders-per-page" name="perPage" defaultValue={orders.perPage}>
               {orders.perPageChoices.map((choice) => (
                 <option key={choice} value={choice}>
                   {choice} pe pagină
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
           <div className="list-filter-actions">
             <Button type="submit" size="sm">

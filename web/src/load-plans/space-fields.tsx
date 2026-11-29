@@ -3,13 +3,16 @@ import type { CargoSpace } from '../api/generated.ts'
 import { Button } from '../components/ui/button.tsx'
 import type { EditorAction, EditorState, SpaceField } from './load-plan-editor.ts'
 import { NAME_MAX, spaceGroups } from './spaces.ts'
+import { Input } from '../components/ui/input.tsx'
+import { NativeSelect } from '../components/ui/native-select.tsx'
 
 /** Un câmp numeric al spațiului (mm sau kg); gol: nescris. */
 function Measure({ field, value, label, dispatch, ...rest }: { field: SpaceField; value: number | null; label: string; dispatch: Dispatch<EditorAction>; id?: string; placeholder?: string }) {
   return (
-    <input
+    <Input
+      size="sm"
+      className="mono"
       type="number"
-      className="form-control form-control-sm mono"
       min={1}
       step={1}
       aria-label={rest.id ? undefined : label}
@@ -44,10 +47,10 @@ export function SpaceFields({ state, spaces, dispatch }: { state: EditorState; s
       <div className="loadplan-fields" role="group" aria-labelledby="loadplan-space-title">
         <div className="loadplan-field loadplan-field-wide">
           <label htmlFor="loadplan-name">Numele simulării</label>
-          <input
+          <Input
+            size="sm"
             type="text"
             id="loadplan-name"
-            className="form-control form-control-sm"
             value={name}
             maxLength={NAME_MAX}
             autoComplete="off"
@@ -56,9 +59,9 @@ export function SpaceFields({ state, spaces, dispatch }: { state: EditorState; s
         </div>
         <div className="loadplan-field loadplan-field-wide">
           <label htmlFor="loadplan-space">Container sau camion</label>
-          <select
+          <NativeSelect
+            size="sm"
             id="loadplan-space"
-            className="form-select form-select-sm"
             value={space.key}
             onChange={(event) => {
               const chosen = spaces.find((each) => each.key === event.currentTarget.value)
@@ -74,7 +77,7 @@ export function SpaceFields({ state, spaces, dispatch }: { state: EditorState; s
                 ))}
               </optgroup>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <fieldset className="loadplan-sizes">
           <legend>Interiorul (mm)</legend>

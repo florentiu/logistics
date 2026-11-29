@@ -21,6 +21,7 @@ import { toast } from '../ui/toast.ts'
 import { firstGroup, laneOf, lanesOf, placeOf, type Lane } from './lanes.ts'
 import { isToday, planQuery } from './plan-query.ts'
 import { PlanningBoard } from './planning-board.tsx'
+import { NativeSelect } from '../components/ui/native-select.tsx'
 
 const route = getRouteApi('/_app/planning')
 
@@ -54,7 +55,7 @@ function MoveDialog({ order, plan, lanes, onMove, onClose }: { order: PlannedOrd
       <label className="form-label" htmlFor="planning-destination">
         Destinație
       </label>
-      <select className="form-select" id="planning-destination" value={target} onChange={(event) => setTarget(event.target.value)} data-autofocus="">
+      <NativeSelect id="planning-destination" value={target} onChange={(event) => setTarget(event.target.value)} data-autofocus="">
         {plan.fleet.length > 0 && (
           <optgroup label="Flotă proprie">
             {plan.fleet.map((vehicle) => (
@@ -75,7 +76,7 @@ function MoveDialog({ order, plan, lanes, onMove, onClose }: { order: PlannedOrd
         )}
         <option value="neplanificat">Neplanificate</option>
         {order.manual && <option value="">Revino la propunerea automată</option>}
-      </select>
+      </NativeSelect>
     </ActionDialog>
   )
 }
@@ -227,13 +228,13 @@ export function PlanningPage() {
         <>
           <div className="board-group-picker list-filter d-lg-none">
             <label htmlFor="planning-group">Grup de transport</label>
-            <select className="form-select form-select-sm" id="planning-group" aria-controls="planning-board" value={shownGroup} onChange={(event) => setGroup(event.target.value)}>
+            <NativeSelect size="sm" id="planning-group" aria-controls="planning-board" value={shownGroup} onChange={(event) => setGroup(event.target.value)}>
               {lanes.map((lane) => (
                 <option key={lane.id} value={lane.id}>
                   {lane.label} · {formatNumber(plan.totals[lane.id]?.count ?? 0)}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
           <PlanningBoard
             plan={plan}

@@ -7,6 +7,7 @@ import { TitleActions } from '../shell/title-actions.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { formatNumber, rangeOf } from '../ui/format.ts'
 import { Pager } from '../ui/pager.tsx'
+import { Input } from '../components/ui/input.tsx'
 
 const route = getRouteApi('/_app/warehouse/')
 
@@ -134,8 +135,8 @@ export function StockPage() {
         <form key={JSON.stringify(search)} className="list-filters list-filters-inline" onSubmit={filter} aria-label="Filtre pentru stoc">
           <div className="list-filter list-search">
             <label htmlFor="stock-query">Căutare</label>
-            <input
-              className="form-control form-control-sm"
+            <Input
+              size="sm"
               type="search"
               id="stock-query"
               name="q"

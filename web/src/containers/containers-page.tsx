@@ -14,6 +14,7 @@ import { Pager } from '../ui/pager.tsx'
 import { StatusChip } from '../ui/statuses.tsx'
 import { toast } from '../ui/toast.ts'
 import { addSchema } from './container-schemas.ts'
+import { Input } from '../components/ui/input.tsx'
 
 const route = getRouteApi('/_app/containers/')
 
@@ -100,9 +101,11 @@ function AddForm() {
     <form className="list-filters" onSubmit={(event) => void form.handleSubmit(submit)(event)} aria-label="Urmărește un container" noValidate>
       <div className="list-filter list-search">
         <label htmlFor="f-number">Codul containerului</label>
-        <input
+        <Input
+          size="sm"
+          className="mono"
           type="text"
-          {...controlProps('number', errors, 'form-control form-control-sm mono')}
+          {...controlProps('number', errors)}
           placeholder="ex. MSKU1234565"
           autoComplete="off"
           maxLength={20}

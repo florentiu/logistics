@@ -22,6 +22,7 @@ import { count, dayTimeOf, formatNumber } from '../ui/format.ts'
 import { StatusChip } from '../ui/statuses.tsx'
 import { toast } from '../ui/toast.ts'
 import { blankExtra, countedOf, countSchema, type CountFields, type CountValues } from './count-schema.ts'
+import { Input } from '../components/ui/input.tsx'
 
 const route = getRouteApi('/_app/warehouse/locations/counts/$id')
 
@@ -89,8 +90,8 @@ function CountForm({
               </div>
               <label className="quantity-field">
                 <span>Găsit ({line.unit})</span>
-                <input
-                  {...controlProps(`found.${index}`, errors, 'form-control', scope)}
+                <Input
+                  {...controlProps(`found.${index}`, errors, scope)}
                   type="number"
                   inputMode="decimal"
                   min={0}
@@ -113,9 +114,10 @@ function CountForm({
             <div key={row.id} className="count-extra">
               <label className="quantity-field">
                 <span>Cod produs</span>
-                <input
+                <Input
+                  className="mono"
                   type="text"
-                  {...controlProps(extraField(index, 'product'), errors, 'form-control mono', scope)}
+                  {...controlProps(extraField(index, 'product'), errors, scope)}
                   autoCapitalize="characters"
                   spellCheck={false}
                   {...register(`extras.${index}.product`)}
@@ -124,16 +126,16 @@ function CountForm({
               </label>
               <label className="quantity-field">
                 <span>Nume (dacă nu e știut)</span>
-                <input className="form-control" type="text" maxLength={120} {...register(`extras.${index}.name`)} />
+                <Input type="text" maxLength={120} {...register(`extras.${index}.name`)} />
               </label>
               <label className="quantity-field">
                 <span>Unitate</span>
-                <input className="form-control" type="text" maxLength={10} placeholder="BUC" {...register(`extras.${index}.unit`)} />
+                <Input type="text" maxLength={10} placeholder="BUC" {...register(`extras.${index}.unit`)} />
               </label>
               <label className="quantity-field">
                 <span>Găsit</span>
-                <input
-                  {...controlProps(extraField(index, 'quantity'), errors, 'form-control', scope)}
+                <Input
+                  {...controlProps(extraField(index, 'quantity'), errors, scope)}
                   type="number"
                   inputMode="decimal"
                   min={0}
@@ -396,11 +398,12 @@ export function CountSheetPage() {
               <label htmlFor="count-scan" className="visually-hidden">
                 Raftul
               </label>
-              <input
+              <Input
+                size="sm"
+                className="mono"
                 type="search"
                 id="count-scan"
                 name="code"
-                className="form-control form-control-sm mono"
                 placeholder="Scanează raftul (A-01-2)"
                 autoCapitalize="characters"
                 spellCheck={false}

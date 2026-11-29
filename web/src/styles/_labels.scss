@@ -31,7 +31,7 @@
   gap: 0.5rem;
 }
 
-.labels-tools .form-control {
+.labels-tools :is([data-slot="input"], [data-slot="textarea"]) {
   min-width: 0;
   width: 100%;
 }
@@ -260,11 +260,11 @@
     color: $ink-2;
   }
 
-  .form-control {
+  :is([data-slot="input"], [data-slot="textarea"]) {
     min-width: 0;
   }
 
-  .form-control.is-edited {
+  :is([data-slot="input"], [data-slot="textarea"]).is-edited {
     border-color: $warning;
     background-color: soft($warning, 10%);
   }
@@ -370,7 +370,7 @@
 }
 
 @media (pointer: coarse) {
-  .labels-page :is([data-slot="button"], .form-control, .lf-reset, .labels-chip) {
+  .labels-page :is([data-slot="button"], [data-slot="input"], [data-slot="textarea"], .lf-reset, .labels-chip) {
     min-height: 44px;
   }
 

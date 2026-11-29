@@ -24,6 +24,8 @@ import { toast } from '../ui/toast.ts'
 import { correctionSchema, fieldGroups, requestOf, valuesOf, type CorrectionFields, type CorrectionValues, type FieldKey } from './correction-form.ts'
 import { ParcelSheetView, PrintSheets } from './parcel-sheet.tsx'
 import { codeOf, type ParcelEntry, type ParcelRef } from './parcel-list.ts'
+import { Input } from '../components/ui/input.tsx'
+import { Textarea } from '../components/ui/textarea.tsx'
 
 /** Pauza în tastare după care previzualizarea se cere din nou. */
 const PREVIEW_DELAY_MS = 220
@@ -162,10 +164,10 @@ function Editor({ parcel, date, fields, onState }: { parcel: ParcelRef; date: st
 
   const input = (field: LabelFieldValue) => {
     const key = field.key as FieldKey
-    const props = { ...controlProps(key, errors, `form-control form-control-sm${edited(field) ? ' is-edited' : ''}`, scope), disabled: pending, ...register(key) }
-    if (key === 'notes') return <textarea {...props} rows={2} placeholder="ex. Fragil" />
-    if (key === 'date') return <input {...props} type="date" />
-    return <input {...props} type="text" />
+    const props = { ...controlProps(key, errors, scope), size: 'sm' as const, className: edited(field) ? 'is-edited' : undefined, disabled: pending, ...register(key) }
+    if (key === 'notes') return <Textarea {...props} rows={2} placeholder="ex. Fragil" />
+    if (key === 'date') return <Input {...props} type="date" />
+    return <Input {...props} type="text" />
   }
 
   return (

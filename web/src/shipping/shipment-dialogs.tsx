@@ -15,6 +15,7 @@ import { controlProps } from '../ui/form.ts'
 import { dayTimeOf } from '../ui/format.ts'
 import { toast } from '../ui/toast.ts'
 import { awbSchema, shipmentResolveSchema, statusSchema } from './shipment-schemas.ts'
+import { Input } from '../components/ui/input.tsx'
 
 /** Fereastra deschisă dintr-un rând: AWB-ul, lămurirea unei cereri, o stare nouă sau pașii expedierii. */
 export type Dialog =
@@ -42,9 +43,10 @@ function AwbDialog({ dialog: { shipment }, onClose }: Props<'awb'>) {
       }}
     >
       <label htmlFor="f-awb">AWB-ul de la transportator</label>
-      <input
+      <Input
+        className="mono"
         type="text"
-        {...controlProps('awb', errors, 'form-control mono')}
+        {...controlProps('awb', errors)}
         maxLength={40}
         autoComplete="off"
         required
@@ -74,7 +76,7 @@ function StatusDialog({ dialog: { shipment, step }, onClose }: Props<'status'>) 
       }}
     >
       <label htmlFor="f-note">Notă (opțional)</label>
-      <input
+      <Input
         type="text"
         {...controlProps('note', errors)}
         maxLength={200}
@@ -117,7 +119,7 @@ function ResolveDialog({ dialog: { shipment }, onClose }: Props<'resolve'>) {
         {book ? 'S-a generat, cu AWB-ul:' : 'S-a anulat'}
       </label>
       {book && (
-        <input type="text" className="form-control mono" maxLength={40} autoComplete="off" aria-label="AWB-ul găsit la transportator" {...form.register('awb')} />
+        <Input className="mono" type="text" maxLength={40} autoComplete="off" aria-label="AWB-ul găsit la transportator" {...form.register('awb')} />
       )}
       <label className="form-check">
         <input className="form-check-input" type="radio" value="no" aria-describedby={errors.done ? 'err-done' : undefined} {...form.register('done')} />

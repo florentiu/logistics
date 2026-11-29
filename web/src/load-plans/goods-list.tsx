@@ -8,6 +8,8 @@ import { Icon } from '../ui/icon.tsx'
 import { ModalFrame } from '../ui/modal.tsx'
 import { goodsFromChoice, goodsFromProduct, goodsStates, type DraftGoods, type EditorAction, type EditorState, type GoodsField } from './load-plan-editor.ts'
 import { NAME_MAX } from './spaces.ts'
+import { Input } from '../components/ui/input.tsx'
+import { NativeSelect } from '../components/ui/native-select.tsx'
 
 const KIND = { pallet: 'Palet', box: 'Cutie' } as const
 /** Pauza în tastare după care se caută produsele. */
@@ -51,9 +53,8 @@ function ProductDialog({ onClose }: { onClose: (sheet: ProductSheetResponse | nu
           <label className="form-label" htmlFor="loadplan-product-search">
             Codul sau denumirea
           </label>
-          <input
+          <Input
             type="search"
-            className="form-control"
             id="loadplan-product-search"
             autoComplete="off"
             data-autofocus
@@ -89,10 +90,11 @@ function ProductDialog({ onClose }: { onClose: (sheet: ProductSheetResponse | nu
 /** O cifră a mărfii; gol: nescrisă. La un produs din fișe, măsurile și greutatea sunt ale fișei. */
 function Figure({ goods, field, label, step, dispatch }: { goods: DraftGoods; field: GoodsField; label: string; step: string; dispatch: Dispatch<EditorAction> }) {
   return (
-    <input
+    <Input
+      size="sm"
+      className="mono"
       type="number"
       id={fieldId(goods, field)}
-      className="form-control form-control-sm mono"
       min={1}
       step={step}
       value={goods[field] ?? ''}
@@ -143,7 +145,7 @@ export function GoodsList({ state, colors, dispatch }: { state: EditorState; col
         <label className="visually-hidden" htmlFor="loadplan-add">
           Adaugă marfă
         </label>
-        <select id="loadplan-add" className="form-select form-select-sm loadplan-add" value="" onChange={(event) => choose(event.currentTarget.value)}>
+        <NativeSelect size="sm" className="loadplan-add" id="loadplan-add" value="" onChange={(event) => choose(event.currentTarget.value)}>
           <option value="">Adaugă…</option>
           <option value="product">Produs din fișe…</option>
           <optgroup label="Paleți (ISO 6780)">
@@ -156,7 +158,7 @@ export function GoodsList({ state, colors, dispatch }: { state: EditorState; col
           <optgroup label="Fără palet">
             <option value="box">Cutie</option>
           </optgroup>
-        </select>
+        </NativeSelect>
       </header>
       <ol className="loadplan-goods" aria-labelledby="loadplan-goods-title">
         {goods.length === 0 ? (
@@ -187,9 +189,9 @@ export function GoodsList({ state, colors, dispatch }: { state: EditorState; col
                     <span className="loadplan-kind" title={each.product ? `Din fișa produsului ${each.product}` : undefined}>
                       {each.product ? 'Produs' : KIND[each.kind]}
                     </span>
-                    <input
+                    <Input
+                      size="sm"
                       type="text"
-                      className="form-control form-control-sm"
                       value={each.name}
                       maxLength={NAME_MAX}
                       aria-label="Numele mărfii"

@@ -7,6 +7,8 @@ import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { DateField } from '../ui/date-field.tsx'
 import { count, formatNumber, rangeOf, timeOf } from '../ui/format.ts'
 import { Pager } from '../ui/pager.tsx'
+import { Input } from '../components/ui/input.tsx'
+import { NativeSelect } from '../components/ui/native-select.tsx'
 
 const route = getRouteApi('/_app/warehouse/moves')
 
@@ -88,8 +90,8 @@ export function MovesPage() {
         <form key={JSON.stringify(search)} className="list-filters" onSubmit={filter} aria-label="Filtre pentru mișcări">
           <div className="list-filter list-search">
             <label htmlFor="moves-query">Căutare</label>
-            <input
-              className="form-control form-control-sm"
+            <Input
+              size="sm"
               type="search"
               id="moves-query"
               name="q"
@@ -103,14 +105,14 @@ export function MovesPage() {
           </div>
           <div className="list-filter">
             <label htmlFor="moves-kind">Tip de mișcare</label>
-            <select className="form-select form-select-sm" id="moves-kind" name="kind" defaultValue={search.kind ?? ''}>
+            <NativeSelect size="sm" id="moves-kind" name="kind" defaultValue={search.kind ?? ''}>
               <option value="">Toate tipurile</option>
               {moves.kinds.map((kind) => (
                 <option key={kind.value} value={kind.value}>
                   {kind.title}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
           <div className="list-filter-actions">
             <Button type="submit" size="sm">

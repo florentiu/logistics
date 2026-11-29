@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { StatusCount } from '../api/generated.ts'
 import { formatNumber } from './format.ts'
+import { NativeSelect } from '../components/ui/native-select.tsx'
 
 /** Starea unui rând: punctul în culoarea ei (accent, success, warning, danger sau neutră) și textul. */
 export function StatusChip({ title, tone }: { title: string; tone: string }) {
@@ -55,14 +56,14 @@ export function StatusFilter({ id, statuses, chosen, total }: Omit<Props, 'label
   return (
     <div className="list-filter d-sm-none">
       <label htmlFor={id}>Stare</label>
-      <select id={id} name="status" className="form-select form-select-sm" defaultValue={chosen ?? ''}>
+      <NativeSelect size="sm" id={id} name="status" defaultValue={chosen ?? ''}>
         <option value="">Toate · {formatNumber(total)}</option>
         {statuses.map((status) => (
           <option key={status.value} value={status.value}>
             {status.title} · {formatNumber(status.count)}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </div>
   )
 }

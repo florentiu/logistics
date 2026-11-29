@@ -7,6 +7,8 @@ import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { DateField } from '../ui/date-field.tsx'
 import { count, rangeOf, timeOf } from '../ui/format.ts'
 import { Pager } from '../ui/pager.tsx'
+import { Input } from '../components/ui/input.tsx'
+import { NativeSelect } from '../components/ui/native-select.tsx'
 
 const route = getRouteApi('/_app/history')
 
@@ -70,8 +72,8 @@ export function HistoryPage() {
         <form key={JSON.stringify(search)} className="list-filters history-filters" onSubmit={filter} aria-label="Filtre pentru istoric">
           <div className="list-filter list-search">
             <label htmlFor="history-query">Referință</label>
-            <input
-              className="form-control form-control-sm"
+            <Input
+              size="sm"
               type="search"
               id="history-query"
               name="q"
@@ -85,14 +87,14 @@ export function HistoryPage() {
           </div>
           <div className="list-filter">
             <label htmlFor="history-action">Tip de acțiune</label>
-            <select className="form-select form-select-sm" id="history-action" name="action" defaultValue={search.action ?? ''}>
+            <NativeSelect size="sm" id="history-action" name="action" defaultValue={search.action ?? ''}>
               <option value="">Toate acțiunile</option>
               {history.actions.map((action) => (
                 <option key={action.value} value={action.value}>
                   {action.title}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
           <div className="list-filter-actions">
             <Button type="submit" size="sm">
