@@ -247,8 +247,8 @@ Componentele refolosibile (butoane, câmpuri, ferestre …) trec pe shadcn: Tail
 din Bootstrap în toată aplicația. Tema lor e cea a aplicației: `web/src/styles/tailwind.css` leagă numele
 shadcn (`--primary`, `--border`, `--radius` …) de variabilele `--app-*`, cu o singură rază. Cât timp
 Bootstrap e încă în aplicație, Tailwind nu are reset propriu (preflight), clasele au prefixul `tw`
-(`tw:flex`), iar `tailwind.css` se încarcă primul (`web/index.html`): stilurile paginilor (`main.scss`)
-ajustează componentele, cum ajustau și componentele Bootstrap.
+(`tw:flex`), iar `tailwind.css` se încarcă înaintea foii paginii (`web/src/routes/__root.tsx`): stilurile
+paginilor (`main.scss`, `login.scss`) ajustează componentele, cum ajustau și componentele Bootstrap.
 
 - **Butonul** e `Button` (`web/src/components/ui/button.tsx`), cu `variant` (`default`, `outline`,
   `destructive`, `success`, `secondary`, `ghost`, `link`) și `size` (`default`, `sm`); cu `asChild`, un

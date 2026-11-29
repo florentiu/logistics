@@ -4,8 +4,8 @@
  * Bootstrap (main.scss) e încă resetul și stilul paginilor, până când componentele lui sunt înlocuite:
  * - fără preflight: resetul rămâne al Bootstrap;
  * - clasele au prefixul tw (tw:flex), fiindcă .border, .rounded, .p-3 au alt sens în Bootstrap;
- * - fișierul se încarcă primul (index.html), deci stilurile paginilor ajustează componentele la aceeași
- *   specificitate, cum ajustau și componentele Bootstrap.
+ * - fișierul se încarcă înaintea foii paginii (routes/__root.tsx), deci stilurile paginilor ajustează
+ *   componentele la aceeași specificitate, cum ajustau și componentele Bootstrap.
  */
 @import "tailwindcss/theme.css" prefix(tw);
 @import "tailwindcss/utilities.css";
