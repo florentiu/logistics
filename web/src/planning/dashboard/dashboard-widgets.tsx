@@ -1,6 +1,7 @@
 import { createColumnHelper } from '@tanstack/react-table'
 import { useMemo, type ReactNode, type Ref } from 'react'
 import type { DashboardLayout, DashboardResponse, DashboardWidgetKind, PlanResponse } from '../../api/generated.ts'
+import { Button } from '../../components/ui/button.tsx'
 import { AddressLink } from '../../shell/address-link.tsx'
 import { AttentionRows, AttentionSummary } from '../../shell/attention-list.tsx'
 import { DataTable, type ListFeatures } from '../../ui/data-table.tsx'
@@ -299,15 +300,17 @@ export function DashboardWidgets({
                 data={data}
                 action={
                   editor && (
-                    <button
+                    <Button
                       type="button"
-                      className="btn btn-sm btn-outline-secondary dash-widget-hide"
+                      variant="outline"
+                      size="sm"
+                      className="dash-widget-hide"
                       aria-label={`Ascunde ${kind.title}`}
                       disabled={editor.saving}
                       onClick={() => editor.onHide(id)}
                     >
                       <Icon name="x" /> Ascunde
-                    </button>
+                    </Button>
                   )
                 }
               />

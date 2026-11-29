@@ -1,6 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { useGetApiContainersMapSuspense } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { TitleActions } from '../shell/title-actions.tsx'
 import { count } from '../ui/format.ts'
 import { createContainersMap, type ContainersMap } from './containers-map.ts'
@@ -28,9 +29,11 @@ export function ContainersMapPage() {
     <div className="containers-map-page">
       <title>Harta containerelor · Logistics</title>
       <TitleActions>
-        <Link to="/containers" className="btn btn-sm btn-outline-secondary">
-          Toate containerele
-        </Link>
+        <Button asChild variant="outline" size="sm">
+          <Link to="/containers">
+            Toate containerele
+          </Link>
+        </Button>
       </TitleActions>
       <div className="page-toolbar">
         <span className="small text-body-secondary" role="status">

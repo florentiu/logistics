@@ -3,6 +3,7 @@ import { createColumnHelper } from '@tanstack/react-table'
 import { useMemo, useState, type FormEvent } from 'react'
 import { useGetApiProductsSuspense, type ProductListEntry, type ProductSheetResponse } from '../api/generated.ts'
 import { apiAddress } from '../api/http.ts'
+import { Button } from '../components/ui/button.tsx'
 import { TitleActions } from '../shell/title-actions.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { formatNumber, rangeOf } from '../ui/format.ts'
@@ -70,14 +71,15 @@ function columnsFor(edit: (sheet: ProductSheetResponse) => void) {
       header: () => <span className="visually-hidden">Acțiuni</span>,
       meta: { className: 'list-row-actions' },
       cell: ({ row: { original: product } }) => (
-        <button
+        <Button
           type="button"
-          className="btn btn-sm btn-outline-secondary"
+          variant="outline"
+          size="sm"
           onClick={() => edit(product.sheet)}
           aria-label={`Fișa produsului ${product.sheet.name} (${product.sheet.code})`}
         >
           Fișa
-        </button>
+        </Button>
       ),
     }),
   ])
@@ -109,17 +111,18 @@ export function ProductsPage() {
     <div className="products-page list-page">
       <title>Produse · Logistics</title>
       <TitleActions>
-        <a
-          className="btn btn-sm btn-outline-secondary"
-          href={apiAddress('/api/products.csv')}
-          download
-          title="Toate produsele, de completat în Excel și de importat înapoi"
-        >
-          Exportă CSV
-        </a>
-        <button type="button" className="btn btn-sm btn-primary" onClick={() => setImporting(true)} aria-haspopup="dialog">
+        <Button asChild variant="outline" size="sm">
+          <a
+            href={apiAddress('/api/products.csv')}
+            download
+            title="Toate produsele, de completat în Excel și de importat înapoi"
+          >
+            Exportă CSV
+          </a>
+        </Button>
+        <Button type="button" size="sm" onClick={() => setImporting(true)} aria-haspopup="dialog">
           Importă CSV
-        </button>
+        </Button>
       </TitleActions>
       <section className="list-panel app-card" aria-label="Lista produselor">
         <form
@@ -155,13 +158,15 @@ export function ProductsPage() {
             </label>
           </div>
           <div className="list-filter-actions">
-            <button type="submit" className="btn btn-sm btn-primary">
+            <Button type="submit" size="sm">
               Caută
-            </button>
+            </Button>
             {(search.q || search.missing) && (
-              <Link to="/warehouse/products" className="btn btn-sm btn-outline-secondary">
-                Resetează filtrele
-              </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/warehouse/products">
+                  Resetează filtrele
+                </Link>
+              </Button>
             )}
           </div>
         </form>

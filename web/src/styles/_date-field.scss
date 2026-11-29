@@ -22,11 +22,17 @@ date-field {
   }
 
   > .date-field-step {
+    position: relative;
+    z-index: 2; // marginea lor peste a câmpului; cu focus, deasupra tuturor
     flex: 0 0 var(--date-field-control-size);
     display: grid;
     place-items: center;
     padding: 0;
     color: $ink-2;
+
+    &:focus {
+      z-index: 5;
+    }
 
     .icon {
       width: 0.875rem;
@@ -262,7 +268,7 @@ date-field {
   padding: 0.5rem 0.625rem;
   border-top: $border-width solid $line;
 
-  .btn {
+  [data-slot="button"] {
     min-inline-size: var(--date-field-control-size);
     min-block-size: var(--date-field-control-size);
   }

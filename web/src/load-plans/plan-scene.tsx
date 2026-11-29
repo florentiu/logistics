@@ -1,4 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
+import { ButtonGroup } from '../components/ui/button-group.tsx'
+import { Button } from '../components/ui/button.tsx'
 import { createPlanView, type BalanceLevel, type HoldSpace, type Perspective, type PlanView, type PlanViewEvents } from '../three/load-plan-view.ts'
 import type { Unit } from './load-plan-editor.ts'
 import type { Box } from './packing.ts'
@@ -99,38 +101,40 @@ export function PlanScene({ space, truck, boxes, colorOf, selected, balance, onS
       <header className="app-card-head">
         <h2 id="loadplan-scene-title">Încărcare 3D</h2>
         <div className="loadplan-tools">
-          <div className="btn-group btn-group-sm" role="group" aria-label="Unghiul de vizualizare">
+          <ButtonGroup aria-label="Unghiul de vizualizare">
             {perspectives.map((each) => (
-              <button
+              <Button
                 key={each.value}
                 type="button"
-                className={perspective === each.value ? 'btn btn-outline-secondary active' : 'btn btn-outline-secondary'}
+                variant="outline"
+                size="sm"
                 aria-pressed={perspective === each.value}
                 disabled={!view}
                 onClick={() => setPerspective(each.value)}
               >
                 {each.label}
-              </button>
+              </Button>
             ))}
-          </div>
-          <div className="btn-group btn-group-sm" role="group" aria-label="Zoom">
-            <button type="button" className="btn btn-outline-secondary" data-zoom="out" aria-label="Micșorează modelul" disabled={!view} onClick={() => view?.zoom(1.25)}>
+          </ButtonGroup>
+          <ButtonGroup aria-label="Zoom">
+            <Button type="button" variant="outline" size="sm" data-zoom="out" aria-label="Micșorează modelul" disabled={!view} onClick={() => view?.zoom(1.25)}>
               −
-            </button>
-            <button type="button" className="btn btn-outline-secondary" data-zoom="in" aria-label="Mărește modelul" disabled={!view} onClick={() => view?.zoom(0.8)}>
+            </Button>
+            <Button type="button" variant="outline" size="sm" data-zoom="in" aria-label="Mărește modelul" disabled={!view} onClick={() => view?.zoom(0.8)}>
               +
-            </button>
-          </div>
-          <button
+            </Button>
+          </ButtonGroup>
+          <Button
             type="button"
-            className={closed ? 'btn btn-sm btn-outline-secondary active' : 'btn btn-sm btn-outline-secondary'}
+            variant="outline"
+            size="sm"
             aria-pressed={closed}
             disabled={!view}
             title="Arată și peretele dinspre tine și acoperișul"
             onClick={() => setClosed(!closed)}
           >
             Închis
-          </button>
+          </Button>
           {tools}
         </div>
       </header>

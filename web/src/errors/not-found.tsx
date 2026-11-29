@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { Button } from '../components/ui/button.tsx'
 
 /** „Nu am găsit pagina”: o adresă pe care aplicația n-o are. */
 export function NotFound() {
@@ -14,9 +15,11 @@ export function NotFound() {
             {t('notFound.title')}
           </h1>
           <p className="text-body-secondary mb-4">{t('notFound.text')}</p>
-          <Link className="btn btn-primary" to="/">
-            {t('notFound.home')}
-          </Link>
+          <Button asChild >
+            <Link to="/">
+              {t('notFound.home')}
+            </Link>
+          </Button>
         </div>
       </section>
     </main>

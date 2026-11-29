@@ -1,3 +1,4 @@
+import { Button } from '../components/ui/button.tsx'
 import { Icon } from '../ui/icon.tsx'
 import { getRouteApi } from '@tanstack/react-router'
 import { useGetApiLoginSuspense } from '../api/generated.ts'
@@ -28,10 +29,10 @@ export function LoginPage() {
             </p>
           )}
           <form action={action} method="post">
-            <button type="submit" className="btn btn-primary login-submit">
+            <Button type="submit" className="login-submit">
               <span>Intră cu contul firmei</span>
               <Icon name="chevron-right" />
-            </button>
+            </Button>
           </form>
         </div>
         <p className="login-support">Pentru acces, contactează echipa IT a companiei.</p>

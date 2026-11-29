@@ -1,3 +1,4 @@
+import { Button } from '../components/ui/button.tsx'
 import { Icon } from './icon.tsx'
 
 /** Un grup din meniu: un titlu (opțional) și alegerile lui. */
@@ -10,18 +11,20 @@ export function RowMenu({ id, label, groups }: { id: string; label: string; grou
   const menu = `row-menu-${id}`
   return (
     <div className="dropdown">
-      <button
+      <Button
         type="button"
         data-bs-toggle="dropdown"
         data-bs-popper-config='{"strategy":"fixed"}'
         aria-expanded="false"
         aria-controls={menu}
-        className="btn btn-sm btn-outline-secondary icon-btn"
+        variant="outline"
+        size="sm"
+        className="icon-btn"
         aria-label={label}
         title="Mai mult"
       >
         <Icon name="dots" />
-      </button>
+      </Button>
       <div id={menu} className="dropdown-menu dropdown-menu-end">
         {groups.map((group, index) => (
           <div key={index}>

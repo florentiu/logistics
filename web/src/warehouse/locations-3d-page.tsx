@@ -9,6 +9,7 @@ import {
   type StorageClass,
   type WarehouseSceneResponse,
 } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { TitleActions } from '../shell/title-actions.tsx'
 import type { Hit, StockState } from '../three/warehouse/view.ts'
 import { count, formatNumber } from '../ui/format.ts'
@@ -191,9 +192,9 @@ function RackPanel({ rack, codes, stock, classes, picks, days, back, onBack }: R
         </p>
       )}
       <div className="locations-actions">
-        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onBack}>
+        <Button type="button" variant="outline" size="sm" onClick={onBack}>
           {back}
-        </button>
+        </Button>
       </div>
     </>
   )
@@ -232,21 +233,22 @@ function LocationPanel({ slot, rack, located, classes, onOpen, onRelocate, back,
       {cell && <RackDetails cell={cell} onRelocate={onRelocate} />}
       <div className="locations-actions">
         {cell && (
-          <button type="button" className="btn btn-sm btn-primary" aria-haspopup="dialog" onClick={onOpen}>
+          <Button type="button" size="sm" aria-haspopup="dialog" onClick={onOpen}>
             {cell.blocked !== null ? 'Deblochează raftul' : 'Blochează raftul'}
-          </button>
+          </Button>
         )}
-        <Link
-          to="/warehouse/locations/labels"
-          search={{ codes: slot.code, format: 'roll' }}
-          target="_blank"
-          className="btn btn-sm btn-outline-secondary"
-        >
-          Etichetă
-        </Link>
-        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onBack}>
+        <Button asChild variant="outline" size="sm">
+          <Link
+            to="/warehouse/locations/labels"
+            search={{ codes: slot.code, format: 'roll' }}
+            target="_blank"
+          >
+            Etichetă
+          </Link>
+        </Button>
+        <Button type="button" variant="outline" size="sm" onClick={onBack}>
           {back}
-        </button>
+        </Button>
       </div>
     </>
   )
@@ -343,13 +345,15 @@ export function Locations3dPage() {
             />
           </div>
           <div className="locations-search-actions">
-            <button type="submit" className="btn btn-sm btn-primary">
+            <Button type="submit" size="sm">
               Caută
-            </button>
+            </Button>
             {searching && (
-              <Link to="/warehouse/locations" search={(previous) => ({ ...previous, q: undefined })} className="btn btn-sm btn-outline-secondary">
-                Resetează căutarea
-              </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/warehouse/locations" search={(previous) => ({ ...previous, q: undefined })}>
+                  Resetează căutarea
+                </Link>
+              </Button>
             )}
           </div>
         </form>
@@ -379,22 +383,24 @@ export function Locations3dPage() {
                       ? 'O locație blocată'
                       : count(stock.blocked.length, 'locație blocată', 'locații blocate')}
                 </span>
-                <Link
-                  to="/warehouse/locations/labels"
-                  search={{ q: searching ? scene.query : undefined }}
-                  target="_blank"
-                  className="btn btn-sm btn-outline-secondary"
-                  title={`${searching ? 'Etichetele locațiilor găsite' : 'Etichetele tuturor locațiilor'}, cu codul QR`}
-                >
-                  Etichete
-                </Link>
-                <Link
-                  to="/warehouse/locations/counts"
-                  className="btn btn-sm btn-outline-secondary"
-                  title="Numărarea rafturilor: cele în lucru și unul nou"
-                >
-                  Inventar
-                </Link>
+                <Button asChild variant="outline" size="sm">
+                  <Link
+                    to="/warehouse/locations/labels"
+                    search={{ q: searching ? scene.query : undefined }}
+                    target="_blank"
+                    title={`${searching ? 'Etichetele locațiilor găsite' : 'Etichetele tuturor locațiilor'}, cu codul QR`}
+                  >
+                    Etichete
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="sm">
+                  <Link
+                    to="/warehouse/locations/counts"
+                    title="Numărarea rafturilor: cele în lucru și unul nou"
+                  >
+                    Inventar
+                  </Link>
+                </Button>
                 <LocationsViewSwitch q={searching ? scene.query : undefined} />
               </div>
               <aside className="app-card locations-inspector" aria-labelledby="locations-inspector-title" ref={inspector}>
@@ -452,9 +458,9 @@ export function Locations3dPage() {
                         <p className="locations-note">Lista de cules nu mai e deschisă: s-a cules între timp.</p>
                         <PickChooser picks={picks.open} onPick={simulate} />
                         <div className="locations-actions">
-                          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => simulate(undefined)}>
+                          <Button type="button" variant="outline" size="sm" onClick={() => simulate(undefined)}>
                             Închide simularea
-                          </button>
+                          </Button>
                         </div>
                       </>
                     )

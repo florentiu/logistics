@@ -27,7 +27,7 @@
     color: $ink-2;
   }
 
-  .btn {
+  [data-slot="button"] {
     margin-inline-start: auto;
   }
 }

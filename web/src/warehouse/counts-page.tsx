@@ -2,6 +2,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
 import { useState } from 'react'
 import { useGetApiCountsSuspense, usePostApiCounts, type CountEntry, type CountRowEntry } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { ActionDialog } from '../ui/action-dialog.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { count, dayTimeOf, formatNumber } from '../ui/format.ts'
@@ -152,9 +153,9 @@ export function CountsPage() {
       <section className="list-panel app-card" aria-labelledby="counts-open">
         <header className="app-card-head">
           <h2 id="counts-open">Inventare în lucru</h2>
-          <button type="button" className="btn btn-sm btn-primary ms-auto" onClick={() => setStarting(true)} aria-haspopup="dialog">
+          <Button type="button" size="sm" className="ms-auto" onClick={() => setStarting(true)} aria-haspopup="dialog">
             Inventar nou
-          </button>
+          </Button>
         </header>
         <DataTable
           tableClassName="table table-hover align-middle app-table counts-table"

@@ -2,6 +2,7 @@ import { Link, getRouteApi } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
 import type { FormEvent } from 'react'
 import { useGetApiHistorySuspense, type HistoryEntryResponse } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { DateField } from '../ui/date-field.tsx'
 import { count, rangeOf, timeOf } from '../ui/format.ts'
@@ -94,13 +95,15 @@ export function HistoryPage() {
             </select>
           </div>
           <div className="list-filter-actions">
-            <button type="submit" className="btn btn-sm btn-primary">
+            <Button type="submit" size="sm">
               Caută
-            </button>
+            </Button>
             {filtered && (
-              <Link to="/history" search={{ date: history.date }} className="btn btn-sm btn-outline-secondary">
-                Resetează filtrele
-              </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/history" search={{ date: history.date }}>
+                  Resetează filtrele
+                </Link>
+              </Button>
             )}
           </div>
         </form>

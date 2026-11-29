@@ -247,7 +247,16 @@ Componentele refolosibile (butoane, câmpuri, ferestre …) trec pe shadcn: Tail
 din Bootstrap în toată aplicația. Tema lor e cea a aplicației: `web/src/styles/tailwind.css` leagă numele
 shadcn (`--primary`, `--border`, `--radius` …) de variabilele `--app-*`, cu o singură rază. Cât timp
 Bootstrap e încă în aplicație, Tailwind nu are reset propriu (preflight), clasele au prefixul `tw`
-(`tw:flex`), iar `tailwind.css` se încarcă după `main.scss` (`web/src/routes/__root.tsx`).
+(`tw:flex`), iar `tailwind.css` se încarcă primul (`web/index.html`): stilurile paginilor (`main.scss`)
+ajustează componentele, cum ajustau și componentele Bootstrap.
+
+- **Butonul** e `Button` (`web/src/components/ui/button.tsx`), cu `variant` (`default`, `outline`,
+  `destructive`, `success`, `secondary`, `ghost`, `link`) și `size` (`default`, `sm`); cu `asChild`, un
+  `<Link>` arată ca un buton. Clasele lui sunt în `button-variants.ts`, folosite și de butoanele făcute direct
+  în DOM (popup-ul hărții). Ales (`aria-pressed`), cu meniul deschis (`aria-expanded`) sau linkul paginii de
+  acum (`aria-current`) are culoarea de accent (`pressed:` în `tailwind.css`). Butoanele lipite într-un
+  comutator stau în `ButtonGroup` (`button-group.tsx`). Stilurile paginilor prind butonul prin
+  `[data-slot="button"]` (și `data-variant`, `data-size`).
 
 Tema aplicației folosește gri grafit pentru bara de navigare, albastru închis pentru acțiuni și
 selecții și gri neutru pentru suprafețe. Panoul principal grupează indicatorii zilei, iar

@@ -13,6 +13,7 @@ import {
   type CountLocationEntry,
   type CountSheetResponse,
 } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { TitleActions } from '../shell/title-actions.tsx'
 import { ActionDialog } from '../ui/action-dialog.tsx'
 import { FieldMessage } from '../ui/field-message.tsx'
@@ -146,20 +147,21 @@ function CountForm({
         </div>
       )}
       <div className="count-buttons">
-        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => append(blankExtra, { focusName: `extras.${extras.length}.product` })}>
+        <Button type="button" variant="outline" size="sm" onClick={() => append(blankExtra, { focusName: `extras.${extras.length}.product` })}>
           + Alt produs
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="btn btn-sm btn-outline-secondary"
+          variant="outline"
+          size="sm"
           disabled={save.isPending}
           onClick={() => void send(products.map((product) => ({ product, quantity: 0, name: null, unit: null })))}
         >
           Gol
-        </button>
-        <button type="submit" className="btn btn-sm btn-primary" disabled={save.isPending}>
+        </Button>
+        <Button type="submit" size="sm" disabled={save.isPending}>
           {counted ? 'Salvează din nou' : 'Salvează'}
-        </button>
+        </Button>
       </div>
     </form>
   )
@@ -365,9 +367,11 @@ export function CountSheetPage() {
     <div className="count-sheet">
       <title>{`Inventar ${sheet.number} · Logistics`}</title>
       <TitleActions>
-        <Link to="/warehouse/locations/counts" className="btn btn-sm btn-outline-secondary">
-          Toate inventarele
-        </Link>
+        <Button asChild variant="outline" size="sm">
+          <Link to="/warehouse/locations/counts">
+            Toate inventarele
+          </Link>
+        </Button>
       </TitleActions>
       <section className="app-card count-toolbar" aria-label={`Inventarul ${sheet.number}`}>
         <div className="count-summary">
@@ -401,21 +405,21 @@ export function CountSheetPage() {
                 autoCapitalize="characters"
                 spellCheck={false}
               />
-              <button type="submit" className="btn btn-sm btn-outline-secondary">
+              <Button type="submit" variant="outline" size="sm">
                 Du-mă la el
-              </button>
+              </Button>
             </form>
             <label className="form-check form-switch count-filter">
               <input className="form-check-input" type="checkbox" role="switch" checked={onlyLeft} onChange={(event) => setOnlyLeft(event.target.checked)} />
               <span className="form-check-label">Doar ce e de numărat</span>
             </label>
             <div className="count-actions">
-              <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => setDialog('cancel')} aria-haspopup="dialog">
+              <Button type="button" variant="destructive" size="sm" onClick={() => setDialog('cancel')} aria-haspopup="dialog">
                 Anulează inventarul
-              </button>
-              <button type="button" className="btn btn-sm btn-primary" onClick={() => setDialog('close')} aria-haspopup="dialog">
+              </Button>
+              <Button type="button" size="sm" onClick={() => setDialog('close')} aria-haspopup="dialog">
                 Închide inventarul
-              </button>
+              </Button>
             </div>
           </>
         )}

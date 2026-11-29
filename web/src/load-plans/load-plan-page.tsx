@@ -9,6 +9,7 @@ import {
   type LoadPlan,
 } from '../api/generated.ts'
 import { ApiError } from '../api/http.ts'
+import { Button } from '../components/ui/button.tsx'
 import { TitleActions } from '../shell/title-actions.tsx'
 import type { HoldSpace } from '../three/load-plan-view.ts'
 import { ActionDialog } from '../ui/action-dialog.tsx'
@@ -257,12 +258,14 @@ function Editor({ id, plan, spaces }: { id: number; plan: LoadPlan; spaces: Carg
             {autosave.status.text}
           </span>
           {/* un drum spre listă, nu un tab: activ doar pe adresa ei, nu și pe a unei simulări */}
-          <Link to="/load-plans" activeOptions={{ exact: true }} className="btn btn-sm btn-outline-secondary">
-            Toate simulările
-          </Link>
-          <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => setDeleting(true)}>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/load-plans" activeOptions={{ exact: true }}>
+              Toate simulările
+            </Link>
+          </Button>
+          <Button type="button" variant="destructive" size="sm" onClick={() => setDeleting(true)}>
             Șterge
-          </button>
+          </Button>
         </div>
       </TitleActions>
 
@@ -283,15 +286,15 @@ function Editor({ id, plan, spaces }: { id: number; plan: LoadPlan; spaces: Carg
         onDrop={onDrop}
         tools={
           <>
-            <button type="button" className="btn btn-sm btn-outline-secondary" disabled={selected === null} title="Rotește bucata aleasă cu 90° (R)" onClick={rotate}>
+            <Button type="button" variant="outline" size="sm" disabled={selected === null} title="Rotește bucata aleasă cu 90° (R)" onClick={rotate}>
               Rotește
-            </button>
-            <button type="button" className="btn btn-sm btn-outline-secondary" disabled={history.length === 0} title="Anulează ultima mutare (Ctrl Z)" onClick={() => dispatch({ type: 'undo' })}>
+            </Button>
+            <Button type="button" variant="outline" size="sm" disabled={history.length === 0} title="Anulează ultima mutare (Ctrl Z)" onClick={() => dispatch({ type: 'undo' })}>
               Anulează
-            </button>
-            <button type="button" className="btn btn-sm btn-primary" onClick={() => dispatch({ type: 'arrange', undoable: true })}>
+            </Button>
+            <Button type="button" size="sm" onClick={() => dispatch({ type: 'arrange', undoable: true })}>
               Așază automat
-            </button>
+            </Button>
           </>
         }
       >

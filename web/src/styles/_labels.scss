@@ -199,7 +199,7 @@
 .labels-neighbors {
   flex-shrink: 0;
 
-  .btn {
+  [data-slot="button"] {
     display: grid;
     min-width: 33px;
     place-items: center;
@@ -370,17 +370,17 @@
 }
 
 @media (pointer: coarse) {
-  .labels-page :is(.btn, .form-control, .lf-reset, .labels-chip) {
+  .labels-page :is([data-slot="button"], .form-control, .lf-reset, .labels-chip) {
     min-height: 44px;
   }
 
   .labels-chip,
   .lf-reset,
-  .labels-neighbors .btn {
+  .labels-neighbors [data-slot="button"] {
     min-width: 44px;
   }
 
-  .labels-actions .btn {
+  .labels-actions [data-slot="button"] {
     display: inline-flex;
     align-items: center;
   }

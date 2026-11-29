@@ -1,5 +1,6 @@
 import type { Dispatch } from 'react'
 import type { CargoSpace } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import type { EditorAction, EditorState, SpaceField } from './load-plan-editor.ts'
 import { NAME_MAX, spaceGroups } from './spaces.ts'
 
@@ -96,9 +97,9 @@ export function SpaceFields({ state, spaces, dispatch }: { state: EditorState; s
           <Measure field="payload" value={space.payload} label="Sarcina utilă (kg)" dispatch={dispatch} id="loadplan-payload" placeholder="nu se știe" />
         </div>
         <div className="loadplan-field loadplan-field-end">
-          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => standard && dispatch({ type: 'standard', space: standard })}>
+          <Button type="button" variant="outline" size="sm" onClick={() => standard && dispatch({ type: 'standard', space: standard })}>
             Valorile standard
-          </button>
+          </Button>
         </div>
         <p className="loadplan-hint loadplan-field-wide">{hint}</p>
       </div>

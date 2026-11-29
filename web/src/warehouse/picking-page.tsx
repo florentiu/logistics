@@ -15,6 +15,7 @@ import {
   type PickedEntry,
   type PickLineEntry,
 } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { ActionDialog } from '../ui/action-dialog.tsx'
 import { FieldMessage } from '../ui/field-message.tsx'
 import { amountOf, controlProps } from '../ui/form.ts'
@@ -114,7 +115,8 @@ function OpenActions({ pick, open }: { pick: OpenPickEntry; open: (pick: OpenPic
     <div className="list-row-actions">
       {pick.refillable && (
         <StepButton
-          className="btn btn-sm btn-outline-secondary"
+          variant="outline"
+          size="sm"
           title="Marfa care lipsea a intrat între timp"
           onRun={async () => {
             const done = (await refill.mutateAsync({ id: pick.id })).pick
@@ -124,18 +126,19 @@ function OpenActions({ pick, open }: { pick: OpenPickEntry; open: (pick: OpenPic
           Caută în stoc
         </StepButton>
       )}
-      <Link
-        to="/warehouse/locations"
-        search={{ view: '3d', pick: pick.id }}
-        className="btn btn-sm btn-outline-secondary"
-        title="Pe unde merge stivuitorul: traseul simulat în 3D"
-      >
-        Traseu
-      </Link>
-      <button type="button" className="btn btn-sm btn-primary" onClick={() => open(pick)}>
+      <Button asChild variant="outline" size="sm">
+        <Link
+          to="/warehouse/locations"
+          search={{ view: '3d', pick: pick.id }}
+          title="Pe unde merge stivuitorul: traseul simulat în 3D"
+        >
+          Traseu
+        </Link>
+      </Button>
+      <Button type="button" size="sm" onClick={() => open(pick)}>
         <span className="d-none d-sm-inline">Culeasă</span>
         <span className="d-sm-none">Deschide lista</span>
-      </button>
+      </Button>
     </div>
   )
 }
@@ -183,7 +186,8 @@ function LoadButton({ pick }: { pick: PickedEntry }) {
   const load = usePostApiPicksIdLoad()
   return (
     <StepButton
-      className="btn btn-sm btn-outline-secondary"
+      variant="outline"
+      size="sm"
       onRun={async () => {
         await load.mutateAsync({ id: pick.id })
         return `${pick.order}: încărcată, a ieșit din depozit.`
@@ -255,7 +259,8 @@ export function PickingPage() {
         <span className="ms-auto d-flex flex-wrap gap-2">
           {picks.refill > 0 && (
             <StepButton
-              className="btn btn-sm btn-outline-secondary"
+              variant="outline"
+              size="sm"
               onRun={async () => {
                 const { refilled } = await refillAll.mutateAsync()
                 return refilled === 1 ? 'O listă completată din stoc.' : `${count(refilled, 'listă completată', 'liste completate')} din stoc.`
@@ -266,7 +271,7 @@ export function PickingPage() {
           )}
           {picks.pending > 0 && (
             <StepButton
-              className="btn btn-sm btn-primary"
+              size="sm"
               onRun={async () => {
                 const { prepared } = await prepare.mutateAsync()
                 return prepared === 1 ? 'O listă de culegere făcută.' : `${count(prepared, 'listă de culegere făcută', 'liste de culegere făcute')}.`

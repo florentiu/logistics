@@ -3,6 +3,7 @@ import { createColumnHelper } from '@tanstack/react-table'
 import { useMemo, useState, type FormEvent } from 'react'
 import { usePostApiShipmentsIdGenerate, usePostApiShipmentsTrack, useGetApiShipmentsSuspense, type ShipmentEntry } from '../api/generated.ts'
 import { apiAddress } from '../api/http.ts'
+import { Button } from '../components/ui/button.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { count, dayTimeOf, formatNumber, rangeOf, timeOf } from '../ui/format.ts'
 import { MethodBadge } from '../ui/method-badge.tsx'
@@ -32,23 +33,25 @@ function RowActions({ shipment, open }: { shipment: ShipmentEntry; open: (dialog
   return (
     <div className="list-action-group d-inline-flex gap-1">
       {shipment.action === 'resolve' && (
-        <button
+        <Button
           type="button"
-          className="btn btn-sm btn-outline-danger"
+          variant="destructive"
+          size="sm"
           onClick={() => open({ kind: 'resolve', shipment })}
           title="Verifică la transportator ce s-a întâmplat, apoi spune aici"
         >
           Lămurește
-        </button>
+        </Button>
       )}
       {shipment.action === 'waiting' && (
-        <button type="button" className="btn btn-sm btn-outline-secondary" disabled>
+        <Button type="button" variant="outline" size="sm" disabled>
           Se așteaptă…
-        </button>
+        </Button>
       )}
       {shipment.action === 'generate' && (
         <StepButton
-          className="btn btn-sm btn-outline-secondary"
+          variant="outline"
+          size="sm"
           busy="Se generează…"
           title="Generează AWB-ul prin integrarea transportatorului"
           onRun={async () => `AWB ${(await generate.mutateAsync({ id: shipment.id })).shipment.awb} generat pentru ${shipment.orderNumber}.`}
@@ -57,25 +60,27 @@ function RowActions({ shipment, open }: { shipment: ShipmentEntry; open: (dialog
         </StepButton>
       )}
       {shipment.action === 'awb' && (
-        <button
+        <Button
           type="button"
-          className="btn btn-sm btn-outline-secondary"
+          variant="outline"
+          size="sm"
           onClick={() => open({ kind: 'awb', shipment })}
           title="Pune AWB-ul de la transportator"
         >
           AWB
-        </button>
+        </Button>
       )}
       {shipment.action === 'label' && (
-        <a
-          className="btn btn-sm btn-outline-secondary"
-          href={apiAddress(`/api/shipments/${shipment.id}/label`)}
-          target="_blank"
-          rel="noopener"
-          title="Eticheta PDF de lipit pe colet"
-        >
-          Etichetă
-        </a>
+        <Button asChild variant="outline" size="sm">
+          <a
+            href={apiAddress(`/api/shipments/${shipment.id}/label`)}
+            target="_blank"
+            rel="noopener"
+            title="Eticheta PDF de lipit pe colet"
+          >
+            Etichetă
+          </a>
+        </Button>
       )}
       <RowMenu
         id={String(shipment.id)}
@@ -190,7 +195,9 @@ function TrackButton() {
 
   return (
     <StepButton
-      className="btn btn-sm btn-outline-secondary list-tools"
+      variant="outline"
+      size="sm"
+      className="list-tools"
       busy="Se întreabă…"
       title="Întreabă transportatorii cu integrare unde au ajuns coletele (se face și singur, la 15 minute)"
       onRun={run}
@@ -258,13 +265,15 @@ export function ShipmentsPage() {
             </select>
           </div>
           <div className="list-filter-actions">
-            <button type="submit" className="btn btn-sm btn-primary">
+            <Button type="submit" size="sm">
               Caută
-            </button>
+            </Button>
             {filtered && (
-              <Link to="/shipments" search={{ status: shipments.status ?? undefined }} className="btn btn-sm btn-outline-secondary">
-                Resetează filtrele
-              </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/shipments" search={{ status: shipments.status ?? undefined }}>
+                  Resetează filtrele
+                </Link>
+              </Button>
             )}
           </div>
           {shipments.tracking && <TrackButton />}

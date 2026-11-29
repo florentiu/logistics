@@ -566,8 +566,8 @@
 }
 
 @media (pointer: coarse) {
-  .issues-page .list-filters :is(.form-control, .btn),
-  .issues-page .list-row-actions .btn {
+  .issues-page .list-filters :is(.form-control, [data-slot="button"]),
+  .issues-page .list-row-actions [data-slot="button"] {
     min-height: 44px;
   }
 

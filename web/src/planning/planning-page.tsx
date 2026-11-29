@@ -9,6 +9,8 @@ import {
   type PlanResponse,
   type PlannedOrderEntry,
 } from '../api/generated.ts'
+import { ButtonGroup } from '../components/ui/button-group.tsx'
+import { Button } from '../components/ui/button.tsx'
 import { TitleActions } from '../shell/title-actions.tsx'
 import { ActionDialog } from '../ui/action-dialog.tsx'
 import { DateField } from '../ui/date-field.tsx'
@@ -165,34 +167,39 @@ export function PlanningPage() {
             </label>
             <DateField id="planning-date" name="date" value={day} />
           </form>
-          <div className="btn-group btn-group-sm" role="group" aria-label="Vizualizare">
-            <button
+          <ButtonGroup aria-label="Vizualizare">
+            <Button
               type="button"
-              className={view === 'board' ? 'btn btn-outline-secondary active' : 'btn btn-outline-secondary'}
+              variant="outline"
+              size="sm"
               aria-pressed={view === 'board'}
               onClick={() => setView('board')}
             >
               <span className="d-none d-lg-inline">Coloane</span>
               <span className="d-lg-none">Grupuri</span>
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className={view === 'map' ? 'btn btn-outline-secondary active' : 'btn btn-outline-secondary'}
+              variant="outline"
+              size="sm"
               aria-pressed={view === 'map'}
               onClick={() => setView('map')}
             >
               Hartă
-            </button>
-          </div>
+            </Button>
+          </ButtonGroup>
           {live && plan ? (
             <>
-              <button type="button" className="btn btn-sm btn-outline-secondary" aria-label="Anulează mutările" disabled={plan.movesCount === 0} onClick={() => void clearMoves()}>
+              <Button type="button" variant="outline" size="sm" aria-label="Anulează mutările" disabled={plan.movesCount === 0} onClick={() => void clearMoves()}>
                 <Icon name="arrow-back-up" className="d-sm-none" />
                 <span className="d-none d-sm-inline">Anulează mutările</span>
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className={plan.confirmedAt ? 'btn btn-sm btn-success' : 'btn btn-sm btn-primary'}
+                // confirmat: verde plin, nu estompat ca un buton dezactivat oarecare
+                variant={plan.confirmedAt ? 'success' : 'default'}
+                size="sm"
+                className={plan.confirmedAt ? 'tw:disabled:opacity-100' : undefined}
                 aria-label={confirmLabel}
                 aria-describedby="planning-error"
                 disabled={confirming || Boolean(plan.confirmedAt) || blocked}
@@ -200,7 +207,7 @@ export function PlanningPage() {
               >
                 <Icon name="list-check" className="d-sm-none" />
                 <span className="d-none d-sm-inline">{confirmLabel}</span>
-              </button>
+              </Button>
             </>
           ) : (
             <span className="plan-readonly">{readonly}</span>

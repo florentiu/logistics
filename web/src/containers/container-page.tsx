@@ -7,6 +7,7 @@ import {
   usePostApiContainersNumberRefresh,
   type ContainerEntry,
 } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { TitleActions } from '../shell/title-actions.tsx'
 import { ActionDialog } from '../ui/action-dialog.tsx'
 import { dayTimeOf } from '../ui/format.ts'
@@ -62,15 +63,18 @@ export function ContainerPage() {
     <div className="container-page">
       <title>{`Container ${container.number} · Logistics`}</title>
       <TitleActions>
-        <Link to="/containers" className="btn btn-sm btn-outline-secondary">
-          Toate containerele
-        </Link>
+        <Button asChild variant="outline" size="sm">
+          <Link to="/containers">
+            Toate containerele
+          </Link>
+        </Button>
       </TitleActions>
       <div className="page-toolbar">
         {container.active ? (
           <>
             <StepButton
-              className="btn btn-sm btn-outline-primary"
+              variant="outline"
+              size="sm"
               busy="Se întreabă…"
               onRun={async () => {
                 await refresh.mutateAsync({ number })
@@ -79,13 +83,14 @@ export function ContainerPage() {
             >
               Întreabă acum
             </StepButton>
-            <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => setStopping(true)} aria-haspopup="dialog">
+            <Button type="button" variant="destructive" size="sm" onClick={() => setStopping(true)} aria-haspopup="dialog">
               Oprește urmărirea
-            </button>
+            </Button>
           </>
         ) : (
           <StepButton
-            className="btn btn-sm btn-outline-primary"
+            variant="outline"
+            size="sm"
             busy="Se întreabă…"
             onRun={async () => {
               await track.mutateAsync({ data: { number } })

@@ -11,6 +11,7 @@ import {
   type LocationLot,
   type LocationProduct,
 } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { ActionDialog } from '../ui/action-dialog.tsx'
 import { FieldMessage } from '../ui/field-message.tsx'
 import { amountOf, controlProps } from '../ui/form.ts'
@@ -59,15 +60,16 @@ export function RackDetails({ cell, onRelocate }: { cell: LocationCell; onReloca
                 )}
               </div>
               <span className="stock-quantity">{quantityOf(product)}</span>
-              <button
+              <Button
                 type="button"
-                className="btn btn-sm btn-outline-secondary"
+                variant="outline"
+                size="sm"
                 aria-haspopup="dialog"
                 aria-label={`Mută ${product.name} de pe ${cell.code}`}
                 onClick={() => onRelocate(product)}
               >
                 Mută
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

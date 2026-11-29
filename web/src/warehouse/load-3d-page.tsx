@@ -1,6 +1,8 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { useGetApiLoadsVehiclesVehicleSuspense, type LoadEntry, type LoadSceneResponse, type LoadsResponse } from '../api/generated.ts'
+import { ButtonGroup } from '../components/ui/button-group.tsx'
+import { Button } from '../components/ui/button.tsx'
 import type { Packed } from '../load-plans/packing.ts'
 import { TitleActions } from '../shell/title-actions.tsx'
 import { createLoadView, type LoadPerspective, type LoadView } from '../three/load-view.ts'
@@ -146,28 +148,29 @@ function VanScene({ scene, layout, selected, viewport, children }: SceneProps) {
         <h2 id="load3d-scene-title">Încărcare 3D</h2>
       </header>
       <div className="load3d-camera">
-        <div className="btn-group btn-group-sm" role="group" aria-label="Unghiul de vizualizare">
+        <ButtonGroup aria-label="Unghiul de vizualizare">
           {perspectives.map((each) => (
-            <button
+            <Button
               key={each.value}
               type="button"
-              className={perspective === each.value ? 'btn btn-outline-secondary active' : 'btn btn-outline-secondary'}
+              variant="outline"
+              size="sm"
               aria-pressed={perspective === each.value}
               disabled={!view}
               onClick={() => setPerspective(each.value)}
             >
               {each.label}
-            </button>
+            </Button>
           ))}
-        </div>
-        <div className="btn-group btn-group-sm ms-auto" role="group" aria-label="Zoom">
-          <button type="button" className="btn btn-outline-secondary" data-zoom="out" aria-label="Micșorează modelul" disabled={!view} onClick={() => view?.zoom(1.25)}>
+        </ButtonGroup>
+        <ButtonGroup className="ms-auto" aria-label="Zoom">
+          <Button type="button" variant="outline" size="sm" data-zoom="out" aria-label="Micșorează modelul" disabled={!view} onClick={() => view?.zoom(1.25)}>
             −
-          </button>
-          <button type="button" className="btn btn-outline-secondary" data-zoom="in" aria-label="Mărește modelul" disabled={!view} onClick={() => view?.zoom(0.8)}>
+          </Button>
+          <Button type="button" variant="outline" size="sm" data-zoom="in" aria-label="Mărește modelul" disabled={!view} onClick={() => view?.zoom(0.8)}>
             +
-          </button>
-        </div>
+          </Button>
+        </ButtonGroup>
       </div>
       <div className="viewport" ref={viewport}>
         {!view && (
@@ -224,19 +227,20 @@ function Stops({ load, date, selected, onSelect }: StopsProps) {
     <section className="app-card load3d-stops" aria-labelledby="load3d-stops-title">
       <header className="app-card-head">
         <h2 id="load3d-stops-title">Opriri</h2>
-        <div className="btn-group btn-group-sm ms-auto" role="group" aria-label="Ordinea opririlor">
+        <ButtonGroup className="ms-auto" aria-label="Ordinea opririlor">
           {[false, true].map((byDelivery) => (
-            <button
+            <Button
               key={String(byDelivery)}
               type="button"
-              className={delivery === byDelivery ? 'btn btn-outline-secondary active' : 'btn btn-outline-secondary'}
+              variant="outline"
+              size="sm"
               aria-pressed={delivery === byDelivery}
               onClick={() => order(byDelivery)}
             >
               {byDelivery ? 'Livrare' : 'Încărcare'}
-            </button>
+            </Button>
           ))}
-        </div>
+        </ButtonGroup>
       </header>
       <ol className="load3d-stops-list" role="list" aria-labelledby="load3d-stops-title" ref={list}>
         {rows.map((row) => (
@@ -335,9 +339,9 @@ function VehicleLoad({ vehicle, title, plan, date, scene }: VehicleLoadProps) {
                     <span>{vanSummary(layout, selected)}</span>
                   </div>
                   {stop && (
-                    <button type="button" className="btn btn-sm btn-outline-secondary" onClick={showAll}>
+                    <Button type="button" variant="outline" size="sm" onClick={showAll}>
                       Toate opririle
-                    </button>
+                    </Button>
                   )}
                 </div>
               </VanScene>
@@ -378,9 +382,11 @@ export function Load3dPage() {
             </span>
           )}
           {/* exact: altfel lista, părintele acestei adrese, ar fi „activă” (apăsată) */}
-          <Link to="/warehouse/loading" search={{ date: plan.date ?? undefined }} activeOptions={{ exact: true }} className="btn btn-sm btn-outline-secondary">
-            Toate încărcăturile
-          </Link>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/warehouse/loading" search={{ date: plan.date ?? undefined }} activeOptions={{ exact: true }}>
+              Toate încărcăturile
+            </Link>
+          </Button>
         </div>
       </TitleActions>
       {plan.date ? (

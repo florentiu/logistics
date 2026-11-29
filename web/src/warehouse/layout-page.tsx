@@ -22,6 +22,8 @@ import {
   type LayoutStateResponse,
   type WarehouseLayout,
 } from '../api/generated.ts'
+import { ButtonGroup } from '../components/ui/button-group.tsx'
+import { Button } from '../components/ui/button.tsx'
 import { count, timeOf } from '../ui/format.ts'
 import { toast } from '../ui/toast.ts'
 import { normalizeLayout, type Layout } from './layout.ts'
@@ -379,95 +381,100 @@ function Editor({ state, draft, onRestored }: { state: LayoutStateResponse; draf
       <section className="app-card layout-toolbar" aria-label="Unelte">
         {canEdit && (
           <>
-            <div className="btn-group btn-group-sm" role="group" aria-label="Adaugă">
-              <button type="button" className="btn btn-outline-secondary" title="Un raft nou, ca ultimul" onClick={() => addAt(addRack)}>
+            <ButtonGroup aria-label="Adaugă">
+              <Button type="button" variant="outline" size="sm" title="Un raft nou, ca ultimul" onClick={() => addAt(addRack)}>
                 + Raft
-              </button>
-              <button type="button" className="btn btn-outline-secondary" aria-haspopup="dialog" onClick={() => setDialog({ kind: 'generate' })}>
+              </Button>
+              <Button type="button" variant="outline" size="sm" aria-haspopup="dialog" onClick={() => setDialog({ kind: 'generate' })}>
                 Generează rânduri
-              </button>
-              <button type="button" className="btn btn-outline-secondary" onClick={() => addAt(addZone)}>
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => addAt(addZone)}>
                 + Zonă
-              </button>
-              <button type="button" className="btn btn-outline-secondary" onClick={() => add(addDock(layout))}>
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => add(addDock(layout))}>
                 + Rampă
-              </button>
-              <button type="button" className="btn btn-outline-secondary" onClick={() => addAt(addEquipment)}>
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => addAt(addEquipment)}>
                 + Echipament
-              </button>
-            </div>
-            <div className="btn-group btn-group-sm" role="group" aria-label="Istoric">
-              <button
+              </Button>
+            </ButtonGroup>
+            <ButtonGroup aria-label="Istoric">
+              <Button
                 type="button"
-                className="btn btn-outline-secondary"
+                variant="outline"
+                size="sm"
                 title="Anulează (Ctrl+Z)"
                 disabled={!editor.past.length}
                 onClick={() => change({ type: 'undo' })}
               >
                 Anulează
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="btn btn-outline-secondary"
+                variant="outline"
+                size="sm"
                 title="Refă (Ctrl+Y)"
                 disabled={!editor.future.length}
                 onClick={() => change({ type: 'redo' })}
               >
                 Refă
-              </button>
-            </div>
+              </Button>
+            </ButtonGroup>
           </>
         )}
-        <div className="btn-group btn-group-sm" role="group" aria-label="Vederea">
+        <ButtonGroup aria-label="Vederea">
           {(
             [
               ['plan', 'Plan'],
               ['3d', '3D'],
             ] as const
           ).map(([value, label]) => (
-            <button
+            <Button
               key={value}
               type="button"
-              className={mode === value ? 'btn btn-outline-secondary active' : 'btn btn-outline-secondary'}
+              variant="outline"
+              size="sm"
               aria-pressed={mode === value}
               onClick={() => show(value)}
             >
               {label}
-            </button>
+            </Button>
           ))}
-        </div>
+        </ButtonGroup>
         {mode === 'plan' && (
-          <div className="btn-group btn-group-sm" role="group" aria-label="Zoom">
-            <button type="button" className="btn btn-outline-secondary" aria-label="Micșorează" onClick={() => plan.current?.zoom(1.4)}>
+          <ButtonGroup aria-label="Zoom">
+            <Button type="button" variant="outline" size="sm" aria-label="Micșorează" onClick={() => plan.current?.zoom(1.4)}>
               −
-            </button>
-            <button type="button" className="btn btn-outline-secondary" onClick={() => plan.current?.fit()}>
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => plan.current?.fit()}>
               Toată hala
-            </button>
-            <button type="button" className="btn btn-outline-secondary" aria-label="Mărește" onClick={() => plan.current?.zoom(0.7)}>
+            </Button>
+            <Button type="button" variant="outline" size="sm" aria-label="Mărește" onClick={() => plan.current?.zoom(0.7)}>
               +
-            </button>
-          </div>
+            </Button>
+          </ButtonGroup>
         )}
         <span className={problem ? 'layout-status text-danger' : 'layout-status'} role="status">
           {status.join(' · ')}
         </span>
         <div className="layout-toolbar-end">
-          <button type="button" className="btn btn-sm btn-outline-secondary" aria-haspopup="dialog" onClick={() => setDialog({ kind: 'versions' })}>
+          <Button type="button" variant="outline" size="sm" aria-haspopup="dialog" onClick={() => setDialog({ kind: 'versions' })}>
             Versiuni
-          </button>
-          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={exportLayout}>
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={exportLayout}>
             Export
-          </button>
+          </Button>
           {canEdit && (
             <>
-              <label className="btn btn-sm btn-outline-secondary mb-0">
-                Import
-                <input type="file" accept="application/json,.json" className="visually-hidden" onChange={importLayout} />
-              </label>
-              <button type="button" className="btn btn-sm btn-primary" aria-haspopup="dialog" onClick={() => void askPublish()}>
+              <Button asChild variant="outline" size="sm" className="mb-0">
+                <label>
+                  Import
+                  <input type="file" accept="application/json,.json" className="visually-hidden" onChange={importLayout} />
+                </label>
+              </Button>
+              <Button type="button" size="sm" aria-haspopup="dialog" onClick={() => void askPublish()}>
                 Publică
-              </button>
+              </Button>
             </>
           )}
         </div>

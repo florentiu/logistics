@@ -60,60 +60,6 @@ kbd,
   background-color: $success !important;
 }
 
-// ---------- Butoane ----------
-
-.btn-success {
-  --#{$prefix}btn-color: #fff;
-  --#{$prefix}btn-bg: #{$success};
-  --#{$prefix}btn-border-color: #{$success};
-  --#{$prefix}btn-hover-color: #fff;
-  --#{$prefix}btn-hover-bg: color-mix(in srgb, var(--app-success) 85%, black);
-  --#{$prefix}btn-hover-border-color: color-mix(in srgb, var(--app-success) 85%, black);
-  --#{$prefix}btn-active-bg: color-mix(in srgb, var(--app-success) 75%, black);
-  --#{$prefix}btn-active-border-color: color-mix(in srgb, var(--app-success) 75%, black);
-}
-
-.btn-outline-secondary,
-.btn-outline-primary {
-  --#{$prefix}btn-color: #{$ink};
-  --#{$prefix}btn-bg: #{$surface};
-  --#{$prefix}btn-border-color: #{$line-strong};
-  --#{$prefix}btn-hover-color: #{$ink};
-  --#{$prefix}btn-hover-bg: #{$surface-2};
-  --#{$prefix}btn-hover-border-color: #{$ink-3};
-  --#{$prefix}btn-active-color: #{$accent-ink};
-  --#{$prefix}btn-active-bg: #{$accent};
-  --#{$prefix}btn-active-border-color: #{$accent};
-  --#{$prefix}btn-disabled-color: #{$ink-3};
-  --#{$prefix}btn-disabled-bg: #{$surface};
-  --#{$prefix}btn-disabled-border-color: #{$line};
-}
-
-.btn-outline-danger {
-  --#{$prefix}btn-color: #{$danger};
-  --#{$prefix}btn-bg: #{$surface};
-  --#{$prefix}btn-border-color: #{soft($danger, 45%)};
-  --#{$prefix}btn-hover-color: #fff;
-  --#{$prefix}btn-hover-bg: #{$danger};
-  --#{$prefix}btn-hover-border-color: #{$danger};
-  --#{$prefix}btn-active-color: #fff;
-  --#{$prefix}btn-active-bg: #{$danger};
-  --#{$prefix}btn-active-border-color: #{$danger};
-  --#{$prefix}btn-disabled-color: #{$danger};
-  --#{$prefix}btn-disabled-bg: #{$surface};
-  --#{$prefix}btn-disabled-border-color: #{soft($danger, 45%)};
-}
-
-.btn-link {
-  --#{$prefix}btn-color: #{$ink};
-  --#{$prefix}btn-hover-color: #{$ink};
-  --#{$prefix}btn-active-color: #{$ink};
-  --#{$prefix}btn-font-weight: 500;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
-}
-
 // ---------- Formulare ----------
 
 .form-control,
@@ -255,7 +201,7 @@ kbd,
   }
 
   @media (pointer: coarse) {
-    .modal-footer .btn {
+    .modal-footer [data-slot="button"] {
       min-height: 44px;
     }
   }

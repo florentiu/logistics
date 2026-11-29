@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import type { Cell } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { count } from '../ui/format.ts'
 import { locationCode, type Layout, type LayoutClass, type LayoutDock, type LayoutEquipment, type LayoutRack, type LayoutZone } from './layout.ts'
 import { numberingFor, type Picked } from './layout-edit.ts'
@@ -318,27 +319,28 @@ function RackForm({ layout, rack, act }: { layout: Layout; rack: LayoutRack; act
         </div>
       </details>
       <div className="layout-actions">
-        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => act({ type: 'rotate' })}>
+        <Button type="button" variant="outline" size="sm" onClick={() => act({ type: 'rotate' })}>
           Rotește 90°
-        </button>
-        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => act({ type: 'duplicate' })}>
+        </Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => act({ type: 'duplicate' })}>
           Duplică
-        </button>
-        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => act({ type: 'pair' })}>
+        </Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => act({ type: 'pair' })}>
           Pereche spate în spate
-        </button>
-        <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => act({ type: 'delete' })}>
+        </Button>
+        <Button type="button" variant="destructive" size="sm" onClick={() => act({ type: 'delete' })}>
           Șterge
-        </button>
-        <Link
-          to="/warehouse/locations/labels"
-          search={{ rows: rack.row }}
-          target="_blank"
-          className="btn btn-sm btn-outline-secondary"
-          title="Etichetele locațiilor publicate ale rândului"
-        >
-          Etichete
-        </Link>
+        </Button>
+        <Button asChild variant="outline" size="sm">
+          <Link
+            to="/warehouse/locations/labels"
+            search={{ rows: rack.row }}
+            target="_blank"
+            title="Etichetele locațiilor publicate ale rândului"
+          >
+            Etichete
+          </Link>
+        </Button>
       </div>
       <p className="layout-note">
         Fața raftului (linia groasă) e spre {FACING[rack.rotation]}: acolo trebuie să rămână culoarul de {metersFormat.format(layout.minAisle / 1000)}{' '}
@@ -351,9 +353,9 @@ function RackForm({ layout, rack, act }: { layout: Layout; rack: LayoutRack; act
 function Delete({ act }: { act: (action: InspectorAction) => void }) {
   return (
     <div className="layout-actions">
-      <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => act({ type: 'delete' })}>
+      <Button type="button" variant="destructive" size="sm" onClick={() => act({ type: 'delete' })}>
         Șterge
-      </button>
+      </Button>
     </div>
   )
 }
@@ -478,14 +480,15 @@ function ClassesForm({ layout, act }: { layout: Layout; act: (action: InspectorA
           <div className="layout-class-head">
             <ClassColor storageClass={c} />
             <ClassName storageClass={c} />
-            <button
+            <Button
               type="button"
-              className="btn btn-sm btn-outline-danger"
+              variant="destructive"
+              size="sm"
               aria-label={`Șterge clasa ${c.name}`}
               onClick={() => act({ type: 'remove-class', id: c.id })}
             >
               ×
-            </button>
+            </Button>
           </div>
           <div className="layout-grid">
             <Select
@@ -504,9 +507,9 @@ function ClassesForm({ layout, act }: { layout: Layout; act: (action: InspectorA
           <p className="layout-note">{(used.get(c.id) ?? 0) > 0 ? count(used.get(c.id) ?? 0, 'rând', 'rânduri') : 'Pe niciun rând încă.'}</p>
         </fieldset>
       ))}
-      <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => act({ type: 'add-class' })}>
+      <Button type="button" variant="outline" size="sm" onClick={() => act({ type: 'add-class' })}>
         + Clasă de marfă
-      </button>
+      </Button>
     </section>
   )
 }
@@ -539,9 +542,9 @@ function Issues({ issues, act }: { issues: LayoutRuleIssue[]; act: (action: Insp
         {issues.slice(0, 40).map(({ kind, id, message }, i) => (
           <li key={i}>
             {kind && id ? (
-              <button type="button" className="btn btn-link btn-sm p-0" onClick={() => act({ type: 'pick', kind, id })}>
+              <Button type="button" variant="link" size="sm" className="p-0" onClick={() => act({ type: 'pick', kind, id })}>
                 {message}
-              </button>
+              </Button>
             ) : (
               message
             )}
@@ -598,9 +601,9 @@ function ManyForm({ layout, picked, act }: { layout: Layout; picked: Picked[]; a
         />
       )}
       <div className="layout-actions">
-        <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => act({ type: 'delete' })}>
+        <Button type="button" variant="destructive" size="sm" onClick={() => act({ type: 'delete' })}>
           Șterge tot ce e ales
-        </button>
+        </Button>
       </div>
     </>
   )

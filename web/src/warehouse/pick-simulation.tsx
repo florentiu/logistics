@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePostApiPicksIdRoute, type OpenPickEntry, type PickLineEntry } from '../api/generated.ts'
+import { ButtonGroup } from '../components/ui/button-group.tsx'
+import { Button } from '../components/ui/button.tsx'
 import { createPickSimulation, type PickSimulation as Simulation, type SimulationState } from '../three/warehouse/pick-sim.ts'
 import type { WarehouseView } from '../three/warehouse/view.ts'
 import { count, formatNumber } from '../ui/format.ts'
@@ -165,9 +167,9 @@ export function PickSimulation({ view, layout, slots, pick, picks, hidden, onPic
     </>
   )
   const close = (
-    <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onClose}>
+    <Button type="button" variant="outline" size="sm" onClick={onClose}>
       Închide simularea
-    </button>
+    </Button>
   )
   const skipped = route && route !== 'failed' && route.skipped.length > 0 && (
     <p className="locations-note text-danger">
@@ -214,19 +216,20 @@ export function PickSimulation({ view, layout, slots, pick, picks, hidden, onPic
   return (
     <>
       {head}
-      <div className="btn-group btn-group-sm pick-sim-plans" role="group" aria-label="Ordinea opririlor">
+      <ButtonGroup className="pick-sim-plans" aria-label="Ordinea opririlor">
         {PLANS.map(({ name, label }) => (
-          <button
+          <Button
             key={name}
             type="button"
-            className={name === planName ? 'btn btn-outline-secondary active' : 'btn btn-outline-secondary'}
+            variant="outline"
+            size="sm"
             aria-pressed={name === planName}
             onClick={() => setPlanName(name)}
           >
             {label}
-          </button>
+          </Button>
         ))}
-      </div>
+      </ButtonGroup>
       <dl className="locations-figures">
         <div>
           <dt>Distanță</dt>
@@ -257,9 +260,10 @@ export function PickSimulation({ view, layout, slots, pick, picks, hidden, onPic
       )}
 
       <div className="pick-sim-player">
-        <button
+        <Button
           type="button"
-          className="btn btn-sm btn-primary locations-icon"
+          size="sm"
+          className="locations-icon"
           aria-pressed={playing}
           aria-label="Pornește sau oprește stivuitorul"
           title={playing ? 'Oprește' : 'Pornește'}
@@ -267,39 +271,44 @@ export function PickSimulation({ view, layout, slots, pick, picks, hidden, onPic
         >
           <Icon name="player-play" className="when-off" />
           <Icon name="player-pause" className="when-on" />
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="btn btn-sm btn-outline-secondary locations-icon"
+          variant="outline"
+          size="sm"
+          className="locations-icon"
           aria-label="De la început"
           title="De la început"
           onClick={() => sim.current?.restart()}
         >
           <Icon name="player-skip-back" />
-        </button>
-        <div className="btn-group btn-group-sm" role="group" aria-label="Viteza">
+        </Button>
+        <ButtonGroup aria-label="Viteza">
           {SPEEDS.map((value) => (
-            <button
+            <Button
               key={value}
               type="button"
-              className={value === speed ? 'btn btn-outline-secondary active' : 'btn btn-outline-secondary'}
+              variant="outline"
+              size="sm"
               aria-pressed={value === speed}
               onClick={() => setSpeed(value)}
             >
               ×{value}
-            </button>
+            </Button>
           ))}
-        </div>
-        <button
+        </ButtonGroup>
+        <Button
           type="button"
-          className={following ? 'btn btn-sm btn-outline-secondary locations-icon active' : 'btn btn-sm btn-outline-secondary locations-icon'}
+          variant="outline"
+          size="sm"
+          className="locations-icon"
           aria-pressed={following}
           aria-label="Camera urmărește stivuitorul"
           title="Camera urmărește stivuitorul"
           onClick={() => setFollowing(!following)}
         >
           <Icon name="current-location" />
-        </button>
+        </Button>
       </div>
       <div className="pick-sim-progress">
         <div className="progress" role="presentation">
@@ -340,7 +349,7 @@ export function PickSimulation({ view, layout, slots, pick, picks, hidden, onPic
       <div className="locations-actions">
         {saved > 0.5 && (
           <StepButton
-            className="btn btn-sm btn-primary"
+            size="sm"
             onRun={async () => {
               await saveRoute.mutateAsync({
                 id: pick.id,

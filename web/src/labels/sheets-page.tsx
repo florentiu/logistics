@@ -6,6 +6,8 @@ import {
   useGetApiParcelsTripsVehicleSheetsSuspense,
   type ParcelSheetsResponse,
 } from '../api/generated.ts'
+import { ButtonGroup } from '../components/ui/button-group.tsx'
+import { Button } from '../components/ui/button.tsx'
 import { TitleActions } from '../shell/title-actions.tsx'
 import { count, dayOf } from '../ui/format.ts'
 import { PrintSheets, SheetPages } from './parcel-sheet.tsx'
@@ -21,14 +23,15 @@ const parcelRoute = getRouteApi('/_app/labels/parcel/$order/$n')
  */
 function FormatLink({ format, children }: { format: SheetFormat; children: ReactNode }) {
   return (
-    <Link
-      to="."
-      search={(previous: Record<string, unknown>) => ({ ...previous, format: format === 'a4' ? ('a4' as const) : undefined })}
-      activeOptions={{ exact: true }}
-      className="btn btn-outline-secondary"
-    >
-      {children}
-    </Link>
+    <Button asChild variant="outline" size="sm">
+      <Link
+        to="."
+        search={(previous: Record<string, unknown>) => ({ ...previous, format: format === 'a4' ? ('a4' as const) : undefined })}
+        activeOptions={{ exact: true }}
+      >
+        {children}
+      </Link>
+    </Button>
   )
 }
 
@@ -42,15 +45,15 @@ function Sheets({ sheets, format, children }: { sheets: ParcelSheetsResponse; fo
       <title>{`${sheets.title} · Logistics`}</title>
       <TitleActions>
         <div className="sheets-actions">
-          <div className="btn-group btn-group-sm" role="group" aria-label="Formatul foilor">
+          <ButtonGroup aria-label="Formatul foilor">
             <FormatLink format="a6">A6 · o foaie pe pagină</FormatLink>
             <FormatLink format="a4">
               A4 · 4 pe pagină
             </FormatLink>
-          </div>
-          <button type="button" className="btn btn-sm btn-primary" onClick={() => window.print()}>
+          </ButtonGroup>
+          <Button type="button" size="sm" onClick={() => window.print()}>
             Printează
-          </button>
+          </Button>
         </div>
       </TitleActions>
       <header className="sheets-head">
@@ -91,9 +94,11 @@ export function ParcelSheetPage() {
   const { data } = useGetApiParcelsOrderNSheetSuspense(order, n, { date })
   return (
     <Sheets sheets={data} format={format ?? 'a6'}>
-      <Link to="/labels/order/$order" params={{ order }} search={{ date, format }} className="btn btn-sm btn-outline-secondary">
-        Toate coletele comenzii
-      </Link>
+      <Button asChild variant="outline" size="sm">
+        <Link to="/labels/order/$order" params={{ order }} search={{ date, format }}>
+          Toate coletele comenzii
+        </Link>
+      </Button>
     </Sheets>
   )
 }

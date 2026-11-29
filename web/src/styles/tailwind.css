@@ -4,12 +4,19 @@
  * Bootstrap (main.scss) e încă resetul și stilul paginilor, până când componentele lui sunt înlocuite:
  * - fără preflight: resetul rămâne al Bootstrap;
  * - clasele au prefixul tw (tw:flex), fiindcă .border, .rounded, .p-3 au alt sens în Bootstrap;
- * - fișierul se încarcă după main.scss (routes/__root.tsx), deci la aceeași specificitate câștigă clasele tw.
+ * - fișierul se încarcă primul (index.html), deci stilurile paginilor ajustează componentele la aceeași
+ *   specificitate, cum ajustau și componentele Bootstrap.
  */
 @import "tailwindcss/theme.css" prefix(tw);
 @import "tailwindcss/utilities.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+
+/* hover: la trecerea cursorului și, pe ecranele tactile, după atingere, ca restul aplicației (Bootstrap) */
+@custom-variant hover (&:hover);
+
+/* pressed: un comutator apăsat, un meniu deschis sau linkul paginii de acum, cât nu e dezactivat */
+@custom-variant pressed (&:is([aria-pressed="true"], [aria-expanded="true"], [aria-current="page"]):not(:disabled));
 
 /* Numele din componentele shadcn, legate de valorile temei (theme.scss, _tokens.scss). */
 :root {
@@ -24,6 +31,7 @@
   --accent: var(--app-accent-soft);
   --accent-foreground: var(--app-ink);
   --destructive: var(--app-danger);
+  --success: var(--app-success);
   --border: var(--app-line);
   --input: var(--app-line-strong);
   --ring: var(--app-focus);
@@ -44,6 +52,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

@@ -1,6 +1,7 @@
 import { Modal } from 'bootstrap'
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { FieldValues, UseFormReturn } from 'react-hook-form'
+import { Button } from '../components/ui/button.tsx'
 import { Icon } from './icon.tsx'
 import { ModalFrame } from './modal.tsx'
 
@@ -78,13 +79,13 @@ export function ActionDialog<T extends FieldValues, V>(props: Props<T, V>) {
           )}
         </div>
         <div className="modal-footer">
-          <button type="button" className="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">
+          <Button type="button" variant="outline" size="sm" data-bs-dismiss="modal">
             {submit ? 'Renunță' : 'Închide'}
-          </button>
+          </Button>
           {submit && (
-            <button type="submit" className="btn btn-sm btn-primary" disabled={busy || !ready}>
+            <Button type="submit" size="sm" disabled={busy || !ready}>
               {busy ? 'Se trimite…' : submit}
-            </button>
+            </Button>
           )}
         </div>
       </form>

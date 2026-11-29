@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { useFieldArray, useFormContext, useFormState, useWatch } from 'react-hook-form'
 import { useGetApiShipmentsWebhooks, type CarrierChoices } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { Field, Section } from './field.tsx'
 import { amountOf, controlProps, errorAt } from '../ui/form.ts'
 import { blankOptions, type SettingsForm } from './settings-form.ts'
@@ -53,9 +54,9 @@ export function Carriers({ shown, choices, canEdit }: { shown: boolean; choices:
       shown={shown}
       action={
         canEdit && (
-          <button type="button" className="btn btn-sm btn-outline-secondary ms-auto" ref={addButton} onClick={add}>
+          <Button type="button" variant="outline" size="sm" className="ms-auto" ref={addButton} onClick={add}>
             Adaugă transportator
-          </button>
+          </Button>
         )
       }
     >
@@ -149,15 +150,16 @@ export function Carriers({ shown, choices, canEdit }: { shown: boolean; choices:
               )}
               {canEdit && (
                 <div className="settings-carrier-actions">
-                  <button
+                  <Button
                     type="button"
-                    className="btn btn-sm btn-outline-danger"
+                    variant="destructive"
+                    size="sm"
                     aria-label={`Șterge transportatorul ${carrier.name || index + 1}`}
                     disabled={fields.length === 1}
                     onClick={() => removeAt(index)}
                   >
                     Șterge
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>

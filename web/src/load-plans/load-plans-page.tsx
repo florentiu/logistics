@@ -4,6 +4,7 @@ import { createColumnHelper } from '@tanstack/react-table'
 import { useForm } from 'react-hook-form'
 import type { z } from 'zod'
 import { useGetApiLoadPlansSpacesSuspense, useGetApiLoadPlansSuspense, usePostApiLoadPlans, type LoadPlanEntry } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { FieldMessage } from '../ui/field-message.tsx'
 import { controlProps } from '../ui/form.ts'
@@ -118,9 +119,9 @@ function CreateForm() {
         </select>
       </div>
       <div className="list-filter-actions">
-        <button type="submit" className="btn btn-sm btn-primary" disabled={isSubmitting}>
+        <Button type="submit" size="sm" disabled={isSubmitting}>
           Creează
-        </button>
+        </Button>
       </div>
     </form>
   )

@@ -4,6 +4,7 @@ import { createColumnHelper } from '@tanstack/react-table'
 import { useForm } from 'react-hook-form'
 import type { z } from 'zod'
 import { useGetApiContainersSuspense, usePostApiContainers, type ContainerEntry } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { TitleActions } from '../shell/title-actions.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { FieldMessage } from '../ui/field-message.tsx'
@@ -111,9 +112,9 @@ function AddForm() {
         <FieldMessage path="number" errors={errors} />
       </div>
       <div className="list-filter-actions">
-        <button type="submit" className="btn btn-sm btn-primary" disabled={isSubmitting}>
+        <Button type="submit" size="sm" disabled={isSubmitting}>
           Urmărește
-        </button>
+        </Button>
       </div>
     </form>
   )
@@ -135,12 +136,16 @@ export function ContainersPage() {
     <div className="containers-page list-page">
       <title>Containere · Logistics</title>
       <TitleActions>
-        <Link to="/containers/map" className="btn btn-sm btn-outline-secondary">
-          Harta
-        </Link>
-        <Link to="/containers/sources" className="btn btn-sm btn-outline-secondary">
-          Surse
-        </Link>
+        <Button asChild variant="outline" size="sm">
+          <Link to="/containers/map">
+            Harta
+          </Link>
+        </Button>
+        <Button asChild variant="outline" size="sm">
+          <Link to="/containers/sources">
+            Surse
+          </Link>
+        </Button>
       </TitleActions>
       <section className="list-panel app-card" aria-label="Containerele urmărite">
         <AddForm />

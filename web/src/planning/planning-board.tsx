@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useRef, useState, type DragEvent } from 'react'
 import type { PlanResponse, PlannedOrderEntry, TripEntry } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { count, formatDecimal } from '../ui/format.ts'
 import { Icon } from '../ui/icon.tsx'
 import { type Lane } from './lanes.ts'
@@ -61,25 +62,29 @@ function Card({ order, showReason, draggable, dragging, actions }: { order: Plan
         {actions.live && (
           <div className="order-actions">
             {order.method !== 'neplanificat' && (
-              <button
+              <Button
                 type="button"
-                className="btn btn-sm order-back d-none d-lg-inline-flex"
+                variant="ghost"
+                size="sm"
+                className="order-back d-none d-lg-inline-flex"
                 title="Trimite înapoi în Neplanificate"
                 aria-label={`Trimite ${order.id} înapoi în Neplanificate`}
                 onClick={() => actions.onMove(order.id, 'neplanificat')}
               >
                 <Icon name="arrow-back-up" />
-              </button>
+              </Button>
             )}
-            <button
+            <Button
               type="button"
-              className="btn btn-sm btn-outline-secondary order-move"
+              variant="outline"
+              size="sm"
+              className="order-move"
               aria-haspopup="dialog"
               aria-label={`Mută comanda ${order.id}`}
               onClick={() => actions.onOpenMove(order.id)}
             >
               Mută
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -200,9 +205,9 @@ function Column({ lane, lanes, plan, drag, actions }: { lane: Lane; lanes: Lane[
         {actions.live && unplanned && orders.length > 0 && carriers.length > 0 && (
           <div className="board-col-actions">
             <div className="dropdown">
-              <button type="button" className="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+              <Button type="button" variant="outline" className="dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                 Toate la …
-              </button>
+              </Button>
               <ul className="dropdown-menu">
                 {carriers.map((carrier) => (
                   <li key={carrier.id}>
@@ -217,9 +222,9 @@ function Column({ lane, lanes, plan, drag, actions }: { lane: Lane; lanes: Lane[
         )}
         {actions.live && !unplanned && orders.length > 0 && (
           <div className="board-col-actions">
-            <button type="button" className="btn btn-outline-secondary" onClick={() => actions.onMoveAll(lane.id, 'neplanificat')}>
+            <Button type="button" variant="outline" onClick={() => actions.onMoveAll(lane.id, 'neplanificat')}>
               <Icon name="arrow-back-up" /> Toate → Neplanificate
-            </button>
+            </Button>
           </div>
         )}
       </header>

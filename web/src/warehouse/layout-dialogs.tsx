@@ -3,6 +3,7 @@ import { Fragment, useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import type { z } from 'zod'
 import { useGetApiWarehouseLayoutVersions, type LayoutPreviewResponse } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { ActionDialog } from '../ui/action-dialog.tsx'
 import { FieldMessage } from '../ui/field-message.tsx'
 import { amountOf, controlProps } from '../ui/form.ts'
@@ -273,9 +274,9 @@ export function VersionsDialog({ canEdit, onRestore, onClose }: { canEdit: boole
                 </span>
               </div>
               {canEdit && (
-                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => onRestore(version.number)}>
+                <Button type="button" variant="outline" size="sm" onClick={() => onRestore(version.number)}>
                   Pune în ciornă
-                </button>
+                </Button>
               )}
             </li>
           ))}

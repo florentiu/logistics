@@ -52,28 +52,6 @@ body {
   outline-offset: 1px;
 }
 
-.btn {
-  --#{$prefix}btn-font-weight: 500;
-  --#{$prefix}btn-border-radius: #{$radius};
-  --#{$prefix}btn-box-shadow: none;
-  --#{$prefix}btn-focus-box-shadow: none;
-}
-
-.btn-primary {
-  --#{$prefix}btn-color: #{$accent-ink};
-  --#{$prefix}btn-bg: #{$accent};
-  --#{$prefix}btn-border-color: #{$accent};
-  --#{$prefix}btn-hover-color: #{$accent-ink};
-  --#{$prefix}btn-hover-bg: color-mix(in srgb, var(--app-accent) 86%, black);
-  --#{$prefix}btn-hover-border-color: var(--#{$prefix}btn-hover-bg);
-  --#{$prefix}btn-active-color: #{$accent-ink};
-  --#{$prefix}btn-active-bg: color-mix(in srgb, var(--app-accent) 76%, black);
-  --#{$prefix}btn-active-border-color: var(--#{$prefix}btn-active-bg);
-  --#{$prefix}btn-disabled-color: #{$accent-ink};
-  --#{$prefix}btn-disabled-bg: #{$accent};
-  --#{$prefix}btn-disabled-border-color: #{$accent};
-}
-
 .alert {
   --#{$prefix}alert-border-radius: #{$radius};
   --#{$prefix}alert-color: #{$ink};

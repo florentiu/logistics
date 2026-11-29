@@ -116,7 +116,7 @@
   flex: 1 1 16rem;
   max-width: 26rem;
 
-  .btn {
+  [data-slot="button"] {
     white-space: nowrap;
   }
 }
@@ -247,10 +247,10 @@
 }
 
 @media (pointer: coarse) {
-  .count-buttons .btn,
-  .count-scan .btn,
+  .count-buttons [data-slot="button"],
+  .count-scan [data-slot="button"],
   .count-scan input,
-  .count-actions .btn {
+  .count-actions [data-slot="button"] {
     min-height: 44px;
   }
 }

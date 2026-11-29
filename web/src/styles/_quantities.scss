@@ -58,10 +58,10 @@
 
 @media (pointer: coarse) {
   .quantity-field input,
-  .quantity-actions .btn,
-  .picking-page .list-row-actions .btn,
-  .picking-page .page-toolbar .btn,
-  .putaway-page .list-row-actions .btn {
+  .quantity-actions [data-slot="button"],
+  .picking-page .list-row-actions [data-slot="button"],
+  .picking-page .page-toolbar [data-slot="button"],
+  .putaway-page .list-row-actions [data-slot="button"] {
     min-height: 44px;
   }
 

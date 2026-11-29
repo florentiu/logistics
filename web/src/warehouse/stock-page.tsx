@@ -2,6 +2,7 @@ import { Link, getRouteApi } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
 import type { FormEvent } from 'react'
 import { useGetApiStockSuspense, type StockProductEntry } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { TitleActions } from '../shell/title-actions.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { formatNumber, rangeOf } from '../ui/format.ts'
@@ -120,13 +121,14 @@ export function StockPage() {
     <div className="stock-page list-page">
       <title>Stoc · Logistics</title>
       <TitleActions>
-        <Link
-          to="/warehouse/products"
-          className="btn btn-sm btn-outline-secondary"
-          title="Laturile, greutatea și bucățile pe palet ale produselor: din ele se socotește cât încape pe o locație"
-        >
-          Produse
-        </Link>
+        <Button asChild variant="outline" size="sm">
+          <Link
+            to="/warehouse/products"
+            title="Laturile, greutatea și bucățile pe palet ale produselor: din ele se socotește cât încape pe o locație"
+          >
+            Produse
+          </Link>
+        </Button>
       </TitleActions>
       <section className="list-panel app-card" aria-label="Lista produselor din stoc">
         <form key={JSON.stringify(search)} className="list-filters list-filters-inline" onSubmit={filter} aria-label="Filtre pentru stoc">
@@ -142,13 +144,15 @@ export function StockPage() {
             />
           </div>
           <div className="list-filter-actions">
-            <button type="submit" className="btn btn-sm btn-primary">
+            <Button type="submit" size="sm">
               Caută
-            </button>
+            </Button>
             {search.q && (
-              <Link to="/warehouse" className="btn btn-sm btn-outline-secondary">
-                Resetează filtrele
-              </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/warehouse">
+                  Resetează filtrele
+                </Link>
+              </Button>
             )}
           </div>
         </form>

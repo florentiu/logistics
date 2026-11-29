@@ -2,6 +2,7 @@ import { Link, getRouteApi } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
 import type { FormEvent } from 'react'
 import { useGetApiLoadsSuspense, type LoadEntry, type LoadOrderEntry } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { DateField } from '../ui/date-field.tsx'
 import { count, dayOf, dayTimeOf, formatNumber } from '../ui/format.ts'
@@ -88,15 +89,16 @@ function LoadCard({ load, date, selected }: { load: LoadEntry; date: string; sel
         </div>
         <LoadActivity load={load} date={date}>
           {load.vehicleId !== null && (
-            <Link
-              to="/warehouse/loading/$vehicle"
-              params={{ vehicle: load.vehicleId }}
-              search={{ date }}
-              className="btn btn-sm btn-outline-secondary load-action"
-              aria-label={`Încărcare 3D pentru ${load.title}`}
-            >
-              <Icon name="truck-loading" /> Încărcare 3D
-            </Link>
+            <Button asChild variant="outline" size="sm" className="load-action">
+              <Link
+                to="/warehouse/loading/$vehicle"
+                params={{ vehicle: load.vehicleId }}
+                search={{ date }}
+                aria-label={`Încărcare 3D pentru ${load.title}`}
+              >
+                <Icon name="truck-loading" /> Încărcare 3D
+              </Link>
+            </Button>
           )}
         </LoadActivity>
       </header>

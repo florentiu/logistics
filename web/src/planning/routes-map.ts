@@ -1,4 +1,6 @@
+import { cn } from 'cn'
 import { getApiRoutes, type PlanResponse, type PlannedOrderEntry, type RoadRouteResponse } from '../api/generated.ts'
+import { buttonVariants } from '../components/ui/button-variants.ts'
 import { L, baseMap, element } from '../ui/base-map.ts'
 import { count, formatDecimal } from '../ui/format.ts'
 import { routeColor, token } from '../ui/tokens.ts'
@@ -87,7 +89,7 @@ function orderPopup(order: PlannedOrderEntry, plan: PlanResponse, lanes: Lane[],
     element('div', 'map-assign', ...vans, ...carriers, button('neplanificat', dot(laneOf(lanes, 'neplanificat')), 'Neplanificat')),
   )
   if (order.manual) {
-    const back = element('button', 'btn btn-link btn-sm p-0 mt-1', 'Revino la propunerea automată')
+    const back = element('button', cn(buttonVariants({ variant: 'link', size: 'sm' }), 'tw:mt-1 tw:p-0'), 'Revino la propunerea automată')
     back.setAttribute('type', 'button')
     back.addEventListener('click', () => {
       close()

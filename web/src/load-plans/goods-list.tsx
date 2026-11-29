@@ -2,6 +2,7 @@ import { keepPreviousData } from '@tanstack/react-query'
 import { Modal } from 'bootstrap'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type Dispatch } from 'react'
 import { useGetApiLoadPlansProducts, type ProductSheetResponse } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { formatDecimal } from '../ui/format.ts'
 import { Icon } from '../ui/icon.tsx'
 import { ModalFrame } from '../ui/modal.tsx'
@@ -194,15 +195,17 @@ export function GoodsList({ state, colors, dispatch }: { state: EditorState; col
                       aria-label="Numele mărfii"
                       onChange={(event) => dispatch({ type: 'goods-name', id: each.id, name: event.currentTarget.value })}
                     />
-                    <button
+                    <Button
                       type="button"
-                      className="btn btn-sm btn-outline-secondary loadplan-remove"
+                      variant="outline"
+                      size="sm"
+                      className="loadplan-remove"
                       aria-label={`Scoate ${each.name}`}
                       title="Scoate marfa"
                       onClick={() => dispatch({ type: 'remove', id: each.id })}
                     >
                       ×
-                    </button>
+                    </Button>
                   </div>
                   <div className="loadplan-goods-line loadplan-goods-sizes">
                     <Figure goods={each} field="length" label="Lungimea (mm)" step="1" dispatch={dispatch} />

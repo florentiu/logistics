@@ -3,6 +3,7 @@ import { useBlocker, useNavigate } from '@tanstack/react-router'
 import { useRef } from 'react'
 import { FormProvider, useFieldArray, useForm, useFormContext, useFormState, useWatch } from 'react-hook-form'
 import { usePostApiArrivalsIdReceive, type ArrivalLineEntry, type ArrivalResponse } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { FieldMessage } from '../ui/field-message.tsx'
 import { amountOf, controlProps } from '../ui/form.ts'
 import { count, formatNumber } from '../ui/format.ts'
@@ -114,20 +115,22 @@ function ReceiveLine({ line, index, difference, rowRef }: { line: ArrivalLineEnt
                 </label>
               )}
               {lotIndex > 0 && (
-                <button type="button" className="btn btn-sm btn-outline-secondary icon-btn" onClick={() => remove(lotIndex)} aria-label="Scoate lotul">
+                <Button type="button" variant="outline" size="sm" className="icon-btn" onClick={() => remove(lotIndex)} aria-label="Scoate lotul">
                   ×
-                </button>
+                </Button>
               )}
             </div>
           )
         })}
-        <button
+        <Button
           type="button"
-          className="btn btn-sm btn-link receive-add-lot"
+          variant="link"
+          size="sm"
+          className="receive-add-lot"
           onClick={() => append(blankLot, { focusName: `lines.${index}.lots.${fields.length}.batch` })}
         >
           + Alt lot
-        </button>
+        </Button>
       </div>
     </li>
   )
@@ -205,14 +208,14 @@ export function ReceiveForm({ arrival }: { arrival: ArrivalResponse }) {
           <div className="receive-action-summary">
             <span role="status">{issues.length ? count(issues.length, 'produs cu diferențe', 'produse cu diferențe') : 'Totul a venit cum s-a anunțat.'}</span>
             {issues.length > 0 && (
-              <button type="button" className="btn btn-sm btn-outline-secondary" onClick={showNextIssue}>
+              <Button type="button" variant="outline" size="sm" onClick={showNextIssue}>
                 Vezi diferențele
-              </button>
+              </Button>
             )}
           </div>
-          <button type="submit" className="btn btn-sm btn-primary" disabled={formState.isSubmitting}>
+          <Button type="submit" size="sm" disabled={formState.isSubmitting}>
             {formState.isSubmitting ? 'Se trimite…' : 'Confirmă recepția'}
-          </button>
+          </Button>
         </div>
       </form>
     </FormProvider>

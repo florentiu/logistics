@@ -5,6 +5,7 @@ import { useMemo } from 'react'
 import { FormProvider, useForm, useFormContext, useFormState } from 'react-hook-form'
 import type { z } from 'zod'
 import { useGetApiContainersSourcesSuspense, usePutApiContainersSources, type SourceEntry, type SourcesResponse } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { TitleActions } from '../shell/title-actions.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { FieldMessage } from '../ui/field-message.tsx'
@@ -117,9 +118,11 @@ export function SourcesPage() {
     <div className="container-sources-page">
       <title>Surse containere · Logistics</title>
       <TitleActions>
-        <Link to="/containers" className="btn btn-sm btn-outline-secondary">
-          Toate containerele
-        </Link>
+        <Button asChild variant="outline" size="sm">
+          <Link to="/containers">
+            Toate containerele
+          </Link>
+        </Button>
       </TitleActions>
       {!canEdit && <div className="alert alert-info small">Sursele le poate schimba doar un administrator.</div>}
       <FormProvider {...form}>
@@ -144,9 +147,9 @@ export function SourcesPage() {
           </fieldset>
           {canEdit && (
             <footer className="container-sources-actions">
-              <button type="submit" className="btn btn-sm btn-primary" disabled={isSubmitting}>
+              <Button type="submit" size="sm" disabled={isSubmitting}>
                 Salvează
-              </button>
+              </Button>
             </footer>
           )}
         </form>

@@ -779,7 +779,7 @@
     min-width: 0;
   }
 
-  :is(.form-control, .form-select, .btn) {
+  :is(.form-control, .form-select, [data-slot="button"]) {
     min-height: 30px;
   }
 
@@ -816,9 +816,8 @@
 }
 
 .icon-btn {
-  --#{$prefix}btn-padding-x: 0;
-  --#{$prefix}btn-padding-y: 0;
   display: inline-grid;
+  padding: 0;
   place-items: center;
   width: 22px;
   height: 22px;

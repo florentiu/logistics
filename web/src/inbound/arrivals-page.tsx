@@ -2,6 +2,7 @@ import { Link, getRouteApi } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
 import { useMemo, useState, type FormEvent } from 'react'
 import { useGetApiArrivalsSuspense, usePostApiArrivalsIdDepart, type ArrivalEntry } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { DateField } from '../ui/date-field.tsx'
 import { count, formatNumber, rangeOf, timeOf } from '../ui/format.ts'
@@ -23,23 +24,26 @@ function RowActions({ arrival, open }: { arrival: ArrivalEntry; open: (dialog: D
   return (
     <div className="list-action-group d-inline-flex gap-1">
       {arrival.action === 'checkIn' && (
-        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => open({ kind: 'checkIn', arrival })}>
+        <Button type="button" variant="outline" size="sm" onClick={() => open({ kind: 'checkIn', arrival })}>
           A sosit
-        </button>
+        </Button>
       )}
       {arrival.action === 'dock' && (
-        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => open({ kind: 'dock', arrival })}>
+        <Button type="button" variant="outline" size="sm" onClick={() => open({ kind: 'dock', arrival })}>
           La rampă
-        </button>
+        </Button>
       )}
       {arrival.action === 'receive' && (
-        <Link to="/inbound/receive/$id" params={{ id: arrival.id }} className="btn btn-sm btn-primary">
-          Recepție
-        </Link>
+        <Button asChild size="sm">
+          <Link to="/inbound/receive/$id" params={{ id: arrival.id }}>
+            Recepție
+          </Link>
+        </Button>
       )}
       {arrival.action === 'depart' && (
         <StepButton
-          className="btn btn-sm btn-outline-secondary"
+          variant="outline"
+          size="sm"
           onRun={async () => {
             await depart.mutateAsync({ id: arrival.id })
             return `${arrival.number}: camionul a plecat.`
@@ -49,9 +53,11 @@ function RowActions({ arrival, open }: { arrival: ArrivalEntry; open: (dialog: D
         </StepButton>
       )}
       {arrival.action === 'details' && (
-        <Link to="/inbound/receive/$id" params={{ id: arrival.id }} className="btn btn-sm btn-outline-secondary">
-          Detalii
-        </Link>
+        <Button asChild variant="outline" size="sm">
+          <Link to="/inbound/receive/$id" params={{ id: arrival.id }}>
+            Detalii
+          </Link>
+        </Button>
       )}
       {arrival.cancellable && (
         <RowMenu
@@ -170,13 +176,15 @@ export function ArrivalsPage() {
           </div>
           <StatusFilter id="arrivals-status" statuses={arrivals.statuses} chosen={arrivals.status ?? null} total={arrivals.total} />
           <div className="list-filter-actions">
-            <button type="submit" className="btn btn-sm btn-primary">
+            <Button type="submit" size="sm">
               Caută
-            </button>
+            </Button>
             {search.q && (
-              <Link to="/inbound" search={{ date: arrivals.date, status: arrivals.status ?? undefined }} className="btn btn-sm btn-outline-secondary">
-                Resetează filtrele
-              </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/inbound" search={{ date: arrivals.date, status: arrivals.status ?? undefined }}>
+                  Resetează filtrele
+                </Link>
+              </Button>
             )}
           </div>
         </form>

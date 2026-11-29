@@ -41,7 +41,8 @@ export function LoadActivity({ load, date, children }: { load: LoadEntry; date: 
       <LoadState load={load} />
       {!load.loaded && (
         <StepButton
-          className={load.status === 'ready' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline-secondary'}
+          variant={load.status === 'ready' ? 'default' : 'outline'}
+          size="sm"
           disabled={load.status !== 'ready'}
           onRun={run}
           aria-label={`Confirmă încărcarea pentru ${load.title}`}

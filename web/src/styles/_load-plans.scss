@@ -328,7 +328,7 @@
 }
 
 @media (pointer: coarse) {
-  .loadplan-tools .btn,
+  .loadplan-tools [data-slot="button"],
   .loadplan-remove {
     min-height: 44px;
   }

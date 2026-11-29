@@ -2,6 +2,8 @@ import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { Suspense, lazy, useState, type CSSProperties, type FormEvent } from 'react'
 import { getGetApiPlanQueryKey, usePostApiPlanMoves, type PlanResponse, type TripEntry } from '../api/generated.ts'
+import { ButtonGroup } from '../components/ui/button-group.tsx'
+import { Button } from '../components/ui/button.tsx'
 import { TitleActions } from '../shell/title-actions.tsx'
 import { DateField } from '../ui/date-field.tsx'
 import { count, dayOf, dayTimeOf, formatDecimal, formatNumber, today } from '../ui/format.ts'
@@ -67,15 +69,19 @@ function Details({ vehicle, color, plan, live }: { vehicle: TripEntry; color: st
         {(live || plan.confirmedAt) && (
           <div className="trip-actions">
             {live && (
-              <Link to="/labels" search={{ trip: vehicle.id }} className="btn btn-sm btn-outline-secondary">
-                <Icon name="tag" /> Foi colete
-              </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/labels" search={{ trip: vehicle.id }}>
+                  <Icon name="tag" /> Foi colete
+                </Link>
+              </Button>
             )}
             {/* încărcarea e a planului confirmat: înainte de confirmare nu e nimic de încărcat */}
             {plan.confirmedAt && (
-              <Link to="/warehouse/loading/$vehicle" params={{ vehicle: vehicle.id }} search={{ date: plan.planDate }} className="btn btn-sm btn-outline-secondary">
-                <Icon name="truck-loading" /> Încărcare 3D
-              </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/warehouse/loading/$vehicle" params={{ vehicle: vehicle.id }} search={{ date: plan.planDate }}>
+                  <Icon name="truck-loading" /> Încărcare 3D
+                </Link>
+              </Button>
             )}
           </div>
         )}
@@ -144,15 +150,16 @@ export function TripsPage() {
   }
 
   const view = (map: boolean, label: string, controls: string) => (
-    <button
+    <Button
       type="button"
-      className={showMap === map ? 'btn btn-outline-secondary active' : 'btn btn-outline-secondary'}
+      variant="outline"
+      size="sm"
       aria-pressed={showMap === map}
       aria-controls={controls}
       onClick={() => setShowMap(map)}
     >
       {label}
-    </button>
+    </Button>
   )
 
   return (
@@ -170,10 +177,10 @@ export function TripsPage() {
         </div>
       </TitleActions>
 
-      <div className="trips-views btn-group btn-group-sm d-lg-none" role="group" aria-label="Vizualizare curse">
+      <ButtonGroup className="trips-views d-lg-none" aria-label="Vizualizare curse">
         {view(false, 'Listă', 'trips-vehicles')}
         {view(true, 'Hartă', 'trips-map-panel')}
-      </div>
+      </ButtonGroup>
 
       <div className="trips-layout">
         <div className="trips-panel" id="trips-vehicles" hidden={!desktop && showMap}>

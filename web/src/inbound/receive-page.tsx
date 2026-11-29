@@ -1,5 +1,6 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { useGetApiArrivalsIdSuspense } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { dayTimeOf, timeOf } from '../ui/format.ts'
 import { StatusChip } from '../ui/statuses.tsx'
 import { ReceiptTable } from './receipt-table.tsx'
@@ -20,9 +21,11 @@ export function ReceivePage() {
     <div className="receive-page">
       <title>{`Recepție ${arrival.number} · Logistics`}</title>
       <div className="page-toolbar">
-        <Link to="/inbound" search={{ date: arrival.date }} className="btn btn-sm btn-outline-secondary">
-          ← Sosirile zilei
-        </Link>
+        <Button asChild variant="outline" size="sm">
+          <Link to="/inbound" search={{ date: arrival.date }}>
+            ← Sosirile zilei
+          </Link>
+        </Button>
         <span className="ms-auto">
           <StatusChip title={arrival.status.title} tone={arrival.status.tone} />
         </span>

@@ -25,12 +25,12 @@
   align-items: end;
   border-bottom: $border-width solid $line;
 
-  :is(.form-control, .form-select, .btn) {
+  :is(.form-control, .form-select, [data-slot="button"]) {
     min-height: 30px;
   }
 
   @include media-breakpoint-down(md) {
-    :is(.form-control, .form-select, .btn) {
+    :is(.form-control, .form-select, [data-slot="button"]) {
       min-height: 36px;
     }
   }
@@ -93,7 +93,7 @@
   }
 
   @include media-breakpoint-down(md) {
-    .list-row-actions .btn {
+    .list-row-actions [data-slot="button"] {
       min-height: 32px;
     }
 
@@ -121,11 +121,11 @@
   }
 
   @media (pointer: coarse) {
-    .list-filters-inline :is(.form-control, .btn) {
+    .list-filters-inline :is(.form-control, [data-slot="button"]) {
       min-height: 44px;
     }
 
-    .list-filters-inline .list-filter-actions .btn {
+    .list-filters-inline .list-filter-actions [data-slot="button"] {
       display: inline-flex;
       align-items: center;
     }

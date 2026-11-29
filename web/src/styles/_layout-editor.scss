@@ -443,7 +443,7 @@
   margin: 0;
   padding-inline-start: 1.1rem;
 
-  .btn-link {
+  [data-variant="link"] {
     text-align: start;
     color: $danger;
   }
@@ -514,7 +514,7 @@
 }
 
 @media (pointer: coarse) {
-  .layout-editor .btn,
+  .layout-editor [data-slot="button"],
   .layout-editor .form-control,
   .layout-editor .form-select {
     min-height: 44px;

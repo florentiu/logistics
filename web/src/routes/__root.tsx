@@ -4,7 +4,6 @@ import { useLayoutEffect } from 'react'
 import { NotFound } from '../errors/not-found.tsx'
 import loginStyles from '../styles/login.scss?url'
 import appStyles from '../styles/main.scss?url'
-import componentStyles from '../styles/tailwind.css?url'
 
 /** Ce au toate rutele, prin router (main.tsx): datele de pe server (React Query). */
 export type RouterContext = { queryClient: QueryClient }
@@ -15,7 +14,6 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   notFoundComponent: () => (
     <>
       <link rel="stylesheet" href={appStyles} />
-      <link rel="stylesheet" href={componentStyles} />
       <NotFound />
     </>
   ),
@@ -32,8 +30,6 @@ function Root() {
   return (
     <>
       <link rel="stylesheet" href={login ? loginStyles : appStyles} />
-      {/* după Bootstrap: componentele (tw:…) câștigă la aceeași specificitate */}
-      <link rel="stylesheet" href={componentStyles} />
       <Outlet />
     </>
   )

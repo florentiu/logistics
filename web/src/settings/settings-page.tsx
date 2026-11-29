@@ -13,6 +13,7 @@ import {
   type SettingsResponse,
   type VehicleResponse,
 } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { amountOf, controlProps, errorAt, fieldErrorsOf } from '../ui/form.ts'
 import { count, formatDecimal } from '../ui/format.ts'
@@ -186,9 +187,9 @@ export function SettingsPage() {
         <div className="settings-errors alert alert-danger" hidden={!problem}>
           <span role="alert">{problem && `${problem}${paths.length > 1 ? ` ${count(paths.length, 'eroare', 'erori')}.` : ''}`}</span>
           {errorsIn.size > 0 && (
-            <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => showFirstError(paths)}>
+            <Button type="button" variant="destructive" size="sm" onClick={() => showFirstError(paths)}>
               Vezi prima eroare
-            </button>
+            </Button>
           )}
         </div>
         <div className="settings-layout">
@@ -318,12 +319,12 @@ export function SettingsPage() {
         {canEdit && (
           <footer className="settings-actions app-card">
             <span role="status">{pending ? 'Se salvează…' : isDirty ? 'Modificări nesalvate' : notice}</span>
-            <button type="button" className="btn btn-sm btn-outline-secondary" disabled={pending} onClick={restoreDefaults}>
+            <Button type="button" variant="outline" size="sm" disabled={pending} onClick={restoreDefaults}>
               Valori implicite
-            </button>
-            <button type="submit" className="btn btn-sm btn-primary" disabled={pending || !isDirty}>
+            </Button>
+            <Button type="submit" size="sm" disabled={pending || !isDirty}>
               Salvează
-            </button>
+            </Button>
           </footer>
         )}
       </form>

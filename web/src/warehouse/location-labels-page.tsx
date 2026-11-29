@@ -1,6 +1,8 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
 import type { CSSProperties, ReactNode } from 'react'
 import { useGetApiWarehouseLabelsRowsSuspense, useGetApiWarehouseLabelsSuspense, type LocationLabelEntry, type RowSignEntry } from '../api/generated.ts'
+import { ButtonGroup } from '../components/ui/button-group.tsx'
+import { Button } from '../components/ui/button.tsx'
 import { TitleActions } from '../shell/title-actions.tsx'
 import { countWord, formatNumber } from '../ui/format.ts'
 import { PrintOnly } from '../ui/print.tsx'
@@ -81,14 +83,15 @@ function RowSign({ sign }: { sign: RowSignEntry }) {
  */
 function FormatLink({ format, children }: { format: LabelFormat; children: ReactNode }) {
   return (
-    <Link
-      to="."
-      search={(previous: Record<string, unknown>) => ({ ...previous, format: format === 'a4' ? undefined : format })}
-      activeOptions={{ exact: true }}
-      className="btn btn-outline-secondary"
-    >
-      {children}
-    </Link>
+    <Button asChild variant="outline" size="sm">
+      <Link
+        to="."
+        search={(previous: Record<string, unknown>) => ({ ...previous, format: format === 'a4' ? undefined : format })}
+        activeOptions={{ exact: true }}
+      >
+        {children}
+      </Link>
+    </Button>
   )
 }
 
@@ -99,14 +102,14 @@ function Sheets({ format, total, children }: { format: LabelFormat; total: numbe
       <title>Etichete locații · Logistics</title>
       <TitleActions>
         <div className="sheets-actions">
-          <div className="btn-group btn-group-sm" role="group" aria-label="Formatul etichetelor">
+          <ButtonGroup aria-label="Formatul etichetelor">
             <FormatLink format="a4">A4 · 24 pe foaie (70 × 37 mm)</FormatLink>
             <FormatLink format="roll">Rolă · 100 × 50 mm</FormatLink>
             <FormatLink format="rows">Plăcuțe de rând · A4</FormatLink>
-          </div>
-          <button type="button" className="btn btn-sm btn-primary" onClick={() => window.print()} disabled={total === 0}>
+          </ButtonGroup>
+          <Button type="button" size="sm" onClick={() => window.print()} disabled={total === 0}>
             Printează
-          </button>
+          </Button>
         </div>
       </TitleActions>
       <header className="sheets-head">

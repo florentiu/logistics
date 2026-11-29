@@ -235,7 +235,7 @@
 }
 
 @media (pointer: coarse) {
-  .settings-page :is(.btn, .form-control, .form-select) {
+  .settings-page :is([data-slot="button"], .form-control, .form-select) {
     min-height: 44px;
   }
 }

@@ -1,6 +1,8 @@
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { useMemo, useState, type CSSProperties, type FormEvent } from 'react'
 import { useGetApiWarehouseLocationsSuspense, type LocationCell, type LocationProduct, type RackRowEntry } from '../api/generated.ts'
+import { ButtonGroup } from '../components/ui/button-group.tsx'
+import { Button } from '../components/ui/button.tsx'
 import { count, formatNumber } from '../ui/format.ts'
 import { StatusChip } from '../ui/statuses.tsx'
 import { LocationDialog, RelocateDialog } from './location-dialogs.tsx'
@@ -52,14 +54,18 @@ function RackCell({ cell, onOpen }: { cell: LocationCell; onOpen: (code: string)
 /** Harta sau desenul 3D, cu aceeași căutare; vederea de acum o marchează routerul. */
 export function LocationsViewSwitch({ q }: { q: string | undefined }) {
   return (
-    <div className="btn-group btn-group-sm" role="group" aria-label="Vederea locațiilor">
-      <Link to="/warehouse/locations" search={{ q }} activeOptions={{ exact: true }} className="btn btn-outline-secondary">
-        Hartă
-      </Link>
-      <Link to="/warehouse/locations" search={{ q, view: '3d' }} activeOptions={{ exact: true }} className="btn btn-outline-secondary">
-        3D
-      </Link>
-    </div>
+    <ButtonGroup aria-label="Vederea locațiilor">
+      <Button asChild variant="outline" size="sm">
+        <Link to="/warehouse/locations" search={{ q }} activeOptions={{ exact: true }}>
+          Hartă
+        </Link>
+      </Button>
+      <Button asChild variant="outline" size="sm">
+        <Link to="/warehouse/locations" search={{ q, view: '3d' }} activeOptions={{ exact: true }}>
+          3D
+        </Link>
+      </Button>
+    </ButtonGroup>
   )
 }
 
@@ -70,15 +76,16 @@ function RackRow({ row, onOpen }: { row: RackRowEntry; onOpen: (code: string) =>
       <header className="app-card-head">
         <h2 id={`rack-row-${row.name}`}>Rândul {row.name}</h2>
         <span className="ms-auto small text-body-secondary">{rowSummary(row)}</span>
-        <Link
-          to="/warehouse/locations/labels"
-          search={{ rows: row.name }}
-          target="_blank"
-          className="btn btn-sm btn-outline-secondary"
-          aria-label={`Etichetele rândului ${row.name}`}
-        >
-          Etichete
-        </Link>
+        <Button asChild variant="outline" size="sm">
+          <Link
+            to="/warehouse/locations/labels"
+            search={{ rows: row.name }}
+            target="_blank"
+            aria-label={`Etichetele rândului ${row.name}`}
+          >
+            Etichete
+          </Link>
+        </Button>
       </header>
       <div className="list-table" role="region" aria-label={`Rafturi din rândul ${row.name}`} tabIndex={0}>
         <div className="rack-grid rack-map" style={{ '--columns': row.columns.length } as CSSProperties}>
@@ -131,13 +138,15 @@ export function LocationsPage() {
             <input type="search" id="rack-query" name="q" defaultValue={map.query} className="form-control form-control-sm" placeholder="Codul raftului sau produsul" />
           </div>
           <div className="list-filter-actions">
-            <button type="submit" className="btn btn-sm btn-primary">
+            <Button type="submit" size="sm">
               Caută
-            </button>
+            </Button>
             {searching && (
-              <Link to="/warehouse/locations" className="btn btn-sm btn-outline-secondary">
-                Resetează căutarea
-              </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/warehouse/locations">
+                  Resetează căutarea
+                </Link>
+              </Button>
             )}
           </div>
           <div className="list-tools">
@@ -145,19 +154,22 @@ export function LocationsPage() {
               <span className="small text-body-secondary">{map.blocked === 1 ? 'O locație blocată' : count(map.blocked, 'locație blocată', 'locații blocate')}</span>
             )}
             {(!searching || map.results.length > 0) && (
-              <Link
-                to="/warehouse/locations/labels"
-                search={{ q: searching ? map.query : undefined }}
-                target="_blank"
-                className="btn btn-sm btn-outline-secondary"
-                title={`${searching ? 'Etichetele locațiilor găsite' : 'Etichetele tuturor locațiilor'}, cu codul QR`}
-              >
-                Etichete
-              </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link
+                  to="/warehouse/locations/labels"
+                  search={{ q: searching ? map.query : undefined }}
+                  target="_blank"
+                  title={`${searching ? 'Etichetele locațiilor găsite' : 'Etichetele tuturor locațiilor'}, cu codul QR`}
+                >
+                  Etichete
+                </Link>
+              </Button>
             )}
-            <Link to="/warehouse/locations/counts" className="btn btn-sm btn-outline-secondary" title="Numărarea rafturilor: cele în lucru și unul nou">
-              Inventar
-            </Link>
+            <Button asChild variant="outline" size="sm">
+              <Link to="/warehouse/locations/counts" title="Numărarea rafturilor: cele în lucru și unul nou">
+                Inventar
+              </Link>
+            </Button>
             <LocationsViewSwitch q={searching ? map.query : undefined} />
           </div>
         </form>

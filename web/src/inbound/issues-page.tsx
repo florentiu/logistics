@@ -5,6 +5,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import type { z } from 'zod'
 import { useGetApiArrivalsIssuesSuspense, usePostApiArrivalsIdResolve, type IssueEntry } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { ActionDialog } from '../ui/action-dialog.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { FieldMessage } from '../ui/field-message.tsx'
@@ -92,14 +93,15 @@ function columnsFor(open: (issue: IssueEntry) => void) {
       header: () => <span className="visually-hidden">Acțiuni</span>,
       meta: { className: 'list-row-actions' },
       cell: ({ row }) => (
-        <button
+        <Button
           type="button"
-          className="btn btn-sm btn-outline-secondary"
+          variant="outline"
+          size="sm"
           onClick={() => open(row.original)}
           aria-label={`Rezolvă avizul ${row.original.number}`}
         >
           Rezolvă
-        </button>
+        </Button>
       ),
     }),
   ])
@@ -143,13 +145,15 @@ export function IssuesPage() {
             />
           </div>
           <div className="list-filter-actions">
-            <button type="submit" className="btn btn-sm btn-primary">
+            <Button type="submit" size="sm">
               Caută
-            </button>
+            </Button>
             {search.q && (
-              <Link to="/inbound/issues" className="btn btn-sm btn-outline-secondary">
-                Resetează căutarea
-              </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/inbound/issues">
+                  Resetează căutarea
+                </Link>
+              </Button>
             )}
           </div>
         </form>

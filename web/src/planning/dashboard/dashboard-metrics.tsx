@@ -1,4 +1,5 @@
 import { useEffect, useState, type Ref } from 'react'
+import { Button } from '../../components/ui/button.tsx'
 import { AddressLink } from '../../shell/address-link.tsx'
 import { count, formatDecimal, timeOf } from '../../ui/format.ts'
 import { Icon } from '../../ui/icon.tsx'
@@ -79,17 +80,19 @@ export function DashboardMetrics({
           Activitatea de azi
         </h2>
         {onArrange && (
-          <button
+          <Button
             ref={arrangeButton}
             type="button"
-            className="btn btn-sm btn-outline-secondary dash-arrange-start"
+            variant="outline"
+            size="sm"
+            className="dash-arrange-start"
             title="Aranjarea e aceeași pentru toți utilizatorii"
             disabled={opening}
             hidden={arranging}
             onClick={onArrange}
           >
             <Icon name="layout-dashboard" /> Aranjează panoul
-          </button>
+          </Button>
         )}
       </div>
       <p className={failed ? 'small text-body-secondary mb-0' : 'small text-body-secondary mb-0 visually-hidden'} role="status">

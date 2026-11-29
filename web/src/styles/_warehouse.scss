@@ -184,7 +184,7 @@
 }
 
 @media (pointer: coarse) {
-  .moves-page .list-filters :is(.form-control, .form-select, .btn) {
+  .moves-page .list-filters :is(.form-control, .form-select, [data-slot="button"]) {
     min-height: 44px;
   }
 }
@@ -201,7 +201,7 @@
       padding-inline: 0.5rem;
     }
 
-    .list-row-actions .btn {
+    .list-row-actions [data-slot="button"] {
       white-space: normal;
     }
   }
@@ -380,7 +380,7 @@
 
 @media (pointer: coarse) {
   .rack-cell,
-  .rack-toolbar .list-filters :is(.form-control, .btn),
+  .rack-toolbar .list-filters :is(.form-control, [data-slot="button"]),
   .location-dialog input {
     min-height: 44px;
   }
@@ -574,12 +574,8 @@
     pointer-events: auto;
   }
 
-  .btn {
+  [data-slot="button"] {
     box-shadow: 0 1px 3px rgb(15 23 42 / 0.12);
-  }
-
-  .btn-outline-secondary:not(.active) {
-    --#{$prefix}btn-bg: #{color-mix(in srgb, $surface 90%, transparent)};
   }
 }
 
@@ -636,8 +632,8 @@
 }
 
 .locations-icon {
-  --#{$prefix}btn-padding-x: 0.4rem;
   display: inline-grid;
+  padding-inline: 0.4rem;
   place-items: center;
   min-width: 2rem;
 
@@ -733,7 +729,7 @@
   touch-action: none;
   user-select: none;
 
-  .btn {
+  [data-slot="button"] {
     width: 2.75rem;
     height: 2.75rem;
     padding: 0;
@@ -867,7 +863,7 @@
 }
 
 // cu „Mută”: produsul, cantitatea și butonul, pe același rând
-.rack-stock-list .quantity-line:has(> .btn) {
+.rack-stock-list .quantity-line:has(> [data-slot="button"]) {
   grid-template-columns: minmax(0, 1fr) auto auto;
 }
 
@@ -881,7 +877,7 @@
 .pick-sim-plans {
   display: flex;
 
-  .btn {
+  [data-slot="button"] {
     flex: 1;
   }
 }
@@ -1023,7 +1019,7 @@
 }
 
 @media (pointer: coarse) {
-  .locations-3d .btn,
+  .locations-3d [data-slot="button"],
   .locations-codes .stock-place {
     min-height: 44px;
   }

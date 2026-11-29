@@ -5,6 +5,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import type { z } from 'zod'
 import { useGetApiStockPutawaySuspense, usePostApiStockPutaway, type PutawayEntry } from '../api/generated.ts'
+import { Button } from '../components/ui/button.tsx'
 import { ActionDialog } from '../ui/action-dialog.tsx'
 import { DataTable, type ListFeatures } from '../ui/data-table.tsx'
 import { FieldMessage } from '../ui/field-message.tsx'
@@ -132,14 +133,15 @@ function columnsFor(open: (item: PutawayEntry) => void) {
       header: () => <span className="visually-hidden">Acțiuni</span>,
       meta: { className: 'list-row-actions' },
       cell: ({ row: { original: item } }) => (
-        <button
+        <Button
           type="button"
-          className="btn btn-sm btn-outline-secondary"
+          variant="outline"
+          size="sm"
           onClick={() => open(item)}
           aria-label={`Depozitează ${item.productName} (${item.productCode})`}
         >
           Depozitează
-        </button>
+        </Button>
       ),
     }),
   ])
@@ -181,13 +183,15 @@ export function PutawayPage() {
             />
           </div>
           <div className="list-filter-actions">
-            <button type="submit" className="btn btn-sm btn-primary">
+            <Button type="submit" size="sm">
               Caută
-            </button>
+            </Button>
             {search.q && (
-              <Link to="/warehouse/putaway" className="btn btn-sm btn-outline-secondary">
-                Resetează filtrele
-              </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/warehouse/putaway">
+                  Resetează filtrele
+                </Link>
+              </Button>
             )}
           </div>
         </form>

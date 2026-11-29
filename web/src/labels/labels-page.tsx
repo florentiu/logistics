@@ -2,6 +2,8 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { useGetApiParcelsSuspense, type ParcelGroup } from '../api/generated.ts'
+import { ButtonGroup } from '../components/ui/button-group.tsx'
+import { Button } from '../components/ui/button.tsx'
 import { laneOf, lanesOf, type Lane } from '../planning/lanes.ts'
 import { planQuery } from '../planning/plan-query.ts'
 import { DateField } from '../ui/date-field.tsx'
@@ -124,21 +126,22 @@ export function LabelsPage() {
   return (
     <div className="labels-page" data-view={view}>
       <title>Foi colete · Logistics</title>
-      <div className="labels-views btn-group btn-group-sm" role="group" aria-label="Flux foi colete">
+      <ButtonGroup className="labels-views" aria-label="Flux foi colete">
         {views.map((each) => (
-          <button
+          <Button
             key={each.view}
             type="button"
-            className={view === each.view ? 'btn btn-outline-secondary active' : 'btn btn-outline-secondary'}
+            variant="outline"
+            size="sm"
             aria-pressed={view === each.view}
             aria-controls={each.controls}
             disabled={each.view !== 'list' && !selected}
             onClick={() => setView(each.view)}
           >
             {each.label}
-          </button>
+          </Button>
         ))}
-      </div>
+      </ButtonGroup>
 
       <aside className="app-card labels-panel" id="labels-parcels" aria-label="Coletele din plan">
         <div className="labels-tools list-filters">

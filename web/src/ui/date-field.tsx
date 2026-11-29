@@ -1,6 +1,7 @@
 import 'cally'
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { Button } from '../components/ui/button.tsx'
 import { popoverSupported, useAnchoredPopover } from './anchored-popover.ts'
 import { today } from './format.ts'
 import { Icon } from './icon.tsx'
@@ -111,15 +112,17 @@ function CalendarField({ id, name, value }: Props) {
     <date-field>
       <input ref={input} type="date" name={name} value={day} className="form-control form-control-sm" readOnly hidden tabIndex={-1} />
       <div className="input-group input-group-sm date-field-group" ref={anchor}>
-        <button
+        <Button
           type="button"
-          className="btn btn-outline-secondary date-field-step is-previous"
+          variant="outline"
+          size="sm"
+          className="date-field-step is-previous"
           aria-label="Ziua dinainte"
           disabled={!previous}
           onClick={() => choose(previous)}
         >
           <Icon name="chevron-right" />
-        </button>
+        </Button>
         <button
           ref={toggle}
           id={id}
@@ -136,9 +139,9 @@ function CalendarField({ id, name, value }: Props) {
           </span>
           <Icon name="calendar-event" />
         </button>
-        <button type="button" className="btn btn-outline-secondary date-field-step" aria-label="Ziua următoare" disabled={!next} onClick={() => choose(next)}>
+        <Button type="button" variant="outline" size="sm" className="date-field-step" aria-label="Ziua următoare" disabled={!next} onClick={() => choose(next)}>
           <Icon name="chevron-right" />
-        </button>
+        </Button>
       </div>
       <div
         ref={popover}
@@ -186,9 +189,9 @@ function CalendarField({ id, name, value }: Props) {
           <calendar-month />
         </calendar-date>
         <div className="date-field-actions">
-          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => choose(today(), true)}>
+          <Button type="button" variant="outline" size="sm" onClick={() => choose(today(), true)}>
             Azi
-          </button>
+          </Button>
         </div>
       </div>
     </date-field>

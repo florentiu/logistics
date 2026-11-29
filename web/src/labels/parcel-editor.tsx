@@ -14,6 +14,8 @@ import {
   type LabelFieldValue,
   type ParcelSheet,
 } from '../api/generated.ts'
+import { ButtonGroup } from '../components/ui/button-group.tsx'
+import { Button } from '../components/ui/button.tsx'
 import { FieldMessage } from '../ui/field-message.tsx'
 import { controlProps, fieldErrorsOf } from '../ui/form.ts'
 import { count, formatNumber } from '../ui/format.ts'
@@ -214,15 +216,15 @@ function Editor({ parcel, date, fields, onState }: { parcel: ParcelRef; date: st
           })}
         </div>
         <div className="labels-form-actions">
-          <button type="submit" className="btn btn-primary btn-sm" disabled={pending}>
+          <Button type="submit" size="sm" disabled={pending}>
             Salvează
-          </button>
-          <button type="button" className="btn btn-outline-secondary btn-sm" disabled={pending} onClick={cancel}>
+          </Button>
+          <Button type="button" variant="outline" size="sm" disabled={pending} onClick={cancel}>
             Renunță
-          </button>
-          <button type="button" className="btn btn-link btn-sm text-danger ms-auto" disabled={pending} onClick={restoreAuto}>
+          </Button>
+          <Button type="button" variant="link" size="sm" className="text-danger ms-auto" disabled={pending} onClick={restoreAuto}>
             Revino la datele automate
-          </button>
+          </Button>
         </div>
       </form>
 
@@ -237,15 +239,19 @@ function Editor({ parcel, date, fields, onState }: { parcel: ParcelRef; date: st
           </div>
         )}
         <footer className="labels-actions">
-          <Link to="/labels/order/$order" params={{ order: parcel.order }} search={{ date }} className="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener">
-            Toate foile comenzii
-          </Link>
-          <Link to="/labels/parcel/$order/$n" params={parcel} search={{ date }} className="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener">
-            Deschide foaia
-          </Link>
-          <button type="button" className="btn btn-sm btn-primary labels-print" disabled={pending || !current} onClick={() => window.print()}>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/labels/order/$order" params={{ order: parcel.order }} search={{ date }} target="_blank" rel="noopener">
+              Toate foile comenzii
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/labels/parcel/$order/$n" params={parcel} search={{ date }} target="_blank" rel="noopener">
+              Deschide foaia
+            </Link>
+          </Button>
+          <Button type="button" size="sm" className="labels-print" disabled={pending || !current} onClick={() => window.print()}>
             Printează A6
-          </button>
+          </Button>
           {isDirty && <small className="labels-print-note">„Printează A6” folosește previzualizarea. Linkurile deschid foile salvate.</small>}
         </footer>
       </div>
@@ -302,14 +308,14 @@ export function ParcelEditor({ parcel, date, entry, previous, next, onStep, arro
             {dirty ? 'Corecturi nesalvate' : ''}
           </div>
         </div>
-        <div className="btn-group btn-group-sm labels-neighbors" role="group" aria-label="Navigare între colete">
-          <button type="button" className="btn btn-outline-secondary is-previous" aria-label="Coletul anterior" disabled={pending || !previous} onClick={() => previous && onStep(previous)}>
+        <ButtonGroup className="labels-neighbors" aria-label="Navigare între colete">
+          <Button type="button" variant="outline" size="sm" className="is-previous" aria-label="Coletul anterior" disabled={pending || !previous} onClick={() => previous && onStep(previous)}>
             <Icon name="chevron-right" />
-          </button>
-          <button type="button" className="btn btn-outline-secondary" aria-label="Coletul următor" disabled={pending || !next} onClick={() => next && onStep(next)}>
+          </Button>
+          <Button type="button" variant="outline" size="sm" aria-label="Coletul următor" disabled={pending || !next} onClick={() => next && onStep(next)}>
             <Icon name="chevron-right" />
-          </button>
-        </div>
+          </Button>
+        </ButtonGroup>
       </header>
       <div className="labels-body">
         {fields.data ? (

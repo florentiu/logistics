@@ -43,16 +43,12 @@
   gap: 0.375rem;
   margin-inline-start: auto;
 
-  .btn {
+  [data-slot="button"] {
     white-space: nowrap;
   }
 
-  .btn-success:disabled {
-    opacity: 1;
-  }
-
   @include media-breakpoint-down(sm) {
-    .btn {
+    [data-slot="button"] {
       min-height: 2.25rem;
     }
 
@@ -141,10 +137,9 @@
     gap: 0.375rem;
     margin-top: 0.375rem;
 
-    .btn {
-      --#{$prefix}btn-padding-y: 0.0625rem;
-      --#{$prefix}btn-padding-x: 0.4rem;
-      --#{$prefix}btn-font-size: 12px;
+    [data-slot="button"] {
+      padding: 0.0625rem 0.4rem;
+      font-size: 12px;
     }
   }
 
@@ -382,11 +377,13 @@
 
 // ↩ trimite comanda înapoi în Neplanificate
 .order-back {
-  --#{$prefix}btn-padding-x: 0.2rem;
-  --#{$prefix}btn-padding-y: 0;
-  --#{$prefix}btn-border-width: 0;
-  --#{$prefix}btn-hover-color: #{method(neplanificat)};
+  padding: 0 0.2rem;
   color: $ink-3;
+  border-width: 0;
+
+  &:is(:hover, :focus-visible) {
+    color: method(neplanificat);
+  }
 
   .icon {
     width: 16px;
@@ -394,7 +391,7 @@
   }
 }
 
-.board-col-actions .btn .icon {
+.board-col-actions [data-slot="button"] .icon {
   width: 14px;
   height: 14px;
   vertical-align: -2px;
@@ -492,7 +489,7 @@
 }
 
 @media (pointer: coarse) {
-  .board-page :is(.btn, .form-select, .board-col-actions .dropdown-item) {
+  .board-page :is([data-slot="button"], .form-select, .board-col-actions .dropdown-item) {
     min-height: 44px;
   }
 }
@@ -530,11 +527,6 @@
 
   .order-meta {
     margin-bottom: 0.4rem;
-  }
-
-  .btn-group {
-    display: flex;
-    margin-top: 0.4rem;
   }
 }
 

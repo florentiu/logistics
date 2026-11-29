@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import type { WarehouseLayout } from '../api/generated.ts'
+import { ButtonGroup } from '../components/ui/button-group.tsx'
+import { Button } from '../components/ui/button.tsx'
 import type { FrameSummary } from '../three/frame-stats.ts'
 import { frameStatsOf, frameText } from '../three/warehouse/frame-text.ts'
 import type { CameraPresets } from '../three/warehouse/navigation/camera.ts'
@@ -43,7 +45,8 @@ const walkPad: { action: WalkAction; label: string; symbol: string }[] = [
   { action: 'right', label: 'Pas la dreapta', symbol: '▶' },
 ]
 
-const pressed = (on: boolean, base = 'btn btn-outline-secondary') => (on ? `${base} active` : base)
+// butoanele care plutesc peste desen lasă să se vadă puțin din el (cât nu sunt alese)
+const overScene = 'tw:bg-[color-mix(in_srgb,var(--background)_90%,transparent)]'
 
 type Props = {
   layout: WarehouseLayout
@@ -148,9 +151,11 @@ function FullscreenButton() {
     else document.documentElement.requestFullscreen().catch(() => toast('Browserul n-a dat voie la ecran complet.', 'warning'))
   }
   return (
-    <button
+    <Button
       type="button"
-      className={pressed(on, 'btn btn-sm btn-outline-secondary locations-icon')}
+      variant="outline"
+      size="sm"
+      className={`locations-icon ${overScene}`}
       aria-pressed={on}
       aria-label={on ? 'Ieși din ecran complet' : 'Ecran complet'}
       title={on ? 'Ieși din ecran complet (Esc)' : 'Ecran complet: desenul și panoul pe tot ecranul (Esc iese)'}
@@ -158,7 +163,7 @@ function FullscreenButton() {
     >
       <Icon name="maximize" className="when-off" />
       <Icon name="minimize" className="when-on" />
-    </button>
+    </Button>
   )
 }
 
@@ -277,61 +282,71 @@ export function WarehouseScene({ layout, stock, matches, activity, activityDays,
         </h2>
         {/* în stânga unghiurile, la mijloc ce se vede, în dreapta ajutorul și plimbarea: plutesc sus, peste desen */}
         <div className="locations-camera">
-          <div className="btn-group btn-group-sm" role="group" aria-label="Unghiul de vizualizare">
+          <ButtonGroup aria-label="Unghiul de vizualizare">
             {perspectives
               .filter(({ value }) => available(value))
               .map(({ value, label }) => (
-                <button
+                <Button
                   key={value}
                   type="button"
-                  className={pressed(perspective === value)}
+                  variant="outline"
+                  size="sm"
+                  className={overScene}
                   aria-pressed={perspective === value}
                   disabled={!view}
                   onClick={() => look(value)}
                 >
                   {label}
-                </button>
+                </Button>
               ))}
-          </div>
-          <div className="btn-group btn-group-sm" role="group" aria-label="Ce se vede">
+          </ButtonGroup>
+          <ButtonGroup aria-label="Ce se vede">
             {layerButtons.map(({ layer, label }) => (
-              <button
+              <Button
                 key={layer}
                 type="button"
-                className={pressed(shown[layer])}
+                variant="outline"
+                size="sm"
+                className={overScene}
                 aria-pressed={shown[layer]}
                 disabled={!view}
                 onClick={() => setShown((now) => ({ ...now, [layer]: !now[layer] }))}
               >
                 {label}
-              </button>
+              </Button>
             ))}
-            <button
+            <Button
               type="button"
-              className={pressed(shown.heat === 'occupancy')}
+              variant="outline"
+              size="sm"
+              className={overScene}
               aria-pressed={shown.heat === 'occupancy'}
               disabled={!view}
               onClick={() => setShown((now) => ({ ...now, heat: now.heat === 'occupancy' ? null : 'occupancy' }))}
             >
               Ocupare
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className={pressed(shown.heat === 'activity')}
+              variant="outline"
+              size="sm"
+              className={overScene}
               aria-pressed={shown.heat === 'activity'}
               disabled={!view}
               title={`Culegerile din ultimele ${count(activityDays, 'zi', 'zile')}, pe rânduri`}
               onClick={() => setShown((now) => ({ ...now, heat: now.heat === 'activity' ? null : 'activity' }))}
             >
               Activitate
-            </button>
-          </div>
+            </Button>
+          </ButtonGroup>
           <div className="locations-camera-actions">
             <div className="locations-help" ref={helpBox}>
-              <button
+              <Button
                 type="button"
                 ref={helpButton}
-                className={pressed(help, 'btn btn-sm btn-outline-secondary locations-icon')}
+                variant="outline"
+                size="sm"
+                className={`locations-icon ${overScene}`}
                 aria-expanded={help}
                 aria-controls="locations-help"
                 aria-label="Cum se folosește"
@@ -339,14 +354,16 @@ export function WarehouseScene({ layout, stock, matches, activity, activityDays,
                 onClick={() => setHelp(!help)}
               >
                 <Icon name="info-circle" />
-              </button>
+              </Button>
               <div className="locations-help-panel" id="locations-help" hidden={!help}>
                 <HelpText />
               </div>
             </div>
-            <button
+            <Button
               type="button"
-              className={pressed(walking, 'btn btn-sm btn-outline-secondary locations-icon')}
+              variant="outline"
+              size="sm"
+              className={`locations-icon ${overScene}`}
               aria-pressed={walking}
               aria-label="Plimbare"
               title="Plimbare prin depozit, la ochii unui om"
@@ -354,7 +371,7 @@ export function WarehouseScene({ layout, stock, matches, activity, activityDays,
               onClick={walk}
             >
               <Icon name="walk" />
-            </button>
+            </Button>
             <FullscreenButton />
           </div>
         </div>
@@ -371,10 +388,10 @@ export function WarehouseScene({ layout, stock, matches, activity, activityDays,
             <div className="walk-help">
               <div className="walk-pad" role="group" aria-label="Mersul">
                 {walkPad.map(({ action, label, symbol }) => (
-                  <button
+                  <Button
                     key={action}
                     type="button"
-                    className="btn btn-light"
+                    variant="secondary"
                     aria-label={label}
                     onPointerDown={hold(action, true)}
                     onPointerUp={hold(action, false)}
@@ -382,7 +399,7 @@ export function WarehouseScene({ layout, stock, matches, activity, activityDays,
                     onPointerCancel={hold(action, false)}
                   >
                     {symbol}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
