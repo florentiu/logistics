@@ -186,8 +186,6 @@ export function createWarehouseView(
         if (fly?.update(dt)) rig.stop() // tastele opresc o mutare în curs sau urmărirea
         rig.update(dt)
       }
-      // marfa fiecărui rând, cu detaliul cât se vede pe ecran din locul camerei
-      stock.update(camera, renderer.domElement.height)
       pointers.update(dt, camera)
       chosenGoods.update(dt)
       if (walk.active !== eyeLevel) atEyeLevel(walk.active)
@@ -196,8 +194,11 @@ export function createWarehouseView(
       for (const tick of tickers) tick(dt)
       cutaway()
     },
-    // rafturile: ce se vede din camera cadrului acesta (racks.ts)
-    onDraw: () => racks.update(camera, renderer.domElement.height),
+    // rafturile și marfa: ce se vede din camera cadrului acesta, cu detaliul cât se vede pe ecran (racks.ts, stock.ts)
+    onDraw() {
+      racks.update(camera, renderer.domElement.height)
+      stock.update(camera, renderer.domElement.height)
+    },
   })
   const { scene, camera, controls, renderer } = viewport
   // texturile trăiesc cât scena; trusa (refăcută la fiecare document) le atașează materialele ei
@@ -338,7 +339,8 @@ export function createWarehouseView(
     if (next === focused || !parts) return
     focused = next
     fadeOthers()
-    renderStock()
+    stock.setFilter(fullStock())
+    viewport.invalidate()
   }
 
   /** Raftul din față desenat separat, iar celelalte estompate (cu materialele lor de acum). */
@@ -486,7 +488,7 @@ export function createWarehouseView(
 
     ;({ slots, byCode } = layoutSlots(next))
     buildTargets()
-    renderStock()
+    placeStock()
     if (selected && !byCode.has(selected)) select(null)
     selectRack(chosenRack) // altă configurație: rândul, dacă mai e, din nou în față
     placePointers()
@@ -501,7 +503,13 @@ export function createWarehouseView(
     }
   }
 
-  function renderStock() {
+  /** Marfa care rămâne plină: a rândului din față sau, altfel, ce s-a căutat (null: toată). */
+  function fullStock() {
+    return focused ? new Set(slots.filter((slot) => slot.rack === focused).map((slot) => slot.code)) : filter
+  }
+
+  /** Marfa pe locațiile ei, din stoc și configurație. */
+  function placeStock() {
     viewport.invalidate()
     const occupied: StockItem[] = []
     for (const { code, color, fill = null } of stockState.occupied) {
@@ -509,9 +517,7 @@ export function createWarehouseView(
       if (slot) occupied.push({ slot, color: hexColor(color), fill })
     }
     const blocked = stockState.blocked.flatMap((code) => byCode.get(code) ?? [])
-    // raftul din față: doar marfa lui rămâne plină; altfel, căutarea
-    const front = focused ? new Set(slots.filter((slot) => slot.rack === focused).map((slot) => slot.code)) : null
-    stock.set(occupied, blocked, front ?? filter)
+    stock.set(occupied, blocked, fullStock())
     fills = new Map(occupied.map(({ slot, fill }) => [slot.code, fill]))
     // marfa s-a schimbat: și evidențierile
     if (selected) select(selected)
@@ -540,7 +546,7 @@ export function createWarehouseView(
   /** Stocul pe locații (StockState). Întoarce codurile care nu sunt în configurație (locații fără loc pe plan). */
   function setStock({ occupied = [], blocked = [] }: Partial<StockState>) {
     stockState = { occupied, blocked }
-    renderStock()
+    placeStock()
     if (layers.heat) showOccupancy()
     return [...new Set([...occupied.map((o) => o.code), ...blocked])].filter((code) => !byCode.has(code))
   }
@@ -548,7 +554,8 @@ export function createWarehouseView(
   /** Doar locațiile date rămân pline (căutarea); null = toate. */
   function setFilter(codes: string[] | null) {
     filter = codes ? new Set(codes) : null
-    renderStock()
+    stock.setFilter(fullStock())
+    viewport.invalidate()
   }
 
   /**

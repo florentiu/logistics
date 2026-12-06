@@ -914,27 +914,27 @@ test("marfa unei locații pe raza clicului: unde o lovește, ca să nu fure clic
   assert.equal(goodsOnRay(slot, 0.4, toSecond), null);
 });
 
-/** Câte piese de marfă ar desena placa video din camera dată: ce se vede și e în cadru (ca three.js). */
+/** Câte piese de marfă ar desena placa video din camera dată: ce se vede, e pe straturile ei și în cadru (ca three.js). */
 function drawnPieces(group, camera) {
   camera.updateMatrixWorld();
   const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   group.updateMatrixWorld(true);
   let pieces = 0;
   group.traverseVisible((object) => {
-    if (object.isInstancedMesh && (!object.frustumCulled || frustum.intersectsObject(object))) pieces += object.count;
+    if (object.isInstancedMesh && object.layers.test(camera.layers) && (!object.frustumCulled || frustum.intersectsObject(object))) pieces += object.count;
   });
   return pieces;
 }
 
-test("marfa din afara cadrului nu se desenează: în culoar rămân doar rândurile din fața camerei", () => {
-  // A (z 4–5 m) și B (z 14–15 m), cu marfă pe toate locațiile; camera între ele, privind spre A
-  const layout = normalizeLayout(hall(rack("A"), rack("B", { z: 14_000 })));
+test("marfa din celulele din afara cadrului nu se desenează: în culoar rămâne doar cea din fața camerei", () => {
+  // A (z 4–5 m) și B (z 44–45 m, în altă celulă de 32 m), cu marfă pe toate locațiile; camera în fața lui A, cu B în spate
+  const layout = normalizeLayout({ ...hall(rack("A"), rack("B", { z: 44_000 })), building: { length: 30_000, width: 50_000, height: 8_000 } });
   const { slots } = layoutSlots(layout);
   const camera = new THREE.PerspectiveCamera(36, 1.6, 0.1, 500);
   camera.position.set(5.7, 2, 9);
   camera.lookAt(5.7, 1.5, 4.5);
   camera.updateProjectionMatrix();
-  const only = (row) => slots.filter((slot) => row === null || slot.row === row).map((slot) => ({ slot, color: 0x2563eb }));
+  const only = (row) => slots.filter((slot) => row === null || slot.row === row).map((slot) => ({ slot, color: 0x2563eb, fill: null }));
 
   const stock = createStockLayer();
   try {
@@ -945,13 +945,13 @@ test("marfa din afara cadrului nu se desenează: în culoar rămân doar rândur
 
     stock.set(only(null), []);
     stock.update(camera, 900);
-    assert.equal(drawnPieces(stock.group, camera), front, "marfa lui B, din spatele camerei, nu costă nimic");
+    assert.equal(drawnPieces(stock.group, camera), front, "marfa lui B, din spatele camerei, nu se desenează");
   } finally {
     stock.dispose();
   }
 });
 
-test("umbra mărfii: cutia și paletul ca un bloc, nu scândurile și calupurile; blocul doar face umbră, nu se vede", () => {
+test("umbra mărfii: cutia și paletul ca blocuri care doar fac umbră, nu scândurile și calupurile", () => {
   const layout = normalizeLayout(hall(rack("A")));
   const { slots } = layoutSlots(layout);
   const pallets = slots.flatMap((slot) => loadPieces(slot)).length;
@@ -968,7 +968,7 @@ test("umbra mărfii: cutia și paletul ca un bloc, nu scândurile și calupurile
   };
   const camera = new THREE.PerspectiveCamera(36, 1.6, 0.1, 5_000);
   const stock = createStockLayer();
-  stock.set(slots.map((slot) => ({ slot, color: 0x2563eb })), []);
+  stock.set(slots.map((slot) => ({ slot, color: 0x2563eb, fill: null })), []);
 
   try {
     for (const distance of [5, 3_000]) { // aproape (paletul în piese) și departe (paletul un bloc)
@@ -976,37 +976,31 @@ test("umbra mărfii: cutia și paletul ca un bloc, nu scândurile și calupurile
       camera.lookAt(5.7, 1, 4.5);
       stock.update(camera, 900);
       assert.equal(drawn(sun, (object) => object.castShadow), 2 * pallets, `la ${distance} m: umbra cutiei și a blocului, pe palet`);
-      assert.equal(drawn(sun, (object) => !object.layers.test(seen)), pallets, `la ${distance} m: blocul de umbră, unul pe palet`);
+      assert.equal(drawn(seen, (object) => object.castShadow), 0, `la ${distance} m: ce se vede nu mai face și umbră`);
     }
-    // umbra blocului pornește de pe fețele dinspre soare, ca la paletul plin: marginea care iese
-    // peste grindă o umbrește (de pe fundul blocului, așezat pe grindă, n-ar umbri-o)
-    stock.group.traverse((object) => {
-      if (object.isInstancedMesh && !object.layers.test(seen)) assert.equal(object.material.shadowSide, THREE.FrontSide);
-    });
+    // umbra cutiei: ca a cutiei desenate (three.js o ia de pe fețele dinspre spate); umbra blocului pornește de pe
+    // fețele dinspre soare, ca la paletul plin: marginea care iese peste grindă o umbrește (de pe fundul blocului,
+    // așezat pe grindă, n-ar umbri-o)
+    const shadow = (name) => stock.group.getObjectByName(name);
+    assert.equal(shadow("carton-shadow").material.shadowSide, null);
+    assert.equal(shadow("pallet-shadow").material.shadowSide, THREE.FrontSide);
   } finally {
     stock.dispose();
   }
 });
 
-test("de departe, paletul e un bloc: detaliul după pixelii de pe ecran, de la capătul cel mai apropiat al rândului", () => {
-  // un rând de 54 m: din capătul lui, mijlocul e cu 27 m mai departe
-  const long = rack("A", { bays: Array.from({ length: 30 }, () => ({ width: 1_800 })) });
-  const layout = normalizeLayout({ ...hall(long), building: { length: 80_000, width: 20_000, height: 8_000 } });
-  const { slots } = layoutSlots(layout);
-  const pallets = slots.flatMap((slot) => loadPieces(slot)).length;
+test("de departe, paletul e un bloc: detaliul după pixelii de pe ecran, de la colțul cel mai apropiat al celulei", () => {
   const surfaces = createSurfaces();
   const stock = createStockLayer(surfaces);
-  stock.set(slots.map((slot) => ({ slot, color: 0x2563eb })), []);
-  const goods = new THREE.Box3().setFromObject(stock.group);
-  const center = goods.getCenter(new THREE.Vector3());
-
-  // golul pentru furci (cât calupul de înalt), câți pixeli are pe un ecran înalt de `height`
+  // golul pentru furci (cât calupul de înalt): de la ce distanță are `pixels` pixeli pe un ecran înalt de `height`
   const gap = palletParts(0, 0, PALLET).blocks[0][4];
   const camera = new THREE.PerspectiveCamera(36, 1.6, 0.1, 500);
   const at = (pixels, height) => gap * height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * pixels);
-  const look = (distance, height = 900) => {
-    camera.position.set(goods.max.x + distance, center.y, center.z); // în prelungirea rândului
-    camera.lookAt(center);
+  /** Câte instanțe desenează camera, pe suprafețe, din `distance` m de capătul (pe x) al rândului dat. */
+  const look = (row, distance, height = 900) => {
+    const end = rackFootprint(row);
+    camera.position.set((end.x + end.length) * MM + distance, 1.5, (end.z + end.width / 2) * MM); // în prelungirea rândului
+    camera.lookAt(end.x * MM, 1.5, (end.z + end.width / 2) * MM);
     camera.updateProjectionMatrix();
     stock.update(camera, height);
     const shown = {};
@@ -1017,18 +1011,25 @@ test("de departe, paletul e un bloc: detaliul după pixelii de pe ecran, de la c
     });
     return shown;
   };
+  const fill = (layout) => {
+    const { slots } = layoutSlots(layout);
+    stock.set(slots.map((slot) => ({ slot, color: 0x2563eb, fill: null })), []);
+    return slots.flatMap((slot) => loadPieces(slot)).length;
+  };
 
   try {
-    // golul are 3 pixeli de la capătul apropiat (de la mijlocul rândului, sub 2): paletul în piese
-    const near = look(at(3, 900));
+    // un rând scurt, într-o singură celulă
+    const short = rack("A");
+    const pallets = fill(normalizeLayout(hall(short)));
+    // golul are 3 pixeli: paletul în piese
+    const near = look(short, at(3, 900));
     assert.equal(near.tape, pallets, "banda adezivă");
     assert.equal(near.palletBlock, 9 * pallets, "calupurile");
     assert.equal(near.palletWood, 11 * pallets, "scândurile");
 
-    // 1 pixel: paletul e un singur bloc (în culoarea calupurilor), fără bandă; cutia și etichetele
-    // cu dunga rămân
+    // 1 pixel: paletul e un singur bloc (în culoarea calupurilor), fără bandă; cutia și etichetele cu dunga rămân
     const onePixel = at(1, 900);
-    const far = look(onePixel);
+    const far = look(short, onePixel);
     assert.equal(far.tape ?? 0, 0);
     assert.equal(far.palletWood ?? 0, 0);
     assert.equal(far.palletBlock, pallets);
@@ -1036,9 +1037,17 @@ test("de departe, paletul e un bloc: detaliul după pixelii de pe ecran, de la c
     assert.equal(far.label, 2 * pallets);
 
     // la aceeași distanță: pe un ecran de 4 ori mai înalt sau mărit în plimbare (fov), din nou în piese
-    assert.equal(look(onePixel, 3_600).palletBlock, 9 * pallets);
+    assert.equal(look(short, onePixel, 3_600).palletBlock, 9 * pallets);
     camera.fov /= 4;
-    assert.equal(look(onePixel).palletBlock, 9 * pallets);
+    assert.equal(look(short, onePixel).palletBlock, 9 * pallets);
+    camera.fov *= 4;
+
+    // un rând de 54 m, peste două celule: din capătul lui, doar celula apropiată are paletul în piese
+    const long = rack("A", { bays: Array.from({ length: 30 }, () => ({ width: 1_800 })) });
+    const all = fill(normalizeLayout({ ...hall(long), building: { length: 80_000, width: 20_000, height: 8_000 } }));
+    const partly = look(long, at(3, 900));
+    assert.ok(partly.palletWood > 0 && partly.palletWood < 11 * all, `${partly.palletWood} scânduri, din ${11 * all}`);
+    assert.equal(partly.cardboard, all, "cutiile, pe tot rândul");
   } finally {
     stock.dispose();
     surfaces.dispose();

@@ -748,18 +748,22 @@ pentru Comenzi).
     `warehouse-scene.tsx` (scena: `web/src/three/warehouse/view.ts`), iar stocul de desenat, cifrele, clasele
     și activitatea le calculează `locations-3d.ts`. Desenul (three.js și scena) se încarcă doar în vederea 3D,
     nu și pentru hartă.
-  - **Cât se desenează** (`web/src/three/warehouse/stock/stock.ts`): marfa e desenată pe rânduri de
-    raft, iar rândurile din afara cadrului nu se desenează; la fel plăcuțele cu text. Detaliul
-    mărfii e după cât s-ar vedea pe ecran, de la capătul rândului cel mai apropiat de cameră: cât
-    golul pentru furci al paletului are măcar 2 pixeli, paletul e în piese (scânduri, calupuri) și
-    cutiile au bandă; mai departe, paletul e un singur bloc, iar banda lipsește. Cutiile și
-    etichetele cu dunga clasei se văd de oriunde. Pragul ține de pixelii desenului și de unghiul
-    camerei (mărit în plimbare, detaliul vine de mai departe), deci e același pe telefon și pe un
-    monitor 4K. Umbra mărfii e a cutiei și a paletului ca un bloc, nu a scândurilor și calupurilor:
+  - **Cât se desenează** (`web/src/three/warehouse/stock/stock.ts`): marfa e desenată cu câte o piesă
+    pe fel de piesă (cutia, banda, eticheta, dunga, scândura, calupul, paletul ca bloc) pentru tot
+    depozitul, deci câteva apeluri de desenare oricâte locații ar fi. E împărțită pe celule de 32 m, ca
+    rafturile; celulele din afara cadrului nu se desenează. Detaliul e după cât s-ar vedea pe ecran, de
+    la colțul celulei cel mai apropiat de cameră: cât golul pentru furci al paletului are măcar 2
+    pixeli, paletul e în piese (scânduri, calupuri) și cutiile au bandă (piesele astea se calculează
+    doar pentru celulele apropiate); mai departe, paletul e un singur bloc, iar banda lipsește; de unde
+    eticheta ar avea sub un pixel, rămân cutia și paletul ca bloc. Pragurile țin de pixelii desenului
+    și de unghiul camerei (mărit în plimbare, detaliul vine de mai departe), deci sunt aceleași pe
+    telefon și pe un monitor 4K. Căutarea și rândul ales doar împart marfa între piesele pline și cele
+    estompate. Umbra mărfii e a cutiei și a paletului ca un bloc, nu a scândurilor și calupurilor:
     din 2 piese pe palet în loc de 21. Cu cutia deasupra, prin palet nu trece lumină; doar la gura
-    golurilor pentru furci ar intra câțiva centimetri, iar acolo umbra e plină. Blocul doar face
-    umbră, nu se desenează (stratul `SHADOW_ONLY` din `core/kit.ts`, pe care îl vede doar camera
-    umbrei soarelui).
+    golurilor pentru furci ar intra câțiva centimetri, iar acolo umbra e plină. Umbra o fac piese care
+    doar fac umbră (stratul `SHADOW_ONLY` din `core/kit.ts`, pe care îl vede doar camera umbrei
+    soarelui), nedecupate după camera scenei: umbra unei cutii din afara cadrului poate cădea în el.
+    Plăcuțele cu text ale rândurilor se decupează fiecare după cutia ei.
   - **Se desenează doar ce se schimbă** (`web/src/three/viewport.ts`, cu `onDemand`): cât nu se
     mișcă nimic, scena nu se desenează deloc, iar pe ecran rămâne ultimul cadru (placa video stă:
     mai puțină baterie și căldură, iar restul paginii răspunde mai repede). Un cadru se desenează
@@ -953,8 +957,8 @@ pentru Comenzi).
   fi. Ce se vede se hotărăște o dată pe cadru, chiar înaintea desenului (`onDraw` din `viewport.ts`), pe celule de
   32 m: celulele din afara cadrului nu se desenează, iar de departe lipsesc piesele mai subțiri de 6 cm
   (contravântuirile, tijele), de unde ar avea sub un pixel. Rândul ales se desenează separat, întreg, peste restul
-  estompat. Celelalte piese statice sunt unite, iar stocul e desenat cu instanțe: câteva apeluri de desenare pe rând
-  de raft, oricâte locații ar fi. Un clic alege locația sau, pe plăcuța de sus a unui rând, rândul
+  estompat. Celelalte piese statice sunt unite, iar stocul e desenat cu instanțe, tot cu câteva apeluri de desenare
+  pentru tot depozitul (mai jos, „Cât se desenează”). Un clic alege locația sau, pe plăcuța de sus a unui rând, rândul
   (`onSelect`; `select` o scoate în evidență, `selectRack` aduce rândul în față). După scenă vin efectele pe
   tot ecranul (`render/effects.ts`): ocluzia ambientală, din adâncimea scenei deja desenate, și
   contururile CAD (`render/edges.ts`), calculate pe placa video din normalele și adâncimea a ce e
