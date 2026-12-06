@@ -26,8 +26,9 @@ export default defineConfig({
     },
   },
   build: {
-    // bucata three.js (0.187) are 636 kB (159 kB gzip, măsurat la build) și nu se poate împărți; restul stau sub 500 kB
-    chunkSizeWarningLimit: 650,
+    // bucata three.js (0.187) are 658 kB (164 kB gzip, măsurat la build, cu BatchedMesh pentru rafturi) și nu se poate
+    // împărți; restul stau sub 500 kB
+    chunkSizeWarningLimit: 670,
     rolldownOptions: {
       output: {
         // three.js într-o bucată a lui: se încarcă doar pe paginile cu scene 3D și rămâne în cache între ele

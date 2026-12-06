@@ -939,7 +939,7 @@ pentru Comenzi).
   (scena) și `pick-sim.ts` (simularea culegerii); piesele sunt pe grupuri: `core/` (geometriile și
   materialele refolosite, culorile, suprafețele reale cu texturile lor), `hall/` (hala, podeaua cu zonele,
   rampele), `racks/` (câte un modul pe fel de raft: `pallet.ts`, `shelf.ts`, `floor.ts`,
-  `cantilever.ts`), `equipment/` (registrul din `registry.ts`: banda cu scanner, stația de
+  `cantilever.ts`, și `racks.ts`, care le desenează pe toate în loturi), `equipment/` (registrul din `registry.ts`: banda cu scanner, stația de
   încărcare, AGV-ul; camionul de la rampă îl pune pagina, cu `showTruck`), `stock/` (stocul și
   scoaterea lui în evidență) și `navigation/` (camera, zborul, plimbarea). Configurația pe care o
   desenează e în `web/src/warehouse/layout.ts`, fără three.js, ca regulile (`layout-rules.ts`), schimbările din
@@ -947,8 +947,14 @@ pentru Comenzi).
   locații (pe fiecare locație ocupată, ce încape după felul raftului, cu dunga în culoarea clasei de marfă; cele blocate,
   roșii). Pe paletizare și la sol, marfa stă pe paleți EUR (`PALLET` din `layout.ts`: 0,8 × 1,2 m,
   cu scândurile, traversele, calupurile și tălpile), câte unul la 0,9 m din lățimea coloanei, ca
-  la capacitatea locației. Piesele statice sunt unite, iar stocul e desenat cu instanțe: câteva apeluri de desenare
-  pe raft, oricâte locații ar fi. Un clic alege locația sau, pe plăcuța de sus a unui rând, rândul
+  la capacitatea locației. Rafturile sunt desenate în loturi (`racks/racks.ts`, BatchedMesh): câte o piesă pe
+  material pentru tot depozitul, cu câte o instanță pe raft, iar fiecare formă de raft (felul, coloanele, nivelurile,
+  adâncimea, înălțimea) se construiește o singură dată; rafturile cer câteva apeluri de desenare, oricâte rânduri ar
+  fi. Ce se vede se hotărăște o dată pe cadru, chiar înaintea desenului (`onDraw` din `viewport.ts`), pe celule de
+  32 m: celulele din afara cadrului nu se desenează, iar de departe lipsesc piesele mai subțiri de 6 cm
+  (contravântuirile, tijele), de unde ar avea sub un pixel. Rândul ales se desenează separat, întreg, peste restul
+  estompat. Celelalte piese statice sunt unite, iar stocul e desenat cu instanțe: câteva apeluri de desenare pe rând
+  de raft, oricâte locații ar fi. Un clic alege locația sau, pe plăcuța de sus a unui rând, rândul
   (`onSelect`; `select` o scoate în evidență, `selectRack` aduce rândul în față). După scenă vin efectele pe
   tot ecranul (`render/effects.ts`): ocluzia ambientală, din adâncimea scenei deja desenate, și
   contururile CAD (`render/edges.ts`), calculate pe placa video din normalele și adâncimea a ce e

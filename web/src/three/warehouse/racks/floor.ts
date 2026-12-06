@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { FLOOR, type Kit } from '../core/kit.ts'
 import { COLORS } from '../core/palette.ts'
 import { MM, rackLength, type LayoutRack } from '../../../warehouse/layout.ts'
-import { finishRack, firstEnd, frameXs, rowSign } from './parts.ts'
+import { firstEnd, frameXs, rowSign } from './parts.ts'
 
 // Stivuirea la sol: fără structură. Locurile sunt marcate pe podea cu linii galbene (față, spate
 // și despărțiturile dintre locuri; stratul marcajelor, FLOOR.mark), cu o dungă mai lată pe față,
@@ -12,7 +12,8 @@ const LINE = 0.06
 const FRONT = 0.12
 const Y = 0.011
 
-export function createFloorRack(kit: Kit, rack: LayoutRack) {
+/** Marcajele de pe podea și stâlpișorul plăcuței, în sistemul raftului. */
+export function floorStructure(kit: Kit, rack: LayoutRack) {
   const L = rackLength(rack) * MM
   const D = rack.depth * MM
   const paint = kit.floorPaint(COLORS.floorMark)
@@ -38,5 +39,8 @@ export function createFloorRack(kit: Kit, rack: LayoutRack) {
   pole.position.set(end * (L / 2 + 0.25), 1.05, -D / 2 + 0.2)
   structure.add(pole)
 
-  return finishRack(rack, structure, rowSign(kit, rack, 1.86, { gap: 0.25, width: 0.6, z: -D / 2 + 0.2 }))
+  return structure
 }
+
+/** Plăcuța rândului, pe stâlpișor. */
+export const floorSign = (kit: Kit, rack: LayoutRack) => rowSign(kit, rack, 1.86, { gap: 0.25, width: 0.6, z: (-rack.depth * MM) / 2 + 0.2 })

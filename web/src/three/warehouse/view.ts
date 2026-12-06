@@ -22,7 +22,7 @@ import {
 import { createGround, createZones } from './hall/floor.ts'
 import { createHallFloor } from './hall/hall.ts'
 import { createHallShell, type HallShell } from './hall/shell.ts'
-import { createRack } from './racks/rack.ts'
+import { createRackLayer } from './racks/racks.ts'
 import type { RackEntity } from './racks/parts.ts'
 import { TRUCK_OFFSET, createDock } from './hall/dock.ts'
 import { createTruck, type Truck, type TruckOptions } from './equipment/truck.ts'
@@ -104,7 +104,6 @@ type DockPlace = { dock: LayoutDock; group: THREE.Group; truck: Truck | null }
 
 /** Piesele unei configurații desenate, după id. labels: tot ce se ascunde cu stratul etichetelor. */
 type Parts = {
-  racks: Map<string, THREE.Group>
   docks: Map<string, DockPlace>
   equipment: Map<string, EquipmentPiece>
   labels: THREE.Object3D[]
@@ -197,6 +196,8 @@ export function createWarehouseView(
       for (const tick of tickers) tick(dt)
       cutaway()
     },
+    // rafturile: ce se vede din camera cadrului acesta (racks.ts)
+    onDraw: () => racks.update(camera, renderer.domElement.height),
   })
   const { scene, camera, controls, renderer } = viewport
   // texturile trăiesc cât scena; trusa (refăcută la fiecare document) le atașează materialele ei
@@ -239,8 +240,8 @@ export function createWarehouseView(
     if (!on) walkLabels.clear()
     // în plimbare rafturile sunt toate pline (ca în realitate); după ea, iar rândul ales în față
     focusOn(on ? null : chosenRack)
-    for (const group of parts?.racks.values() ?? []) {
-      for (const sign of (group.userData.labels as THREE.Group).children) {
+    for (const labels of racks.signs.children) {
+      for (const sign of labels.children) {
         sign.userData.top ??= sign.position.y
         sign.position.y = on ? Math.min(sign.userData.top, SIGN_AT_EYE) : sign.userData.top
       }
@@ -309,10 +310,12 @@ export function createWarehouseView(
     if (parts?.shell.setCutaway(walk.active ? null : camera.position)) viewport.invalidate()
   }
 
+  // rafturile (în loturi, racks.ts) și stocul trăiesc cât scena: o configurație nouă le dă doar ce au de desenat
+  const racks = createRackLayer(surfaces)
   const stock = createStockLayer(surfaces)
   const selection = outlineBox(COLORS.selection)
   const hover = outlineBox(COLORS.hover, 0.85)
-  scene.add(stock.group, selection, hover)
+  scene.add(racks.group, stock.group, selection, hover)
 
   // marfa de sub mouse și cea a locației alese, scoase în evidență (highlight.ts); pe o locație
   // goală, conturul ei (hover, selection)
@@ -338,15 +341,16 @@ export function createWarehouseView(
     renderStock()
   }
 
-  /** Rafturile din spatele celui din față, estompate (cu materialele lor de acum). */
+  /** Raftul din față desenat separat, iar celelalte estompate (cu materialele lor de acum). */
   function fadeOthers() {
     ghosts.restore()
-    if (focused && parts) ghosts.fade([...parts.racks].filter(([id]) => id !== focused).map(([, group]) => group))
+    racks.setFront(focused)
+    if (focused) ghosts.fade(racks.behind())
   }
 
   /** Materialele s-au schimbat (texturile): fantomele lor se refac. */
   function refreshGhosts() {
-    if (focused && parts) fadeOthers()
+    if (focused) fadeOthers()
   }
 
   // săgețile roșii deasupra rafturilor cu ce s-a căutat (pointers.ts)
@@ -452,16 +456,12 @@ export function createWarehouseView(
     root.add(zones.group)
     const heat = new THREE.Group()
     heat.visible = layers.heat
-    const built: Parts = { racks: new Map(), docks: new Map(), equipment: new Map(), labels: [zones.labels], zones, shell, heat }
+    const built: Parts = { docks: new Map(), equipment: new Map(), labels: [zones.labels], zones, shell, heat }
     parts = built
     updateTextures()
 
-    for (const rack of next.racks) {
-      const group = createRack(kit, rack)
-      built.racks.set(rack.id, group)
-      built.labels.push(group.userData.labels)
-      root.add(group)
-    }
+    racks.set(next.racks)
+    built.labels.push(racks.signs)
 
     for (const dock of next.docks) {
       const group = createDock(kit, dock, next.building)
@@ -646,7 +646,7 @@ export function createWarehouseView(
 
   /** Rândul ales (id), în față: celelalte rafturi, cu marfa lor, aproape transparente; null = niciunul. */
   function selectRack(id: string | null) {
-    chosenRack = id && parts?.racks.has(id) ? id : null
+    chosenRack = id && racks.has(id) ? id : null
     focusOn(chosenRack)
   }
 
@@ -701,7 +701,7 @@ export function createWarehouseView(
     ndc.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1)
     raycaster.setFromCamera(ndc, camera)
     // plăcuțele rândurilor (alegerea rândului) doar cât se văd: raza nu se uită la ce e ascuns
-    const signs: THREE.Object3D[] = layers.labels ? [...parts.racks.values()].map((group) => group.userData.labels) : []
+    const signs: THREE.Object3D[] = layers.labels ? [racks.signs] : []
     const objects = [
       targets,
       ...signs,
@@ -877,6 +877,7 @@ export function createWarehouseView(
       tickers.clear()
       rig.dispose()
       stock.dispose()
+      racks.dispose()
       targets?.geometry.dispose()
       targets?.dispose()
       targetMaterial.dispose()

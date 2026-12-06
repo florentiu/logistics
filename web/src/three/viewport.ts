@@ -8,8 +8,9 @@ import { REDRAW } from './redraw.ts'
 // Baza pentru orice scenă 3D: renderer, cameră, controale cu mouse-ul, redimensionare după container și bucla de
 // randare. dispose() le oprește pe toate (la plecarea de pe pagină: altfel bucla și contextul WebGL rămân pornite).
 //
-// onUpdate(dt) rulează la fiecare cadru înainte de randare (animații, camera care se mută), onFrame() după randare
-// (etichetele HTML puse peste scenă). dt e în secunde, cel mult 0,05.
+// onUpdate(dt) rulează la fiecare cadru înainte de randare (animații, camera care se mută), onDraw() chiar înaintea
+// desenului, cu camera la locul ei pentru cadrul acesta (după controale; ce se vede din ea: decuparea), onFrame() după
+// randare (etichetele HTML puse peste scenă). dt e în secunde, cel mult 0,05.
 //
 // Opțional: pixelRatio, câți pixeli de desen pe pixel CSS, cel mult (pe ecranele dense); exposure pornește tone
 // mapping-ul (ACES, cu expunerea dată); effects(scene, camera), efectele pe tot ecranul (de exemplu
@@ -38,6 +39,7 @@ export type ViewportOptions = {
   onDemand?: boolean
   onResize?: (width: number, height: number) => void
   onUpdate?: (dt: number) => void
+  onDraw?: () => void
   onFrame?: () => void
 }
 
@@ -56,6 +58,7 @@ export function createViewport(
     onDemand = false,
     onResize,
     onUpdate,
+    onDraw,
     onFrame,
   }: ViewportOptions = {},
 ) {
@@ -124,6 +127,7 @@ export function createViewport(
       return
     }
     asked = false
+    onDraw?.()
     renderer.render(scene, camera)
     watch?.drawn()
     onFrame?.()

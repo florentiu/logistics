@@ -1,11 +1,12 @@
 import * as THREE from 'three'
-import { bake, type Kit } from '../core/kit.ts'
+import type { Kit } from '../core/kit.ts'
 import { signBox } from '../core/text.ts'
-import { MM, rackColumns, rackFrame, rackLength, type LayoutRack } from '../../../warehouse/layout.ts'
+import { MM, rackColumns, rackLength, type LayoutRack } from '../../../warehouse/layout.ts'
 
 // Ce au în comun desenele rafturilor (pallet.ts, shelf.ts, floor.ts, cantilever.ts, din
-// același folder): unde sunt stâlpii, plăcuța rândului și așezarea pe hală. Fiecare raft e
-// desenat în sistemul lui (coloanele pe x, de la -L/2 la L/2; fața spre culoar spre -z; y în sus).
+// același folder): unde sunt stâlpii și plăcuța rândului. Fiecare raft e desenat în sistemul lui
+// (coloanele pe x, de la -L/2 la L/2; fața spre culoar spre -z; y în sus); pe hală îl așază
+// racks.ts.
 
 /** Axele stâlpilor (m): la începutul raftului și după fiecare coloană. */
 export function frameXs(rack: LayoutRack) {
@@ -39,18 +40,4 @@ export function rowSign(kit: Kit, rack: LayoutRack, y: number, { gap = 0.06, wid
   labels.add(sign)
   labels.userData.entity = { type: 'rack', id: rack.id, row: rack.row } satisfies RackEntity // un clic pe ea alege rândul
   return labels
-}
-
-/**
- * Raftul gata: structura unită (câteva apeluri de desenare, oricât de lung ar fi), plăcuța și
- * așezarea pe hală. userData: { rack: id, labels }.
- */
-export function finishRack(rack: LayoutRack, structure: THREE.Group, labels: THREE.Group) {
-  const group = new THREE.Group()
-  group.add(bake(structure), labels)
-  const frame = rackFrame(rack)
-  group.position.set(frame.x, 0, frame.z)
-  group.rotation.y = frame.angle
-  group.userData = { rack: rack.id, labels }
-  return group
 }

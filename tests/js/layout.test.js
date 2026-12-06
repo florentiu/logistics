@@ -18,7 +18,7 @@ import { EYE, createWalk } from "../../web/src/three/warehouse/navigation/walk.t
 import { labelPoint, nearbySlots } from "../../web/src/three/warehouse/navigation/walk-labels.ts";
 import { createHallColumns, createHallFloor, createRoofFrame } from "../../web/src/three/warehouse/hall/hall.ts";
 import { createDock } from "../../web/src/three/warehouse/hall/dock.ts";
-import { createRack } from "../../web/src/three/warehouse/racks/rack.ts";
+import { createRackLayer } from "../../web/src/three/warehouse/racks/racks.ts";
 import { createHallShell, lampSpots, solidSpans, wallOpenings } from "../../web/src/three/warehouse/hall/shell.ts";
 import { createGround, createZones } from "../../web/src/three/warehouse/hall/floor.ts";
 import { FLOOR, SHADOW_ONLY, SOFT_EDGES, createKit, release } from "../../web/src/three/warehouse/core/kit.ts";
@@ -585,8 +585,9 @@ test("ce e pe jos se desenează în straturi, de jos în sus, nu după milimetri
   ]);
   const slab = createHallFloor(kit, building);
   const dock = createDock(kit, { id: "d1", number: 1, wall: "E", offset: 5_000, width: 3_500, floorLabel: "RAMPA 01" }, building);
-  const floorRack = createRack(kit, normalizeLayout(hall(rack("F", { type: "floor", height: 1_500, levels: [{ elevation: 0 }] }))).racks[0]);
-  const groups = [zones.group, dock, floorRack];
+  const floorRack = createRackLayer();
+  floorRack.set(normalizeLayout(hall(rack("F", { type: "floor", height: 1_500, levels: [{ elevation: 0 }] }))).racks);
+  const groups = [zones.group, dock, floorRack.group];
   const painted = [];
   const words = [];
   for (const group of groups) {
@@ -643,7 +644,9 @@ test("ce e pe jos se desenează în straturi, de jos în sus, nu după milimetri
     release(plain);
     release(gridded);
   } finally {
-    for (const group of groups) release(group);
+    release(zones.group);
+    release(dock);
+    floorRack.dispose();
     kit.dispose();
   }
 });
@@ -855,14 +858,14 @@ test("marfa scoasă în evidență: cutiile cu paleții lor, cât e ocupat, cu u
 });
 
 test("rândul se alege din plăcuța lui de sus; restul raftului rămâne al locațiilor", () => {
-  const kit = createKit();
   const layout = normalizeLayout(hall(rack("A"), rack("F", { type: "floor", z: 9_000, height: 1_500, levels: [{ elevation: 0 }] })));
-  const racks = layout.racks.map((item) => createRack(kit, item));
-  for (const group of racks) group.updateMatrixWorld(true); // pozițiile în lume, pentru țintele de mai jos
+  const racks = createRackLayer();
+  racks.set(layout.racks);
+  racks.group.updateMatrixWorld(true); // pozițiile în lume, pentru țintele de mai jos
   // ce ar alege un clic: primul obiect lovit care are o entitate, urcând prin părinți (ca view.js)
-  const entityAt = (group, from, to) => {
+  const entityAt = (from, to) => {
     const direction = new THREE.Vector3().subVectors(to, from).normalize();
-    for (const hit of new THREE.Raycaster(from, direction).intersectObject(group, true)) {
+    for (const hit of new THREE.Raycaster(from, direction).intersectObject(racks.group, true)) {
       if (!hit.object.isMesh) continue;
       let object = hit.object;
       while (object && !object.userData.entity) object = object.parent;
@@ -872,21 +875,19 @@ test("rândul se alege din plăcuța lui de sus; restul raftului rămâne al loc
   };
 
   try {
-    for (const [index, group] of racks.entries()) {
-      const { id, row } = layout.racks[index];
-      const sign = group.userData.labels;
+    for (const { id, row } of layout.racks) {
+      const sign = racks.signs.children.find((labels) => labels.userData.entity.id === id);
       assert.deepEqual(sign.userData.entity, { type: "rack", id, row });
       // spre mijlocul plăcuței: rândul
       const at = new THREE.Box3().setFromObject(sign.children[0].children[0]).getCenter(new THREE.Vector3());
-      assert.deepEqual(entityAt(group, at.clone().add(new THREE.Vector3(0, 0, -5)), at), { type: "rack", id, row });
+      assert.deepEqual(entityAt(at.clone().add(new THREE.Vector3(0, 0, -5)), at), { type: "rack", id, row });
     }
     // pe structura raftului (un montant, o grindă): nu rândul; acolo clicul alege locația
-    const structure = racks[0].children.find((child) => child !== racks[0].userData.labels);
-    const beam = new THREE.Box3().setFromObject(structure).getCenter(new THREE.Vector3());
-    assert.equal(entityAt(racks[0], beam.clone().add(new THREE.Vector3(0, 0, -5)), beam) ?? null, null);
+    const footprint = rackFootprint(layout.racks[0]);
+    const middle = new THREE.Vector3((footprint.x + footprint.length / 2) * MM, (layout.racks[0].height * MM) / 2, (footprint.z + footprint.width / 2) * MM);
+    assert.equal(entityAt(middle.clone().add(new THREE.Vector3(0, 0, -5)), middle) ?? null, null);
   } finally {
-    for (const group of racks) release(group);
-    kit.dispose();
+    racks.dispose();
   }
 });
 

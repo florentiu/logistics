@@ -14,7 +14,7 @@ import { createHallShell } from "../../web/src/three/warehouse/hall/shell.ts";
 import { createHallColumns, createHallFloor } from "../../web/src/three/warehouse/hall/hall.ts";
 import { createGround } from "../../web/src/three/warehouse/hall/floor.ts";
 import { createDock } from "../../web/src/three/warehouse/hall/dock.ts";
-import { createRack } from "../../web/src/three/warehouse/racks/rack.ts";
+import { createRackLayer } from "../../web/src/three/warehouse/racks/racks.ts";
 import { createTruck } from "../../web/src/three/warehouse/equipment/truck.ts";
 import { equipmentFactory } from "../../web/src/three/warehouse/equipment/registry.ts";
 import { layoutSlots, normalizeLayout } from "../../web/src/warehouse/layout.ts";
@@ -52,6 +52,7 @@ test("fiecare piesă a depozitului e din materialul ei: hala, rampa, rafturile, 
   });
   const groups = [];
   const keep = (group) => (groups.push(group), group);
+  const racks = createRackLayer(surfaces);
 
   try {
     assert.deepEqual(surfacesIn(keep(createHallFloor(kit, layout.building))), new Set(["concrete"]));
@@ -61,7 +62,10 @@ test("fiecare piesă a depozitului e din materialul ei: hala, rampa, rafturile, 
     assert.deepEqual(surfacesIn(shell.getObjectByName("roof")), new Set(["roofPanel", "aluminium", "diffuser", "paint"]), "cu fermele și lămpile");
     assert.deepEqual(surfacesIn(keep(createDock(kit, layout.docks[0], layout.building))), new Set(["paint", "treadPlate", "rubber"]));
     const paints = { pallet: ["rackBlue", "rackOrange", "paint"], shelf: ["paint"], cantilever: ["rackBlue", "rackOrange"] };
-    for (const rack of layout.racks) assert.deepEqual(surfacesIn(keep(createRack(kit, rack))), new Set(paints[rack.type]), rack.type);
+    for (const rack of layout.racks) {
+      racks.set([rack]);
+      assert.deepEqual(surfacesIn(racks.group), new Set(paints[rack.type]), rack.type);
+    }
 
     // afară nu e nicio suprafață: terenul rămâne fundalul, cu umbrele
     assert.deepEqual(surfacesIn(keep(createGround({ minX: 0, minZ: 0, maxX: 30, maxZ: 20 }, { grid: true }))), new Set());
@@ -77,6 +81,7 @@ test("fiecare piesă a depozitului e din materialul ei: hala, rampa, rafturile, 
     assert.ok(["rubber", "paint", "aluminium"].every((name) => surfacesIn(conveyor.group).has(name)));
   } finally {
     for (const group of groups) release(group);
+    racks.dispose();
     kit.dispose();
     surfaces.dispose();
   }
