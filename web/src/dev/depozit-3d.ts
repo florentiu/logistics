@@ -2,17 +2,21 @@ import type { CameraPresets } from '../three/warehouse/navigation/camera.ts'
 import { frameStatsOf, frameText } from '../three/warehouse/frame-text.ts'
 import { QUALITY } from '../three/warehouse/render/quality.ts'
 import { createWarehouseView, type Layers } from '../three/warehouse/view.ts'
-import { demoLayout, demoStock, typesLayout, type DemoStock } from './demo-layout.ts'
+import { formatNumber } from '../ui/format.ts'
+import { demoLayout, demoStock, scaleLayout, scaleStock, typesLayout, type DemoStock } from './demo-layout.ts'
 
 // Pagina de probă a scenei depozitului (web/dev/depozit-3d.html, doar cu serverul Vite; nu intră în build): depozitul
 // demo cu stoc la întâmplare, banda care merge, scannerul care citește din două în două secunde și camionul cu ușile
 // deschise la rampă. Cu ?types=1, un depozit mic cu toate felurile de raft. Din adresă: ?view=dock, &heat=1,
 // &textures=1, &grid=1, &q=C-, &click=x,y, ?walk=C-03-2, &seed=7 (același stoc), &quality=low, &perf=1, &still=1.
+// Pentru măsurat desenul: ?racks=3000, un depozit generat cu atâtea rânduri (scaleLayout), și &boxes=…, câte locații
+// au marfă (implicit, câte rânduri sunt); &spin=1 rotește camera încontinuu, ca scena să se deseneze la fiecare cadru.
 
 const params = new URLSearchParams(location.search)
 const info = document.getElementById('info')!
 const sceneElement = document.getElementById('scene')!
-const warehouse = params.has('types') ? typesLayout() : demoLayout()
+const racks = Number(params.get('racks') ?? 0)
+const warehouse = racks > 0 ? scaleLayout(racks) : params.has('types') ? typesLayout() : demoLayout()
 const classes = new Map((warehouse.storageClasses ?? []).map((c) => [c.id, c.name]))
 let stock: DemoStock = { occupied: [], blocked: [] }
 
@@ -43,26 +47,40 @@ const view = createWarehouseView(sceneElement, {
     info.textContent = hit.type === 'rack' ? `Rândul ${hit.row}` : `${hit.type}${'code' in hit ? ` ${hit.code}` : ''}${hit.id ? ` (${hit.id})` : ''}`
   },
 })
+let began = performance.now()
 view.setLayout(warehouse)
+const built = { layout: performance.now() - began, stock: 0 }
 
+// ?seed=7: același stoc la fiecare încărcare (capturi de comparat între două variante)
+const layout = view.layout!
+stock =
+  racks > 0
+    ? scaleStock(layout, view.slots, Number(params.get('boxes') ?? racks))
+    : demoStock(layout, view.slots, params.has('seed') ? seeded(Number(params.get('seed'))) : Math.random)
+began = performance.now()
+view.setStock(stock)
+built.stock = performance.now() - began
+
+// contorul: deasupra, ce s-a construit și cât a durat; dedesubt, memoria scriptului (doar unde browserul o spune)
 if (params.get('perf') === '1') {
   const panel = document.createElement('p')
   panel.className = 'locations-perf'
   panel.setAttribute('aria-hidden', 'true') // pentru măsurat, nu pentru citit
   sceneElement.append(panel)
+  const scene = [
+    `${formatNumber(layout.racks.length)} rânduri · ${formatNumber(view.slots.length)} locații · ${formatNumber(stock.occupied.length)} cu marfă`,
+    `construit în ${formatNumber(Math.round(built.layout))} ms, stocul în ${formatNumber(Math.round(built.stock))} ms`,
+  ]
+  const heap = () => (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize
   let shown: ReturnType<typeof frameStatsOf> | undefined
   view.onTick(() => {
     const stats = frameStatsOf(view)
     if (stats === shown) return
     shown = stats
-    panel.textContent = frameText(stats, view)
+    const used = heap()
+    panel.textContent = [...scene, frameText(stats, view), ...(used ? [`memoria: ${formatNumber(Math.round(used / 1e6))} MB`] : [])].join('\n')
   })
 }
-
-// ?seed=7: același stoc la fiecare încărcare (capturi de comparat între două variante)
-const layout = view.layout!
-stock = demoStock(layout, view.slots, params.has('seed') ? seeded(Number(params.get('seed'))) : Math.random)
-view.setStock(stock)
 
 const truck = view.showTruck('dock-1', { gantry: true })
 truck?.setDoors(1)
@@ -120,6 +138,19 @@ if (query) {
   filterBy(query.toUpperCase())
   const selected = params.get('select')
   if (selected) view.select(selected)
+}
+
+// ?spin=1: camera se rotește în jurul punctului privit, o tură în 16 s, ca la tras cu mouse-ul (contorul măsoară
+// desenul în mișcare)
+if (params.get('spin') === '1') {
+  view.onTick((dt) => {
+    const { position, target } = view.cameraState()
+    const [x, y, z] = position as [number, number, number]
+    const [tx, , tz] = target as [number, number, number]
+    const turn = (dt * 2 * Math.PI) / 16
+    const [dx, dz] = [x - tx, z - tz]
+    view.restoreCamera({ position: [tx + dx * Math.cos(turn) + dz * Math.sin(turn), y, tz - dx * Math.sin(turn) + dz * Math.cos(turn)], target })
+  })
 }
 
 // ?walk=A-03-2: plimbarea, în fața locației date (?walk=1: unde privește camera; ?walk=at:16,18,1.57: de la (x, z) în

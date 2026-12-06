@@ -13,6 +13,7 @@ import {
   addClass, addDock, freeRows, generateRows, keepLevel, move, pairRack, pasteItems, removeClass, retypeRack, rotateRack,
 } from "../../web/src/warehouse/layout-edit.ts";
 import { RACK_TYPES, rackTypes } from "../../web/src/warehouse/rack-types.ts";
+import { scaleLayout, scaleStock } from "../../web/src/dev/demo-layout.ts";
 import { EYE, createWalk } from "../../web/src/three/warehouse/navigation/walk.ts";
 import { labelPoint, nearbySlots } from "../../web/src/three/warehouse/navigation/walk-labels.ts";
 import { createHallColumns, createHallFloor, createRoofFrame } from "../../web/src/three/warehouse/hall/hall.ts";
@@ -57,6 +58,26 @@ test("depozitul demo e bun de publicat și dă locațiile din fixture, ca server
   assert.deepEqual(validate(fixture.layout), []);
   assert.deepEqual(layoutSlots(normalizeLayout(fixture.layout)).slots.map((s) => s.code), fixture.locations);
   assert.equal(locationCount(normalizeLayout(fixture.layout)), 288);
+});
+
+test("depozitul generat pentru măsurat desenul e bun de publicat, cu stocul cerut, același la fiecare încărcare", () => {
+  // 130 de rânduri: 65 de perechi, deci patru blocuri de câte 20 (ultimul pe jumătate), în hala lor
+  const document = scaleLayout(130);
+  assert.deepEqual(validate(document), []);
+  const layout = normalizeLayout(document);
+  assert.equal(layout.racks.length, 130);
+  assert.equal(new Set(layout.racks.map((rack) => rack.row)).size, 130);
+  assert.ok(layout.racks.every((rack) => rack.bays.length === 6 && rack.levels.length === 4));
+  // culoarul din fața fiecărei perechi și cel de la începutul fiecărui bloc, marcate pe podea, ca din editor
+  assert.equal(layout.zones.filter((zone) => zone.kind === "aisle").length, 65 + 4);
+
+  const { slots } = layoutSlots(layout);
+  assert.equal(slots.length, 130 * 24);
+  const stock = scaleStock(layout, slots, 1_000);
+  assert.equal(stock.occupied.length, 1_000);
+  assert.equal(new Set(stock.occupied.map((item) => item.code)).size, 1_000);
+  assert.deepEqual(scaleStock(layout, slots, 1_000), stock);
+  assert.equal(scaleStock(layout, slots, 10 ** 6).occupied.length, slots.length, "cel mult o cutie pe locație");
 });
 
 test("două rafturi spate în spate, cu culoarele libere, sunt bune", () => {

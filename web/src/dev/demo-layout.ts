@@ -112,6 +112,80 @@ export function demoStock(layout: Layout, slots: Slot[], random: () => number = 
   return { occupied, blocked }
 }
 
+/** Măsurile depozitului generat (mm): rafturile ca în demo, culoarele, blocurile și marginea de la pereți. */
+const SCALE = { bays: 6, bayWidth: 1800, depth: 1000, height: 5050, aisle: 3000, cross: 4000, pairsPerBlock: 20, margin: 4000 }
+
+/**
+ * Un depozit mare, generat, pentru măsurat desenul (pagina de probă, ?racks=N): N rânduri de paletizare ca în demo
+ * (6 coloane × 4 niveluri), câte două spate în spate, cu culoarul de 3 m din fața fiecărei perechi marcat pe podea, ca
+ * la rândurile generate din editor; după fiecare 20 de perechi, un culoar transversal de 4 m. Blocurile umplu o hală
+ * cam pătrată. Codurile rândurilor sunt numărul lor în baza 36 (0000, 0001, …), cum cer regulile.
+ */
+export function scaleLayout(rows: number): WarehouseLayout {
+  const { bays, bayWidth, depth, aisle, cross, pairsPerBlock, margin } = SCALE
+  const length = bays * bayWidth
+  const pairPitch = 2 * depth + aisle
+  const step = { x: length + cross, z: pairsPerBlock * pairPitch + cross }
+  const pairs = Math.ceil(rows / 2)
+  const blocks = Math.ceil(pairs / pairsPerBlock)
+  const across = Math.max(1, Math.round(Math.sqrt((blocks * step.z) / step.x))) // blocuri pe x, cât hala să fie cam pătrată
+  const down = Math.ceil(blocks / across)
+
+  /** Colțul de nord-vest al perechii: rândul din față (spre nord), apoi cel din spate (spre sud). */
+  const pairCorner = (pair: number) => {
+    const block = Math.floor(pair / pairsPerBlock)
+    return { x: margin + (block % across) * step.x, z: margin + Math.floor(block / across) * step.z + (pair % pairsPerBlock) * pairPitch }
+  }
+  const racks = Array.from({ length: rows }, (_, i) => {
+    const { x, z } = pairCorner(Math.floor(i / 2))
+    const back = i % 2 === 1
+    return {
+      id: `rack-${i + 1}`,
+      row: i.toString(36).toUpperCase().padStart(4, '0'),
+      type: 'pallet',
+      x,
+      z: back ? z + depth : z,
+      rotation: back ? 180 : 0, // fața spre culoar: cel din față spre nord, cel din spate spre sud
+      numbering: 'forward',
+      depth,
+      height: SCALE.height,
+      bays: Array.from({ length: bays }, () => ({ width: bayWidth })),
+      levels: [140, 1340, 2540, 3740].map((elevation) => ({ elevation })),
+      storageClass: null,
+    }
+  })
+  // culoarul de după fiecare pereche și, la începutul fiecărui bloc, cel din fața primului rând
+  const zones = Array.from({ length: pairs }, (_, pair) => {
+    const { x, z } = pairCorner(pair)
+    const after = { id: `aisle-${pair + 1}`, kind: 'aisle', x, z: z + 2 * depth, length, width: aisle }
+    return pair % pairsPerBlock === 0 ? [{ ...after, id: `aisle-${pair + 1}-start`, z: z - aisle }, after] : [after]
+  }).flat()
+
+  return {
+    version: 1,
+    building: { length: 2 * margin + across * step.x - cross, width: 2 * margin + down * step.z - cross, height: 7400 },
+    storageClasses: DEMO_CLASSES,
+    racks,
+    zones,
+    docks: [],
+    equipment: [],
+  }
+}
+
+/**
+ * Stocul depozitului generat: `count` locații ocupate (cel mult toate), răspândite egal printre ele, cu clasele de
+ * marfă pe rând; aceleași la fiecare încărcare, ca măsurătorile să se poată compara.
+ */
+export function scaleStock(layout: Layout, slots: Slot[], count: number): DemoStock {
+  const n = Math.min(count, slots.length)
+  const occupied = Array.from({ length: n }, (_, i) => {
+    const slot = slots[Math.floor((i * slots.length) / n)]
+    const chosen = layout.storageClasses[i % layout.storageClasses.length]
+    return { code: slot.code, storageClass: chosen.id, color: chosen.color }
+  })
+  return { occupied, blocked: [] }
+}
+
 /**
  * Un depozit mic cu toate felurile de raft (rack-types.ts), pentru pagina de probă (?types=1): paletizare (A) spate în
  * spate cu polițe (B), consolă (C) peste culoar și stivuire la sol pe două rânduri de paleți în adâncime (D), cu

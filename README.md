@@ -983,7 +983,11 @@ pentru Comenzi).
   intră în build; din adresă:
   `?view=dock`, `&heat=1`, `&textures=1`, `&grid=1` (caroiajul editorului), `&q=C-`, `&click=x,y`; `?types=1`: un depozit mic cu toate felurile de raft;
   `?walk=C-03-2`: plimbarea, în fața locației; `&seed=7`: același stoc la fiecare încărcare, pentru
-  capturi de comparat; `&quality=low`: calitatea tabletelor).
+  capturi de comparat; `&quality=low`: calitatea tabletelor). Pentru măsurat desenul la scară:
+  `?racks=3000&boxes=3000&perf=1&spin=1`, un depozit generat (`scaleLayout`: rânduri de 6 coloane × 4
+  niveluri, spate în spate, cu culoarele marcate) cu atâtea locații cu marfă, camera rotindu-se
+  încontinuu și contorul cu timpul de construcție și memoria; pe alt calculator din rețea (de exemplu
+  unul cu placă video integrată), `npm run dev -- --host` și adresa din rețea pe care o scrie Vite.
 
 ## Încărcare
 
