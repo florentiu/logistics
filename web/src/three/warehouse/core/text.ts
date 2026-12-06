@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { Text } from 'troika-three-text'
+import { BatchedText, Text } from 'troika-three-text'
 import { FLOOR, owned, type Kit } from './kit.ts'
 import { hexColor } from './palette.ts'
 import { redraw } from '../../redraw.ts'
@@ -8,7 +8,8 @@ import { redraw } from '../../redraw.ts'
 // opririle simulării), desenat pe placa video din forma literelor (SDF, troika-three-text): clar de
 // aproape, de departe și din unghi. Fonturile sunt ale aplicației (IBM Plex, cu diacriticele,
 // licența în fonts/OFL.txt) și vin de la ea, nu de pe alte servere. Literele se pregătesc în
-// fundal la prima desenare: până atunci, textul nu se vede.
+// fundal la prima desenare: până atunci, textul nu se vede. Multe texte la fel de folosite (codurile
+// rândurilor, etichetele de pe grinzi) se desenează împreună, într-un singur apel (createTextBatch).
 
 const FONTS: Record<'sans' | 'mono', string> = {
   sans: new URL('../fonts/IBMPlexSans-Bold.woff', import.meta.url).href,
@@ -96,3 +97,75 @@ export function floorLabel(
   label.add(plate, words)
   return label
 }
+
+/** Un text dintr-un lot: cheia lui (cine îl arată), ce scrie, unde stă (fața spre +z), mărimea literelor (em, m), culoarea, fontul și lățimea în care trebuie să încapă (m). */
+export type TextEntry = { key: string; text: string; matrix: THREE.Matrix4; size: number; color: string; font?: 'sans' | 'mono'; maxWidth?: number }
+
+const _fit = new THREE.Vector3()
+
+/**
+ * Texte desenate împreună (BatchedText din troika: un singur apel de desenare), refolosite: show(entries) arată exact
+ * textele date, după cheie. Unul care rămâne la aceeași cheie nu se mai pregătește din nou; cele care nu mai trebuie se
+ * golesc și se refolosesc pentru altele. Literele se pregătesc în fundal (în worker-ul bibliotecii), iar când sunt
+ * gata, lotul își anunță scena (redraw).
+ */
+export function createTextBatch() {
+  const batch = new BatchedText()
+  // literele se pregătesc când lotul se desenează, iar până atunci n-are mărime: se desenează oricând (membrii lui
+  // sunt oricum peste tot în jurul camerei)
+  batch.frustumCulled = false
+  batch.userData.live = true
+  batch.addEventListener('synccomplete', () => redraw(batch))
+  const shown = new Map<string, Text>()
+  const spare: Text[] = []
+  const members: Text[] = []
+
+  /** Locul textului, micșorat cât să încapă în lățimea lui (după ce literele sunt gata și textul are mărime). */
+  function place(text: Text) {
+    const { base, maxWidth } = text.userData as { base: THREE.Matrix4; maxWidth: number }
+    const bounds = text.textRenderInfo?.blockBounds
+    const scale = bounds && maxWidth < Infinity ? Math.min(1, maxWidth / Math.max(1e-6, bounds[2] - bounds[0])) : 1
+    text.matrix.copy(base).scale(_fit.setScalar(scale))
+  }
+
+  function member() {
+    const text = new Text()
+    Object.assign(text, { anchorX: 'center', anchorY: 'middle', matrixAutoUpdate: false })
+    text.userData = { base: new THREE.Matrix4(), maxWidth: Infinity }
+    text.addEventListener('synccomplete', () => place(text))
+    batch.addText(text)
+    members.push(text)
+    return text
+  }
+
+  return {
+    /** Ce se pune în scenă: lotul (fără umbre, fără contur: e transparent). */
+    object: batch as THREE.Mesh,
+    show(entries: TextEntry[]) {
+      const wanted = new Set(entries.map((entry) => entry.key))
+      for (const [key, text] of shown) {
+        if (wanted.has(key)) continue
+        shown.delete(key)
+        text.text = ''
+        spare.push(text)
+      }
+      for (const entry of entries) {
+        let text = shown.get(entry.key)
+        if (!text) shown.set(entry.key, (text = spare.pop() ?? member()))
+        // aceleași valori nu-l pregătesc din nou
+        Object.assign(text, { text: entry.text, fontSize: entry.size, color: entry.color, font: FONTS[entry.font ?? 'sans'] })
+        text.userData.base.copy(entry.matrix)
+        text.userData.maxWidth = entry.maxWidth ?? Infinity
+        place(text)
+      }
+    },
+    dispose() {
+      for (const text of members) text.dispose()
+      batch.dispose()
+      batch.removeFromParent()
+    },
+  }
+}
+
+export type TextBatch = ReturnType<typeof createTextBatch>
+

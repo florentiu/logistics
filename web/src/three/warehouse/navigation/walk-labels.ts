@@ -1,17 +1,16 @@
 import * as THREE from 'three'
-import { release } from '../core/kit.ts'
-import { sceneText } from '../core/text.ts'
+import { createTextBatch } from '../core/text.ts'
 import type { Slot } from '../../../warehouse/layout.ts'
 
 // Etichetele de plimbare: codul fiecărei locații din jurul omului (până la RADIUS metri), lipit pe
 // grinda ei, pe fața raftului, cu fața spre culoar, cum sunt etichetele adevărate de pe grinzi
-// (fixe: nu se întorc după om; din spatele raftului nu se văd). Se fac doar pentru locațiile
-// apropiate și se refolosesc: oricât de mare e depozitul, pe ecran sunt cel mult MAX, iar ce nu
-// mai e aproape se eliberează. Rama e aceeași pentru toate; codul e text pe placa video (core/text.ts).
+// (fixe: nu se întorc după om; din spatele raftului nu se văd). Locațiile se caută pe celule de
+// RADIUS m (slotIndex), doar în jurul omului, deci oricât de mare e depozitul; pe ecran sunt cel mult
+// MAX. Ramele sunt o singură piesă cu instanțe, iar codurile, un lot de texte refolosite
+// (core/text.ts): două apeluri de desenare cu totul.
 
 const RADIUS = 9 // m
 const MAX = 90
-const KEEP = 160 // câte plăcuțe rămân făcute (pentru întoarceri), peste cele de pe ecran
 const WIDTH = 0.34 // m
 const HEIGHT = 0.12
 
@@ -62,71 +61,88 @@ export function nearbySlots(slots: Slot[], x: number, z: number, { radius = RADI
     .map((entry) => entry.slot)
 }
 
+/** Locațiile pe celule de RADIUS m, după locul etichetei: se caută doar printre cele din jurul unui punct. */
+export function slotIndex(slots: Slot[]) {
+  const cells = new Map<string, Slot[]>()
+  const keyOf = (i: number, j: number) => `${i}:${j}`
+  for (const slot of slots) {
+    const { x, z } = labelPoint(slot)
+    const key = keyOf(Math.floor(x / RADIUS), Math.floor(z / RADIUS))
+    let cell = cells.get(key)
+    if (!cell) cells.set(key, (cell = []))
+    cell.push(slot)
+  }
+  return {
+    /** Locațiile din celulele atinse de cercul de rază `radius` m în jurul lui (x, z) (și câteva din afara lui). */
+    around(x: number, z: number, radius = RADIUS) {
+      const found: Slot[] = []
+      for (let i = Math.floor((x - radius) / RADIUS); i <= Math.floor((x + radius) / RADIUS); i++) {
+        for (let j = Math.floor((z - radius) / RADIUS); j <= Math.floor((z + radius) / RADIUS); j++) found.push(...(cells.get(keyOf(i, j)) ?? []))
+      }
+      return found
+    },
+  }
+}
+
+const _place = new THREE.Matrix4()
+const LIFT = new THREE.Matrix4().makeTranslation(0, 0, 0.001) // codul, chiar în fața plăcii
+
 export function createWalkLabels() {
   const group = new THREE.Group()
   group.name = 'walk-labels'
-  const made = new Map<string, THREE.Group>() // cod → plăcuța
   const plate = new THREE.PlaneGeometry(WIDTH, HEIGHT) // aceeași pentru toate
   const texture = frameTexture()
   const frame = new THREE.MeshBasicMaterial({ map: texture })
+  const plates = new THREE.InstancedMesh(plate, frame, MAX)
+  plates.count = 0
+  const texts = createTextBatch()
+  group.add(plates, texts.object)
+  let index: { slots: Slot[]; around: ReturnType<typeof slotIndex>['around'] } | null = null
   let last: { x: number; z: number } | null = null
-
-  function label(slot: Slot) {
-    let tag = made.get(slot.code)
-    if (!tag) {
-      tag = new THREE.Group()
-      const code = sceneText(slot.code, { size: HEIGHT * 0.5, color: '#0f172a', font: 'mono', maxWidth: WIDTH * 0.88 })
-      code.position.z = 0.001
-      tag.add(new THREE.Mesh(plate, frame), code)
-      const p = labelPoint(slot)
-      tag.position.set(p.x, p.y, p.z)
-      // fața plăcii (+z) spre culoar: fața raftului e spre -z în sistemul lui, rotit cu angle
-      tag.rotation.y = slot.angle + Math.PI
-      group.add(tag)
-      made.set(slot.code, tag)
-    }
-    return tag
-  }
-
-  function forget(code: string) {
-    const tag = made.get(code)
-    if (!tag) return
-    release(tag)
-    made.delete(code)
-  }
 
   /** Fără etichete (plimbarea s-a oprit, altă configurație). */
   function clear() {
-    for (const code of [...made.keys()]) forget(code)
+    plates.count = 0
+    texts.show([])
     last = null
   }
 
   return {
     group,
     /**
-     * Arată etichetele din jurul omului (x, z în m); se recalculează doar când omul s-a mutat
+     * Arată etichetele din jurul omului (x, z în m), printre locațiile date; se recalculează doar când omul s-a mutat
      * destul. `visible`: stratul etichetelor e pornit.
      */
     update(slots: Slot[], x: number, z: number, visible = true) {
       group.visible = visible
       if (!visible) return
+      if (index?.slots !== slots) {
+        index = { slots, around: slotIndex(slots).around }
+        last = null
+      }
       if (last && Math.hypot(last.x - x, last.z - z) < 0.4) return
       last = { x, z }
-      const near = nearbySlots(slots, x, z)
-      const shown = new Set(near.map((slot) => slot.code))
-      for (const slot of near) label(slot).visible = true
-      for (const [code, label] of made) label.visible = shown.has(code)
-      // cele departe se eliberează (păstrăm câteva, pentru întoarceri)
-      if (made.size > KEEP) {
-        for (const code of [...made.keys()].filter((code) => !shown.has(code)).slice(0, made.size - KEEP)) forget(code)
-      }
+      const near = nearbySlots(index.around(x, z), x, z)
+      near.forEach((slot, i) => {
+        const p = labelPoint(slot)
+        // fața plăcii (+z) spre culoar: fața raftului e spre -z în sistemul lui, rotit cu angle
+        plates.setMatrixAt(i, _place.makeRotationY(slot.angle + Math.PI).setPosition(p.x, p.y, p.z))
+      })
+      plates.count = near.length
+      plates.instanceMatrix.needsUpdate = true
+      plates.computeBoundingSphere()
+      texts.show(
+        near.map((slot, i) => {
+          const matrix = plates.getMatrixAt(i, new THREE.Matrix4()).multiply(LIFT)
+          return { key: slot.code, text: slot.code, matrix, size: HEIGHT * 0.5, color: '#0f172a', font: 'mono' as const, maxWidth: WIDTH * 0.88 }
+        }),
+      )
     },
     clear,
-    get count() {
-      return made.size
-    },
     dispose() {
       clear()
+      texts.dispose()
+      plates.dispose()
       plate.dispose()
       texture.dispose()
       frame.dispose()

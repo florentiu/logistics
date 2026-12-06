@@ -241,12 +241,7 @@ export function createWarehouseView(
     if (!on) walkLabels.clear()
     // în plimbare rafturile sunt toate pline (ca în realitate); după ea, iar rândul ales în față
     focusOn(on ? null : chosenRack)
-    for (const labels of racks.signs.children) {
-      for (const sign of labels.children) {
-        sign.userData.top ??= sign.position.y
-        sign.position.y = on ? Math.min(sign.userData.top, SIGN_AT_EYE) : sign.userData.top
-      }
-    }
+    racks.lowerSigns(on ? SIGN_AT_EYE : null)
   }
   controls.dampingFactor = 0.06
   controls.maxPolarAngle = Math.PI / 2 - 0.02
@@ -708,7 +703,7 @@ export function createWarehouseView(
     ndc.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1)
     raycaster.setFromCamera(ndc, camera)
     // plăcuțele rândurilor (alegerea rândului) doar cât se văd: raza nu se uită la ce e ascuns
-    const signs: THREE.Object3D[] = layers.labels ? [racks.signs] : []
+    const signs: THREE.Object3D[] = layers.labels ? racks.signTargets() : []
     const objects = [
       targets,
       ...signs,
@@ -718,7 +713,7 @@ export function createWarehouseView(
     const hits = raycaster.intersectObjects(objects, true).filter((hit) => !(hit.object as THREE.Line).isLine)
     // locațiile sunt volume nevăzute: una din fața plăcuței unui rând o acoperă doar cu marfa ei,
     // altfel prin ea se vede plăcuța, iar clicul e al ei
-    const sign = hits.find((hit) => owner(hit.object)?.userData.entity.type === 'rack')
+    const sign = hits.find((hit) => entityOf(hit)?.type === 'rack')
     for (const hit of hits) {
       if (hit.object === targets && hit.instanceId !== undefined) {
         const slot = slots[hit.instanceId]
@@ -726,10 +721,15 @@ export function createWarehouseView(
         if (sign && (goods === null || goods > sign.distance)) continue
         return { type: 'location', code: slot.code, slot }
       }
-      const object = owner(hit.object)
-      if (object) return { ...(object.userData.entity as SceneEntity), object }
+      const entity = entityOf(hit)
+      if (entity) return { ...entity, object: hit.object }
     }
     return null
+  }
+
+  /** Ce are nume de clic în locul lovit: plăcuța unui rând (racks.ts) sau piesa cu userData.entity. */
+  function entityOf(hit: THREE.Intersection): SceneEntity | null {
+    return racks.signAt(hit) ?? (owner(hit.object)?.userData.entity as SceneEntity | undefined) ?? null
   }
 
   const element = renderer.domElement

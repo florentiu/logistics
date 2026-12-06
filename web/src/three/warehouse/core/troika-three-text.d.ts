@@ -22,4 +22,10 @@ declare module 'troika-three-text' {
     sync(callback?: () => void): void
     dispose(): void
   }
+
+  /** Multe texte desenate împreună, într-un singur apel: membrii nu se desenează singuri, doar prin el. */
+  export class BatchedText extends Text {
+    addText(text: Text): void
+    removeText(text: Text): void
+  }
 }

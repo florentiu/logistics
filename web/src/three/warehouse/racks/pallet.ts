@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { COLORS } from '../core/palette.ts'
 import type { Kit } from '../core/kit.ts'
 import { MM, rackLength, type LayoutRack } from '../../../warehouse/layout.ts'
-import { frameXs, rowSign } from './parts.ts'
+import { frameXs, type SignPlace } from './parts.ts'
 
 // Raftul de paletizare: cadrele (doi stâlpi albaștri cu contravântuiri) între coloane, grinzile
 // portocalii pe față și pe spate la fiecare nivel, polițele și plăcuța rândului deasupra capătului
@@ -57,4 +57,4 @@ export function palletStructure(kit: Kit, rack: LayoutRack) {
 }
 
 /** Plăcuța rândului, deasupra capătului cu coloana 01. */
-export const palletSign = (kit: Kit, rack: LayoutRack) => rowSign(kit, rack, rack.height * MM - 0.27)
+export const palletSign = (rack: LayoutRack): SignPlace => ({ y: rack.height * MM - 0.27 })

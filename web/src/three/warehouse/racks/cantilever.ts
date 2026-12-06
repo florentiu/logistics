@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { COLORS } from '../core/palette.ts'
 import type { Kit } from '../core/kit.ts'
 import { MM, rackLength, type LayoutRack } from '../../../warehouse/layout.ts'
-import { frameXs, rowSign } from './parts.ts'
+import { frameXs, type SignPlace } from './parts.ts'
 
 // Raftul consolă (marfă lungă: țevi, profile, plăci): stâlpi albaștri în spate, fiecare cu
 // piciorul pe podea spre culoar și cu brațele portocalii la fiecare nivel (cu opritor la vârf),
@@ -53,5 +53,4 @@ export function cantileverStructure(kit: Kit, rack: LayoutRack) {
 }
 
 /** Plăcuța rândului, sus, în fața stâlpilor. */
-export const cantileverSign = (kit: Kit, rack: LayoutRack) =>
-  rowSign(kit, rack, rack.height * MM - 0.27, { width: 0.5, z: (rack.depth * MM) / 2 - COLUMN / 2 - 0.1 })
+export const cantileverSign = (rack: LayoutRack): SignPlace => ({ y: rack.height * MM - 0.27, width: 0.5, z: (rack.depth * MM) / 2 - COLUMN / 2 - 0.1 })

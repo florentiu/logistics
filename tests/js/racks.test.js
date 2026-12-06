@@ -69,7 +69,6 @@ test("rafturile se desenează în loturi: aceleași câteva piese pentru 2 sau 2
     const mixed = structureDraws(layer);
     layer.set(everyType(50));
     assert.equal(structureDraws(layer), mixed, "toate felurile de raft, de 50 de ori: tot atâtea piese");
-    assert.equal(layer.signs.children.length, 200, "plăcuța fiecărui rând");
   } finally {
     layer.dispose();
   }
@@ -110,14 +109,97 @@ test("rândul ales se desenează separat, întreg, iar restul e ce estompează v
     assert.ok(drawnTriangles(layer) < all, "în loturi nu se mai desenează");
     const behind = layer.behind();
     assert.ok(behind.some((object) => object.isBatchedMesh), "loturile, cu toți ceilalți");
-    const signs = behind.filter((object) => within(object, layer.signs));
-    assert.equal(signs.length, racks.length - 1);
-    assert.ok(signs.every((sign) => sign.userData.entity.id !== racks[2].id));
+    assert.ok(behind.some((object) => within(object, layer.signs) && object.isInstancedMesh), "și plăcuțele lor");
 
     layer.setFront(null);
     assert.equal(structureDraws(layer), draws);
     look(layer, [-8, 6, -20], [10, 2, 10]);
     assert.equal(drawnTriangles(layer), all);
+  } finally {
+    layer.dispose();
+  }
+});
+
+/** Plăcuțele desenate: ce e în grupul lor și se vede, cu instanțele fiecărei piese (un apel de desenare pe piesă). */
+function signDraws(layer) {
+  const drawn = [];
+  layer.signs.traverseVisible((object) => {
+    if (object.isMesh) drawn.push(object);
+  });
+  return drawn;
+}
+
+/** Mijlocul plăcuței rândului cu indicele dat, în lume. */
+function boardCenter(layer, index) {
+  const [boards] = layer.signTargets();
+  const matrix = new THREE.Matrix4();
+  boards.getMatrixAt(index, matrix);
+  return new THREE.Vector3().setFromMatrixPosition(matrix);
+}
+
+test("plăcuțele: o singură piesă pentru toate rândurile, iar textul, într-un lot, doar unde literele au măcar 2 pixeli", () => {
+  const layer = createRackLayer();
+  try {
+    layer.set(normalizeLayout(scaleLayout(2_000)).racks);
+    const boards = signDraws(layer).filter((object) => object.isInstancedMesh);
+    assert.equal(boards.length, 1);
+    assert.equal(boards[0].count, 2_000, "plăcuța fiecărui rând");
+
+    look(layer, [-8, 6, -20], [10, 2, 40]); // de aproape, la începutul primului bloc
+    const near = layer.labelled();
+    assert.ok(near.length > 0, "codurile rândurilor din apropiere");
+    assert.ok(near.length < 2_000, "nu și ale celor de departe");
+    assert.ok(signDraws(layer).length <= 3, `plăcuțele și textul: ${signDraws(layer).length} apeluri`);
+    // literele au 0,21 m: pe 1.080 px, cu 36°, au 2 pixeli la 0,21 × 1.080 / (2 tan 18° × 2) ≈ 175 m
+    for (const row of near) {
+      const index = Number.parseInt(row, 36);
+      assert.ok(boardCenter(layer, index).distanceTo(camera.position) < 180, `rândul ${row}`);
+    }
+
+    look(layer, [500, 1_500, -1_500], [500, 0, 500]); // de departe: fără text
+    assert.deepEqual(layer.labelled(), []);
+  } finally {
+    layer.dispose();
+  }
+});
+
+test("un clic pe plăcuță alege rândul; în plimbare, plăcuțele coboară la ochi, apoi urcă la loc", () => {
+  const racks = normalizeLayout(scaleLayout(6)).racks;
+  const layer = createRackLayer();
+  try {
+    layer.set(racks);
+    layer.group.updateMatrixWorld(true);
+    for (const [index, { id, row }] of racks.entries()) {
+      const center = boardCenter(layer, index);
+      const from = center.clone().add(new THREE.Vector3(5, 0, 0)); // din prelungirea rândului, spre capătul lui
+      const [hit] = new THREE.Raycaster(from, center.clone().sub(from).normalize()).intersectObjects(layer.signTargets(), false);
+      assert.deepEqual(layer.signAt(hit), { type: "rack", id, row });
+    }
+    const top = boardCenter(layer, 0).y;
+    assert.ok(top > 4);
+    layer.lowerSigns(1.95);
+    assert.ok(Math.abs(boardCenter(layer, 0).y - 1.95) < 1e-6, "la ochi (matricile plăcilor sunt pe 32 de biți)");
+    layer.lowerSigns(null);
+    assert.equal(boardCenter(layer, 0).y, top);
+  } finally {
+    layer.dispose();
+  }
+});
+
+test("rândul ales își are plăcuța separat, cu textul ei; celelalte rămân în spate, fără text", () => {
+  const racks = normalizeLayout(scaleLayout(6)).racks;
+  const layer = createRackLayer();
+  try {
+    layer.set(racks);
+    look(layer, [-8, 6, -20], [10, 2, 10]);
+    assert.equal(layer.labelled().length, racks.length);
+    layer.setFront(racks[2].id);
+    assert.deepEqual(layer.labelled(), [racks[2].row]);
+    const front = signDraws(layer).filter((object) => !object.isInstancedMesh && object.userData.entity);
+    assert.deepEqual(front.map((object) => object.userData.entity.id), [racks[2].id], "plăcuța lui, de ales cu un clic");
+    layer.setFront(null);
+    look(layer, [-8, 6, -20], [10, 2, 10]);
+    assert.equal(layer.labelled().length, racks.length);
   } finally {
     layer.dispose();
   }

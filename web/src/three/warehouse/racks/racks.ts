@@ -1,9 +1,10 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { createKit, release } from '../core/kit.ts'
+import { createKit } from '../core/kit.ts'
 import type { Surfaces } from '../core/surfaces.ts'
 import { rackFrame, type LayoutRack } from '../../../warehouse/layout.ts'
 import { rackModel, shapeKey } from './rack.ts'
+import { createSigns } from './signs.ts'
 
 // Toate rafturile depozitului, desenate în loturi (BatchedMesh): câte o piesă pentru fiecare material (cu umbrele și
 // ordinea lui de desenare), pe tot depozitul, cu câte o instanță pe raft. Așa, rafturile cer câteva apeluri de
@@ -16,8 +17,8 @@ import { rackModel, shapeKey } from './rack.ts'
 // sol) îl decupează three.js pentru fiecare cameră, și pentru a umbrei: umbra unei piese din afara cadrului poate
 // cădea în el.
 //
-// Plăcuțele rândurilor (signs) sunt câte una pe rând, cu textul lor. Rândul ales (setFront) se desenează separat,
-// întreg, iar vederea estompează restul (behind).
+// Plăcuțele rândurilor le desenează signs.ts, tot pe tot depozitul. Rândul ales (setFront) se desenează separat,
+// întreg, cu plăcuța lui, iar vederea estompează restul (behind).
 
 /** Latura celulelor de decupare (m): câteva rânduri într-o celulă, câteva sute de celule într-o hală mare. */
 const CELL = 32
@@ -37,14 +38,13 @@ type Shape = { parts: Map<string, { look: Look; pieces: Pieces }>; box: THREE.Bo
 /** Un lot: piesa care desenează, pentru toate formele, ce are același Look; geometriile fiecărei forme în ea. */
 type Batch = { mesh: THREE.BatchedMesh; casts: boolean; ids: Map<Shape, { full: number; thick: number | null }> }
 
-/** Un raft așezat: forma, locul pe hală, instanța lui din fiecare lot, celula și plăcuța. */
+/** Un raft așezat: forma, locul pe hală, instanța lui din fiecare lot și celula. */
 type Placed = {
   rack: LayoutRack
   shape: Shape
   matrix: THREE.Matrix4
   instances: { batch: Batch; id: number; full: number; thick: number | null }[]
   cell: Cell
-  sign: THREE.Group
 }
 
 /** O celulă a caroiajului: rafturile din ea, cutia lor și ce s-a hotărât ultima dată (null: încă nimic). */
@@ -77,8 +77,8 @@ export function createRackLayer(surfaces: Surfaces | null = null) {
   const group = new THREE.Group()
   const lots = new THREE.Group() // loturile
   const front = new THREE.Group() // rândul ales, desenat separat
-  const signs = new THREE.Group()
-  group.add(lots, front, signs)
+  const signs = createSigns(kit)
+  group.add(lots, front, signs.group)
   const shapes = new Map<string, Shape>()
   let batches: Batch[] = []
   let placed = new Map<string, Placed>()
@@ -141,7 +141,6 @@ export function createRackLayer(surfaces: Surfaces | null = null) {
       batch.mesh.removeFromParent()
       batch.mesh.dispose()
     }
-    for (const sign of [...signs.children]) release(sign)
     front.clear()
     batches = []
     placed = new Map()
@@ -212,20 +211,18 @@ export function createRackLayer(surfaces: Surfaces | null = null) {
       let cell = grid.get(at)
       if (!cell) grid.set(at, (cell = { racks: [], box: new THREE.Box3(), visible: null, detail: null }))
       cell.box.union(shape.box.clone().applyMatrix4(matrix))
-      const sign = rackModel(rack).sign(kit, rack)
-      sign.applyMatrix4(matrix)
-      signs.add(sign)
-      const entry: Placed = { rack, shape, matrix, instances, cell, sign }
+      const entry: Placed = { rack, shape, matrix, instances, cell }
       cell.racks.push(entry)
       placed.set(rack.id, entry)
     }
     cells = [...grid.values()]
+    signs.set(forms.map(({ rack }) => ({ rack, placement: placed.get(rack.id)!.matrix, place: rackModel(rack).sign(rack) })))
   }
 
   return {
     group,
-    /** Plăcuțele rândurilor, câte una pe rând (cu userData.entity: clicul pe ea alege rândul); se pot ascunde. */
-    signs,
+    /** Plăcuțele rândurilor (signs.ts); se pot ascunde (stratul etichetelor). */
+    signs: signs.group,
     set,
     /**
      * Ce se vede din camera dată, înaintea desenului: celulele din cadru și, în fiecare, piesele subțiri doar cât ar
@@ -247,6 +244,7 @@ export function createRackLayer(surfaces: Surfaces | null = null) {
         changed = true
         for (const rack of cell.racks) show(rack)
       }
+      signs.update(camera, height)
       return changed
     },
     /** Rândul ales (id), desenat separat și întreg; null: niciunul. */
@@ -255,6 +253,7 @@ export function createRackLayer(surfaces: Surfaces | null = null) {
       if (next === chosen) return
       const before = chosen
       chosen = next
+      signs.setFront(chosen?.rack.id ?? null)
       front.clear()
       if (before) show(before)
       if (!chosen) return
@@ -267,13 +266,20 @@ export function createRackLayer(surfaces: Surfaces | null = null) {
       }
     },
     /** Ce rămâne în spatele rândului ales, de estompat: loturile și plăcuțele celorlalte rânduri. */
-    behind(): THREE.Object3D[] {
-      return [...batches.map((batch) => batch.mesh), ...[...placed.values()].filter((rack) => rack !== chosen).map((rack) => rack.sign)]
-    },
+    behind: (): THREE.Object3D[] => [...batches.map((batch) => batch.mesh), ...signs.behind()],
+    /** În plimbare: plăcuțele mai sus de y (m) coboară la el, ca să se vadă din culoar; null: la locul lor. */
+    lowerSigns: signs.lower,
+    /** Rândul plăcuței lovite de o rază (printre signTargets), sau null. */
+    signAt: signs.at,
+    /** Ce poate lovi un clic care alege rândul: plăcuțele. */
+    signTargets: signs.targets,
+    /** Rândurile ale căror coduri se văd acum pe plăcuțe. */
+    labelled: signs.labelled,
     /** E raftul (id) pe hală? */
     has: (id: string) => placed.has(id),
     dispose() {
       clear()
+      signs.dispose()
       for (const shape of shapes.values()) disposeShape(shape)
       shapes.clear()
       group.removeFromParent()

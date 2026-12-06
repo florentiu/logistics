@@ -1,12 +1,9 @@
-import * as THREE from 'three'
-import type { Kit } from '../core/kit.ts'
-import { signBox } from '../core/text.ts'
 import { MM, rackColumns, rackLength, type LayoutRack } from '../../../warehouse/layout.ts'
 
 // Ce au în comun desenele rafturilor (pallet.ts, shelf.ts, floor.ts, cantilever.ts, din
 // același folder): unde sunt stâlpii și plăcuța rândului. Fiecare raft e desenat în sistemul lui
 // (coloanele pe x, de la -L/2 la L/2; fața spre culoar spre -z; y în sus); pe hală îl așază
-// racks.ts.
+// racks.ts, iar plăcuța rândului o desenează signs.ts.
 
 /** Axele stâlpilor (m): la începutul raftului și după fiecare coloană. */
 export function frameXs(rack: LayoutRack) {
@@ -25,19 +22,18 @@ export function firstEnd(rack: LayoutRack) {
 /** Ce alege un clic pe plăcuța rândului: tot rândul (id-ul raftului și codul rândului). */
 export type RackEntity = { type: 'rack'; id: string; row: string }
 
+/** Plăcuța rândului: grosimea și înălțimea (m); lățimea ține de felul raftului. */
+export const SIGN = { thick: 0.06, height: 0.44 }
+
 /**
- * Plăcuța rândului, la capătul cu coloana 01, la înălțimea y (m), cu `gap` (m) față de capăt; se
- * poate ascunde (stratul etichetelor), deci nu se unește cu structura. E ținta clicului care alege
- * tot rândul (userData.entity), nu o locație.
+ * Unde stă plăcuța rândului, în sistemul raftului: la capătul cu coloana 01, la înălțimea y (m), cu `gap` (m) față de
+ * capăt, lată de `width` m (implicit cât adâncimea raftului), la `z` m de mijlocul adâncimii. O desenează signs.ts.
  */
-export function rowSign(kit: Kit, rack: LayoutRack, y: number, { gap = 0.06, width, z = 0 }: { gap?: number; width?: number; z?: number } = {}) {
-  const labels = new THREE.Group()
-  labels.userData.live = true
+export type SignPlace = { y: number; gap?: number; width?: number; z?: number }
+
+/** Mijlocul plăcuței, în sistemul raftului, și lățimea ei (m). */
+export function signSpot(rack: LayoutRack, { y, gap = 0.06, width, z = 0 }: SignPlace) {
   const L = rackLength(rack) * MM
   const D = rack.depth * MM
-  const sign = signBox(kit, rack.row, [0.06, 0.44, width ?? Math.max(0.3, D - 0.16)], { background: '#0f172a', color: '#ffffff' })
-  sign.position.set(firstEnd(rack) * (L / 2 + gap), y, z)
-  labels.add(sign)
-  labels.userData.entity = { type: 'rack', id: rack.id, row: rack.row } satisfies RackEntity // un clic pe ea alege rândul
-  return labels
+  return { x: firstEnd(rack) * (L / 2 + gap), y, z, width: width ?? Math.max(0.3, D - 0.16) }
 }

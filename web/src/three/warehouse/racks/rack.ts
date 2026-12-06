@@ -4,18 +4,18 @@ import type { LayoutRack } from '../../../warehouse/layout.ts'
 import { cantileverSign, cantileverStructure } from './cantilever.ts'
 import { floorSign, floorStructure } from './floor.ts'
 import { palletSign, palletStructure } from './pallet.ts'
-import { firstEnd } from './parts.ts'
+import { firstEnd, type SignPlace } from './parts.ts'
 import { shelfSign, shelfStructure } from './shelf.ts'
 
 // Felurile de raft ale depozitului (rack.type, vezi warehouse/rack-types.ts): paletizare, polițe, stivuire la sol sau
-// consolă. Fiecare desen e în modulul lui: structura (piesele, în sistemul raftului, neunite) și plăcuța rândului.
+// consolă. Fiecare desen e în modulul lui: structura (piesele, în sistemul raftului, neunite) și locul plăcuței rândului.
 // Un fel necunoscut (din altă versiune) se desenează ca paletizare, ca locațiile lui să se vadă. Pe hală le așază,
 // pe toate deodată, racks.ts.
 
-/** Desenul unui fel de raft: structura și plăcuța rândului, fiecare în sistemul raftului. */
+/** Desenul unui fel de raft: structura și locul plăcuței rândului, fiecare în sistemul raftului. */
 export type RackModel = {
   structure: (kit: Kit, rack: LayoutRack) => THREE.Group
-  sign: (kit: Kit, rack: LayoutRack) => THREE.Group
+  sign: (rack: LayoutRack) => SignPlace
 }
 
 const MODELS: Record<string, RackModel> = {

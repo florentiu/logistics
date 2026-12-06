@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { COLORS } from '../core/palette.ts'
 import type { Kit } from '../core/kit.ts'
 import { MM, rackLength, type LayoutRack } from '../../../warehouse/layout.ts'
-import { frameXs, rowSign } from './parts.ts'
+import { frameXs, type SignPlace } from './parts.ts'
 
 // Raftul cu polițe (colete, marfă mică): montanți subțiri din tablă la fiecare capăt de coloană,
 // legați jos și sus pe adâncime, polițe pline pe toată lungimea la fiecare nivel, contravântuiri în
@@ -68,5 +68,4 @@ export function shelfStructure(kit: Kit, rack: LayoutRack) {
 }
 
 /** Plăcuța rândului, sus, cât adâncimea raftului. */
-export const shelfSign = (kit: Kit, rack: LayoutRack) =>
-  rowSign(kit, rack, Math.max(0.5, rack.height * MM - 0.27), { width: Math.max(0.3, rack.depth * MM - 0.06) })
+export const shelfSign = (rack: LayoutRack): SignPlace => ({ y: Math.max(0.5, rack.height * MM - 0.27), width: Math.max(0.3, rack.depth * MM - 0.06) })

@@ -15,7 +15,7 @@ import {
 import { RACK_TYPES, rackTypes } from "../../web/src/warehouse/rack-types.ts";
 import { scaleLayout, scaleStock } from "../../web/src/dev/demo-layout.ts";
 import { EYE, createWalk } from "../../web/src/three/warehouse/navigation/walk.ts";
-import { labelPoint, nearbySlots } from "../../web/src/three/warehouse/navigation/walk-labels.ts";
+import { labelPoint, nearbySlots, slotIndex } from "../../web/src/three/warehouse/navigation/walk-labels.ts";
 import { createHallColumns, createHallFloor, createRoofFrame } from "../../web/src/three/warehouse/hall/hall.ts";
 import { createDock } from "../../web/src/three/warehouse/hall/dock.ts";
 import { createRackLayer } from "../../web/src/three/warehouse/racks/racks.ts";
@@ -405,6 +405,16 @@ test("etichetele de plimbare: fixe pe fața raftului, pe grinda locației, doar 
   const near = nearbySlots(slots, 5.7, 2.5, { radius: 2 });
   assert.ok(near.length > 0 && near.every((slot) => slot.row === "A"));
   assert.equal(nearbySlots(slots, 5.7, 2.5, { radius: 50, max: 3 }).length, 3);
+});
+
+test("în plimbare, etichetele se caută doar în celulele din jurul omului, cu aceleași rezultate ca printre toate", () => {
+  const { slots } = layoutSlots(normalizeLayout(scaleLayout(200))); // 4.800 de locații, pe vreo 60 × 200 m
+  const index = slotIndex(slots);
+  for (const [x, z] of [[10, 20], [40, 90], [-30, -30], [200, 200]]) {
+    const around = index.around(x, z);
+    assert.ok(around.length < slots.length / 4 || around.length === 0, `în jurul lui (${x}, ${z}): ${around.length}`);
+    assert.deepEqual(nearbySlots(around, x, z).map((slot) => slot.code), nearbySlots(slots, x, z).map((slot) => slot.code));
+  }
 });
 
 test("grinda de margine se sprijină pe stâlpi și își păstrează fața la exterior", () => {
@@ -862,24 +872,18 @@ test("rândul se alege din plăcuța lui de sus; restul raftului rămâne al loc
   const racks = createRackLayer();
   racks.set(layout.racks);
   racks.group.updateMatrixWorld(true); // pozițiile în lume, pentru țintele de mai jos
-  // ce ar alege un clic: primul obiect lovit care are o entitate, urcând prin părinți (ca view.js)
+  // ce ar alege un clic, ca view.ts: rândul plăcuței lovite prima (signAt); pe altceva, nimic
   const entityAt = (from, to) => {
     const direction = new THREE.Vector3().subVectors(to, from).normalize();
-    for (const hit of new THREE.Raycaster(from, direction).intersectObject(racks.group, true)) {
-      if (!hit.object.isMesh) continue;
-      let object = hit.object;
-      while (object && !object.userData.entity) object = object.parent;
-      return object?.userData.entity ?? null;
-    }
-    return undefined; // nimic lovit
+    const [hit] = new THREE.Raycaster(from, direction).intersectObject(racks.group, true).filter(({ object }) => object.isMesh);
+    return hit ? racks.signAt(hit) : undefined; // undefined: nimic lovit
   };
 
   try {
-    for (const { id, row } of layout.racks) {
-      const sign = racks.signs.children.find((labels) => labels.userData.entity.id === id);
-      assert.deepEqual(sign.userData.entity, { type: "rack", id, row });
+    const [boards] = racks.signTargets();
+    for (const [index, { id, row }] of layout.racks.entries()) {
       // spre mijlocul plăcuței: rândul
-      const at = new THREE.Box3().setFromObject(sign.children[0].children[0]).getCenter(new THREE.Vector3());
+      const at = new THREE.Vector3().setFromMatrixPosition(boards.getMatrixAt(index, new THREE.Matrix4()));
       assert.deepEqual(entityAt(at.clone().add(new THREE.Vector3(0, 0, -5)), at), { type: "rack", id, row });
     }
     // pe structura raftului (un montant, o grindă): nu rândul; acolo clicul alege locația

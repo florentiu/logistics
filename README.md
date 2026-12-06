@@ -763,7 +763,12 @@ pentru Comenzi).
     golurilor pentru furci ar intra câțiva centimetri, iar acolo umbra e plină. Umbra o fac piese care
     doar fac umbră (stratul `SHADOW_ONLY` din `core/kit.ts`, pe care îl vede doar camera umbrei
     soarelui), nedecupate după camera scenei: umbra unei cutii din afara cadrului poate cădea în el.
-    Plăcuțele cu text ale rândurilor se decupează fiecare după cutia ei.
+    Plăcuțele rândurilor (`racks/signs.ts`) sunt și ele o singură piesă pentru toate, iar codurile lor
+    un lot de texte (`createTextBatch` din `core/text.ts`, cu BatchedText din troika: un apel de
+    desenare): textul e doar pe plăcuțele ale căror litere au pe ecran măcar 2 pixeli, cel mult 1.024
+    deodată, cele mai apropiate, și se refolosește pe măsură ce camera se mută; literele se pregătesc
+    în fundal, în worker-ul bibliotecii. Rândul ales își are plăcuța separat, cu textul ei; celelalte
+    rămân în spate, fără text.
   - **Se desenează doar ce se schimbă** (`web/src/three/viewport.ts`, cu `onDemand`): cât nu se
     mișcă nimic, scena nu se desenează deloc, iar pe ecran rămâne ultimul cadru (placa video stă:
     mai puțină baterie și căldură, iar restul paginii răspunde mai repede). Un cadru se desenează
@@ -806,7 +811,8 @@ pentru Comenzi).
     de alta (nu deasupra rafturilor prea înalte), cu lumina lor, albă, de sus. Cu
     etichetele pornite, în plimbare ele sunt la nivelul omului: codul fiecărei locații din jur (cam
     9 m) pe grinda ei, fix pe fața raftului, ca etichetele adevărate (nu se întorc după om;
-    `walk-labels.ts`), iar plăcuțele rândurilor coborâte la ochi.
+    `walk-labels.ts`: căutate pe celule de 9 m, doar în jurul omului, și desenate împreună: ramele
+    cu instanțe, codurile într-un lot de texte), iar plăcuțele rândurilor coborâte la ochi.
   - **Ecran complet** (iconița din dreapta barei, unde browserul îl permite): desenul și panoul pe tot ecranul,
     fără barele aplicației (mesajele și ferestrele rămân). Esc iese.
   - **Simularea culegerii** (`?pick=` id-ul listei; „Traseu” în Culegere sau „Simulează

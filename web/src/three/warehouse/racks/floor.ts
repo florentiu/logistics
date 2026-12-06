@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { FLOOR, type Kit } from '../core/kit.ts'
 import { COLORS } from '../core/palette.ts'
 import { MM, rackLength, type LayoutRack } from '../../../warehouse/layout.ts'
-import { firstEnd, frameXs, rowSign } from './parts.ts'
+import { firstEnd, frameXs, type SignPlace } from './parts.ts'
 
 // Stivuirea la sol: fără structură. Locurile sunt marcate pe podea cu linii galbene (față, spate
 // și despărțiturile dintre locuri; stratul marcajelor, FLOOR.mark), cu o dungă mai lată pe față,
@@ -43,4 +43,4 @@ export function floorStructure(kit: Kit, rack: LayoutRack) {
 }
 
 /** Plăcuța rândului, pe stâlpișor. */
-export const floorSign = (kit: Kit, rack: LayoutRack) => rowSign(kit, rack, 1.86, { gap: 0.25, width: 0.6, z: (-rack.depth * MM) / 2 + 0.2 })
+export const floorSign = (rack: LayoutRack): SignPlace => ({ y: 1.86, gap: 0.25, width: 0.6, z: (-rack.depth * MM) / 2 + 0.2 })
