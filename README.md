@@ -731,7 +731,10 @@ pentru Comenzi).
     o face placa video, `stock/pointers.ts`); cu o
     singură locație găsită, camera merge la ea. Unghiuri (ansamblu, plan, rafturi, rampe) și straturi (hala, etichetele, ocuparea
     pe rânduri, activitatea: culegerile din ultimele 30 de zile pe rânduri, cu cele mai folosite
-    rânduri în panou). Sub mouse, o locație goală își arată conturul (unde ar sta marfa), iar una
+    rânduri în panou). Privită de afară, hala e deschisă ca un container în simularea de încărcare
+    (`hall/shell.ts`): fără acoperiș (cu fermele și lămpile lui) și fără pereții dintre cameră și
+    hală, cu stâlpii de lângă ei; pereții din spate și din lateral rămân, iar de sus se văd toți, ca
+    margini. Sub mouse, o locație goală își arată conturul (unde ar sta marfa), iar una
     cu marfă își colorează marfa (cutiile cu paleții lor) în albastru deschis; locația aleasă are
     marfa într-un albastru care pulsează de două ori, apoi stă, fără linii în jur (goală, doar conturul ei;
     `stock/highlight.ts`). Un clic pe o locație o alege doar pe ea: alături, unde e, clasa rândului, ce e

@@ -15,7 +15,7 @@ import {
 import { RACK_TYPES, rackTypes } from "../../web/src/warehouse/rack-types.ts";
 import { EYE, createWalk } from "../../web/src/three/warehouse/navigation/walk.ts";
 import { labelPoint, nearbySlots } from "../../web/src/three/warehouse/navigation/walk-labels.ts";
-import { createHallFloor, createHallStructure } from "../../web/src/three/warehouse/hall/hall.ts";
+import { createHallColumns, createHallFloor, createRoofFrame } from "../../web/src/three/warehouse/hall/hall.ts";
 import { createDock } from "../../web/src/three/warehouse/hall/dock.ts";
 import { createRack } from "../../web/src/three/warehouse/racks/rack.ts";
 import { createHallShell, lampSpots, solidSpans, wallOpenings } from "../../web/src/three/warehouse/hall/shell.ts";
@@ -388,7 +388,8 @@ test("etichetele de plimbare: fixe pe fața raftului, pe grinda locației, doar 
 
 test("grinda de margine se sprijină pe stâlpi și își păstrează fața la exterior", () => {
   const kit = createKit();
-  const structure = createHallStructure(kit, hall().building);
+  const { building } = hall();
+  const structure = new THREE.Group().add(createHallColumns(kit, building, "N"), createHallColumns(kit, building, "S"), createRoofFrame(kit, building));
 
   try {
     for (const [z, dz] of [[-1, 1], [21, -1]]) {
@@ -411,17 +412,17 @@ test("grinda de margine se sprijină pe stâlpi și își păstrează fața la e
   }
 });
 
-test("diagonalele leagă grinzile fermei", () => {
+test("fermele sunt ale acoperișului, iar diagonalele lor leagă tălpile", () => {
   const kit = createKit();
-  const structure = createHallStructure(kit, hall().building);
+  const shell = createHallShell(kit, hall());
   const direction = new THREE.Vector3(1, 0, 0);
   const hasSteel = (y, z) => new THREE.Raycaster(new THREE.Vector3(-1, y, z), direction, 0, 2)
-    .intersectObject(structure, true).some(({ object }) => object.isMesh);
+    .intersectObject(shell.group.getObjectByName("roof"), true).some(({ object }) => object.isMesh);
 
   try {
     assert.ok(hasSteel(7.8, 0.2 + (20 - 0.4) / 12), "între cele două tălpi există o diagonală");
   } finally {
-    release(structure);
+    release(shell.group);
     kit.dispose();
   }
 });
@@ -499,18 +500,21 @@ test("stâlpii desenați sunt cei din reguli și din plan (buildingColumns)", ()
 
   try {
     for (const building of [hall().building, { length: 18_400, width: 20_000, height: 8_000, columnSpacing: 6_000 }]) {
-      const structure = createHallStructure(kit, building);
-      // din structură, doar stâlpii stau pe podea: colțurile lor de jos
-      const position = structure.children[0].geometry.getAttribute("position");
-      const drawn = Array.from({ length: position.count }, (_, i) => i)
-        .filter((i) => Math.abs(position.getY(i)) < 1e-6)
-        .map((i) => [position.getX(i), position.getZ(i)]);
+      // colțurile de jos ale stâlpilor, pe podea, din ambele șiruri
+      const drawn = ["N", "S"].flatMap((row) => {
+        const columns = createHallColumns(kit, building, row);
+        const position = columns.children[0].geometry.getAttribute("position");
+        const bottom = Array.from({ length: position.count }, (_, i) => i)
+          .filter((i) => Math.abs(position.getY(i)) < 1e-6)
+          .map((i) => [position.getX(i), position.getZ(i)]);
+        release(columns);
+        return bottom;
+      });
       const expected = buildingColumns(building).flatMap((c) => [
         [c.x * MM, c.z * MM], [(c.x + c.length) * MM, c.z * MM],
         [c.x * MM, (c.z + c.width) * MM], [(c.x + c.length) * MM, (c.z + c.width) * MM],
       ]);
       assert.deepEqual(corners(drawn), corners(expected), `hala de ${building.length / 1000} m`);
-      release(structure);
     }
   } finally {
     kit.dispose();
@@ -644,9 +648,46 @@ test("hala închisă din plimbare: pereții cu golurile rampelor, lămpile deasu
   assert.equal(lampSpots(normalizeLayout(hall(rack("A", { z: 3_000 })))).spots.length, 15);
 
   const kit = createKit();
-  const box = new THREE.Box3().setFromObject(createHallShell(kit, layout));
+  const shell = createHallShell(kit, layout);
+  const box = new THREE.Box3().setFromObject(shell.group);
   assert.ok(box.min.x < 0 && box.min.z < 0 && box.max.x > 30 && box.max.z > 20 && box.max.y > 8.4, "închide hala, cu acoperișul peste ferme");
+  release(shell.group);
   kit.dispose();
+});
+
+test("hala se deschide ca un container: afară, fără acoperiș și fără pereții dintre cameră și hală; în plimbare, închisă", () => {
+  const kit = createKit();
+  const shell = createHallShell(kit, hall()); // 30 × 20 m
+  const shown = () => ["wall-N", "wall-S", "wall-E", "wall-W", "roof"].filter((name) => shell.group.getObjectByName(name).visible).join(" ");
+
+  try {
+    assert.equal(shell.setCutaway(null), false, "închisă, cum se face: nimic de redesenat");
+    assert.equal(shown(), "wall-N wall-S wall-E wall-W roof");
+    // din ansamblu, de sus, dinspre sud-est: pereții de sud și de est stau între cameră și hală
+    assert.equal(shell.setCutaway({ x: 40, z: 35 }), true);
+    assert.equal(shown(), "wall-N wall-W");
+    assert.equal(shell.setCutaway({ x: 41, z: 36 }), false, "tot de acolo: nimic de redesenat");
+    // de deasupra halei (planul): toți pereții, ca margini; acoperișul, nu
+    shell.setCutaway({ x: 15, z: 10.1 });
+    assert.equal(shown(), "wall-N wall-S wall-E wall-W");
+    shell.setCutaway({ x: -5, z: -5 }); // dinspre nord-vest
+    assert.equal(shown(), "wall-S wall-E");
+    shell.setCutaway(null); // plimbarea
+    assert.equal(shown(), "wall-N wall-S wall-E wall-W roof");
+
+    // stâlpii se ascund cu peretele lângă care stau (nord sau sud)
+    const steelAt = (name, z) => new THREE.Raycaster(new THREE.Vector3(-1, 4, z), new THREE.Vector3(1, 0, 0), 0, 40)
+      .intersectObject(shell.group.getObjectByName(name), true).length > 0;
+    assert.ok(steelAt("wall-N", 0.2) && !steelAt("wall-S", 0.2), "șirul de lângă peretele de nord");
+    assert.ok(steelAt("wall-S", 19.8) && !steelAt("wall-N", 19.8), "șirul de lângă peretele de sud");
+    // și se opresc sub grinzile de margine: ce e deasupra lor e al acoperișului
+    const columns = createHallColumns(kit, hall().building, "S");
+    assert.ok(new THREE.Box3().setFromObject(columns).max.y < 8.1);
+    release(columns);
+  } finally {
+    release(shell.group);
+    kit.dispose();
+  }
 });
 
 test("săgețile căutării: una deasupra fiecărei coloane găsite; plutirea o face placa video", () => {

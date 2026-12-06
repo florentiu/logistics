@@ -20,8 +20,8 @@ import {
   type Slot,
 } from '../../warehouse/layout.ts'
 import { createGround, createZones } from './hall/floor.ts'
-import { createHallFloor, createHallStructure } from './hall/hall.ts'
-import { createHallShell } from './hall/shell.ts'
+import { createHallFloor } from './hall/hall.ts'
+import { createHallShell, type HallShell } from './hall/shell.ts'
 import { createRack } from './racks/rack.ts'
 import type { RackEntity } from './racks/parts.ts'
 import { TRUCK_OFFSET, createDock } from './hall/dock.ts'
@@ -78,7 +78,7 @@ export type StockState = {
   blocked: string[]
 }
 
-/** Straturile scenei: structura halei, etichetele, texturile (desenul realist) și harta de căldură a ocupării. */
+/** Straturile scenei: hala (stâlpii, pereții și acoperișul), etichetele, texturile (desenul realist) și harta de căldură a ocupării. */
 export type Layers = { structure: boolean; labels: boolean; textures: boolean; heat: boolean }
 
 /** Unde e camera și unde privește (m), ca să fie pusă la loc după o reîncărcare a paginii. */
@@ -109,8 +109,7 @@ type Parts = {
   equipment: Map<string, EquipmentPiece>
   labels: THREE.Object3D[]
   zones: ReturnType<typeof createZones>
-  structure: THREE.Group
-  shell: THREE.Group
+  shell: HallShell
   heat: THREE.Group
 }
 
@@ -196,6 +195,7 @@ export function createWarehouseView(
       const inside = walk.active && layers.structure
       if (inside !== indoors) goIndoors(inside)
       for (const tick of tickers) tick(dt)
+      cutaway()
     },
   })
   const { scene, camera, controls, renderer } = viewport
@@ -301,8 +301,12 @@ export function createWarehouseView(
   function goIndoors(on: boolean) {
     viewport.invalidate()
     indoors = on
-    if (parts) parts.shell.visible = on
     aimLights()
+  }
+
+  /** Hala, ca un container în simularea de încărcare: de afară, deschisă spre cameră; în plimbare, închisă. */
+  function cutaway() {
+    if (parts?.shell.setCutaway(walk.active ? null : camera.position)) viewport.invalidate()
   }
 
   const stock = createStockLayer(surfaces)
@@ -442,16 +446,13 @@ export function createWarehouseView(
     const zones = createZones(kit, next.zones)
     root.add(createGround(bounds, { grid }))
     root.add(createHallFloor(kit, next.building))
-    const structure = createHallStructure(kit, next.building)
-    structure.visible = layers.structure
-    root.add(structure)
     const shell = createHallShell(kit, next)
-    shell.visible = indoors
-    root.add(shell)
+    shell.group.visible = layers.structure
+    root.add(shell.group)
     root.add(zones.group)
     const heat = new THREE.Group()
     heat.visible = layers.heat
-    const built: Parts = { racks: new Map(), docks: new Map(), equipment: new Map(), labels: [zones.labels], zones, structure, shell, heat }
+    const built: Parts = { racks: new Map(), docks: new Map(), equipment: new Map(), labels: [zones.labels], zones, shell, heat }
     parts = built
     updateTextures()
 
@@ -612,7 +613,7 @@ export function createWarehouseView(
     viewport.invalidate()
     Object.assign(layers, changes)
     if (!parts) return
-    parts.structure.visible = layers.structure
+    parts.shell.group.visible = layers.structure
     for (const group of parts.labels) group.visible = layers.labels
     if ('textures' in changes) updateTextures()
     if ('heat' in changes) {

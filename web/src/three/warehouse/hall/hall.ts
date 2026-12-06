@@ -3,14 +3,31 @@ import { FLOOR, SOFT_EDGES, bake, type Kit } from '../core/kit.ts'
 import { COLORS } from '../core/palette.ts'
 import { COLUMN_INSET, COLUMN_SIZE, MM, buildingColumns, type Layout } from '../../../warehouse/layout.ts'
 
-// Hala: placa de beton și structura metalică vopsită (stâlpii, grinzile de margine, fermele și
-// panele). Structura se poate ascunde (se vede doar podeaua cu rafturile).
+// Hala: placa de beton și structura metalică vopsită. Stâlpii stau în două șiruri, lângă pereții de nord și de sud, și
+// se ascund cu peretele lor; grinzile de margine, fermele și panele țin acoperișul și se ascund cu el (shell.ts).
+
+const PURLIN = 0.14 // latura panei
+const EAVE = 0.34 // înălțimea grinzii de margine
 
 /** n valori egal depărtate între a și b, cu capetele incluse. */
 function spread(a: number, b: number, n: number) {
   if (n <= 1) return [(a + b) / 2]
   return Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1))
 }
+
+/** Panele și fața de sus a grinzilor de margine (m): puțin peste înălțimea halei. Stâlpii urcă până sub grinzi. */
+const purlinHeight = (building: Layout['building']) => building.height * MM + 0.3
+const eaveTop = (building: Layout['building']) => purlinHeight(building) + PURLIN / 2
+
+/** O piesă a structurii: oțel vopsit, cu contur discret, fără umbră. */
+function steelPiece(kit: Kit) {
+  const steel = kit.material(COLORS.hallSteel, { roughness: 0.85, surface: 'paint' })
+  return (geometry: THREE.BufferGeometry) => kit.mesh(geometry, steel, { edges: SOFT_EDGES, castShadow: false })
+}
+
+/** Centrele stâlpilor (m): cei din reguli, din plan și din plimbare (buildingColumns, ca în server). */
+const columnCentres = (building: Layout['building']) =>
+  buildingColumns(building).map((c) => ({ x: (c.x + c.length / 2) * MM, z: (c.z + c.width / 2) * MM }))
 
 /** Placa halei. */
 export function createHallFloor(kit: Kit, building: Layout['building']) {
@@ -23,36 +40,44 @@ export function createHallFloor(kit: Kit, building: Layout['building']) {
   return slab
 }
 
-/** Stâlpii, grinzile de margine, fermele și panele, unite într-un singur grup static. */
-export function createHallStructure(kit: Kit, building: Layout['building']) {
+/** Șirul de stâlpi de lângă peretele de nord sau de sud (câte unul pe fiecare ax), unit într-o singură piesă. */
+export function createHallColumns(kit: Kit, building: Layout['building'], wall: 'N' | 'S') {
+  const group = new THREE.Group()
+  const piece = steelPiece(kit)
+  const size = COLUMN_SIZE * MM
+  const height = eaveTop(building) - EAVE
+  const middle = (building.width * MM) / 2
+  for (const { x, z } of columnCentres(building)) {
+    if ((z < middle) !== (wall === 'N')) continue
+    const column = piece(kit.box(size, height, size))
+    column.position.set(x, height / 2, z)
+    group.add(column)
+  }
+  return bake(group)
+}
+
+/**
+ * Ce ține acoperișul, peste stâlpi: grinzile de margine, câte o fermă pe fiecare ax de stâlpi și panele, unite într-o
+ * singură piesă.
+ */
+export function createRoofFrame(kit: Kit, building: Layout['building']) {
   const group = new THREE.Group()
   const L = building.length * MM
   const W = building.width * MM
   const H = building.height * MM
   const inset = COLUMN_INSET * MM
+  const piece = steelPiece(kit)
 
-  const steel = kit.material(COLORS.hallSteel, { roughness: 0.85, surface: 'paint' })
-  const piece = (geometry: THREE.BufferGeometry) => kit.mesh(geometry, steel, { edges: SOFT_EDGES, castShadow: false })
-
-  // Stâlpii sunt cei din reguli, din plan și din plimbare (buildingColumns, ca în server), câte
-  // o pereche nord–sud pe fiecare ax; pe fiecare ax stă și o fermă.
-  const columns = buildingColumns(building).map((c) => ({ x: (c.x + c.length / 2) * MM, z: (c.z + c.width / 2) * MM }))
-  const columnsX = [...new Set(columns.map((c) => c.x))]
+  const columnsX = [...new Set(columnCentres(building).map((c) => c.x))]
   const purlinsZ = spread(inset, W - inset, Math.ceil((W - 2 * inset) / ((building.purlinSpacing ?? 9100) * MM)) + 1)
   const span = W - 2 * inset
   const columnSize = COLUMN_SIZE * MM
-  const purlinSize = 0.14
-  const purlinY = H + 0.3
-  const eaveHeight = 0.34
-  const eaveTop = purlinY + purlinSize / 2
-  const columnHeight = eaveTop - eaveHeight
-  const sideZ = [inset, W - inset]
 
   // Grinzile longitudinale se reazemă pe toată lățimea stâlpilor, inclusiv la colțuri.
-  const eave = kit.box(L - 2 * inset + columnSize, eaveHeight, columnSize)
-  for (const z of sideZ) {
+  const eave = kit.box(L - 2 * inset + columnSize, EAVE, columnSize)
+  for (const z of [inset, W - inset]) {
     const beam = piece(eave)
-    beam.position.set(L / 2, eaveTop - eaveHeight / 2, z)
+    beam.position.set(L / 2, eaveTop(building) - EAVE / 2, z)
     group.add(beam)
   }
 
@@ -66,12 +91,6 @@ export function createHallStructure(kit: Kit, building: Layout['building']) {
   const rise = topY - bottomY
   const brace = kit.box(0.08, 0.08, Math.hypot(pitch, rise))
   const angle = Math.atan2(rise, pitch)
-
-  for (const { x, z } of columns) {
-    const column = piece(kit.box(columnSize, columnHeight, columnSize))
-    column.position.set(x, columnHeight / 2, z)
-    group.add(column)
-  }
 
   for (const x of columnsX) {
     const bottom = piece(chord)
@@ -89,8 +108,8 @@ export function createHallStructure(kit: Kit, building: Layout['building']) {
   }
 
   for (const z of purlinsZ.slice(1, -1)) {
-    const purlin = piece(kit.box(L, purlinSize, purlinSize))
-    purlin.position.set(L / 2, purlinY, z)
+    const purlin = piece(kit.box(L, PURLIN, PURLIN))
+    purlin.position.set(L / 2, purlinHeight(building), z)
     group.add(purlin)
   }
 

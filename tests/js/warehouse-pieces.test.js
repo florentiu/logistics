@@ -11,7 +11,7 @@ import { createKit, release } from "../../web/src/three/warehouse/core/kit.ts";
 import { createStockLayer } from "../../web/src/three/warehouse/stock/stock.ts";
 import { createGhosts } from "../../web/src/three/warehouse/stock/ghosts.ts";
 import { createHallShell } from "../../web/src/three/warehouse/hall/shell.ts";
-import { createHallFloor, createHallStructure } from "../../web/src/three/warehouse/hall/hall.ts";
+import { createHallColumns, createHallFloor } from "../../web/src/three/warehouse/hall/hall.ts";
 import { createGround } from "../../web/src/three/warehouse/hall/floor.ts";
 import { createDock } from "../../web/src/three/warehouse/hall/dock.ts";
 import { createRack } from "../../web/src/three/warehouse/racks/rack.ts";
@@ -55,8 +55,10 @@ test("fiecare piesă a depozitului e din materialul ei: hala, rampa, rafturile, 
 
   try {
     assert.deepEqual(surfacesIn(keep(createHallFloor(kit, layout.building))), new Set(["concrete"]));
-    assert.deepEqual(surfacesIn(keep(createHallStructure(kit, layout.building))), new Set(["paint"]));
-    assert.deepEqual(surfacesIn(keep(createHallShell(kit, layout))), new Set(["wallPanel", "roofPanel", "plinth", "aluminium", "diffuser"]));
+    assert.deepEqual(surfacesIn(keep(createHallColumns(kit, layout.building, "N"))), new Set(["paint"]));
+    const shell = keep(createHallShell(kit, layout).group);
+    assert.deepEqual(surfacesIn(shell), new Set(["wallPanel", "roofPanel", "plinth", "aluminium", "diffuser", "paint"]));
+    assert.deepEqual(surfacesIn(shell.getObjectByName("roof")), new Set(["roofPanel", "aluminium", "diffuser", "paint"]), "cu fermele și lămpile");
     assert.deepEqual(surfacesIn(keep(createDock(kit, layout.docks[0], layout.building))), new Set(["paint", "treadPlate", "rubber"]));
     const paints = { pallet: ["rackBlue", "rackOrange", "paint"], shelf: ["paint"], cantilever: ["rackBlue", "rackOrange"] };
     for (const rack of layout.racks) assert.deepEqual(surfacesIn(keep(createRack(kit, rack))), new Set(paints[rack.type]), rack.type);
