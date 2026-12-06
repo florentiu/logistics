@@ -777,7 +777,9 @@ pentru Comenzi).
     configurația) și când o piesă s-a schimbat singură și și-a anunțat scena (`three/redraw.ts`):
     o textură încărcată, literele unei plăcuțe gata, săgețile și pulsul cât se mișcă, simularea
     culegerii cât merge, echipamentele (camionul, banda, stivuitorul) mișcate de pagină. O piesă
-    nouă care se schimbă singură trebuie să-și anunțe scena la fel (`redraw(piesă)`).
+    nouă care se schimbă singură trebuie să-și anunțe scena la fel (`redraw(piesă)`). Harta umbrelor
+    se refă doar după o schimbare a scenei (`frameWork` din `viewport.ts`): lumina și ce face umbră țin
+    de scenă, deci camera mutată n-o schimbă.
   - **Cât de repede se desenează** (`?perf=1` în adresa paginii, și pe pagina de probă a scenei; textul contorului e
     în `web/src/three/warehouse/frame-text.ts`): în colțul desenului, o dată pe secundă, cadrele pe secundă, cât
     durează un cadru și cât din el lucrează procesorul, triunghiurile și apelurile de desenare ale

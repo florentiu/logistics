@@ -21,7 +21,16 @@ import { REDRAW } from './redraw.ts'
 // onDemand: se desenează doar ce s-a schimbat. Bucla rămâne pornită (mouse-ul, tastele, inerția camerei), dar un
 // cadru se desenează doar dacă s-a mișcat camera sau s-a schimbat mărimea desenului (camera-watch.ts), dacă s-a
 // cerut (invalidate(), după o schimbare făcută de scenă) sau dacă o piesă s-a schimbat singură și și-a anunțat
-// scena (redraw.ts). Altfel placa video stă, iar pe ecran rămâne ultimul cadru.
+// scena (redraw.ts). Altfel placa video stă, iar pe ecran rămâne ultimul cadru. Harta umbrelor se refă doar după o
+// schimbare a scenei: lumina și ce face umbră țin de scenă, iar camera mutată n-o schimbă (frameWork).
+
+/**
+ * Ce se face într-un cadru: dacă se desenează (fără onDemand, mereu; cu el, după o schimbare a scenei sau a camerei)
+ * și dacă se reface harta umbrelor (cu onDemand, doar după o schimbare a scenei: changed).
+ */
+export function frameWork({ onDemand, changed, moved }: { onDemand: boolean; changed: boolean; moved: boolean }) {
+  return { draw: !onDemand || changed || moved, shadows: !onDemand || changed }
+}
 
 /** Un efect pe tot ecranul, pe care renderer-ul îl rulează după scenă și îl eliberează vederea. */
 export type ScreenEffect = THREE.Effect & { dispose(): void }
@@ -74,6 +83,7 @@ export function createViewport(
   })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, pixelRatio))
   renderer.shadowMap.enabled = true
+  renderer.shadowMap.autoUpdate = !onDemand // cu onDemand, harta umbrelor o cere bucla (frameWork)
   if (exposure) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = exposure
@@ -121,12 +131,14 @@ export function createViewport(
     last = time
     onUpdate?.(dt)
     if (controls.enabled) controls.update() // oprite: camera o mută altcineva (plimbarea)
-    drawing = !watch || asked || watch.changed()
+    const work = frameWork({ onDemand, changed: asked, moved: watch?.changed() ?? true })
+    drawing = work.draw
     if (!drawing) {
       stats?.reset() // în repaus: cadrele pe secundă se măsoară doar cât se desenează încontinuu
       return
     }
     asked = false
+    renderer.shadowMap.needsUpdate = work.shadows
     onDraw?.()
     renderer.render(scene, camera)
     watch?.drawn()

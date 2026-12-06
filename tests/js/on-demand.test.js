@@ -7,6 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "../../web/node_modules/three/build/three.module.js"; // același three.js ca modulele din web/
 import { REDRAW, redraw } from "../../web/src/three/redraw.ts";
+import { frameWork } from "../../web/src/three/viewport.ts";
 import { createPointers } from "../../web/src/three/warehouse/stock/pointers.ts";
 import { createGoodsHighlight } from "../../web/src/three/warehouse/stock/highlight.ts";
 import { sceneText } from "../../web/src/three/warehouse/core/text.ts";
@@ -102,3 +103,14 @@ test("săgețile căutării urcă și coboară o dată când apar, apoi stau; pu
   assert.ok(framesAsking(pulse, asked, 1) > 0);
   glow.dispose();
 });
+
+test("cu desenarea la cerere, umbrele se refac doar când s-a schimbat scena, nu când s-a mișcat doar camera", () => {
+  // lumina și ce face umbră țin de scenă: camera rotită nu schimbă harta umbrelor
+  assert.deepEqual(frameWork({ onDemand: true, changed: false, moved: true }), { draw: true, shadows: false });
+  assert.deepEqual(frameWork({ onDemand: true, changed: true, moved: false }), { draw: true, shadows: true });
+  assert.deepEqual(frameWork({ onDemand: true, changed: true, moved: true }), { draw: true, shadows: true });
+  assert.deepEqual(frameWork({ onDemand: true, changed: false, moved: false }), { draw: false, shadows: false }, "în repaus, nimic");
+  // fără desenarea la cerere (simulările de încărcare), totul la fiecare cadru, ca înainte
+  assert.deepEqual(frameWork({ onDemand: false, changed: false, moved: false }), { draw: true, shadows: true });
+});
+
